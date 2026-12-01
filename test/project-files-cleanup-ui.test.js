@@ -9,7 +9,7 @@ function setup(files) {
   const ctx = vm.createContext({ ICONS:{}, S:{}, ACT:{}, document:{addEventListener(){}}, addEventListener(){}, console, Set, Map,
     project:()=>p, can:()=>true, confirm:()=>true, pathFor:()=>'/project', afterCanvasChange:async()=>{}, needsNewServer:e=>e.message,
     toast:(message, action)=>messages.push({message,action}), api:async(url, options)=>{calls.push([url,options.body]);return {removed:String(calls.length)};}, lineById:()=>null });
-  vm.runInContext(fs.readFileSync('public/lines/files.js','utf8')+'\nflRedraw = () => {};', ctx);
+  vm.runInContext(fs.readFileSync('public/lines/files.js','utf8')+'\nflRedraw = () => {}; flConfirmDelete = async () => globalThis.sure !== false;', ctx);
   return {ctx,p,calls,messages, run:code=>vm.runInContext(code,ctx)};
 }
 const file = (path,size=1,extra={}) => ({path,size,kind:'document',usage:'unlinked',...extra});
@@ -42,4 +42,10 @@ test('folder coverage honors path boundaries', () => {
   const {run} = setup([]);
   assert.equal(run("flCovers({deletion:{folder:'files/page'}}, 'files/page/a.png')"),true);
   assert.equal(run("flCovers({deletion:{folder:'files/page'}}, 'files/page-two/a.png')"),false);
+});
+test('Cancel in the delete dialog deletes nothing', async () => {
+  const {run,ctx,calls} = setup([file('files/a.txt'),file('files/b.txt')]);
+  ctx.sure = false;
+  run("ACT['file-select-all']()"); await run("ACT['file-delete-selected']()");
+  assert.equal(calls.length,0); assert.equal(run('flSelected().size'),2);
 });

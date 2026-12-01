@@ -39,6 +39,7 @@
     if ((command === "undo" || command === "redo") && (keyboardShortcutTextEditingTarget(document.activeElement) || document.activeElement?.tagName === "IFRAME")) {
       void window.penechoDesktop.nativeEdit(command);
     } else if (Object.hasOwn(DESKTOP_MENU_SETTINGS, command)) {
+      if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(DESKTOP_MENU_SETTINGS[command])) return true;
       selectSettingsPage(DESKTOP_MENU_SETTINGS[command]);
       openSettings();
     } else if (command === "close-canvas") {

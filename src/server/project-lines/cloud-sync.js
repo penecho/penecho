@@ -168,7 +168,7 @@ function createCloudSync({ store, directory, request, download, upload, publishF
           for (const rel of Object.keys(context.remote || {})) knownRemote.add(L.fromCloud(rel));
           for (const rel of Object.keys(context.base || {})) knownRemote.add(L.fromCloud(rel));
         }
-        return Object.fromEntries(localFiles(project, { access, knownRemote, existingRemote:Boolean(context?.existingRemote) }).filter(f => !aside(f.path)).map(f => [f.path, f.out ? { out:true } : { sha256:f.sha256, size:f.size, modified:f.modified, ...(f.skipped ? { skipped:f.skipped } : {}) }]));
+        return Object.fromEntries((await localFiles(project, { access, knownRemote, existingRemote:Boolean(context?.existingRemote) })).filter(f => !aside(f.path)).map(f => [f.path, f.out ? { out:true } : { sha256:f.sha256, size:f.size, modified:f.modified, ...(f.skipped ? { skipped:f.skipped } : {}) }]));
       },
       async read(rel) { return fs.readFileSync(store.resolve(project, L.fromCloud(rel))); },
       async write(rel, bytes) {

@@ -329,7 +329,7 @@ test("desktop shell opens same-origin local pages in the system browser and clea
   for (const popup of ["#lightbox", ".sysm-layer", ".sw-overlay"]) assert.match(linesCss, new RegExp(`html\\[data-desktop\\] ${popup.replace(".", "\\.")} \\{ padding-top: max\\([^;]*var\\(--win-bar, 0px\\)`));
   for (const popup of [".lp-panel.is-popped", ":is(.line-command-dialog, .token-proof-dialog)"]) assert.ok(linesCss.includes(`html[data-desktop] ${popup} { top: var(--win-bar, 0px);`), popup);
   const cards = linesCss.match(/html\[data-desktop\] :is\((#lightbox > \*[^\n]*)\) \{ -webkit-app-region: no-drag; \}/)?.[1].split(", ") || [];
-  for (const card of [".sw-panel", ".sysm", ".menu", "dialog", ".lp-panel.is-popped", ".lp-review-pop"]) assert.ok(cards.includes(card), card);
+  for (const card of [".sw-panel", ".sysm", ".menu", "dialog", ".lp-panel", ".lp-panel.is-popped", ".lp-review-pop"]) assert.ok(cards.includes(card), card);
   const under = linesCss.match(/html\[data-desktop\]:has\(([^\n]*)\) :is\(([^)]*)\) \{ -webkit-app-region: no-drag; \}/);
   assert.ok(under?.[1].includes("#lightbox:not([hidden])") && under[1].includes("dialog[open]"));
   assert.deepEqual(under[2].split(", "), [".rail-top", ".lp-head", ".lp-side-top"]);

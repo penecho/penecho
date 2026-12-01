@@ -687,7 +687,6 @@
   }
 
   const liveShareStates = new Map();
-  const canvasViewShareButton = document.getElementById("canvasViewShareBtn");
   let activeLiveShareContextKey = "";
   function liveShareKey(canvasId, widgetId = "") {
     const accountId = isCloudRuntime() ? window.PENECHO_REMOTE_CLOUD_STATUS?.accountId : state.status?.account?.id;
@@ -723,14 +722,13 @@
   function renderCanvasShareStatus() {
     const canvasId = currentLiveShareCanvasId();
     const shared = Boolean(canvasId && liveShareStates.get(liveShareKey(canvasId))?.shared);
-    const label = cloudT(shared ? "sharedCanvasCloud" : "shareCanvasCloud");
-    for (const button of [shareCanvasButton, canvasViewShareButton]) {
-      if (!button) continue;
-      button.dataset.liveShared = String(shared);
-      button.dataset.peState = "default";
-      button.classList.remove("active");
-      button.setAttribute("aria-label", label);
-      button.title = label;
+    if (shareCanvasButton) {
+      const label = cloudT(shared ? "sharedCanvasCloud" : "shareCanvasCloud");
+      shareCanvasButton.dataset.liveShared = String(shared);
+      shareCanvasButton.dataset.peState = "default";
+      shareCanvasButton.classList.remove("active");
+      shareCanvasButton.setAttribute("aria-label", label);
+      shareCanvasButton.title = label;
     }
     if (shareViewLinkState) shareViewLinkState.hidden = !shared;
   }
@@ -1955,9 +1953,10 @@
     const bridge = window.PenEchoCloudProjects, live = window.PenEchoLiveCanvas;
     const name = String(currentCanvasShareName() || "").replace(/\s+/g, " ").trim().slice(0, 160);
     let canvasId = bridge?.currentCanvasId(), current = null, busy = false, linked = live?.link?.() || null;
-    // Without an account, or while a link started that way is still open, the
-    // Canvas collaborates by a link Cloud keeps for 7 days after its last change.
-    const byLink = () => !canvasId && (Boolean(linked) || !accountSignedIn());
+    const isProjectCanvas = Boolean(window.PenEchoHostedProjectCanvas);
+    // Project Canvases and signed-out Canvases collaborate on the current Canvas
+    // via a 1-day live link without leaving this Canvas.
+    const byLink = () => !canvasId && (isProjectCanvas || Boolean(linked) || !accountSignedIn());
     const shell = dialogShell({ title:text("Collaborate","协作"), subtitle:name });
     shell.dialog.className = "penecho-live-share-dialog penecho-collaborate-dialog";
     shell.dialog.querySelector(".cloud-dialog-mark")?.remove();
@@ -1970,7 +1969,7 @@
     const lead = el("p", {class:"collaborate-lead",text:text("Everyone with the link can draw on this Canvas with you, live.","持有链接的人可以和你实时一起创作这块画布。")});
     // A Canvas kept on this computer becomes a Cloud Canvas; collaboration continues there.
     const storageNote = el("p", {class:"collaborate-storage",text:text("Starting saves this Canvas to your PenEcho Cloud, and you keep working on the Cloud copy.","开始协作会把这块画布保存到你的 PenEcho 云端，之后在云端副本上继续创作。")});
-    const linkExpiry = el("p", {id:`${idBase}-link-expiry`,class:"collaborate-link-expiry",text:text("For free users and guests, collaboration links are valid for 1 day.","免费用户和访客的协作链接有效期为 1 天。")});
+    const linkExpiry = el("p", {id:`${idBase}-link-expiry`,class:"collaborate-link-expiry",text:text("Collaboration links are valid for 1 day.","协作链接有效期为 1 天。")});
     const link = el("input", {id:`${idBase}-link`,readonly:"","data-pe-control":"input","aria-label":text("Collaboration link","协作链接"),"aria-describedby":linkExpiry.id,onfocus:() => link.select()});
     const field = el("div", {class:"live-share-link","data-pe-region":"field"}, [
       el("div", {class:"live-share-label-row"}, [el("label", {class:"live-share-label",for:`${idBase}-link`,text:text("Collaboration link","协作链接")}), el("span", {class:"live-share-live",text:text("On","已开启")})]),
@@ -1978,13 +1977,13 @@
     ]);
     const keep = el("button", {type:"button","data-pe-button":"ghost","data-pe-density":"compact"});
     const pdf = el("button", {type:"button","data-pe-button":"ghost","data-pe-density":"compact",text:text("Download PDF","下载 PDF")});
-    const expiry = el("div", {class:"collaborate-expiry"}, [el("p", {text:text("Unsaved canvas storage: kept for 7 days after the last change.","未保存画布：自最后一次修改起保留 7 天。")}), el("div", {class:"collaborate-expiry-actions"}, [keep, pdf])]);
+    const expiry = el("div", {class:"collaborate-expiry"}, [el("p", {text:text("Unsaved canvas link: kept for 1 day unless saved.","未保存画布链接：有效期 1 天，保存后可长期保留。")}), el("div", {class:"collaborate-expiry-actions"}, [keep, pdf])]);
     const status = el("p", {role:"status","aria-live":"polite"});
     const start = el("button", {type:"button","data-pe-button":"primary","data-pe-density":"standard"});
-    const open = el("button", {type:"button","data-pe-button":"secondary","data-pe-density":"standard",text:text("Open","打开")});
+    const okBtn = el("button", {type:"button","data-pe-button":"secondary","data-pe-density":"standard",text:text("OK","确定")});
     const stop = el("button", {type:"button",class:"live-share-revoke","data-pe-button":"danger","data-pe-density":"standard",text:text("Stop collaborating","停止协作")});
     shell.body.append(lead, storageNote, field, linkExpiry, expiry, status);
-    shell.dialog.append(el("footer", {"data-pe-region":"footer"}, [stop, open, start]));
+    shell.dialog.append(el("footer", {"data-pe-region":"footer"}, [stop, okBtn, start]));
     const endpoint = () => `/api/cloud/canvases/${canvasId}/collaboration`;
     function setStatus(message, tone = "") {
       status.textContent = message;
@@ -1994,14 +1993,14 @@
     function render() {
       const viaLink = byLink(), on = viaLink ? Boolean(linked) : Boolean(current);
       const url = viaLink ? linked?.publicUrl || "" : liveSharePublicUrl(current);
-      field.hidden = !url; link.value = url; open.hidden = !url;
+      field.hidden = !url; link.value = url; okBtn.hidden = !url;
       stop.hidden = !on || viaLink && !linked?.own;
       storageNote.hidden = viaLink || Boolean(canvasId) || isCloudRuntime();
-      expiry.hidden = !viaLink || !on;
+      expiry.hidden = !viaLink || !on || isProjectCanvas || accountSignedIn();
       keep.textContent = accountSignedIn() ? text("Save to keep it","保存以保留") : text("Sign in to save","登录以保存");
       shell.dialog.dataset.liveShare = on ? "on" : "off";
       start.textContent = on ? text("Copy link","复制链接") : text("Start collaborating","开始协作");
-      start.disabled = busy || Boolean(on && !url); stop.disabled = busy; keep.disabled = busy; pdf.disabled = busy; open.disabled = busy;
+      start.disabled = busy || Boolean(on && !url); stop.disabled = busy; keep.disabled = busy; pdf.disabled = busy; okBtn.disabled = busy;
     }
     // Disabled or hidden controls drop focus; keep keyboard users (and Escape) in the dialog.
     function restoreFocus() {
@@ -2031,7 +2030,7 @@
       if (byLink() ? linked : current) { await copyText(link.value); setStatus(copied); return; }
       await startCollaborating();
     }));
-    open.addEventListener("click", () => { if (link.value) window.open(link.value, "_blank", "noopener"); });
+    okBtn.addEventListener("click", () => closeOverlay(shell.overlay));
     stop.addEventListener("click", () => run(async () => {
       if (byLink()) {
         await live.endLink();

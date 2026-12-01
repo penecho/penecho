@@ -32,6 +32,10 @@
   <main>
     <section class="topbar">
       <header class="top-row">
+        <span id="canvasNavHist" class="canvas-nav-hist" role="group" aria-label="History">
+          <button id="canvasNavBack" type="button" class="canvas-nav-hist-btn" data-canvas-nav="-1" aria-label="Back" title="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button id="canvasNavForward" type="button" class="canvas-nav-hist-btn" data-canvas-nav="1" aria-label="Forward" title="Forward"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </span>
         <div class="brand">
           <div class="brand-copy">
             <h1><span>Pen</span><strong>Echo</strong></h1>
@@ -42,8 +46,6 @@
           <span>PenEcho <span class="brand-lines">Lines</span></span>
         </a>
         <div id="canvasDocumentMeta" class="canvas-document-meta">
-          <button id="canvasBreadcrumbParent" class="canvas-breadcrumb-parent" type="button" data-pe-button="ghost" data-pe-density="compact" hidden></button>
-          <span id="canvasBreadcrumbSep" class="canvas-breadcrumb-sep" aria-hidden="true" hidden>/</span>
           <button id="canvasDocumentName" class="canvas-document-name" type="button" data-i18n-aria="canvasRenameCurrent" aria-label="Rename current canvas" data-pe-button="ghost" data-pe-density="compact"><span id="canvasDocumentNameLabel" data-i18n="canvasUntitledName">Untitled canvas</span></button>
           <span id="canvasDocumentNameEditor" class="canvas-document-name-editor" hidden>
             <input id="canvasDocumentNameInput" class="canvas-document-name-input" type="text" maxlength="48" autocomplete="off" data-i18n-placeholder="canvasNamePlaceholder" placeholder="Canvas name" data-i18n-aria="canvasNamePlaceholder" aria-label="Canvas name" hidden>
@@ -69,6 +71,10 @@
         </div>
         <span id="canvasFileActions" class="canvas-file-actions">
           <span id="liveParticipants" class="live-participants" hidden></span>
+          <button id="headerNewCanvasBtn" class="header-new-canvas-btn" type="button" data-i18n-aria="historyNewCanvas" aria-label="New canvas" data-i18n-title="historyNewCanvas" title="New canvas" data-pe-button="secondary" data-pe-density="compact">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="header-new-canvas-label" data-i18n="historyNewCanvas">New canvas</span>
+          </button>
           <button id="headerMcpPill" class="header-mcp-pill" type="button" data-state="off" aria-expanded="false" aria-controls="mcpStatusPopover" data-pe-button="secondary" data-pe-density="compact" hidden>
             <i class="mcp-toolbar-dot" aria-hidden="true"></i><span id="headerMcpName">MCP</span><span id="headerMcpState">Off</span>
           </button>
@@ -97,32 +103,14 @@
           </button>
           <div id="canvasMoreMenu" class="canvas-more-menu" role="menu" data-i18n-aria="canvasMoreActions" aria-label="More canvas actions" data-pe-surface="menu" data-pe-list="menu" hidden>
             <div class="canvas-more-panel" data-more-panel="root">
-              <button id="moreNewCanvasBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M9 14h6M12 11v6"/></svg><span data-i18n="historyNewCanvas">New Canvas</span></button>
-              <button id="moreRenameCanvasBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m14.5 7.5 3 3"/></svg><span data-i18n="renameCanvasAction">Rename</span></button>
-              <button id="moreSaveToProjectBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M3.5 10h6"/></svg><span id="moreSaveToProjectLabel">Save to a Project…</span></button>
-              <a id="moreOpenProjectsLink" role="menuitem" data-pe-button="menu-item" data-pe-density="standard" href="/dashboard.html" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v12H3Z"/></svg><span id="moreOpenProjectsLabel">Open PenEcho Projects ↗</span></a>
-              <button id="moreMoveCanvasBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/></svg><span id="moreMoveCanvasLabel" data-i18n="moveCanvasAction">Move its line to…</span></button>
-              <button id="moreOpenFolderBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="openFolderFinderAction">Open folder in Finder</span></button>
-              <div id="moreSepPrimary" class="menu-sep" role="separator"></div>
-              <button id="moreDownloadTrigger" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-more-sub="download" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 15v5h14v-5"/></svg><span data-i18n="downloadMenuAction">Download</span><svg class="menu-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-              <button type="button" role="menuitem" data-shell-forward="#fullscreenBtn" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span data-i18n="presentAction">Present</span></button>
-              <button type="button" role="menuitem" data-open-examples data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2L10 9Z"/></svg><span data-example-label="examples">Examples</span></button>
-              <div class="menu-sep" role="separator"></div>
-              <button id="canvasMoreMcpSwitch" type="button" role="menuitemcheckbox" aria-checked="false" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="6" rx="1"/><rect x="2.5" y="15.5" width="6" height="6" rx="1"/><rect x="15.5" y="15.5" width="6" height="6" rx="1"/><path d="M12 8.5v3.5M5.5 15.5V12h13v3.5"/></svg><span class="menu-item-label" data-i18n="mcpDrawHereAction">MCP can draw here</span><span class="menu-toggle-pill" aria-hidden="true"><span></span></span></button>
-              <button id="canvasMoreSettingsBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/></svg><span data-i18n="canvasSettingsAction">Canvas settings</span></button>
-              <button id="moreHelpTrigger" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-more-sub="help" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/></svg><span data-i18n="helpMenu">Help</span><svg class="menu-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-              <div id="moreSepDanger" class="menu-sep" role="separator" data-penecho-guest-hide></div>
-              <button id="moreDeleteCanvasBtn" type="button" role="menuitem" class="menu-danger" data-penecho-guest-hide data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg><span data-i18n="deleteCanvasAction">Delete</span></button>
-            </div>
-            <div class="canvas-more-submenu" role="menu" data-more-submenu="download" data-i18n-aria="downloadMenuAction" aria-label="Download" hidden>
-              <button type="button" class="canvas-more-back" data-more-back data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span data-i18n="backLabel">Back</span></button>
+              <div class="canvas-more-heading" data-i18n="downloadMenuAction">Download</div>
               <button type="button" role="menuitem" data-shell-forward="#exportPngBtn" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 3.5 3 3-2.5 4.5 3.5"/></svg><span data-i18n="pngImageAction">PNG image</span></button>
               <button id="exportPdfBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M12 10v7M9 14l3 3 3-3"/></svg><span data-i18n="downloadPdf">Download PDF</span></button>
-            </div>
-            <div class="canvas-more-submenu" role="menu" data-more-submenu="help" data-i18n-aria="helpMenu" aria-label="Help" hidden>
-              <button type="button" class="canvas-more-back" data-more-back data-pe-button="menu-item" data-pe-density="standard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span data-i18n="backLabel">Back</span></button>
-              <button type="button" role="menuitem" data-more-help="shortcuts" data-pe-button="menu-item" data-pe-density="standard"><span data-i18n="helpShortcuts">Keyboard shortcuts</span></button>
-              <a role="menuitem" data-more-help="feedback" data-pe-button="menu-item" data-pe-density="standard" href="https://github.com/penecho/penecho/issues" target="_blank" rel="noopener noreferrer"><span data-i18n="helpFeedback">Send feedback</span></a>
+              <div id="moreSepDraft" class="menu-sep" role="separator" hidden></div>
+              <button id="moreSaveToProjectBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M3.5 10h6"/></svg><span id="moreSaveToProjectLabel">Save to a Project…</span></button>
+              <a id="moreOpenProjectsLink" role="menuitem" data-pe-button="menu-item" data-pe-density="standard" href="/dashboard.html" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v12H3Z"/></svg><span id="moreOpenProjectsLabel">Open PenEcho Projects ↗</span></a>
+              <div id="moreSepStandalone" class="menu-sep" role="separator" hidden></div>
+              <button id="canvasMoreStandaloneSettingsBtn" type="button" role="menuitem" data-pe-button="menu-item" data-pe-density="standard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/></svg><span data-i18n="settingsTitle">Settings</span></button>
             </div>
           </div>
         </div>
@@ -180,19 +168,14 @@
         <span class="toolbar-leading-divider" aria-hidden="true"></span>
         <div class="tool-group primary-tools">
           <div id="aiToolsSection" class="ai-tools-section" role="group" data-i18n-aria="aiTools" aria-label="AI tools">
+          <div id="aiSettingsCluster" class="ai-settings-cluster">
           <div id="aiModelControl" class="ai-model-control">
             <button id="aiModelButton" class="ai-model-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="aiModelMenu" title="Model for Canvas AI" data-pe-button="secondary" data-pe-density="compact"><span id="aiModelLabel">Choose a model</span><svg class="ai-model-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button>
             <div id="aiModelMenu" class="ai-model-menu" role="menu" data-i18n-aria="aiModelPick" aria-label="Model for Canvas AI" hidden></div>
           </div>
-          <div id="autoControl" class="auto-control">
-            <button id="auto" type="button" aria-pressed="false" aria-expanded="false" aria-controls="autoDelayPopover" data-i18n-aria="autoAI" aria-label="Auto AI" data-i18n-title="autoAI" title="Auto AI" data-pe-button="secondary" data-pe-density="compact"><span id="autoLabel">Manual AI</span></button>
-            <div id="autoDelayPopover" class="auto-delay-popover" hidden>
-              <label for="autoDelayRange"><span data-i18n="autoDelay">Auto AI delay</span><output id="autoDelayValue" for="autoDelayRange">5 s</output></label>
-              <input id="autoDelayRange" type="range" min="0" max="10" step="0.1" value="5" data-i18n-aria="autoDelay" aria-label="Auto AI delay">
-            </div>
-          </div>
           <div id="effortControl" class="effort-control" data-effort="medium">
             <button id="aiEffortButton" class="effort-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="effortPopover" data-i18n-aria="reasoningEffort" aria-label="Reasoning effort" title="Reasoning effort" data-pe-button="secondary" data-pe-density="compact">
+              <span id="effortBars" class="effort-bars" data-level="medium" aria-hidden="true"><span></span><span></span><span></span></span>
               <span id="aiEffortLabel"><span class="effort-label-full">Reasoning (Med)</span><span class="effort-label-short">Med</span></span>
               <svg class="effort-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg>
             </button>
@@ -211,40 +194,25 @@
               </div>
             </div>
           </div>
-            <div class="color-orb-control" data-color-control="ai">
-              <button type="button" class="color-orb-trigger color-blue" data-i18n-aria="aiColor" aria-label="AI color" data-i18n-title="aiColor" title="AI color" aria-haspopup="dialog" aria-expanded="false" aria-controls="aiColorPopover" data-pe-button="icon" data-pe-density="compact"><span aria-hidden="true">AI</span></button>
-              <div id="aiColorPopover" class="color-orbit" role="dialog" data-color-popover="ai" data-i18n-aria="aiColor" aria-label="AI color" aria-hidden="true" hidden>
-                <div class="color-picker-heading"><span data-i18n="aiColor">AI color</span><span class="color-picker-value" data-color-value>#2563EB</span></div>
-                <div class="color-preset-wheel">
-                <div class="color-wheel-center" aria-hidden="true"><span data-color-current></span><svg viewBox="0 0 48 20"><path d="M3 15C12-2 15 23 24 8S34 22 45 5"/></svg></div>
-                <button type="button" class="orbit-swatch orbit-1 color-blue active" data-ai-color="#2563eb" data-i18n-aria="colorBlue" aria-label="Blue" data-pe-button="icon" data-pe-density="compact"></button>
-                <button type="button" class="orbit-swatch orbit-2 color-black" data-ai-color="#1f2937" data-i18n-aria="colorBlack" aria-label="Ink black" data-pe-button="icon" data-pe-density="compact"></button>
-                <button type="button" class="orbit-swatch orbit-3 color-red" data-ai-color="#dc2626" data-i18n-aria="colorRed" aria-label="Red" data-pe-button="icon" data-pe-density="compact"></button>
-                <button type="button" class="orbit-swatch orbit-4 color-orange" data-ai-color="#ea580c" data-i18n-aria="colorOrange" aria-label="Orange" data-pe-button="icon" data-pe-density="compact"></button>
-                <button type="button" class="orbit-swatch orbit-5 color-gold" data-ai-color="#ca8a04" data-i18n-aria="colorGold" aria-label="Gold" data-pe-button="icon" data-pe-density="compact"></button>
-                <button type="button" class="orbit-swatch orbit-6 color-green" data-ai-color="#16a34a" data-i18n-aria="colorGreen" aria-label="Green" data-pe-button="icon" data-pe-density="compact"></button>
-                <button type="button" class="orbit-swatch orbit-7 color-cyan" data-ai-color="#0891b2" data-i18n-aria="colorCyan" aria-label="Cyan" data-pe-button="icon" data-pe-density="compact"></button>
-                <button type="button" class="orbit-swatch orbit-8 color-purple" data-ai-color="#9333ea" data-i18n-aria="colorPurple" aria-label="Purple" data-pe-button="icon" data-pe-density="compact"></button>
-                </div>
-                <button type="button" class="custom-color-control" data-custom-color-open aria-expanded="false" aria-controls="aiCustomColor" data-pe-button="ghost"><span data-i18n="customColor">Custom…</span></button>
-                <form id="aiCustomColor" class="custom-color-editor" hidden>
-                  <div class="color-spectrum" data-color-spectrum><span class="color-spectrum-thumb"></span></div>
-                  <div class="color-hue-row"><div class="custom-color-preview" aria-hidden="true"></div><label class="color-hue-label"><span class="sr-only" data-i18n="colorHue">Hue</span><input type="range" data-color-hue min="0" max="360" step="1" data-i18n-aria="colorHue" aria-label="Hue"></label></div>
-                  <div class="color-value-fields">
-                    <label class="color-hex-field">HEX<input type="text" data-custom-color="ai" value="#2563eb" aria-label="HEX" pattern="#[0-9a-fA-F]{6}" maxlength="7" required spellcheck="false" autocomplete="off" autocapitalize="off"></label>
-                    <label>R<input type="number" data-color-channel="0" aria-label="R" min="0" max="255" step="1" required></label><label>G<input type="number" data-color-channel="1" aria-label="G" min="0" max="255" step="1" required></label><label>B<input type="number" data-color-channel="2" aria-label="B" min="0" max="255" step="1" required></label>
-                  </div>
-                  <div class="color-accessible-sliders"><label><span data-i18n="colorSaturation">Saturation</span><input type="range" data-color-saturation min="0" max="100" step="1" data-i18n-aria="colorSaturation" aria-label="Saturation"></label><label><span data-i18n="colorBrightness">Brightness</span><input type="range" data-color-brightness min="0" max="100" step="1" data-i18n-aria="colorBrightness" aria-label="Brightness"></label></div>
-                  <div class="custom-color-actions"><button type="button" data-custom-color-cancel data-pe-button="secondary" data-i18n="customColorCancel">Cancel</button><button type="submit" data-pe-button="primary" data-i18n="customColorApply">Apply</button></div>
-                </form>
-              </div>
+          </div>
+          <div id="autoControl" class="auto-control ai-mode-switch" role="group" data-pe-control="segmented" data-i18n-aria="aiMode" aria-label="AI run mode">
+            <button id="manualAi" class="ai-mode-opt" type="button" aria-pressed="true" data-i18n-title="aiModeManual" title="Manual"><span data-i18n="aiModeManual">Manual</span></button>
+            <button id="auto" class="ai-mode-opt" type="button" aria-pressed="false" aria-expanded="false" aria-controls="autoDelayPopover" data-i18n-aria="autoAI" aria-label="Auto AI" data-i18n-title="autoAI" title="Auto AI"><span id="autoLabel">Auto</span><span id="autoDelayBadge" class="ai-auto-delay" hidden></span></button>
+            <div id="autoDelayPopover" class="auto-delay-popover" hidden>
+              <label for="autoDelayRange"><span data-i18n="autoDelay">Auto AI delay</span><output id="autoDelayValue" for="autoDelayRange">5 s</output></label>
+              <input id="autoDelayRange" type="range" min="0" max="10" step="0.1" value="5" data-i18n-aria="autoDelay" aria-label="Auto AI delay">
             </div>
+          </div>
           <div id="craftsControl" class="plugin-control">
             <button id="craftsButton" class="plugin-trigger crafts-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="craftsPopover" data-i18n-aria="savedCrafts" aria-label="Favorites" data-i18n-title="savedCrafts" title="Favorites" data-pe-button="toolbar" data-pe-density="compact">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.2 6.9 19l1.1-5.6-4.2-3.9 5.7-.7Z"/></svg>
             </button>
           </div>
-            <button id="aiToolbarRun" class="ai-section-label" type="button" data-shell-forward="#aiOrb" title="Run AI">Run AI</button>
+            <button id="aiToolbarRun" class="ai-section-label" type="button" data-shell-forward="#aiOrb" aria-label="Run AI" title="Run AI">
+              <svg class="run-ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.55 4.2L13.75 7.25l-4.2 1.55L8 13l-1.55-4.2-4.2-1.55 4.2-1.55L8 1.5Z"/></svg>
+              <svg class="run-ai-stop" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
+              <span id="aiToolbarRunLabel">Run AI</span>
+            </button>
           </div>
           <div class="mode-tools">
             <button id="canvasViewBtn" class="icon-button" type="button" aria-pressed="false" data-i18n-aria="enterCanvasViewMode" aria-label="View canvas" data-i18n-title="enterCanvasViewMode" title="View canvas" data-pe-button="toolbar" data-pe-density="compact">
@@ -660,9 +628,6 @@
         <div id="canvasViewActions" class="canvas-view-actions" role="toolbar" data-i18n-aria="canvasViewModeActions" aria-label="View mode actions" hidden>
           <button id="canvasViewHand" type="button" data-i18n-aria="canvasViewHand" aria-label="Move canvas" data-i18n-title="canvasViewHand" title="Move canvas" aria-pressed="true" data-pe-button="toolbar" data-pe-density="compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-5a2 2 0 0 1 4 0v8c0 5-3 7-7 7-3 0-5-2-6-4l-3-5a2 2 0 0 1 3-2l1 2"/></svg></button>
           <button id="canvasViewSelect" type="button" data-i18n-aria="canvasViewSelect" aria-label="Select a widget to interact" data-i18n-title="canvasViewSelect" title="Select a widget to interact" aria-pressed="false" data-pe-button="toolbar" data-pe-density="compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 9-7 1-3 7z"/></svg></button>
-          <button id="canvasViewShareBtn" type="button" data-i18n-aria="shareCanvasCloud" aria-label="Share Canvas to PenEcho Cloud" data-i18n-title="shareCanvasCloud" title="Share Canvas to PenEcho Cloud" data-pe-button="toolbar" data-pe-density="compact">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.5M8.3 13.2l7.4 4.5"/></svg>
-          </button>
           <button id="canvasViewDownloadBtn" type="button" data-i18n-aria="exportPng" aria-label="Export PNG" data-i18n-title="exportPng" title="Export PNG" data-pe-button="toolbar" data-pe-density="compact">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 15v5h14v-5"/></svg>
           </button>
@@ -1394,8 +1359,19 @@
               </div>
             </section>
             <section class="settings-group" aria-labelledby="settingsAiHeading"><h3 id="settingsAiHeading" data-i18n="settingsCanvasAI">AI on the canvas</h3>
-<div class="settings-row"><div class="settings-row-copy"><span id="settingsAutoLabel" data-i18n="autoAI">Auto AI</span><small data-i18n="settingsAutoHelp">Respond to your handwriting after you pause.</small></div><div class="settings-row-controls"><select id="settingsCanvasAutoDelay" data-i18n-aria="autoDelay" aria-label="Auto AI delay"><option value="0">0 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select><button id="settingsAutoToggle" class="settings-switch" type="button" role="switch" aria-checked="false" aria-labelledby="settingsAutoLabel" data-pe-control="switch"><span class="settings-switch-thumb" aria-hidden="true"></span></button></div></div>
-<div class="settings-row"><div class="settings-row-copy"><span id="smartSuggestToggleLabel" data-i18n="settingsSmartSuggest">Automatic suggestions</span><small id="smartSuggestToggleHelp" data-i18n="settingsSmartSuggestHelp">Suggest actions beside new ink and in widget toolbars. When off, select ink or open Refine to ask for help.</small></div><button id="smartSuggestToggle" class="settings-switch on" type="button" role="switch" aria-checked="true" aria-labelledby="smartSuggestToggleLabel" aria-describedby="smartSuggestToggleHelp" data-pe-control="switch"><span class="settings-switch-thumb" aria-hidden="true"></span></button></div>
+<div class="settings-row"><div class="settings-row-copy"><span id="settingsAiColorLabel" data-i18n="aiColor">AI color</span><small id="settingsAiColorHelp" data-i18n="settingsAiColorHelp">The color AI uses when it writes on the canvas.</small></div><div id="settingsAiColor" class="settings-ai-color" role="radiogroup" aria-labelledby="settingsAiColorLabel" aria-describedby="settingsAiColorHelp">
+<button type="button" role="radio" data-pe-button="icon" data-pe-density="compact" class="settings-ai-color-swatch color-blue active" data-ai-color="#2563eb" aria-checked="true" data-i18n-aria="colorBlue" aria-label="Blue"></button>
+<button type="button" role="radio" data-pe-button="icon" data-pe-density="compact" class="settings-ai-color-swatch color-black" data-ai-color="#1f2937" aria-checked="false" data-i18n-aria="colorBlack" aria-label="Ink black"></button>
+<button type="button" role="radio" data-pe-button="icon" data-pe-density="compact" class="settings-ai-color-swatch color-red" data-ai-color="#dc2626" aria-checked="false" data-i18n-aria="colorRed" aria-label="Red"></button>
+<button type="button" role="radio" data-pe-button="icon" data-pe-density="compact" class="settings-ai-color-swatch color-orange" data-ai-color="#ea580c" aria-checked="false" data-i18n-aria="colorOrange" aria-label="Orange"></button>
+<button type="button" role="radio" data-pe-button="icon" data-pe-density="compact" class="settings-ai-color-swatch color-gold" data-ai-color="#ca8a04" aria-checked="false" data-i18n-aria="colorGold" aria-label="Gold"></button>
+<button type="button" role="radio" data-pe-button="icon" data-pe-density="compact" class="settings-ai-color-swatch color-green" data-ai-color="#16a34a" aria-checked="false" data-i18n-aria="colorGreen" aria-label="Green"></button>
+<button type="button" role="radio" data-pe-button="icon" data-pe-density="compact" class="settings-ai-color-swatch color-cyan" data-ai-color="#0891b2" aria-checked="false" data-i18n-aria="colorCyan" aria-label="Cyan"></button>
+<button type="button" role="radio" data-pe-button="icon" data-pe-density="compact" class="settings-ai-color-swatch color-purple" data-ai-color="#9333ea" aria-checked="false" data-i18n-aria="colorPurple" aria-label="Purple"></button>
+<label class="settings-ai-color-custom" data-i18n-title="customColor" title="Custom color"><input id="settingsAiColorCustom" type="color" data-ai-color-custom value="#2563eb" data-i18n-aria="customColor" aria-label="Custom color"></label>
+</div></div>
+<div class="settings-row"><div class="settings-row-copy"><span id="settingsAutoLabel" data-i18n="autoAI">Auto AI</span><small data-i18n="settingsAutoHelp">Respond to your handwriting after you pause.</small></div><div class="settings-row-controls"><select id="settingsCanvasAutoDelay" data-i18n-aria="autoDelay" aria-label="Auto AI delay"><option value="0">0 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select><button id="settingsAutoToggle" class="settings-switch on" type="button" role="switch" aria-checked="true" aria-labelledby="settingsAutoLabel" data-pe-control="switch"><span class="settings-switch-thumb" aria-hidden="true"></span></button></div></div>
+<div class="settings-row"><div class="settings-row-copy"><span id="smartSuggestToggleLabel" data-i18n="settingsSmartSuggest">Automatic suggestions</span><small id="smartSuggestToggleHelp" data-i18n="settingsSmartSuggestHelp">Suggest actions beside new ink and in widget toolbars. When off, select ink or open Refine to ask for help.</small></div><button id="smartSuggestToggle" class="settings-switch" type="button" role="switch" aria-checked="false" aria-labelledby="smartSuggestToggleLabel" aria-describedby="smartSuggestToggleHelp" data-pe-control="switch"><span class="settings-switch-thumb" aria-hidden="true"></span></button></div>
 <div class="settings-row"><div class="settings-row-copy"><span id="penGesturesToggleLabel" data-i18n="settingsPenGestures">Pen gestures</span><small id="penGesturesToggleHelp" data-i18n="settingsPenGesturesHelp">Circle + ? explains, a double underline typesets, a small L plots, a strike-through offers Delete.</small></div><button id="penGesturesToggle" class="settings-switch on" type="button" role="switch" aria-checked="true" aria-labelledby="penGesturesToggleLabel" aria-describedby="penGesturesToggleHelp" data-pe-control="switch"><span class="settings-switch-thumb" aria-hidden="true"></span></button></div>
 <div class="settings-row"><div class="settings-row-copy"><span id="stepCheckToggleLabel" data-i18n="settingsStepCheck">Step checker</span><small id="stepCheckToggleHelp" data-i18n="settingsStepCheckHelp">Marks a derivation line that looks wrong. Nothing is checked until you tap the mark.</small></div><button id="stepCheckToggle" class="settings-switch on" type="button" role="switch" aria-checked="true" aria-labelledby="stepCheckToggleLabel" aria-describedby="stepCheckToggleHelp" data-pe-control="switch"><span class="settings-switch-thumb" aria-hidden="true"></span></button></div>
 <div id="suggestionSpendingControl" class="settings-row suggestion-spending" hidden><div class="settings-row-copy"><label><input type="checkbox"> <span data-i18n="suggestPaidEnabled">Use credits after 500 free daily suggestions (0.1 each)</span></label><small data-suggest-spent></small><label><span data-i18n="suggestDailyLimit">Daily suggestion spending limit (credits)</span> <input type="number" min="0.1" max="1000" step="0.1" value="50"></label></div></div>
@@ -1439,6 +1415,7 @@
             <a href="https://github.com/penecho/penecho/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="settingsDownloadMac">Download for macOS</a>
             <a href="https://github.com/penecho/penecho/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="settingsDownloadWin">Download for Windows</a>
             <a href="https://github.com/penecho/penecho" target="_blank" rel="noopener noreferrer" data-i18n="settingsGitHub">GitHub repository</a>
+            <a href="https://github.com/penecho/penecho/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-i18n="settingsChangelog">Changelog</a>
           </div>
             </section>
           </section>

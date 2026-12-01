@@ -223,7 +223,7 @@ function parseLine(line, o = eventOf(line)) {
       }
       return out;
     }
-    case "result": return [{ session:o.session_id, turnEnd:true, clearAsking:true, ...(o.is_error ? { failed:textOf(o.result) || (o.errors || []).join(" ") || "" } : {}) }];
+    case "result": return [{ session:o.session_id, turnEnd:true, clearAsking:true, claudeResult:typeof o.result === "string" ? o.result.trim() : "", ...(o.is_error ? { failed:textOf(o.result) || (o.errors || []).join(" ") || "" } : {}) }];
     case "control_request": return o.request?.subtype === "can_use_tool" ? [{ controlRequest:{ id:String(o.request_id || ""), subtype:o.request.subtype, toolName:String(o.request.tool_name || ""), input:o.request.input || {} } }] : [];
     case "control_cancel_request": return o.request_id ? [{ cancelControlRequest:String(o.request_id) }] : [];
     // Codex
@@ -551,6 +551,160 @@ function parseAntigravity(o, state = {}) {
   return [{ upsert:{ id, state:!done ? "running" : cmdFailed ? "failed" : "done", ...(done ? { output:tail(error || rawOut, OUTPUT_MAX) } : {}), ...tool } }];
 }
 const DIALECTS = { pi:parsePi, opencode:parseOpencode, dsh:parseDsh, kimi:parseKimi, antigravity:parseAntigravity };
+function acpBlockText(block) {
+  if (!block) return "";
+  if (typeof block === "string") return block;
+  if (block.type === "text" && typeof block.text === "string") return block.text;
+  if (block.type === "content" && block.content) return acpBlockText(block.content);
+  if (block.type === "diff") {
+    const file = block.path || "";
+    return file ? `Updated ${file}` : "";
+  }
+  if (typeof block.text === "string") return block.text;
+  return "";
+}
+function acpContentText(content, rawOutput) {
+  const parts = [];
+  if (Array.isArray(content)) {
+    for (const item of content) {
+      const t = acpBlockText(item);
+      if (t) parts.push(t);
+    }
+  } else if (content && typeof content === "object") {
+    const t = acpBlockText(content);
+    if (t) parts.push(t);
+  } else if (typeof content === "string" && content) {
+    parts.push(content);
+  }
+  const fromContent = parts.join("\n").trim();
+  if (fromContent) return fromContent;
+  if (typeof rawOutput === "string") return rawOutput;
+  if (rawOutput && typeof rawOutput === "object") {
+    if (typeof rawOutput.output === "string") return rawOutput.output;
+    if (typeof rawOutput.text === "string") return rawOutput.text;
+    if (typeof rawOutput.error === "string") return rawOutput.error;
+    if (typeof rawOutput.error?.message === "string") return rawOutput.error.message;
+  }
+  return "";
+}
+function acpContentImages(content) {
+  const list = Array.isArray(content) ? content : content ? [content] : [];
+  const raw = [];
+  for (const item of list) {
+    const inner = item?.type === "content" ? item.content : item;
+    if (inner?.type === "image") raw.push(inner);
+  }
+  return imagesOf(raw);
+}
+function acpTool(update, agent = "") {
+  const input = update.rawInput && typeof update.rawInput === "object" ? update.rawInput
+    : update.args && typeof update.args === "object" ? update.args : {};
+  const name = String(update.name || update.toolName || update.tool_name || "").trim();
+  if (name) {
+    if (agent === "antigravity") return agyTool(name, input);
+    if (agent === "kimi") return kimiTool(name, input);
+    return toolRow(name, input);
+  }
+  const title = String(update.title || "").trim();
+  const loc = Array.isArray(update.locations) ? update.locations.find(l => l?.path)?.path : "";
+  const file = input.file_path || input.filePath || input.path || input.file || input.AbsolutePath || input.Path || loc || "";
+  const kind = String(update.kind || "").toLowerCase();
+  if (kind === "read") return { verb:"Read", target:file || title };
+  if (kind === "edit" || kind === "delete" || kind === "move") return { verb:"Edited", target:file || title };
+  if (kind === "execute") {
+    const cmd = input.command || input.CommandLine || title;
+    const summary = typeof (input.description || input.summary || input.toolSummary) === "string" ? oneLine(input.description || input.summary || input.toolSummary, 160) : "";
+    return { verb:"Ran", target:cmd, code:true, ...(summary ? { summary } : {}) };
+  }
+  if (kind === "search") return { verb:"Searched for", target:input.pattern || input.query || input.Query || title };
+  if (kind === "fetch") return { verb:"Opened", target:input.url || input.Url || title };
+  if (kind === "think") return { verb:"Asked a helper to", target:input.description || input.prompt || title };
+  if (title) {
+    const mapped = agent === "kimi" ? kimiTool(title, input) : toolRow(title, input);
+    if (mapped.verb !== `Used ${title}` || !file) return mapped;
+    return { verb:`Used ${title}`, target:file };
+  }
+  return { verb:"Used tool", target:file || "" };
+}
+function flushAcpThought(state) {
+  const raw = state?.acpThought || "";
+  if (!raw) return [];
+  state.acpThought = "";
+  const thought = cleanThinking(raw);
+  return thought ? [{ add:{ kind:"say", thinking:true, text:clip(thought, TEXT_MAX) } }] : [];
+}
+function flushAcpText(state) {
+  const raw = state?.acpText || "";
+  if (!raw) return [];
+  state.acpText = "";
+  return raw.trim() ? said(raw) : [];
+}
+function flushAcpState(state) {
+  return [...flushAcpThought(state), ...flushAcpText(state)];
+}
+// Parses ACP `session/update` notifications (`agy acp`, `opencode acp`, `kimi acp`) into PenEcho activity changes.
+function parseAcpUpdate(note, state = {}, agent = "") {
+  if (!note || note.method !== "session/update") return [];
+  const update = note.params?.update;
+  if (!update || typeof update !== "object") return [];
+  const kind = update.sessionUpdate;
+  if (kind === "agent_message_chunk") {
+    const out = flushAcpThought(state);
+    const chunk = acpBlockText(update.content);
+    if (chunk) state.acpText = (state.acpText || "") + chunk;
+    return out;
+  }
+  if (kind === "agent_thought_chunk") {
+    const out = flushAcpText(state);
+    const chunk = acpBlockText(update.content);
+    if (chunk) state.acpThought = (state.acpThought || "") + chunk;
+    return out;
+  }
+  if (kind === "tool_call" || kind === "tool_call_update") {
+    const out = flushAcpState(state);
+    const rawId = String(update.toolCallId || update.tool_call_id || "").trim();
+    if (!rawId) return out;
+    state.acpTools ||= {};
+    const prev = state.acpTools[rawId] || {};
+    const merged = {
+      ...prev,
+      ...update,
+      rawInput:update.rawInput || update.args || prev.rawInput || prev.args,
+      title:update.title || prev.title,
+      name:update.name || update.toolName || update.tool_name || prev.name,
+      kind:update.kind || prev.kind,
+      locations:update.locations?.length ? update.locations : prev.locations,
+    };
+    state.acpTools[rawId] = merged;
+    const status = String(merged.status || "").toLowerCase();
+    const terminal = status === "completed" || status === "failed" || status === "error" || status === "cancelled";
+    const tool = acpTool(merged, agent);
+    const outputText = terminal ? acpContentText(update.content, update.rawOutput) : "";
+    const failed = status === "failed" || status === "error" || status === "cancelled"
+      || (terminal && agent === "antigravity" && tool.verb === "Ran" && AGY_NONZERO_EXIT.test(outputText));
+    const images = terminal ? acpContentImages(update.content) : [];
+    const row = {
+      id:`acp-${rawId}`,
+      state:!terminal ? "running" : failed ? "failed" : "done",
+      ...(terminal && outputText ? { output:tail(outputText, OUTPUT_MAX) } : {}),
+      ...(images.length ? { images } : {}),
+      ...tool,
+    };
+    if (terminal) delete state.acpTools[rawId];
+    out.push({ upsert:row });
+    return out;
+  }
+  if (kind === "plan" || kind === "plan_update") {
+    const todos = parseTodos(update.entries || update.steps || update.plan);
+    if (!todos.length) return [];
+    return [...flushAcpState(state), { upsert:{ id:"acp-plan", verb:"Updated its plan", target:"", todos, state:"done" } }];
+  }
+  if (kind === "config_option_update" && Array.isArray(update.configOptions)) {
+    const modelOpt = update.configOptions.find(o => o?.id === "model" || o?.category === "model");
+    if (typeof modelOpt?.currentValue === "string" && modelOpt.currentValue) return [{ model:modelOpt.currentValue }];
+  }
+  return [];
+}
 // Each of these agents has its own words for the same few things, so a line is read knowing which agent printed it.
 // `state` is the run's own, for an agent whose words come in pieces.
 function parseDialect(dialect, line, state) {
@@ -681,7 +835,7 @@ function nowFrom(row) {
 }
 
 class ActivityLog {
-  constructor(directory) { this.directory = directory; this.logs = new Map(); this.seqs = new Map(); }
+  constructor(directory) { this.directory = directory; this.logs = new Map(); this.seqs = new Map(); this.lastAts = new Map(); }
   fileOf(project, slug) { return path.join(this.directory, "runs", project.id, `${String(slug).replace(/[^\p{L}\p{N}-]/gu, "_")}.activity.jsonl`); }
   // The pictures sit in files beside the rows, so the rows stay small. A file the agent read may be gone by the time you look.
   picturesOf(project, slug) { return this.fileOf(project, slug).replace(/\.activity\.jsonl$/, ".pictures"); }
@@ -694,14 +848,14 @@ class ActivityLog {
     } catch { /* The step still shows, only without its picture. */ }
     return names;
   }
-  // Just the latest seq number for a Line, without loading and holding hundreds of MB of historical activity rows in RAM (PE-988).
-  // Once loaded (or mutated in this process), the live log's seq is returned directly; otherwise read from the file's tail once.
-  seqOf(project, slug) {
+  // Just the latest seq and last row timestamp for a Line, without loading and holding hundreds of MB of historical activity rows in RAM (PE-988).
+  // Once loaded (or mutated in this process), the live log's seq and last row `at` are returned directly; otherwise read from the file's tail once.
+  tailMeta(project, slug) {
     const key = `${project.id}/${slug}`;
     const loaded = this.logs.get(key);
-    if (loaded) return loaded.seq;
-    if (this.seqs.has(key)) return this.seqs.get(key);
-    let seq = 0, fd = null;
+    if (loaded) return { seq:loaded.seq, lastAt:loaded.rows[loaded.rows.length - 1]?.at || 0 };
+    if (this.seqs.has(key) && this.lastAts.has(key)) return { seq:this.seqs.get(key), lastAt:this.lastAts.get(key) };
+    let seq = 0, lastI = -1, lastAt = 0, fd = null;
     try {
       fd = fs.openSync(this.fileOf(project, slug), "r");
       const size = fs.fstatSync(fd).size;
@@ -711,9 +865,14 @@ class ActivityLog {
           const buf = Buffer.allocUnsafe(win), got = fs.readSync(fd, buf, 0, win, size - win);
           const lines = buf.subarray(0, got).toString("utf8").split("\n");
           let parsedAny = false;
-          for (let i = win < size ? 1 : 0; i < lines.length; i++) {
-            if (!lines[i]) continue;
-            try { const row = JSON.parse(lines[i]); parsedAny = true; if ((row?.seq || 0) > seq) seq = row.seq; } catch { /* Partial or corrupt line. */ }
+          for (let idx = win < size ? 1 : 0; idx < lines.length; idx++) {
+            if (!lines[idx]) continue;
+            try {
+              const row = JSON.parse(lines[idx]);
+              parsedAny = true;
+              if ((row?.seq || 0) > seq) seq = row.seq;
+              if (typeof row?.i === "number" && row.i >= lastI) { lastI = row.i; lastAt = row.at || 0; }
+            } catch { /* Partial or corrupt line. */ }
           }
           if (parsedAny || win === size) break;
           win = Math.min(size, win * 4);
@@ -722,8 +881,27 @@ class ActivityLog {
     } catch { /* No run has happened yet. */ }
     finally { if (fd !== null) { try { fs.closeSync(fd); } catch {} } }
     if (this.seqs.size >= 50000) this.seqs.clear();
+    if (this.lastAts.size >= 50000) this.lastAts.clear();
     this.seqs.set(key, seq);
-    return seq;
+    this.lastAts.set(key, lastAt);
+    return { seq, lastAt };
+  }
+  seqOf(project, slug) { return this.tailMeta(project, slug).seq; }
+  lastAtOf(project, slug) { return this.tailMeta(project, slug).lastAt; }
+  // Checks whether a Line's activity log contains any row for `stepId` without retaining historical logs in RAM.
+  hasStep(project, slug, stepId) {
+    if (!stepId) return false;
+    const key = `${project.id}/${slug}`;
+    const loaded = this.logs.get(key);
+    if (loaded) return loaded.rows.some(r => r.step === stepId);
+    let raw;
+    try { raw = fs.readFileSync(this.fileOf(project, slug), "utf8"); } catch { return false; }
+    if (!raw.includes(stepId) && !raw.includes("\\u")) return false;
+    for (const line of raw.split("\n")) {
+      if (!line || (!line.includes(stepId) && !line.includes("\\u"))) continue;
+      try { if (JSON.parse(line)?.step === stepId) return true; } catch { /* Corrupt line. */ }
+    }
+    return false;
   }
   // A row changes as a tool finishes, so the file keeps every version and the newest one wins when it is read back.
   load(project, slug, { keepRunning = false } = {}) {
@@ -749,6 +927,7 @@ class ActivityLog {
     } catch { /* No run has happened yet. */ }
     this.logs.set(key, log);
     this.seqs.set(key, log.seq);
+    this.lastAts.set(key, log.rows[log.rows.length - 1]?.at || 0);
     return log;
   }
   persist(log, row) {
@@ -830,7 +1009,7 @@ class ActivityLog {
     const log = this.load(project, slug);
     return { rows:log.rows.filter(row => row.seq > after).slice(-KEEP_MAX), seq:log.seq };
   }
-  forget(project, slug) { const key = `${project.id}/${slug}`; this.logs.delete(key); this.seqs.delete(key); }
+  forget(project, slug) { const key = `${project.id}/${slug}`; this.logs.delete(key); this.seqs.delete(key); this.lastAts.delete(key); }
 }
 
-module.exports = { eventOf, retryRow, ActivityLog, parseLine, parseAppServer, parseDialect, userLine, OMP_RPC_EVENT_FILTER, isPiNoiseLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isPiTurnEnd, isResult, backgroundOf, toolRow, kimiTool, agyTool, AGY_OAUTH_EXPIRED, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, questionsOf, richQuestionsOf, nowFrom, plainCommand, oneLine, partsText, textOf, imagesOf, clip, tail, jsonOf, said, cleanThinking, OUTPUT_MAX, TEXT_MAX };
+module.exports = { eventOf, retryRow, ActivityLog, parseLine, parseAppServer, parseAcpUpdate, flushAcpState, acpTool, parseDialect, userLine, OMP_RPC_EVENT_FILTER, isPiNoiseLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isPiTurnEnd, isResult, backgroundOf, toolRow, kimiTool, agyTool, AGY_OAUTH_EXPIRED, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, questionsOf, richQuestionsOf, nowFrom, plainCommand, oneLine, partsText, textOf, imagesOf, clip, tail, jsonOf, said, cleanThinking, OUTPUT_MAX, TEXT_MAX };

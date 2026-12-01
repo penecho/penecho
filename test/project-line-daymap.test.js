@@ -12,7 +12,7 @@ function filters(saved = {}) {
   let stored = JSON.stringify(saved);
   const context = vm.createContext({
     localStorage:{ getItem:() => stored, setItem:(_k, v) => { stored = v; } },
-    lineState:status.lineState, lineNeedsYou:status.lineNeedsYou, isTodo:status.isTodo, toReview:status.toReview, toLookAt:status.toLookAt, isWork:status.isWork,
+    lineState:status.lineState, lineNeedsYou:status.lineNeedsYou, workRunning:status.workRunning, isTodo:status.isTodo, toReview:status.toReview, toLookAt:status.toLookAt, isWork:status.isWork,
     lineHint:(_p, l) => l.unread ? 'unread' : '',
     rowFacts:l => ({ at:l.at || 0, text:`${l.title || ''} ${l.code || ''}`.toLowerCase() }),
     Pano:{ words:{}, kept:{} },
@@ -169,7 +169,7 @@ function trackUI(nowMs) {
     openQuestions:l => l.asking?.questions || (l.stations || []).filter(s => s.state === 'open'),
     lineState:l => l.state || lineStatus.statusOf(l),
     toReview:l => (l.state || lineStatus.statusOf(l)) === 'ready' && !l.reviewed,
-    lineNeedsYou:l => (l.state || lineStatus.statusOf(l)) === 'wait' || Boolean(l.asking?.questions?.length),
+    workRunning:() => false, lineNeedsYou:l => (l.state || lineStatus.statusOf(l)) === 'wait' || Boolean(l.asking?.questions?.length),
     isTodo:() => false,
     isWork:s => s.kind === 'work',
     lineHint:() => '',
@@ -272,7 +272,7 @@ test('resetHomeFilters clears status, text, expansions and scroll back to defaul
     project:() => p,
     homeTop,
     refreshDesk:() => { deskRefreshed++; },
-    lineState:status.lineState, lineNeedsYou:status.lineNeedsYou, isTodo:status.isTodo, toReview:status.toReview, toLookAt:status.toLookAt, isWork:status.isWork,
+    lineState:status.lineState, lineNeedsYou:status.lineNeedsYou, workRunning:status.workRunning, isTodo:status.isTodo, toReview:status.toReview, toLookAt:status.toLookAt, isWork:status.isWork,
     ACT:{}, S:{ plan:[] }, document:{ addEventListener:() => {} }, esc, ic:() => '',
   });
   vm.runInContext(source, context);
@@ -369,7 +369,7 @@ test('Home renders spawned Lines once, inside their session, across days, filter
   Object.assign(ui, {
     document, $, CSS:{ escape:String }, allLines:p => [...p.lines, ...p.landed, ...p.backlog],
     project:() => p, lineState:l => l.state || status.lineState(l), toLookAt:status.toLookAt,
-    working:() => 0, lineNeedsYou:status.lineNeedsYou, toReview:status.toReview, canReview:status.canReview, isPinned:() => false, topicFilter:() => '',
+    working:() => 0, lineNeedsYou:status.lineNeedsYou, workRunning:status.workRunning, toReview:status.toReview, canReview:status.canReview, isPinned:() => false, topicFilter:() => '',
     lineHintTag:() => '', lineHintClass:() => '', shortWhen:at => new Date(at).toLocaleDateString(),
     plural:(n, one, many) => n + ' ' + (n === 1 ? one : many),
   });
@@ -419,6 +419,57 @@ test('Home renders spawned Lines once, inside their session, across days, filter
   assert.deepEqual(rows(document), ['navigation']);
 });
 
+test('a line that wrote in another code folder has a lane in that folder too, in All and on its tab', () => {
+  const { document } = require('./helpers/dom.js').parseHTML('<html><body><div id="panoResults"></div><div id="panoFolders"></div><section id="rows"></section></body></html>');
+  const now = new Date(2026, 10, 18, 12).getTime(), ui = trackUI(now);
+  const make = (id, at, extra = {}) => line(id, 'notes', [{ id:'n1', kind:'note', text:'A note' }], { lastActivityAt:at, ...extra });
+  const guest = make('guest', now - 1000, { codeFolder:'/app', branch:'feature', touched:['/api'] });
+  const p = { id:'p', landed:[], backlog:[], trunk:'main', code:true,
+    folders:[{ path:'/app', name:'app', trunk:'main', git:true, branches:{ feature:{} } }, { path:'/api', name:'api', trunk:'develop', git:true, branches:{ feature:{} } }],
+    lines:[guest, make('app-own', now - 2000, { codeFolder:'/app' }), make('api-own', now - 3000, { codeFolder:'/api', branch:'feature' }), make('off', now - 4000, { offMain:true, touched:['/app'] })] };
+  const $ = (selector, root = document) => root.querySelector(selector);
+  Object.assign(ui, {
+    document, $, CSS:{ escape:String }, allLines:p => [...p.lines, ...p.landed, ...p.backlog],
+    project:() => p, lineState:l => l.state || status.lineState(l), toLookAt:status.toLookAt,
+    working:() => 0, lineNeedsYou:status.lineNeedsYou, workRunning:status.workRunning, toReview:status.toReview, canReview:status.canReview, isPinned:() => false, topicFilter:() => '',
+    lineHintTag:() => '', lineHintClass:() => '', shortWhen:at => new Date(at).toLocaleDateString(),
+    plural:(n, one, many) => n + ' ' + (n === 1 ? one : many),
+    boxTarget:() => null, homeBox:() => null, renderPathPreview:() => {},
+  });
+  const pano = vm.runInContext('Pano', ui);
+  pano.el = document.body;
+  pano.sheet = pano.rowsEl = $('#rows');
+  const lanes = folder => Array.from(document.querySelectorAll(`.hl-folder[data-folder="${folder}"] [data-row]`), r => [r.dataset.row, r.dataset.visit || '', Boolean(r.closest('.hl-branch'))]);
+  pano.update();
+  // All: its own lane under its branch in /app, and one more on the trunk of /api that says where it is from.
+  assert.deepEqual(lanes('/app'), [['guest', '', true], ['app-own', '', false], ['off', '/app', false]]);
+  assert.deepEqual(lanes('/api'), [['guest', '/api', false], ['api-own', '', true]]);
+  assert.match($('.hl-folder[data-folder="/api"] [data-visit] .hl-words').textContent, /^app\b/);
+  assert.ok($('.hl-off [data-row="off"]:not([data-visit])'));
+  // Each line is counted once, so nothing is said to be left out.
+  assert.equal($('#panoResults').hidden, true);
+  assert.deepEqual(Array.from(document.querySelectorAll('.pf-tab b'), b => b.textContent), ['3', '2']);
+  // A line that changed is written again in both of its lanes.
+  p.lines[0] = { ...guest, title:'guest renamed' };
+  pano.update();
+  assert.deepEqual(Array.from(document.querySelectorAll('[data-row="guest"] .row-title-text'), t => t.textContent), ['guest renamed', 'guest renamed']);
+  // Opening one of its two lanes opens that one alone.
+  const openRows = () => Array.from(document.querySelectorAll('.hl-row.is-open'), r => [r.dataset.row, r.dataset.visit || '', r.querySelectorAll('.hl-detail').length]);
+  assert.equal($('[data-row="guest"][data-visit] .hl-hit').dataset.visit, '/api');
+  vm.runInContext('laneDetailHTML = () => `<div class="hl-detail"></div>`', ui);
+  pano.opened.p = pano.rowKey({ l:guest, visit:'/api' });
+  pano.update();
+  assert.deepEqual(openRows(), [['guest', '/api', 1]]);
+  pano.opened.p = 'guest';
+  pano.update();
+  assert.deepEqual(openRows(), [['guest', '', 1]]);
+  pano.opened.p = '';
+  // The folder's tab lists it with the folder's own lines.
+  ui.setHomeChoice(p, { folder:'/api' });
+  pano.update();
+  assert.deepEqual(Array.from(document.querySelectorAll('[data-row]'), r => [r.dataset.row, r.dataset.visit || '']), [['guest', '/api'], ['api-own', '']]);
+  assert.equal($('#panoResults').hidden, true);
+});
 test('Home filter matches job IDs on the Line itself and on spawned sub-Lines, including under To review', () => {
   const { document } = require('./helpers/dom.js').parseHTML('<html><body><div id="panoResults"></div><section id="rows"></section></body></html>');
   const now = new Date(2026, 10, 20, 6, 30).getTime(), ui = trackUI(now);
@@ -431,7 +482,7 @@ test('Home filter matches job IDs on the Line itself and on spawned sub-Lines, i
   Object.assign(ui, {
     document, $, CSS:{ escape:String }, allLines:p => [...p.lines, ...p.landed, ...p.backlog],
     project:() => p, lineState:l => l.state || status.lineState(l), toLookAt:status.toLookAt,
-    working:() => 0, lineNeedsYou:status.lineNeedsYou, toReview:l => l.state === 'ready' && !l.reviewed, canReview:status.canReview, isPinned:() => false, topicFilter:() => '',
+    working:() => 0, lineNeedsYou:status.lineNeedsYou, workRunning:status.workRunning, toReview:l => l.state === 'ready' && !l.reviewed, canReview:status.canReview, isPinned:() => false, topicFilter:() => '',
     lineReviewed:status.lineReviewed, STATE_TEXT:{ reviewed:'Reviewed', ready:'Finished' },
     lineHintTag:() => '', lineHintClass:() => '', shortWhen:at => new Date(at).toLocaleDateString(),
     plural:(n, one, many) => n + ' ' + (n === 1 ? one : many),

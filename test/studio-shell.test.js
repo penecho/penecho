@@ -102,18 +102,19 @@ test("the title bar More menu forwards to the original Canvas buttons", () => {
     menuHtml = html.slice(menuStart, menuEnd);
   assert.match(menuHtml, /<div id="canvasMoreMenu"[^>]*role="menu"[^>]*hidden>/);
   const targets = [...menuHtml.matchAll(/role="menuitem"[^>]*data-shell-forward="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(targets, ["#fullscreenBtn", "#exportPngBtn"]);
+  assert.deepEqual(targets, ["#exportPngBtn"]);
   for (const id of ["newCanvasBtn", "historyBtn", "exportPngBtn", "collaborateCanvasBtn", "settingsBtn"]) assert.match(html, new RegExp(`<button id="${id}"`));
-  for (const id of ["headerMcpPill", "canvasShareMenu", "shareDrawTogetherBtn", "shareViewLinkBtn", "moreNewCanvasBtn", "moreRenameCanvasBtn", "moreDownloadTrigger", "exportPdfBtn", "canvasMoreMcpSwitch", "canvasMoreSettingsBtn", "moreHelpTrigger", "moreDeleteCanvasBtn"]) {
+  for (const id of ["headerNewCanvasBtn", "headerMcpPill", "canvasShareMenu", "shareDrawTogetherBtn", "shareViewLinkBtn", "exportPdfBtn", "canvasMoreStandaloneSettingsBtn"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
+  for (const removed of ["moreNewCanvasBtn", "moreRenameCanvasBtn", "moreMoveCanvasBtn", "moreOpenFolderBtn", "moreDownloadTrigger", "canvasMoreMcpSwitch", "canvasMoreSettingsBtn", "moreHelpTrigger", "moreDeleteCanvasBtn"]) {
+    assert.doesNotMatch(menuHtml, new RegExp(`id="${removed}"`), `${removed} was removed from #canvasMoreMenu`);
+  }
   assert.doesNotMatch(html, /id="echoCanvasBtn"|data-shell-forward="#echoCanvasBtn"/);
-  // Menu items mirror hidden/disabled state of their targets (even when inside #canvasCommandProxies) and support nested keyboard navigation.
+  // Menu items mirror hidden/disabled state of their targets (even when inside #canvasCommandProxies).
   assert.match(js, /#canvasCommandProxies/);
   assert.match(js, /item\.hidden = !target \|\| target\.hidden;/);
   assert.match(js, /item\.disabled = Boolean\(target\?\.disabled\);/);
-  assert.match(js, /event\.key === "ArrowRight"/);
-  assert.match(js, /event\.key === "ArrowLeft"/);
   assert.match(js, /event\.key === "Escape"/);
 });
 
@@ -188,4 +189,24 @@ test("Canvas ink suggestions dock in an attached shelf below the AI bar without 
   assert.match(css, /#aiToolsSection > \.assist-bar\.in-ai-bar \{[^}]*position: absolute;[^}]*top: calc\(100% \+ 6px\);[^}]*right: -1px;/);
   assert.doesNotMatch(css, /#aiToolsSection:has\(> \.assist-bar\.in-ai-bar[^)]*\) > :is\([^)]*#aiModelControl/);
   assert.doesNotMatch(css, /#aiToolsSection:has\(> \.assist-bar\.in-ai-bar[^)]*\) > :is\([^)]*#effortControl/);
+});
+
+test("the Canvas AI bar groups model and reasoning and offers an explicit Manual/Auto switch", () => {
+  const html = read("public/index.html"), css = read("public/studio-shell.css"),
+    core = read("src/client/app/core.js"), shell = read("public/studio-shell.js");
+  const cluster = html.slice(html.indexOf('id="aiSettingsCluster"'), html.indexOf('id="autoControl"'));
+  assert.match(cluster, /id="aiModelControl"[\s\S]*?id="aiModelButton"[\s\S]*?id="effortControl"[\s\S]*?id="aiEffortButton"[\s\S]*?id="effortBars"[\s\S]*?data-level="medium"/);
+  const autoControl = html.match(/<div id="autoControl"[^>]*>/)?.[0] || "";
+  assert.match(autoControl, /data-pe-control="segmented"/);
+  assert.match(autoControl, /role="group"/);
+  assert.match(html, /<button id="manualAi"[^>]*aria-pressed="true"/);
+  assert.match(html, /<button id="auto"[^>]*aria-pressed="false"[\s\S]*?id="autoLabel">Auto<\/span>/);
+  assert.match(html, /id="aiToolbarRun"[\s\S]*?run-ai-spark[\s\S]*?id="aiToolbarRunLabel">Run AI<\/span>/);
+  assert.doesNotMatch(html, /aiToolbarRunHint|run-ai-kbd/);
+  assert.match(css, /#autoControl \.ai-mode-opt\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--studio-panel\);/);
+  assert.doesNotMatch(css, /run-ai-kbd/);
+  assert.doesNotMatch(shell, /aiToolbarRunHint|⌘↵|Ctrl\+↵/);
+  assert.match(core, /querySelector\("#manualAi"\)/);
+  assert.match(core, /badge\.hidden = !state\.auto/);
+  assert.match(shell, /querySelector\("#aiToolbarRunLabel"\)/);
 });

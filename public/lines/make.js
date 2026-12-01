@@ -325,12 +325,19 @@ ACT['make-mc-link'] = async () => {
   }, 4000);
 };
 ACT['make-mc-add'] = async el => {
-  const form = el.closest('.composer'), c = makeBox(form), m = typeof mcFindMeeting === 'function' ? mcFindMeeting(el.dataset.m) : (MC.meetings || []).find(x => x.id === el.dataset.m), p = project();
-  if (!m || !p) return;
+  const form = el.closest('.composer'), c = makeBox(form), m = typeof mcFindMeeting === 'function' ? mcFindMeeting(el.dataset.m) : (MC.meetings || []).find(x => x.id === el.dataset.m);
+  if (!m) return;
+  let p = null;
+  if (form?.dataset.on === 'quick-start' && typeof qsResolveTargetState === 'function') {
+    try { p = await qsResolveTargetState(); } catch (error) { toast(mcSay(error)); return; }
+  } else {
+    p = project();
+  }
+  if (!p) return;
   c.panel = null; redrawBox(form.dataset.comp, { focus:false });
   const l = form.dataset.on === 'step' ? lineById(p, S.route.line) : null;
   if (l) { await mcAddNodeToLine(p, l, m); return; }
-  // From the home: the meeting is a line of its own in this project.
+  // From the home or Quick Start: the meeting is a line of its own in the chosen project.
   try {
     const made = await api(`${pathFor(p.id)}/meetings`, { method:'POST', body:{ meetingId:m.id } });
     mcRememberLink(m.id, { projectId:p.id, projectName:p.name, color:p.color || '', slug:made.slug, title:m.title || made.slug, status:'waiting', ownLine:true, step:'', updatedAt:Date.now() });

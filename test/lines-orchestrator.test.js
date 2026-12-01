@@ -869,8 +869,10 @@ test('Orchestrator keeps its composer, sessions and tools and points to Statisti
   assert.match(h.document.querySelector('.orch-top [data-view="stats"]').textContent, /Agent record & prices/);
   h.state.data = { sessions:[], tools:[] };
   assert.match(h.run('orchSessionsHTML(project())'), /rates each Work from 1 to 5/);
-  assert.doesNotMatch(h.run('orchestratorHTML({ id:"project", myCanvases:true })'), /data-view="stats"/);
+  assert.match(h.run('orchestratorHTML({ id:"project", myCanvases:true })'), /data-view="stats"/, 'local My Canvases Orchestrator links to Statistics');
   h.c.HOSTED = true;
+  assert.doesNotMatch(h.run('orchestratorHTML(project())'), /data-view="stats"/, 'hosted Orchestrator omits Statistics');
+  assert.doesNotMatch(h.run('orchestratorHTML({ id:"project", myCanvases:true })'), /data-view="stats"/, 'hosted My Canvases Orchestrator omits Statistics');
   assert.doesNotMatch(h.run('orchestratorHTML(project())'), /orchAgentsPanel|orch-agents-toggle/, 'a hosted page shows no local agents panel');
   assert.match(h.run('orchestratorHTML(project())'), /class="page orch-page agents-hidden"/);
   h.c.HOSTED = false;
@@ -1767,4 +1769,23 @@ test('orchRefreshBox and forced orchPaint preserve #orchGoal focus and selection
   h.c.orchRefreshBox();
   assert.ok(h.document.querySelector('#orchGoal'));
   assert.equal(active, other, 'does not steal focus from another focused control');
+});
+
+test('Orchestrator Start picker omits PenEcho Auto and falls back when every saved preset is excluded from orchestrator', () => {
+  const h = harness({ preferences:new Map([['penecho-orchestrator-agent-v1', 'auto']]) });
+  h.run("Object.assign(ORCHSET, { project:'project', data:{} })");
+  h.c.S.presets.presets = [
+    { id:'first', name:'First agent', agent:'first', available:true, allowDelegation:false },
+    { id:'saved', name:'Saved agent', agent:'saved', available:true, allowDelegation:false },
+  ];
+  h.render();
+  assert.equal(h.document.querySelector('#orchAgent').dataset.orchPreset, 'first', 'falls back from remembered auto to a visible preset');
+  const labels = h.openPicker().filter(item => 'checked' in item).map(item => item.label);
+  assert.equal(labels.some(l => l.startsWith('PenEcho Auto')), false, 'PenEcho Auto hidden when no preset allows orchestrator assignments');
+  assert.equal(labels.length, 2, 'manual visible presets remain selectable');
+
+  h.c.S.presets.presets[1].allowDelegation = true;
+  h.render();
+  assert.equal(h.document.querySelector('#orchAgent').dataset.orchPreset, 'auto', 'restores PenEcho Auto once an eligible preset exists');
+  assert.equal(h.openPicker()[0].label, 'PenEcho Auto · Model and effort chosen automatically');
 });

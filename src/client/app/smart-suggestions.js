@@ -34,7 +34,7 @@
     assistAiBarWide = window.matchMedia?.("(min-width: 701px)"),
     assistAiBarBesidePanel = window.matchMedia?.("(min-width: 901px)"),
     smartSuggest = {
-      enabled:(() => { try { return localStorage.getItem(SMART_SUGGEST_STORAGE_KEY) !== "false"; } catch { return true; } })(),
+      enabled:(() => { try { return localStorage.getItem(SMART_SUGGEST_STORAGE_KEY) === "true"; } catch { return false; } })(),
       available:window.PENECHO_CONFIG?.smartSuggestions === true,
       access:null,
       availability:{ pending:null, controller:null, checkedAt:0, nextAt:0, retryAfterAt:0, failures:0, authRequired:false },
@@ -250,7 +250,11 @@
       actions.append(node);
     };
     if (allowance?.tier === "guest") button(suggestionCopy("Sign in", "登录"), () => window.PenEchoCloudSettings?.signIn(() => void refreshSmartSuggestAvailability()));
-    if (allowance && allowance.tier !== "guest" && allowance.tier !== "subscriber" && typeof openSettings === "function") button(suggestionCopy("Spending settings", "积分设置"), () => { hideAssist("settings"); openSettings(); });
+    if (allowance && allowance.tier !== "guest" && allowance.tier !== "subscriber" && typeof openSettings === "function") button(suggestionCopy("Spending settings", "积分设置"), () => {
+      hideAssist("settings");
+      if (typeof window.projectLinesOpenCanvasAiSettings === "function" && window.projectLinesOpenCanvasAiSettings()) return;
+      openSettings();
+    });
     if (allowance && allowance.tier !== "subscriber") button(suggestionCopy("Plans & credits", "订阅／积分"), () => window.open(new URL("/dashboard.html#billing", window.PenEchoCloudSettings?.origin() || window.PENECHO_CONFIG?.cloudOrigin || location.origin).href, "_blank", "noopener"));
     if (actions.childElementCount) info.append(actions);
     element.append(info);

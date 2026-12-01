@@ -10,7 +10,7 @@
 <h3 align="center">不是又一个 AI Agent，而是与你的 Agent 协作的更好方式。</h3>
 
 <p align="center">
-  把意思画出来，用一条线跟进每个任务，让一个 Agent 审阅另一个 Agent 的工作。<br>
+  多个 Agent 在同一条 Line 上无缝协作，一键审阅，真实减少 token 用量，高性价比的 Orchestrator，以及可交互的 AI 画布。<br>
   直接接入你正在用的 Agent。开源、在你的电脑上免费使用、无需账号。
 </p>
 
@@ -39,12 +39,56 @@
 
 ---
 
+## 为什么选择 PenEcho Lines
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. 多个 Agent 共用一条 Line，一键审阅</strong><br><br>
+      让一个 Agent 设计、另一个实现、再一个一键审阅。<em>发送修复</em>会把审阅发现直接交回同一条 Line——无需在聊天窗口之间复制上下文。
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. 真实减少 token 用量，且有据可查</strong><br><br>
+      自动判断何时用精简上下文重新开始、何时续接热会话——把长任务的 token 用量大约减半，并说明每个任务为何省下了 token。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. 高性价比的 Orchestrator</strong><br><br>
+      拆分大任务，依据真实任务评分和模型价格把每一部分交给最划算的 Agent，并从每次完成的运行中学习，以更低成本保持高质量。
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. 可交互的 AI 画布</strong><br><br>
+      直接操作可点击的原型、给图片做标注或编辑，并在画布上与 AI 一起可视化工作——Agent 会同时看到你的标注和提示词，并就地更新。
+    </td>
+  </tr>
+</table>
+
+支持 Claude Code、Codex、OpenCode、Antigravity、Kimi、Pi、DeepSeek Harness、omp，以及 PenEcho 内置运行器。
+
+---
+
+## 3 分钟看懂
+
+<p align="center">
+  <a href="https://penecho.ai/lines.html#film">
+    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="PenEcho Lines 影片：多个 Agent 共用一条 Line、一键审阅、发送修复、有据可查的 token 节省、高性价比的 Orchestrator，以及可交互的 AI 画布" width="100%">
+  </a>
+</p>
+<p align="center"><a href="https://penecho.ai/lines.html#film">▶ 观看完整影片</a></p>
+
+<p align="center">
+  <img src="../assets/penecho-lines-architecture.svg" alt="任务如何到达你的 Agent：直接交给一个 Agent，或由 Orchestrator 拆分给共享同一份项目记录的多个 Agent。" width="880">
+</p>
+
+---
+
 <a name="quick-start"></a>
 <a name="install"></a>
 
 ## 安装
 
-<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.0-2563eb" alt="Release v1.5.0"></a>
+<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-2563eb" alt="Release v1.5.1"></a>
 <img src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-64748b" alt="macOS, Windows, Linux">
 <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-64748b" alt="AGPL-3.0"></a>
 
@@ -56,7 +100,7 @@
 
 设置一个访问码，打开项目文件夹，并在 **设置 → Agents** 中添加你的 Agent。可直接使用你已订阅的 Agent 套餐、你自己的 API key，或 PenEcho 模型。
 
-1.5.0 新内容：Lines、一键审阅、带真实评分的 Orchestrator、可验证的 token 节省，以及实时画布共享。查看 [更新日志](../../CHANGELOG.md#150)。
+1.5.1 新内容：每条 Line 独立的桌面内嵌浏览器、快速开始与多代码目录项目、单条 Work 停止与即时归档、Antigravity ACP 中途引导、画布浏览模式，以及大型项目更快的加载速度。查看 [更新日志](../../CHANGELOG.md#151)。
 
 ### 从源码运行
 
@@ -70,85 +114,6 @@ npm start        # PenEcho 会在 http://localhost:3888 打开
 ```
 
 如需从源码运行桌面应用，先运行一次 `npm run desktop:deps`，再运行 `npm run desktop`。运行 `npm run check` 可执行全部检查和测试。
-
----
-
-## 3 分钟看懂
-
-一个真实任务从头到尾：一个 Agent 编写，另一个审阅，修改意见原路发回，最后由你把关。
-
-<p align="center">
-  <a href="https://penecho.ai/lines.html#film">
-    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="PenEcho Lines 演示：圈出截图、选择 Agent、一键审阅、发送修复、5/5 通过、Orchestrator 按真实记录挑选 Agent" width="100%">
-  </a>
-</p>
-<p align="center"><a href="https://penecho.ai/lines.html#film">▶ 观看完整影片</a></p>
-
-<p align="center">
-  <img src="../assets/penecho-lines-architecture.svg" alt="任务如何交给 Agent：PenEcho 可直接发给单个 Agent，或由 Orchestrator 拆分为多部分交给多个 Agent。各 Agent 在项目文件夹中工作，并共同维护同一份 Markdown 记录：MEMORY.md、lines 和 works。" width="880">
-</p>
-
-既可以把任务直接交给单个 Agent，也可以交给 Orchestrator 拆分任务并为每一部分挑选合适的 Agent。所有 Agent 都在你的文件夹里工作，共用同一份纯 Markdown 记录。
-
----
-
-## 核心特性
-
-<table width="100%">
-  <tr>
-    <td width="50%" valign="top">
-      <strong>多个 Agent 协作完成同一任务</strong><br>
-      一个 Agent 实现，另一个一键审阅，点一下<em>发送修复</em>即可在同一条 Line 上把问题交回修改。
-    </td>
-    <td width="50%" valign="top">
-      <strong>省 token，有据可查</strong><br>
-      自动决定续接会话还是重新开始，哪种更省就用哪种，并展示每个任务省下的用量。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>越用越懂的 Orchestrator</strong><br>
-      拆分大任务，按真实战绩挑选 Agent，并为每次结果评分，让派单越来越准。
-    </td>
-    <td width="50%" valign="top">
-      <strong>所有 Agent 会话同步</strong><br>
-      Claude Code、Codex、Kimi、OpenCode 等会话自动同步进来，随时可换任意 Agent 接着做。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>一屏总览上百个任务</strong><br>
-      Ask、进行中、需要你、待审阅、已完成。一眼看清哪些正等着你处理。
-    </td>
-    <td width="50%" valign="top">
-      <strong>把意思画出来</strong><br>
-      圈出截图、画原型、做图表和幻灯片，Agent 会连同你的文字一起看到你的标注。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>完全属于你的纯 Markdown</strong><br>
-      每条 Line 都是文件夹里的一个 Markdown 文件，整个项目共用一份 <code>MEMORY.md</code>，随处可读。
-    </td>
-    <td width="50%" valign="top">
-      <strong>一个链接即可分享</strong><br>
-      通过链接分享整个项目或单张画布，队友在浏览器里就能直接审阅和画图标注。
-    </td>
-  </tr>
-</table>
-
-支持 Claude Code、Codex、OpenCode、Antigravity、Kimi、Pi、DeepSeek Harness、omp，以及 PenEcho 内置运行器。
-
----
-
-## Canvas AI
-
-写下想法、画个草图或随手圈一下，答案就会直接落在你落笔的地方。
-
-<p align="center">
-  <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_full_demo.webp" alt="在 PenEcho 画布上手写解题、物理题、草图与走迷宫" width="720">
-</p>
-<p align="center"><sub><strong>边画边问</strong> — 手写内容、公式方程、草图与迷宫。</sub></p>
 
 ---
 

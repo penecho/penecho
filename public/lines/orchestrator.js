@@ -93,7 +93,7 @@ function orchHowModelsHTML() {
       <button type="button" class="icon-btn orch-how-x" data-cancel aria-label="Close" title="Close">${ic('x', 16)}</button>
     </div>
     <div class="orch-how-body">
-      <p>You or <strong>PenEcho Auto</strong> pick the coordinator. It does the job or hands parts to presets with <strong>Allow orchestrator assignments</strong>. Only presets in <strong>Settings → Agents</strong> are used: save a model at several efforts to find the best fit.</p>
+      <p>You or <strong>PenEcho Auto</strong> pick the coordinator. PenEcho Auto, auto-review, and sub-agents use presets with <strong>Auto-assign</strong> on. Only presets in <strong>Settings → Agents</strong> are used: save a model at several efforts to find the best fit.</p>
       <h3>PenEcho Auto</h3>
       <ul>
         <li><strong>Kind of job:</strong> read from your words by keywords, with no model call: code, chat, design, research or docs.</li>
@@ -146,18 +146,18 @@ function orchestratorHTML(p) {
   ORCHSET.open = false;
   const agentsShown = !HOSTED && orchAgentsShown();
   const agentsToggle = HOSTED ? '' : `<button type="button" class="btn sm ghost-b orch-agents-toggle" data-act="orch-agents-toggle" aria-controls="orchAgentsPanel" aria-expanded="${agentsShown}" title="${agentsShown ? 'Hide the agents panel' : 'Show the agents panel'}">${ic('panel', 15)}<span>Agents</span></button>`;
-  return `<div class="page orch-page${agentsShown ? '' : ' agents-hidden'}">
-    <div class="orch-top"><h1>Orchestrator</h1><div class="orch-top-actions">${agentsToggle}<button type="button" class="btn sm ghost-b" data-act="orch-guide-show" aria-controls="orchGuide" ${orchGuideVisible() ? 'hidden' : ''}>Why use it</button>${!HOSTED && !p.myCanvases ? '<button type="button" class="btn sm ghost-b" data-act="go-view" data-view="stats" data-focus-id="statsRecord">Agent record &amp; prices</button>' : ''}</div></div>
+  return `<div class="orch-host" id="orchHost"><div class="orch-scroll" id="orchScroll"><div class="page orch-page${agentsShown ? '' : ' agents-hidden'}">
+    <div class="orch-top"><h1>Orchestrator</h1><div class="orch-top-actions">${agentsToggle}<button type="button" class="btn sm ghost-b" data-act="orch-guide-show" aria-controls="orchGuide" ${orchGuideVisible() ? 'hidden' : ''}>Why use it</button>${(typeof statsAvailable === 'function' ? statsAvailable(p) : !HOSTED) ? '<button type="button" class="btn sm ghost-b" data-act="go-view" data-view="stats" data-focus-id="statsRecord">Agent record &amp; prices</button>' : ''}</div></div>
     <div class="orch-layout">
       <div class="orch-main">
         <div class="orch-start">${orchGuideHTML()}
-        <div class="orch-box-wrap"><div id="orchBox">${orchBoxHTML()}</div>${HOSTED ? '' : `<div class="orch-set-anchor"><div class="orch-set-panel" id="orchSetPanel" role="dialog" aria-label="Orchestrator settings" hidden></div></div><div class="orch-under"><div id="orchHint" aria-live="polite">${orchHintHTML()}</div>${orchHowModelsLinkHTML()}</div>`}</div>${HOSTED ? '' : orchStartersHTML()}</div>
+        <div class="orch-box-wrap"><div id="orchBox">${orchBoxHTML(p)}</div>${HOSTED ? '' : `<div class="orch-set-anchor"><div class="orch-set-panel" id="orchSetPanel" role="dialog" aria-label="Orchestrator settings" hidden></div></div><div class="orch-under"><div id="orchHint" aria-live="polite">${orchHintHTML()}</div>${orchHowModelsLinkHTML()}</div>`}</div>${HOSTED ? '' : orchStartersHTML()}</div>
         <div id="orchSessions">${orchSessionsHTML(p)}</div>
         <div id="orchTools">${orchToolsHTML()}</div>
       </div>
       ${HOSTED ? '' : `<aside class="orch-side" id="orchAgentsPanel" aria-labelledby="orchAgentsTitle"${agentsShown ? '' : ' hidden'}><div id="orchAgents">${orchAgentsHTML(p)}</div></aside>`}
     </div>
-  </div>`;
+  </div></div><section class="lp-browser" id="lpBrowser" hidden aria-label="Embedded browser"></section></div>`;
 }
 
 // ---------- The box: the job, the agent that orchestrates ----------
@@ -306,7 +306,7 @@ function orchAgentMenu(anchor) {
   if (anchor.getAttribute('aria-expanded') === 'true') { closeMenu(); return; }
   const chosen = orchChosen();
   const presets = orchPresets().sort((left, right) => left.name.localeCompare(right.name, undefined, { sensitivity:'base', numeric:true }) || left.name.localeCompare(right.name));
-  if (orchSettings()) presets.unshift(ORCH_AUTO);
+  if (orchCanAuto()) presets.unshift(ORCH_AUTO);
   const items = presets.map(preset => {
     const checked = preset.id === chosen?.id, auto = preset.id === ORCH_AUTO.id;
     return { label:orchAgentLabel(preset), checked, on:checked, ...(auto ? { icon:'spark' } : { av:preset.agent }), fn:() => {
@@ -329,12 +329,13 @@ ACT['orch-submit-pick'] = el => {
     { label:'Add for later', icon:'plus', key:modKey, fn:() => orchSubmit(true) },
   ], { align:'right' });
 };
-function orchBoxHTML() {
+function orchBoxHTML(p = typeof project === 'function' ? project() : null) {
   const all = orchPresets(), chosen = orchChosen();
   if (!all.length) return `<div class="orch-box orch-none"><p>${HOSTED ? 'The orchestrator runs on your computer. Open PenEcho there to start a job from here.' : 'To choose an orchestrator, turn on “Show in agent pickers” for a preset that can run here.'}</p>${HOSTED ? '' : '<button type="button" class="btn sm" data-act="open-agents">Manage agents</button>'}</div>`;
   const label = orchAgentLabel(chosen);
   const key = orchBoxKey();
   const laterTitle = `Start (Enter) or Add for later (${typeof MAC_KEYS !== 'undefined' && MAC_KEYS ? 'Command' : 'Ctrl'}+Enter)`;
+  const browserSlot = `<span class="orch-browser-slot" id="orchBrowserSlot">${typeof orchestratorBrowserHeadHTML === 'function' ? orchestratorBrowserHeadHTML(p) : ''}</span>`;
   return `<form class="orch-box composer" data-comp="${key}" data-on="orchestrator" data-preview="1" autocomplete="off">
     <div class="cmp-make" id="make-${key}" hidden></div>
     <div class="orch-files" id="orchFiles" ${ORCH.draft.files.length ? '' : 'hidden'}>${orchFilesHTML()}</div>
@@ -344,6 +345,7 @@ function orchBoxHTML() {
     <div class="cmp-bar orch-bar">
       <span class="orch-gear-slot" id="orchGearSlot">${orchGearHTML()}</span>
       <button type="button" class="icon-btn cmp-plus" data-act="orch-attach" aria-haspopup="menu" aria-expanded="false" aria-label="Add" title="Add">${ic('plus', 19)}</button>
+      ${browserSlot}
       <div class="cmp-chips" id="chips-${key}" role="group" aria-label="What to make"></div>
       <div class="cmp-path"></div>
       <button type="button" id="orchAgent" class="orch-picker" data-act="orch-agent" data-orch-preset="${esc(chosen.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="Agent that orchestrates: ${esc(label)}" title="${esc(label)}">${orchAgentInnerHTML(chosen, label)}</button>
@@ -358,8 +360,9 @@ function orchStart(goal = ORCH.draft.text, save = false) {
   const words = String(goal || '').trim() || (make && draft.files.length ? `Create ${makeWords(make)} from the attached material.` : '');
   if (!p || !chosen) return;
   if (!words) { $('#orchGoal')?.focus(); return; }
+  const attachBrowser = typeof window.isOrchestratorBrowserAttached === 'function' && window.isOrchestratorBrowserAttached(p);
   const job = { id:orchRequestId(), project:p.id, at:orchNextAt(), goal:words, preset:chosen.id, agent:chosen.agent || '', ...(chosen.computer ? { computer:chosen.computer } : {}),
-    ...(make ? { make } : {}), save:Boolean(save), title:guessTitle(words, draft.files), files:[...draft.files], state:'sending' };
+    ...(make ? { make } : {}), ...(attachBrowser ? { attachBrowser:true } : {}), save:Boolean(save), title:guessTitle(words, draft.files), files:[...draft.files], state:'sending' };
   // Kept before the box is emptied, and the box's own draft after: at no moment is the job in neither.
   job.stored = orchStore(job);
   ORCH_JOBS.push(job);
@@ -405,8 +408,8 @@ const orchIsStored = job => orchStored().some(x => x.id === job.id);
 function orchStore(job, keep = true) {
   try {
     if (!keep) { localStorage.removeItem(ORCH_OUTBOX + job.id); return false; }
-    const { id, project:projectId, at, goal, preset, agent, computer, make, save, title, state, error } = job;
-    localStorage.setItem(ORCH_OUTBOX + id, JSON.stringify({ id, project:projectId, at, goal, preset, agent, computer, make, save, title, state, error, files:job.files.map(({ blob, url, ...file }) => file) }));
+    const { id, project:projectId, at, goal, preset, agent, computer, make, attachBrowser, save, title, state, error } = job;
+    localStorage.setItem(ORCH_OUTBOX + id, JSON.stringify({ id, project:projectId, at, goal, preset, agent, computer, make, ...(attachBrowser ? { attachBrowser:true } : {}), save, title, state, error, files:job.files.map(({ blob, url, ...file }) => file) }));
   } catch { return false; }
   return orchIsStored(job);
 }
@@ -454,15 +457,21 @@ async function orchDeliver(job) {
       const { path, name, type } = file.uploaded;
       attachments.push({ path, name, type });
     }
-    r = await api(`${pathFor(p.id)}/orchestrator${job.save ? '/save' : ''}`, { method:'POST', body:{ goal:job.goal, preset:job.preset, ...(job.computer ? { computer:job.computer } : {}), requestId:job.id, ...(job.make ? { make:job.make } : {}), ...(attachments.length ? { attachments } : {}) } });
+    r = await api(`${pathFor(p.id)}/orchestrator${job.save ? '/save' : ''}`, { method:'POST', body:{ goal:job.goal, preset:job.preset, ...(job.computer ? { computer:job.computer } : {}), requestId:job.id, ...(job.make ? { make:job.make } : {}), ...(job.attachBrowser ? { attachBrowser:true } : {}), ...(attachments.length ? { attachments } : {}) } });
     if (!r?.line) throw orchCutOff();
   } catch (error) { return orchNotSent(job, error); }
   orchArrived(job, r.line);
+  if (r.browserAttached) window.onOrchestratorBrowserTransferred?.(p.id, r.line);
   orchPaintJobs(job);
   await orchReload(job);
   // PenEcho Auto says at once what it took the job to be and whom it started.
   const auto = r.auto?.agent ? ` · ${ORCH_KIND[r.auto.kind] ? `${ORCH_KIND[r.auto.kind]} job → ` : ''}${r.auto.agent}` : '';
-  toast(job.save ? 'Task added for later' : HOSTED ? 'Sent to your computer' : `Orchestrator started${auto}`, { label:'Open', fn:() => switchProject(p.id, { route:{ view:'line', line:r.line } }) });
+  const withBrowser = Boolean(r.browserAttached);
+  const missingBrowser = Boolean(job.attachBrowser && !withBrowser);
+  const msg = missingBrowser
+    ? (job.save ? 'Task added for later, but the browser could not be attached.' : `Orchestrator started, but the browser could not be attached.${auto}`)
+    : (job.save ? (withBrowser ? 'Task added for later with browser' : 'Task added for later') : HOSTED ? 'Sent to your computer' : `Orchestrator started${withBrowser ? ' with browser' : ''}${auto}`);
+  toast(msg, { label:'Open', fn:() => switchProject(p.id, { route:{ view:'line', line:r.line } }) });
 }
 function orchArrived(job, line) {
   Object.assign(job, { line, state:'sent', sentAt:Date.now() });
@@ -493,7 +502,15 @@ async function orchNotSent(job, error) {
   if (job.stored) orchStore(job);
   orchPaintJobs(job);
   await orchReload(job);   // Its Line may be there already: the list shows that instead.
-  if (ORCH_JOBS.includes(job) || error.code !== 'CONFLICT') toast(job.error, S.route.view === 'orchestrator' && project()?.id === job.project ? undefined : { label:'Open', fn:() => switchProject(job.project, { route:{ view:'orchestrator' } }) });
+  if (ORCH_JOBS.includes(job) || error.code !== 'CONFLICT') {
+    const onOrch = S.route.view === 'orchestrator' && project()?.id === job.project;
+    const action = !onOrch
+      ? { label:'Open', fn:() => switchProject(job.project, { route:{ view:'orchestrator' } }) }
+      : job.attachBrowser
+        ? { label:'Retry', fn:() => orchSend(job) }
+        : undefined;
+    toast(job.error, action);
+  }
 }
 // The server's list holds a job by its Line or its request id: from then on the list shows it.
 function orchSettle(projectId, sessions = []) {
@@ -502,6 +519,7 @@ function orchSettle(projectId, sessions = []) {
     if (x) {
       orchFresh.set(x.line, job.at);
       if (job.state === 'sending' || job.state === 'waiting') continue;
+      if (job.state === 'failed' && job.attachBrowser && !x.browserAttached) continue;
       if (job.state === 'failed') orchArrived(job, x.line);
       orchDropJob(job);
     } else if (job.state === 'sent' && Date.now() - job.sentAt > 60000 && !lineById(project(projectId), job.line)) orchDropJob(job);
@@ -605,9 +623,14 @@ async function loadOrchSettings(p = project(), force = false) {
   return orchSettings(p);
 }
 // PenEcho Auto is one more entry in the agent list, never the first choice: only when you picked it last time.
+const orchAutoPresets = () => {
+  const all = (S.presets?.presets || []).filter(x => x.available), hasSaved = all.some(x => !x.auto);
+  return all.filter(x => x.showInPicker !== false && (!hasSaved || (!x.auto && x.allowDelegation !== false)));
+};
+const orchCanAuto = () => Boolean(orchSettings()) && (!Array.isArray(S.presets?.presets) || orchAutoPresets().length > 0);
 function orchChosen() {
   let kept = ''; try { kept = localStorage.getItem(ORCH_AGENT) || ''; } catch { /* Only a convenience. */ }
-  return kept === ORCH_AUTO.id && orchSettings() ? ORCH_AUTO : orchPreset();
+  return kept === ORCH_AUTO.id && orchCanAuto() ? ORCH_AUTO : orchPreset();
 }
 function orchGearHTML() {
   const set = orchSettings();
@@ -767,6 +790,8 @@ function orchIsUnsent(x, l) {
 function orchStateKey(x, l) {
   if (x.archived || x.status === 'closed' || l?.archived || l?.closed) return 'archived';
   if (orchIsUnsent(x, l)) return 'backlog';
+  // A sub-Line with one Work waiting on you while another runs shows working (shownState); a run held on its only question still waits.
+  if (l && LINE_STATUS.workRunning(l)) return 'working';
   if (x.questions?.length || x.status === 'waiting') return 'wait';
   if (x.running) return 'working';
   if (l) return shownState(l);

@@ -344,6 +344,27 @@ test('content changes grow the scroll track without resizing the layout viewport
  assert.equal(widget.contentH,1100);
 });
 
+test('a page taller than its Canvas box fills the window instead of stopping above an empty band',()=>{
+ const h=harness(),{widget}=widgetFixture(),properties=new Map();
+ widget.h=widget.contentH=500;widget.w=widget.contentW=1400;
+ widget.styleRule.style.setProperty=(k,v)=>properties.set(k,v);
+ h.api.setWidgetMaximized(widget,true);
+ const available=900-52-20;
+ assert.equal(widget.presentationZoom,100);
+ assert.equal(properties.get('--widget-presentation-frame-height'),'500px');
+ widget.presentationScrollContent={height:1200,viewportHeight:500,width:1400,viewportWidth:1400};
+ h.api.updateWidgetPresentationScroll(widget);
+ assert.equal(properties.get('--widget-presentation-frame-height'),`${available}px`);
+ assert.equal(widget.presentationScrollMetrics.outside,0);
+ assert.equal(parseFloat(widget.presentationScrollExtent.style.height),available+700);
+ // The taller frame reports its new viewport; the frame keeps its height.
+ widget.presentationScrollContent={height:1200,viewportHeight:available,width:1400,viewportWidth:1400};
+ h.api.updateWidgetPresentationScroll(widget);
+ assert.equal(properties.get('--widget-presentation-frame-height'),`${available}px`);
+ assert.equal(parseFloat(widget.presentationScrollExtent.style.height),1200);
+ assert.equal(widget.contentH,500);assert.equal(widget.h,500);
+});
+
 test('viewport graphs fit a short presentation without changing saved Canvas dimensions',()=>{
  const h=harness(),{widget}=widgetFixture(),properties=new Map();
  widget.h=widget.contentH=1100;widget.w=widget.contentW=900;widget.presentationViewport=true;

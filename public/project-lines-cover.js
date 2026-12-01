@@ -5,7 +5,16 @@
   const q = new URLSearchParams(location.search), config = window.PENECHO_CONFIG || {};
   const project = q.get("linesProject"), source = q.get("linesCanvas");
   if (!project || !source || (!window.PenEchoHostedProjectCanvas && ["viewer", "cloud"].includes(config.runtime)) || config.browserDraftId || config.guestCanvas) return;
-  const url = `/api/lines/projects/${encodeURIComponent(project)}/canvas?${new URLSearchParams({ path:source, doc:q.get("linesDoc") || "" })}`;
+  const query = new URLSearchParams({ path:source, doc:q.get("linesDoc") || "" });
+  // A copy this browser kept is what the page will show first, so ask the folder only whether it changed.
+  try {
+    const host = window.PenEchoHostedProjectCanvas;
+    const key = `${host ? `${host.account || "hosted"}:` : "local:"}${project}:${source}`;
+    const kept = JSON.parse(localStorage.getItem(`penecho-lines-sha:${key}`) || "null");
+    if (kept?.sha) query.set("haveSha", kept.sha);
+    if (kept?.base) query.set("haveRev", kept.base);
+  } catch { /* No kept copy to ask about. */ }
+  const url = `/api/lines/projects/${encodeURIComponent(project)}/canvas?${query}`;
   window.projectLinesCanvasLoad = { url, response:(window.PenEchoHostedProjectCanvas?.fetch || fetch)(url, { credentials:"same-origin", headers:{ accept:"application/json" } }).catch(() => null) };
 })();
 // Hosted inside the persistent Projects shell (projects.html?shell=1): inherit desktop capabilities from

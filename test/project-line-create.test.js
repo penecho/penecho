@@ -42,7 +42,7 @@ test("new and existing empty docs folders work with an existing code repository"
   const empty = path.join(root, "empty"), secondCode = path.join(root, "second-repo"); fs.mkdirSync(empty); write(path.join(secondCode, "README.md"));
   store.create({ name:"Second", docsPath:empty, codePath:secondCode });
   assert.equal(store.projects.length, 2);
-  refuses(store, root, path.join(root, "conflicting-docs"), "CODE_FOLDER_IN_USE", code);
+  assert.deepEqual(store.create({ name:"Third", docsPath:path.join(root, "third-docs"), codePath:code }).codePaths, [code], "a code folder can be in more than one project");
   assert.equal(fs.readFileSync(path.join(code, "README.md"), "utf8"), before);
 });
 

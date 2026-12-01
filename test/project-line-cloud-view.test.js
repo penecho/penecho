@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const os = require("node:os");
 const zlib = require("node:zlib");
 const { Service } = require("../src/server/project-lines/service.js");
-const { cloudView, viewFor } = require("../src/server/project-lines/cloud-view.js");
+const { cloudView, viewFor, tokensMismatch } = require("../src/server/project-lines/cloud-view.js");
 const { createCloudShare } = require("../src/server/project-lines/cloud-share.js");
 
 // penecho.ai's page data for a synced project is made on the computer (owner, 2026-11-18): only what the sync takes, nothing of this computer.
@@ -201,4 +201,21 @@ test("PE-692: an upload has as long as its size needs over a slow uplink", () =>
   assert.equal(uploadTimeout(0), 120_000, "a small one keeps two minutes");
   const big = 19.4e6, atSixtyKB = big / 60e3 * 1000;
   assert.ok(uploadTimeout(big) > atSixtyKB * 3, "a 19.4 MB file finishes at 60 KB/s even sharing the link with two others");
+});
+
+// PE-1299: a Work one Line links from another is counted once, under its owner (projectSummary keeps one row for each Work). The Line
+// that links it has the same Work as a station and no row of its own: that is not a changed snapshot. It failed every round, so a
+// project with a linked Work never had its view sent, and each round made the whole state again to find the same difference.
+test("a station for a Work another Line owns is checked against that Work's row, and a real difference still counts", () => {
+  const counts = { inputTokens:10, outputTokens:2, cacheReadInputTokens:0, cacheWriteInputTokens:0, requests:1, attempts:1, coverage:"complete" };
+  const own = { slug:"owner", stations:[{ id:"work-1", detail:"works/owner/work-1.md", state:"done", tokens:{ workId:"p1/owner/work-1", ...counts } }] };
+  const linker = { slug:"linker", stations:[{ id:"work-2", detail:"works/owner/work-1.md", state:"done", tokens:{ workId:"p1/owner/work-1", ...counts } }] };
+  const record = { workId:"p1/owner/work-1", lineId:"owner", stepId:"work-1", ...counts };
+  const view = (rows, lines = [own, linker]) => ({ lines, landed:[], backlog:[], tokens:{ records:rows } });
+  assert.equal(tokensMismatch(view([record])), false, "the linking Line's station matches the owner's row");
+  assert.equal(tokensMismatch(view([{ ...record, inputTokens:11 }])), true, "the Work's counts moved between the two reads");
+  const moved = { ...linker, stations:[{ ...linker.stations[0], tokens:{ ...linker.stations[0].tokens, inputTokens:11 } }] };
+  assert.equal(tokensMismatch(view([record], [own, moved])), true, "the linking station's own counts differ from the row");
+  const alone = { slug:"alone", stations:[{ id:"work-1", detail:"works/alone/work-1.md", state:"done", tokens:{ workId:"p1/alone/work-1", ...counts } }] };
+  assert.equal(tokensMismatch(view([record], [own, alone])), true, "a station with no row of its own and no owner's row is still a mismatch");
 });

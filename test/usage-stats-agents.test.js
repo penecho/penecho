@@ -61,9 +61,10 @@ test("local Statistics keeps default-effort Works and third-party UUID models", 
   assert.equal(byKey.get(`claude:${routedUuid}:medium`)?.bad, 1);
 
   const defaultWork = r => r.model === "gpt-6.2-astra" && r.effort === "";
+  // Method 5.0 Agent index excludes default effort (matching Cloud) while project stats & agentRecord retain them.
   const localIndex = orchestrator.index();
-  assert.equal(localIndex.works, 4);
-  assert.equal(localIndex.tables.all.collecting.find(defaultWork)?.works, 1);
+  assert.equal(localIndex.works, 3);
+  assert.equal(localIndex.tables.all.collecting.find(defaultWork), undefined);
   const projectStats = orchestrator.stats(project);
   assert.ok(projectStats.rows.some(r => r.runner === "penecho"), "project-level stats still keep local PenEcho Agent Works");
   assert.equal(projectStats.rows.find(defaultWork)?.good, 1);
@@ -243,7 +244,7 @@ test("explicit OpenCode variants such as high-v2 stay distinct from Default and 
   assert.notEqual(variantFlagIndex, -1);
   assert.equal(cmd.args[variantFlagIndex + 1], "high-v2");
 
-  const day = "2026-11-10", started = Date.parse(`${day}T09:00:00.000Z`);
+  const day = "2026-11-24", started = Date.parse(`${day}T09:00:00.000Z`);
   const station = (id, effort, extra = {}) => ({
     id, label:id, kind:"work", agent:"opencode", state:"done", startedAt:started, took:"4 min",
     selected:{ model:"openai/gpt-6.2-sol", effort }, picked:{ model:"openai/gpt-6.2-sol", ...(effort ? { effort } : {}) },
@@ -268,7 +269,7 @@ test("explicit OpenCode variants such as high-v2 stay distinct from Default and 
   assert.equal(rows.find(r => r.effort === "high").good, 1);
 
   const localIndex = orchestrator.index();
-  assert.deepEqual(localIndex.tables.all.collecting.map(r => r.effort).sort(), ["", "high", "high-v2"]);
+  assert.deepEqual(localIndex.tables.all.collecting.map(r => r.effort).sort(), ["high", "high-v2"], "Method 5.0 Agent index excludes default effort");
 
   const DAY = 86_400_000, sent = [];
   let clock = Date.parse(`${day}T09:00:00.000Z`);
@@ -293,4 +294,109 @@ test("explicit OpenCode variants such as high-v2 stay distinct from Default and 
   assert.equal(recent.sent, true);
   assert.equal(recent.rows, 2);
   checkExplicitVariants(sent[1].agents);
+});
+
+test("Method 5.0 combines AI review + manual verdict per Work, scopes split/children per Work, persists coordinator ratings in Work Markdown, and clears pre-epoch Cloud days", async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "penecho-method5-e2e-"));
+  t.after(() => fs.rmSync(root, { recursive:true, force:true }));
+  const day = "2026-11-25";
+  const t1 = Date.parse(`${day}T09:00:00.000Z`), t2 = Date.parse(`${day}T10:00:00.000Z`);
+
+  // 1) Per-Work combination (1 Work = 1 Rating) + per-Work scope attribution (split/children only on work-1, not work-2).
+  const lines = [
+    {
+      id:"parent-split", title:"Parent split", route:"split",
+      stations:[
+        { id:"ask-1", kind:"ask", text:"Design and implement the full migration" },
+        { id:"work-1", label:"Work 1", kind:"work", agent:"claude", picked:{ model:"claude-opus-5-5", effort:"high" }, startedAt:t1, took:"12 min", state:"done", rating:"good",
+          review:{ score:2.0, verdict:"rework", safety:5, at:`${day}T09:15:00.000Z` } },
+        { id:"ask-2", kind:"ask", text:"Refactor the session cache expiry logic" },
+        { id:"work-2", label:"Work 2", kind:"work", agent:"claude", picked:{ model:"claude-opus-5-5", effort:"high" }, startedAt:t2, took:"3 min", state:"done", rating:"bad",
+          review:{ score:4.7, verdict:"ready", safety:5, at:`${day}T10:05:00.000Z` } },
+        { id:"ask-3", kind:"ask", text:"Implement retry backoff for failed webhooks" },
+        { id:"work-3", label:"Work 3", kind:"work", agent:"claude", picked:{ model:"claude-opus-5-5", effort:"high" }, startedAt:t2 + 600_000, took:"2 min", state:"done", rating:"good" },
+      ],
+    },
+    { id:"child-a", title:"Child A", orchestratedBySlug:"parent-split", createdAt:t1 + 60_000, stations:[] },
+    { id:"child-b", title:"Child B", orchestratedBySlug:"parent-split", createdAt:t1 + 120_000, stations:[] },
+  ];
+  const project = { id:"p", docsPath:root };
+  const service = { stateOf:() => ({ lines }), store:{ projects:[project] }, presets:null };
+  const orch = createOrchestrator({ service, directory:root });
+  const rows = orch.agentDays(project, { from:day, to:day });
+  const heavy = rows.find(r => r.scope === "heavy");
+  const std = rows.find(r => r.scope === "standard");
+  assert.ok(heavy && std, "work-1 gets Heavy from split/children; follow-up work-2/work-3 stay Standard");
+  // work-1: (2.0 + 2*4.5) / 3 = 3.6667 -> 3.7 (combined single score, good = 0).
+  assert.equal(heavy.works, 1);
+  assert.equal(heavy.scoreCount, 1);
+  assert.equal(heavy.scoreSum, 3.7);
+  assert.equal(heavy.good, 0);
+  assert.equal(heavy.bad, 0);
+  assert.ok(heavy.negWeightedSum <= 4 * heavy.negWeight + 1e-9);
+  // work-2: (4.7 + 2*2.0) / 3 = 2.9 (combined single score, bad = 0); work-3: unreviewed manual Good -> good = 1.
+  assert.equal(std.works, 2);
+  assert.equal(std.scoreCount, 1);
+  assert.equal(std.scoreSum, 2.9);
+  assert.equal(std.good, 1);
+  assert.equal(std.bad, 0);
+
+  // 2) Coordinator `rate` persists into Work Markdown so another PenEcho install with empty state sees the rating.
+  const dirA = path.join(root, "state-a"), dirB = path.join(root, "state-b"), docs = path.join(root, "docs");
+  fs.mkdirSync(dirA, { recursive:true }); fs.mkdirSync(dirB, { recursive:true });
+  const script = path.join(root, "ok-agent.js");
+  fs.writeFileSync(script, `process.stdin.resume(); process.stdin.on("end", () => { console.log(JSON.stringify({ type:"result", is_error:false, result:"Done." })); process.exit(0); });`);
+  const agents = createAgents({ env:{ PATH:"" }, extra:{ fake:{ name:"Fake", mono:"Fk", color:"#000", role:"Build", resolve:() => ({ command:process.execPath, prefixArgs:[script] }), command:launch => ({ command:launch.command, args:launch.prefixArgs, cwd:root, stdin:true }) } } });
+  const svcA = new Service({ directory:dirA, agents, autoWatch:false });
+  const svcB = new Service({ directory:dirB, agents, autoWatch:false });
+  t.after(() => { svcA.close(); svcB.close(); });
+  svcA.presets = createAgentPresets({ file:path.join(dirA, "presets.json"), agents });
+  const preset = svcA.presets.add({ name:"Fake high", agent:"fake", model:"gpt-6.2-sol", effort:"high" });
+  const orchA = createOrchestrator({ service:svcA, directory:dirA });
+  const orchB = createOrchestrator({ service:svcB, directory:dirB });
+  const projA = svcA.store.create({ name:"Shared", docsPath:docs });
+  projA.follow = false; svcA.store.save();
+  const projB = svcB.store.importFolder({ docsPath:docs });
+  projB.follow = false; svcB.store.save();
+  const made = await orchA.call(projA, { do:"create-line", task:"Fix login bug", agent:preset.id, kind:"code" });
+  await until(() => F.parseLine(svcA.readDoc(projA, made.line)).status === "done", "work-1 finished");
+  await orchA.call(projA, { do:"rate", line:made.line, work:made.work, score:4.6, outcome:4.5, verification:5, safety:4.5, note:"Solid fix" });
+  const today = new Date().toISOString().slice(0, 10);
+  const rowsB = orchB.agentDays(projB, { from:today, to:today });
+  assert.equal(rowsB.length, 1);
+  assert.equal(rowsB[0].scoreCount, 1);
+  assert.equal(rowsB[0].scoreSum, 4.6, "second install reads coordinator rating directly from Work Markdown");
+
+  // 3) usage-stats clears previously sent pre-epoch days (2026-11-17..22) when sending on/after 2026-11-23.
+  const usageDir = path.join(root, "usage-epoch");
+  fs.mkdirSync(usageDir, { recursive:true });
+  fs.writeFileSync(path.join(usageDir, "usage-stats.json"), JSON.stringify({
+    installation:"a".repeat(32), enabled:true, ratingsEnabled:true,
+    agentsFrom:"2026-11-17", agentsFromAt:Date.parse("2026-11-17T00:00:00Z"),
+    agentRevision:5,
+    agentsSent:{ "2026-11-20":"111111111111", "2026-11-22":"222222222222", "2026-11-24":"333333333333" },
+    days:{},
+  }));
+  const uploads = [];
+  const usage = createUsageStats({
+    stateDirectory:usageDir,
+    now:() => Date.parse("2026-11-26T12:00:00.000Z"),
+    origin:() => "https://penecho.example",
+    agentRows:w => w.from <= "2026-11-24" && w.to >= "2026-11-24"
+      ? [{ day:"2026-11-24", runner:"codex", model:"gpt-6.2-sol", effort:"xhigh", kind:"code", scope:"standard", works:3, finished:3, failed:0, stopped:0, followups:0, scoreCount:3, scoreSum:14.1, passCount:3, passSum:14.1, negWeight:0, negWeightedSum:0, good:0, bad:0, minutes:15, tokens:3000, costUsd:0.5, tokensIn:2400, tokensOut:600, tokensCached:0 }]
+      : [],
+    fetchImpl:async (_url, init) => { uploads.push(JSON.parse(init.body)); return { status:204, ok:true }; },
+  });
+  t.after(() => usage.close());
+  assert.equal(await usage.send(), true);
+  assert.equal(uploads.length, 1);
+  assert.ok(uploads[0].agentDays.includes("2026-11-20"), "pre-epoch sent day included as empty clear");
+  assert.ok(uploads[0].agentDays.includes("2026-11-22"), "pre-epoch sent day included as empty clear");
+  assert.ok(uploads[0].agentDays.includes("2026-11-24"), "post-epoch changed day uploaded");
+  assert.equal(uploads[0].agents.some(r => r.day < "2026-11-23"), false, "no pre-epoch rows sent");
+  assert.equal(uploads[0].agents.length, 1);
+  const persisted = JSON.parse(fs.readFileSync(path.join(usageDir, "usage-stats.json"), "utf8"));
+  assert.equal(persisted.agentsFrom, "2026-11-23");
+  assert.equal(persisted.agentsSent["2026-11-20"], undefined);
+  assert.equal(persisted.agentsSent["2026-11-22"], undefined);
 });

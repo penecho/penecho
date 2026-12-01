@@ -3,7 +3,7 @@
   /* PenEcho design language, with type set larger. */
   --bg: #f8fafc; --paper: #ffffff; --raised: #f8f9fb; --soft: #f2f3f6; --pressed: #e9ebef;
   --ink: #0f172a; --ink2: #475569; --ink3: #64748b;
-  --line: rgba(31, 36, 45, .14); --line2: rgba(31, 36, 45, .24); --hover: rgba(31, 36, 45, .055); --selected: #eff6ff;
+  --line: rgba(31, 36, 45, .14); --line2: rgba(31, 36, 45, .24); --hover: rgba(31, 36, 45, .055); --selected: #eff6ff; --line-active: #eaecf0;
   --accent: #2563eb; --accent2: #1d4ed8; --accent-label: #1d4ed8; --accent-soft: rgba(37, 99, 235, .1); --focus: rgba(37, 99, 235, .36);
   /* What a colour means, everywhere. Blue: you asked. Teal: an agent's work, which turns while it runs. Green: finished. Amber: waiting for you. Violet: you have not read it yet. Pink: a Topic was updated. Red: only what failed or was stopped. Grey: not moving. Lines stay slate. */
   --l-main: #0f172a; --l-branch: #334155; --l-line: #64748b; --l-todo: #cbd5e1; --l-topic: #0f766e;
@@ -30,7 +30,7 @@
   --pad-l: max(20px, env(safe-area-inset-left, 0px));
   --pad-r: max(20px, env(safe-area-inset-right, 0px));
   --tl-c: var(--ink2);
-  --rail-w: 280px;
+  --rail-w: var(--rail-width, var(--project-lines-rail-default-width));
   --scroll-thumb: rgba(15, 23, 42, .18); --scroll-thumb-hover: rgba(15, 23, 42, .36);
   color-scheme: light;
 }
@@ -140,8 +140,8 @@ html[data-desktop] .sysm-layer { padding-top: max(28px, calc(var(--win-bar, 0px)
 html[data-desktop] .sw-overlay { padding-top: max(7vh, calc(var(--win-bar, 0px) + 8px)); }
 html[data-desktop] .lp-panel.is-popped { top: var(--win-bar, 0px); }
 html[data-desktop] :is(.line-command-dialog, .token-proof-dialog) { top: var(--win-bar, 0px); max-height: calc(100dvh - var(--win-bar, 0px) - 32px); }
-/* What lies under a popup must not take its clicks either. The bar itself still moves the window. */
-html[data-desktop] :is(#lightbox > *, .sw-panel, .sysm, .menu, dialog, .pld, .lp-panel.is-popped, .lp-review-pop) { -webkit-app-region: no-drag; }
+/* What lies under a popup or floating panel must not take its clicks either. The bar itself still moves the window. */
+html[data-desktop] :is(#lightbox > *, .sw-panel, .sysm, .menu, dialog, .pld, .lp-panel, .lp-panel.is-popped, .lp-review-pop) { -webkit-app-region: no-drag; }
 html[data-desktop]:has(#lightbox:not([hidden]), #switcher:not([hidden]), dialog[open], .sysm-layer, .pld-back, .lp-panel.is-popped) :is(.rail-top, .lp-head, .lp-side-top) { -webkit-app-region: no-drag; }
 html[data-desktop="darwin"]:not(.is-desktop-fullscreen) .rail { --rail-pad-top: 40px; }
 html[data-desktop="darwin"]:not(.is-desktop-fullscreen) body.projects-hidden .projbar,
@@ -219,11 +219,27 @@ button.file-ref:hover { background: var(--pressed); }
 .rail {
   --rail-pad-top: 10px;
   --rail-pad-inline: 8px;
-  display: flex; flex-direction: column; flex: none; width: var(--rail-w); height: 100%;
+  position: relative; display: flex; flex-direction: column; flex: none; width: var(--rail-w); height: 100%;
   padding: var(--rail-pad-top) var(--rail-pad-inline) 8px; background: var(--paper); border-right: 1px solid var(--line);
+}
+.rail-resize {
+  position: absolute; z-index: 3; inset: 0 -1px 0 auto; width: 8px;
+  cursor: col-resize; touch-action: none; -webkit-app-region: no-drag;
+}
+.rail-resize:focus-visible { outline: none; }
+.rail-resize:focus-visible::after {
+  content: ""; position: absolute; top: 50%; right: 0; width: 8px; height: 24px;
+  transform: translateY(-50%); border-radius: 4px; outline: 2px solid var(--accent); outline-offset: -2px;
+}
+.rail-resize.is-dragging { background: var(--accent-soft); }
+/* Keep pointer moves in the shell document when the drag crosses an embedded Canvas. */
+#app:has(.rail-resize.is-dragging) .shell iframe { pointer-events: none; }
+@media (pointer: coarse) {
+  .rail-resize { inset-block: 50% auto; width: 24px; height: 48px; transform: translateY(-50%); }
 }
 @media (max-width: 1100px) {
   .rail { --rail-pad-top: 8px; --rail-pad-inline: 6px; }
+  .rail-resize { display: none; }
 }
 .brand { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 6px; margin-bottom: 8px; border-radius: 8px; color: var(--ink); font-size: 15px; font-weight: 650; text-decoration: none; flex: none; }
 a.brand:hover { background: var(--hover); }
@@ -235,6 +251,7 @@ a.brand:hover { background: var(--hover); }
 .rail-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 4px 8px; color: var(--ink2); font-size: 14px; font-weight: 500; border-radius: 8px; text-align: left; }
 .rail-row:hover { background: var(--hover); }
 .rail-row.on { background: var(--selected); color: var(--ink); font-weight: 620; }
+#railMine .rail-row.on, .rail-meetcue .rail-row.on { background: var(--line-active); color: var(--ink); font-weight: 540; }
 .rail-row.gone { opacity: .55; }
 .rail-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail-row .spin { width: 12px; height: 12px; color: var(--c-run-label); flex: none; }
@@ -246,6 +263,7 @@ a.brand:hover { background: var(--hover); }
 .proj-switch:hover { background: var(--hover); }
 .bar-right { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
 .projbar { display: flex; align-items: center; gap: 8px; height: 46px; flex: none; padding-left: calc(var(--pad-l) - 4px); padding-right: var(--pad-r); background: var(--paper); border-bottom: 1px solid var(--line); }
+.projbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; color: var(--ink); font-size: 14.5px; font-weight: 620; line-height: 1.35; }
 .project-name + .subnav { padding-left: 9px; background: linear-gradient(var(--line), var(--line)) 0 center / 1px 18px no-repeat; }
 .subnav { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .subnav button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 7px; color: var(--ink2); font-size: 14.5px; font-weight: 500; white-space: nowrap; }
@@ -960,8 +978,6 @@ body.is-full #toast { bottom: 104px; }
 .where code { font-size: 13px; background: var(--soft); padding: 3px 7px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; }
 .where.compact { padding: 10px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
 .where-hint { color: var(--ink3); font-size: 13px; }
-.where-hint.code-conflict, .code-folder-hint { color: var(--amber); }
-.code-folder-hint { margin: 0; font-size: 13px; }
 .tiny-g { height: 28px; font-size: 13px; padding: 0 7px; white-space: nowrap; }
 .live { font-style: normal; font-size: 12px; font-weight: 650; color: var(--green); background: var(--green-soft); padding: 2px 7px; border-radius: 999px; }
 
@@ -1034,6 +1050,9 @@ body.is-full #toast { bottom: 104px; }
 .q-opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .q-opts.is-choice-list { flex-direction: column; }
 .q-from .q-stop { margin-left: auto; color: var(--ink2); font-weight: 500; }
+.q-dismiss { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--ink3); cursor: pointer; }
+.q-dismiss.is-end { margin-left: auto; }
+.q-dismiss:hover { background: var(--raised); color: var(--ink); }
 .q-opts .btn { height: auto; min-height: 31px; padding: 5px 10px; white-space: normal; text-align: left; }
 .q-choice { width: 100%; justify-content: flex-start; align-items: flex-start; gap: 9px; padding: 8px 11px; background: var(--raised); border: 1px solid var(--line2); border-radius: 9px; font-weight: 480; line-height: 1.4; }
 .q-choice:hover { background: var(--paper); border-color: var(--accent); }
@@ -1466,125 +1485,178 @@ details.at:not([open]) > .at-body { display: none; }
 .send-pick.is-note { border-left-color: color-mix(in srgb, var(--bg) 34%, transparent); }
 .send-btn.is-note:hover, .send-pick.is-note:hover { background: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
 .menu-key { flex: none; margin-left: 12px; color: var(--ink3); font: 500 12px var(--font); }
+.menu-badge { flex: none; margin-left: 8px; padding: 2px 7px; border-radius: 999px; font-style: normal; font-size: 11.5px; font-weight: 620; line-height: 1.25; white-space: nowrap; color: var(--amber); background: var(--amber-soft); border: 1px solid color-mix(in srgb, var(--amber-mark) 32%, transparent); }
 .menu-glyph { flex: none; width: 16px; text-align: center; font: 600 15px var(--mono); }
 .box-branch.is-off { color: var(--ink2); border-style: dashed; }
 .branch-menu .branch-off small { color: var(--ink3); }
 /* The sidebar: every project opens on its newest Lines, each with its status sign. Pinned lines of all projects are together at the top. */
-.rail-sec { flex: none; padding: 12px 8px 4px; color: var(--ink3); font-size: 12px; font-weight: 600; }
+.rail-sec { flex: none; padding: 8px 8px 2px; color: var(--ink3); font-size: 11.5px; font-weight: 600; letter-spacing: .01em; opacity: .74; }
 .rail-sec:first-child { padding-top: 2px; }
-.rail-sec-projects { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 2px 4px 8px; background: var(--paper); }
+.rail-sec-projects { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 2px 8px; background: var(--paper); opacity: 1; }
 .rail-sec-projects:first-child { padding-top: 2px; }
-.rail-new { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; flex: none; color: var(--ink2); border-radius: 6px; opacity: 0; transition: opacity .12s, background .12s, color .12s; }
+.rail-sec-projects > span { color: var(--ink3); font-size: 11.5px; font-weight: 600; opacity: .74; }
+.rail-new { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; flex: none; color: var(--ink3); color: color-mix(in srgb, var(--ink3) 76%, transparent); border-radius: 5px; opacity: 0; transition: opacity .12s, background .12s, color .12s; }
 .rail-list:is(:hover, :has(:focus-visible)) .rail-new, .rail-new.on { opacity: 1; }
 .rail-new:hover { background: var(--hover); color: var(--ink); }
 .rail-new.on { color: var(--ink); background: var(--selected); }
 @media (hover: none), (pointer: coarse) {
   .rail-new { opacity: 1; }
 }
-.rail-lines, .rail-pins { display: flex; flex-direction: column; }
-/* No project icons: the project's name is the heading, and its lines hang from a thin guide under the folder, their titles in line with the name.
-   --guide is the guide's x, --text the x of the name and the titles. */
-.rail-project, .rail-pins { --guide: 13px; --text: 28px; }
-.rail-lines { position: relative; margin: 0 0 6px; }
-.rail-lines::before { content: ""; position: absolute; left: calc(var(--guide) - .5px); top: 0; bottom: 4px; width: 1px; background: var(--line); }
-.rail-line { position: relative; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 8px; color: var(--ink2); font-size: 13px; text-align: left; border-radius: 7px; min-width: 0; }
+.rail-project + .rail-project { margin-top: 2px; }
+/* Lines sit cleanly at a 12px indent under Project and Quick Lines headers, with no vertical guide line. */
+.rail-lines, .rail-pins { display: flex; flex-direction: column; gap: 1px; padding-left: 12px; }
+.rail-lines { position: relative; margin: 1px 0 6px; }
+.rail-line { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 29px; padding: 3px 8px; color: var(--ink2); font-size: 13px; font-weight: 400; line-height: 1.35; text-align: left; border-radius: 8px; min-width: 0; transition: background .1s, color .1s; }
 .rail-line-unit { position: relative; min-width: 0; }
 .rail-line-item {
   position: relative; min-width: 0;
-  --rail-indent: calc(var(--rail-depth, 0) * 14px);
-  --rail-disclosure-start: 0px;
-  --rail-disclosure-w: 20px;
-  --rail-disclosure-h: 26px;
-  --rail-menu-space: 32px;
+  --rail-depth: 0;
+  --rail-step: 18px;
+  --rail-disc-w: 20px;
+  --rail-disc-h: 24px;
+  --rail-menu-space: 30px;
 }
+.rail-line-item:has(> .rail-line-pin) { --rail-menu-space: 78px; }
 .rail-line-item > .rail-line {
-  width: 100%; padding-left: calc(var(--text, 28px) - var(--guide, 13px) - 7px + var(--rail-indent));
   user-select: none; -webkit-user-select: none;
 }
-.rail-lines .rail-line-item, .rail-pins .rail-line-item, .rail-lines > .rail-line, .rail-lines .rail-more { margin-left: calc(var(--guide) + 7px); }
-.rail-lines > .rail-line, .rail-lines .rail-more { padding-left: calc(var(--text) - var(--guide) - 7px); }
-.rail-line-item.is-child > .rail-line { padding-left: calc(var(--rail-indent) + var(--rail-disclosure-start) + var(--rail-disclosure-w) - 8px); }
-.rail-sub-lines.depth-capped .rail-line-item.is-child > .rail-line,
-.rail-line-item.is-parent > .rail-line { padding-left: calc(var(--rail-indent) + var(--rail-disclosure-start) + var(--rail-disclosure-w) + 2px); }
+/* Orchestrator parents & sub-lines keep the octopus disclosure and crisp 90-degree tree connectors, aligned with the 12px Line indent. */
+.rail-line-item.is-parent > .rail-line { padding-left: 26px; }
 .rail-disclosure {
-  position: absolute; inset: 50% auto auto calc(var(--rail-indent) + var(--rail-disclosure-start)); z-index: 1; transform: translateY(-50%);
-  display: grid; place-items: center; width: var(--rail-disclosure-w); height: var(--rail-disclosure-h);
-  color: var(--ink3); border-radius: 7px;
+  position: absolute; left: 4px; top: 50%; transform: translateY(-50%); z-index: 2;
+  display: grid; place-items: center; width: var(--rail-disc-w); height: var(--rail-disc-h);
+  color: var(--ink3); border-radius: 6px;
 }
 .rail-disclosure:is(:hover, :focus-visible) { color: var(--ink); background: var(--pressed); }
-.rail-sub-lines { position: relative; }
+.rail-sub-lines { position: relative; display: flex; flex-direction: column; gap: 1px; }
+/* Sub-line pill starts cleanly to the right of the 90-degree connector so selection/hover fills never cover tree lines. */
+.rail-line-item.is-child > .rail-line {
+  margin-left: calc(22px + (var(--rail-depth, 1) - 1) * var(--rail-step));
+  width: calc(100% - (22px + (var(--rail-depth, 1) - 1) * var(--rail-step)));
+  padding-left: 8px;
+}
+.rail-line-item.is-child.is-parent > .rail-line { padding-left: 22px; }
+.rail-line-item.is-child.is-parent > .rail-disclosure { left: calc(22px + (var(--rail-depth, 1) - 1) * var(--rail-step)); }
 /* Crisp 90-degree tree connectors (PE-818): spine drops dead-center under the parent orchestrator icon and stops cleanly at the last child midpoint. */
 .rail-sub-lines:not(.depth-capped) > .rail-line-item.is-child::before,
 .rail-sub-lines:not(.depth-capped) > .rail-line-unit > .rail-line-item.is-child::before {
-  content: ""; position: absolute; left: calc((var(--rail-depth, 1) - 1) * 14px + 9.5px); top: 0;
-  box-sizing: border-box; width: 10px; height: calc(50% + 1px);
+  content: ""; position: absolute; left: calc(14px + (var(--rail-depth, 1) - 1) * var(--rail-step)); top: 0;
+  box-sizing: border-box; width: 7px; height: calc(50% + 1px);
   border-left: 1px solid var(--l-line); border-bottom: 1px solid var(--l-line);
   opacity: .42; pointer-events: none;
 }
-.rail-sub-lines:not(.depth-capped) > .rail-line-item.is-child.is-parent::before,
-.rail-sub-lines:not(.depth-capped) > .rail-line-unit > .rail-line-item.is-child.is-parent::before { width: 6px; }
 .rail-sub-lines:not(.depth-capped) > .rail-line-item.is-child:first-child::before,
 .rail-sub-lines:not(.depth-capped) > .rail-line-unit:first-child > .rail-line-item.is-child::before { top: -3px; height: calc(50% + 4px); }
 .rail-sub-lines:not(.depth-capped) > .rail-line-item.is-child:not(:last-child)::before,
 .rail-sub-lines:not(.depth-capped) > .rail-line-unit:not(:last-child) > .rail-line-item.is-child::before {
-  left: calc((var(--rail-depth, 1) - 1) * 14px + 10.5px); top: 50%; height: 1px; width: 9px;
+  left: calc(15px + (var(--rail-depth, 1) - 1) * var(--rail-step)); top: 50%; height: 1px; width: 6px;
   border: 0; background: var(--l-line);
 }
-.rail-sub-lines:not(.depth-capped) > .rail-line-item.is-child.is-parent:not(:last-child)::before,
-.rail-sub-lines:not(.depth-capped) > .rail-line-unit:not(:last-child) > .rail-line-item.is-child.is-parent::before { width: 5px; }
 .rail-sub-lines:not(.depth-capped) > .rail-line-item.is-child:not(:last-child)::after,
 .rail-sub-lines:not(.depth-capped) > .rail-line-unit:not(:last-child)::before {
-  content: ""; position: absolute; top: 0; bottom: 0; width: 1px; background: var(--l-line); opacity: .42; pointer-events: none;
+  content: ""; position: absolute; left: calc(14px + (var(--rail-depth, 1) - 1) * var(--rail-step)); top: 0; bottom: -1px;
+  width: 1px; background: var(--l-line); opacity: .42; pointer-events: none;
 }
-.rail-sub-lines:not(.depth-capped) > .rail-line-item.is-child:not(:last-child)::after { left: calc((var(--rail-depth, 1) - 1) * 14px + 9.5px); }
-.rail-sub-lines:not(.depth-capped) > .rail-line-unit:not(:last-child)::before { left: calc(var(--guide) + 16.5px + (var(--rail-depth, 1) - 1) * 14px); }
 .rail-sub-lines:not(.depth-capped) > .rail-line-item.is-child:first-child:not(:last-child)::after,
 .rail-sub-lines:not(.depth-capped) > .rail-line-unit:first-child:not(:last-child)::before { top: -3px; }
 .rail-sub-count {
-  display: inline-grid; place-items: center; flex: none; min-width: 20px; height: 18px; padding: 0 6px;
-  border-radius: 999px; background: var(--soft); color: var(--ink2); font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums;
+  display: inline-grid; place-items: center; flex: none; min-width: 18px; height: 17px; padding: 0 5px;
+  border-radius: 999px; background: var(--soft); color: var(--ink2); font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums;
 }
+.rail-line.on .rail-sub-count { background: var(--paper); }
 .rail-sub-cue { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--ink3); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
 .rail-sub-cue::before { content: ""; width: 6px; height: 5px; border: solid var(--l-line); border-width: 0 0 1px 1px; opacity: .45; }
-.rail-line-more { position: absolute; inset: 50% 2px auto auto; transform: translateY(-50%); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; color: var(--ink2); opacity: 0; pointer-events: none; }
+.rail-line-pin, .rail-line-archive, .rail-line-more { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--ink2); opacity: 0; pointer-events: none; }
+.rail-line-more { right: 3px; }
+.rail-line-archive { right: 27px; }
+.rail-line-pin { right: 51px; }
+.rail-line-pin.on { color: var(--amber-mark); }
+.rail-line-pin.on svg { fill: currentColor; }
 .rail-line-item:is(:hover, :focus-within) .rail-line { padding-right: var(--rail-menu-space); }
-.rail-line-item:is(:hover, :focus-within) .rail-line-more { opacity: 1; pointer-events: auto; }
-.rail-line-more:hover, .rail-line-more:focus-visible { background: var(--hover); color: var(--ink); }
+.rail-line-item:is(:hover, :focus-within) :is(.rail-line-pin, .rail-line-archive, .rail-line-more) { opacity: 1; pointer-events: auto; }
+.rail-line-pin:hover, .rail-line-archive:hover, .rail-line-more:hover, .rail-line-pin:focus-visible, .rail-line-archive:focus-visible, .rail-line-more:focus-visible { background: var(--pressed); color: var(--ink); }
 @media (hover: none), (pointer: coarse) {
-  .rail-line-item { --rail-disclosure-start: -12px; --rail-disclosure-w: 44px; --rail-disclosure-h: 44px; --rail-menu-space: 46px; }
+  .rail-line-item, .rail-line-item:has(> .rail-line-pin) { --rail-disc-w: 44px; --rail-disc-h: 44px; --rail-menu-space: 46px; }
   .rail-line-item .rail-line { min-height: 44px; padding-right: var(--rail-menu-space); }
+  .rail-line-item.is-parent > .rail-line { padding-left: 36px; }
+  .rail-line-item.is-parent > .rail-disclosure { left: -8px; }
+  .rail-line-item.is-child.is-parent > .rail-line { padding-left: 34px; }
+  .rail-line-item.is-child.is-parent > .rail-disclosure { left: calc(10px + (var(--rail-depth, 1) - 1) * var(--rail-step)); }
   .rail-line-item .rail-line-more { width: 44px; height: 44px; opacity: 1; pointer-events: auto; }
-}
-@media (min-width: 1101px) and (hover: none) {
-  .rail-pins { --guide: 16px; --text: 32px; }
+  .rail-line-pin, .rail-line-archive { display: none; }
 }
 .rail-line .rail-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail-line:not(.on):hover { color: var(--ink); background: var(--hover); }
-.rail-line.on { color: var(--ink); background: none; font-weight: 560; }
-.rail-lines .rail-line.on::before, .rail-pins .rail-line.on::before { content: ""; position: absolute; left: -8px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--accent); }
+.rail-line.on { color: var(--ink); background: var(--line-active); font-weight: 500; }
 .rail-line.unread .rail-title { color: var(--ink); }
 .rail-line .spin { width: 11px; height: 11px; flex: none; color: var(--c-run-label); }
 .rail-sign { width: 7px; height: 7px; flex: none; border-radius: 50%; }
 .rail-sign.s-need { background: var(--hint-you-mark); }
 .rail-sign.s-bad { background: var(--hint-bad-mark); }
 .rail-sign.s-new { background: var(--hint-new-mark); }
-.rail-more { padding: 3px 8px 5px; color: var(--ink3); font-size: 12.5px; text-align: left; border-radius: 6px; }
-.rail-more:hover { color: var(--accent-label); }
-/* The fold button is a folder: shut when the project's lines are hidden, open when they show. */
-.rail-fold { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; color: var(--ink3); border-radius: 5px; }
-.rail-fold:hover { color: var(--ink); background: var(--pressed); }
-.rail-item.has-fold .rail-row { padding-left: var(--text); }
-/* Where names fit, a project is its name alone. The letter is kept only for the narrow rail, where nothing else fits. */
+.rail-more { padding: 3px 8px; color: var(--ink3); font-size: 12px; text-align: left; border-radius: 6px; align-self: flex-start; }
+.rail-more:hover { color: var(--accent-label); background: var(--hover); }
+/* Shared projects keep their link icon on the left; regular Projects & Quick Lines use a quiet right-side chevron. */
+.rail-shared .rail-fold { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; color: var(--ink3); border-radius: 5px; }
+.rail-shared .rail-item.has-fold .rail-row { padding-left: 28px; }
+/* Where names fit, Projects and Quick Lines use a muted header with no background fill and a quiet right-side chevron next to the name. */
 @media (min-width: 1101px) {
   .rail-project .rail-row > .pglyph, .rail-away .rail-row > .pglyph { display: none; }
-  .rail-project .rail-row, .rail-away .rail-row { min-height: 34px; color: var(--ink); font-weight: 600; }
-  .rail-away .rail-row { padding-left: 28px; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold,
+  .rail-quick-group > .rail-item.has-fold {
+    display: flex; align-items: center; min-height: 28px; border-radius: 7px; padding-right: 4px;
+    color: var(--ink3); transition: background .12s, color .12s;
+  }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold:is(:hover, .is-card-open),
+  .rail-quick-group > .rail-item.has-fold:hover { background: var(--hover); color: var(--ink2); }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold.is-home,
+  .rail-quick-group > .rail-item.has-fold.is-home { color: var(--ink); }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold:has(.rail-cloud) { padding-right: 26px; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold:is(:hover, :focus-within, .is-card-open) { padding-right: 48px; }
+  .rail-quick-group > .rail-item.has-fold:is(:hover, :focus-within) { padding-right: 26px; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-row,
+  .rail-quick-group > .rail-item.has-fold > .rail-row {
+    position: static; display: inline-flex; align-items: center; flex: 0 1 auto; width: auto; min-width: 0;
+    min-height: 28px; height: 28px; padding: 0 2px 0 8px; border-radius: 7px;
+    font-size: 12.5px; font-weight: 580; color: inherit; background: none;
+  }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-row:is(:hover, .on),
+  .rail-quick-group > .rail-item.has-fold > .rail-row:is(:hover, .on) { background: none; color: inherit; font-weight: 580; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold.is-home > .rail-row,
+  .rail-quick-group > .rail-item.has-fold.is-home > .rail-row { font-weight: 620; }
+  /* Cover the quiet trailing space of the header so clicking, dragging or right-clicking anywhere on the row targets the project button. */
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-row::after,
+  .rail-quick-group > .rail-item.has-fold > .rail-row::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-fold,
+  .rail-quick-group > .rail-item.has-fold > .rail-fold {
+    position: relative; z-index: 1; display: inline-grid; place-items: center; flex: none;
+    width: 19px; height: 20px; border-radius: 5px; color: var(--ink3); opacity: .68;
+    transition: opacity .12s, color .12s, background .12s;
+  }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold:hover > .rail-fold,
+  .rail-quick-group > .rail-item.has-fold:hover > .rail-fold,
+  .rail-fold:focus-visible { opacity: 1; color: var(--ink2); }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-fold:hover,
+  .rail-quick-group > .rail-item.has-fold > .rail-fold:hover { background: var(--pressed); color: var(--ink); }
+  .rail-fold svg { transition: transform .15s ease; }
+  .rail-item.has-fold:not(.is-open) > .rail-fold svg { transform: rotate(-90deg); }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold .rail-cloud {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%); z-index: 1;
+    width: 20px; height: 20px; opacity: .72; pointer-events: auto;
+  }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold:is(:hover, :focus-within, .is-card-open) .rail-cloud { opacity: 0; pointer-events: none; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > :is(.rail-add, .rail-pin),
+  .rail-quick-group > .rail-item.has-fold > .rail-add { z-index: 1; width: 20px; height: 20px; border-radius: 5px; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-add { right: 26px; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-pin { right: 4px; }
+  .rail-away .rail-row { min-height: 28px; padding: 0 8px; color: var(--ink3); font-size: 12.5px; font-weight: 580; border-radius: 7px; }
+  .rail-away .rail-row:hover { color: var(--ink2); }
+  .rail-away .rail-row.on { background: none; color: var(--ink); font-weight: 620; }
 }
 /* Back and Forward at the start of the bar, as in a browser. */
 .nav-hist { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-right: 4px; }
 .nav-hist .icon-btn:disabled { opacity: .35; cursor: default; }
 .nav-hist .icon-btn:disabled:hover { background: none; }
-@media (max-width: 700px) { .nav-hist { display: none; } }
 .examples { display: flex; flex-direction: column; gap: 12px; }
 .examples header strong { font-size: 15px; }
 .ex-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }

@@ -87,7 +87,7 @@ function adoptState(state) {
   if ((typeof HOSTED === 'undefined' || !HOSTED) && Array.isArray(S.projects)) {
     const summary = S.projects.find(x => x.id === p.id);
     const compact = l => ({
-      id:l.id, code:l.code, title:l.title, landed:l.landed, status:l.status, closed:l.closed, archived:l.archived,
+      id:l.id, code:l.code, codeFolder:l.codeFolder || '', title:l.title, landed:l.landed, status:l.status, closed:l.closed, archived:l.archived,
       stations:l.stations.map(s => ({ kind:s.kind, state:s.state, ...(s.off ? { off:s.off } : {}), ...(s.reviewing ? { reviewing:true } : {}), unsent:Boolean(s.unsent) })),
       questions:(l.questions || []).length, createdAt:l.createdAt, at:l.lastActivityAt || l.statusAt || 0,
       shown:shownState(l), canReviewLine:canMarkReviewed(l), asking:Boolean(l.asking), unsent:l.stations.some(s => s.unsent),
@@ -95,6 +95,7 @@ function adoptState(state) {
     });
     if (summary) Object.assign(summary, { lines:p.lines.map(compact), backlog:p.backlog.map(compact) });
   }
+  showLineArchives(p, { read:true });
   if (p.example) readExample(p);
   return p;
 }
@@ -130,6 +131,7 @@ function withFinishedStop(l) {
 // Finished means you have been through it. Until every finished Work is marked Reviewed the line says To review, and it can still be merged or archived.
 const nextToReview = LINE_STATUS.nextToReview;
 const lineWorking = LINE_STATUS.lineWorking;
+const workRunning = LINE_STATUS.workRunning;
 const lineReviewing = LINE_STATUS.lineReviewing;
 const isReviewPending = LINE_STATUS.isReviewPending;
 const toReview = LINE_STATUS.toReview;
@@ -409,9 +411,16 @@ function readNeeds(p, needs) {
 }
 const readLines = (p, lines) => readNeeds(p, { lines });
 async function loadProjects() {
-  const { projects, base, caseInsensitive } = await api('/projects');
+  const request = stateRequest;
+  const { projects, base, caseInsensitive, quickLinesPath } = await api('/projects');
   window.PenEchoProjects?.useBase(base, { caseInsensitive });
+  for (const p of projects) {
+    if (request >= (archiveSummaryFences.get(p.id) || 0)) continue;
+    const known = S.projects.find(summary => summary.id === p.id);
+    if (known) Object.assign(p, { lines:known.lines, backlog:known.backlog });
+  }
   S.projects = projects;
+  if (quickLinesPath) S.quickLinesPath = quickLinesPath;
   return projects;
 }
 async function loadAgents() {
@@ -431,6 +440,10 @@ async function loadAgents() {
 // The saved agents that can run here, and PenEcho's default one.
 const runnablePresets = () => (S.presets?.presets || []).filter(x => x.available && runnableAgents().some(a => a.id === x.agent));
 const runPresets = () => runnablePresets().filter(x => x.showInPicker !== false);
+const autoPresets = () => {
+  const all = runnablePresets(), hasSaved = all.some(x => !x.auto);
+  return all.filter(x => x.showInPicker !== false && (!hasSaved || (!x.auto && x.allowDelegation !== false)));
+};
 const presetById = id => runnablePresets().find(x => x.id === id) || null;
 const defaultPreset = () => presetById(S.presets?.default);
 const availableAgents = () => S.agents.filter(a => a.available);
@@ -438,6 +451,59 @@ function applyRoles(p) { for (const a of S.agents) AGENTS[a.id] = { ...a, role:p
 
 const allLines = p => [...p.lines, ...p.landed, ...p.backlog];
 const lineById = (p, id) => allLines(p).find(l => l.id === id);
+// Keep archive changes in the view until the write is followed by an authoritative state read.
+const lineArchiveChanges = new Map(), lineArchiveSources = new WeakMap(), archiveSummaryFences = new Map();
+const archivesFor = id => lineArchiveChanges.get(id) || [];
+const lineArchiveChange = (pid, id) => lineArchiveChanges.get(pid)?.find(change => change.ids.has(id));
+function setLineArchiveChanges(id, changes) {
+  if (changes.length) lineArchiveChanges.set(id, changes);
+  else lineArchiveChanges.delete(id);
+}
+function invalidateArchiveReads(id) {
+  invalidateStateReads(id);
+  archiveSummaryFences.set(id, stateRequest);
+}
+function archiveSource(p) {
+  const prior = lineArchiveSources.get(p);
+  if (!prior) return p;
+  for (const name of LINE_LISTS) {
+    if (p[name] === prior.shown[name]) continue;
+    // The composer can insert or remove a new Line while the archive is on its way.
+    const shown = new Set(prior.shown[name]), now = new Set(p[name]);
+    prior.base[name] = [...p[name].filter(l => !shown.has(l)), ...prior.base[name].filter(l => !shown.has(l) || now.has(l))];
+    prior.shown[name] = p[name];
+  }
+  return { ...p, ...prior.base };
+}
+function showLineArchives(p, { read = false } = {}) {
+  let changes = archivesFor(p.id);
+  if (read && changes.some(change => change.saved)) {
+    // Both light and rail state carry the complete lifecycle lists. Reads begun
+    // before the write are fenced by invalidateArchiveReads.
+    changes = changes.filter(change => !change.saved);
+    setLineArchiveChanges(p.id, changes);
+    if (S.cur === p.id && S.route.view === 'archive') S.archiveReadChanged = p.id;
+  }
+  if (!changes.length && !lineArchiveSources.has(p)) return;
+  const source = archiveSource(p), base = { lines:source.lines, backlog:source.backlog, landed:source.landed };
+  if (!changes.length) {
+    Object.assign(p, base);
+    lineArchiveSources.delete(p);
+    return;
+  }
+  const byId = new Map(changes.flatMap(change => [...change.ids].map(id => [id, change])));
+  const archive = l => {
+    const change = byId.get(l.id);
+    if (!change) return l;
+    return { ...l, ...(!l.archived ? { archived:true, closed:true, status:'closed', archivePreview:true } : {}), archiving:!change.saved,
+      ...(change.outdated && l.id === change.root ? { outdated:true } : {}),
+      ...(change.operation ? { archiveOperation:change.operation, ...(l.id !== change.root ? { archivedWith:change.root } : {}) } : {}) };
+  };
+  const moved = [...base.lines, ...base.backlog].filter(l => byId.has(l.id));
+  const shown = { lines:base.lines.filter(l => !byId.has(l.id)), backlog:base.backlog.filter(l => !byId.has(l.id)), landed:[...base.landed, ...moved].map(archive) };
+  lineArchiveSources.set(p, { base, shown });
+  Object.assign(p, shown);
+}
 // Direct sub-Lines and parent Orchestrator Line(s) resolved from the loaded project state (PE-764/PE-765).
 function orchestratorLinks(p) {
   const lines = allLines(p), bySlug = new Map(lines.map(line => [line.id, line])), byCode = new Map(), parents = new Map();
@@ -554,20 +620,26 @@ function askedYou(l) {
 }
 // The branch a line is on, and how many lines share it, so that is plain from either of them.
 // A line that only asks for a merge is not work on the branch, so it neither counts here nor offers a merge of its own.
-const lineMates = (p, l) => (l.branch ? (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf).length : 0);
+// With more than one code folder a branch name belongs to one folder: the same name in another folder is another branch, with its own trunk.
+const lineFolderOf = (p, l) => (l.codeFolder || p.folders?.[0]?.path || '');
+const manyFolders = p => !p.folder && Array.isArray(p.folders) && p.folders.length > 1;
+const sameFolder = (p, a, b) => !manyFolders(p) || lineFolderOf(p, a) === lineFolderOf(p, b);
+const folderOfLine = (p, l) => (manyFolders(p) ? p.folders.find(f => f.path === lineFolderOf(p, l)) || p.folders[0] : null);
+const trunkOfLine = (p, l) => folderOfLine(p, l)?.trunk ?? p.trunk;
+const lineMates = (p, l) => (l.branch ? (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf && sameFolder(p, x, l)).length : 0);
 const branchChip = (p, l) => { const mates = lineMates(p, l); return `<span class="row-branch" title="${esc(mates > 1 ? `${mates} lines on ${l.branch}` : l.branch)}">${ic('branch', 13)}${esc(l.branch)}${mates > 1 ? `<em>${mates} lines</em>` : ''}</span>`; };
 // What Git says about a line's branch. Until it has said, merging stays on offer and the server has the last word.
-const branchInfo = (p, l) => p.branches?.[l.branch] || {};
+const branchInfo = (p, l) => (folderOfLine(p, l)?.branches || p.branches)?.[l.branch] || {};
 const canMerge = (p, l) => Boolean(l.branch) && !l.mergeOf && branchInfo(p, l).mergeable !== false;
 // A branch merges back to where it came from.
 function mergeTarget(p, l) {
-  const parent = branchInfo(p, l).parent, host = parent && (p.lines || []).find(x => x.branch === parent);
-  return host ? { to:host.id, name:parent } : { to:null, name:l.base || p.trunk };
+  const parent = branchInfo(p, l).parent, host = parent && (p.lines || []).find(x => x.branch === parent && sameFolder(p, x, l));
+  return host ? { to:host.id, name:parent } : { to:null, name:l.base || trunkOfLine(p, l) };
 }
 // What a whole branch merged into the trunk does to the lines on it, said before you choose: the Finished ones go to the Archive once Git shows the merge, the rest stay on the home.
 function mergeOutcome(p, l) {
-  const on = (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf);
-  const goes = on.filter(x => x === l || (['ready', 'done'].includes(x.status) && (x.base || p.trunk) === p.trunk));
+  const trunk = trunkOfLine(p, l), on = (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf && sameFolder(p, x, l));
+  const goes = on.filter(x => x === l || (['ready', 'done'].includes(x.status) && (x.base || trunk) === trunk));
   return { goes, stays:on.filter(x => !goes.includes(x)) };
 }
 function mergeOutcomeHTML(p, l) {
@@ -575,14 +647,14 @@ function mergeOutcomeHTML(p, l) {
   const { goes, stays } = mergeOutcome(p, l);
   const why = x => (x.stations.some(s => s.unsent) ? 'Not sent' : STATE_TEXT[lineState(x)] || '');
   const list = (rows, note) => `<ul>${rows.map(x => `<li><span>${esc(x.title)}</span>${note ? `<em>${esc(note(x))}</em>` : ''}</li>`).join('')}</ul>`;
-  return `<div class="merge-after"><p>Once <code>${esc(l.branch)}</code> is in <code>${esc(p.trunk)}</code></p>
+  return `<div class="merge-after"><p>Once <code>${esc(l.branch)}</code> is in <code>${esc(trunkOfLine(p, l))}</code></p>
     <h4>${ic('archive', 14)}${goes.length === 1 ? 'Goes' : `${goes.length} lines go`} to the Archive after merging</h4>${list(goes)}
     ${stays.length ? `<h4>${ic('branch', 14)}${stays.length === 1 ? 'Stays' : `${stays.length} stay`} on the home</h4>${list(stays, why)}` : ''}</div>`;
 }
 const needsLook = (p, l) => ['wait', 'error'].includes(lineState(l)) || openQuestions(l).length > 0 || l.stations.some(s => s.unsent) || Boolean(askedYou(l) && !repliedTo(p, l, askedYou(l)));
 const needList = p => (p.lines || []).filter(l => needsLook(p, l));
 const needsYou = p => needList(p).length;
-const working = p => (p.lines || []).filter(l => lineState(l) === 'working' || (typeof isReviewPending === 'function' && isReviewPending(l))).length;
+const working = p => (p.lines || []).filter(l => lineState(l) === 'working' || workRunning(l) || (typeof isReviewPending === 'function' && isReviewPending(l))).length;
 const summaryNeeds = s => (s.lines || []).filter(l => ['waiting', 'stopped'].includes(l.status) || l.questions).length;
 const summaryWorking = s => (s.lines || []).filter(l => l.status === 'working' || l.shown === 'working').length;
 const folderLabel = p => String(p.vault?.path || p.docsPath || p.name).split('/').filter(Boolean).pop() || p.name;
@@ -637,7 +709,7 @@ const docKey = (id, path) => `${id}:${path}`;
 function docById(path, p = project()) { return S.docs[docKey(p.id, path)]; }
 function makeDoc(p, path, data) {
   const kind = docKind(p, path);
-  return { id:path, path, kind, md:data.md, codeLinks:new Set(data.codeLinks || []), hash:data.hash, mtime:data.mtime, generated:kind === 'readme', memory:kind === 'memory', title:(data.md.match(/^# (.+)$/m) || [])[1] || path.split('/').pop() };
+  return { id:path, path, kind, md:data.md, workResult:data.workResult?.text || '', codeLinks:new Set(data.codeLinks || []), hash:data.hash, mtime:data.mtime, generated:kind === 'readme', memory:kind === 'memory', title:(data.md.match(/^# (.+)$/m) || [])[1] || path.split('/').pop() };
 }
 const docLoadSeq = new Map(), docAppliedSeq = new Map();
 async function loadDoc(p, path, { force = false } = {}) {
@@ -659,7 +731,7 @@ async function saveDoc(p, doc, md, { baseHash = doc.hash } = {}) {
   const saved = await api(`${pathFor(p.id)}/doc`, { method:'PUT', body:{ path:doc.path, md, baseHash } });
   const key = docKey(p.id, doc.path), seq = (docLoadSeq.get(key) || 0) + 1;
   docLoadSeq.set(key, seq); docAppliedSeq.set(key, seq);
-  doc.md = md; doc.hash = saved.hash; doc.mtime = saved.mtime;
+  doc.md = md; doc.hash = saved.hash; doc.mtime = saved.mtime; doc.workResult = '';
   if (p.knowledge?.some(t => t.path === doc.path)) topicsMine.add(`${p.id}:${doc.path}`);
   return saved;
 }
@@ -761,6 +833,7 @@ function agentPrompt(p, l) {
     '- Never rewrite the words under an "Ask" heading. New ones at the end are what to do next.',
     '- When a picture explains something better than words, draw it with PenEcho Canvas and link it from the Topic.',
     '- Follow links to pictures and files only when you need them.',
+    ...(String(p.prompt || '').trim() ? ['', 'The person’s instructions for this project:', String(p.prompt).trim()] : []),
   ].join('\n');
   return { text, files, tokens:files.reduce((n, f) => n + tokensForSize(fileEntry(p, f)?.size), tokensForSize(text.length)) };
 }
@@ -778,11 +851,12 @@ function canvasUrl(p, { source, doc, title, summary, seed, draft }) {
 // A picture opened to draw on (seeded) grows only to where its new Canvas will show it, and the Canvas takes it from there (project-lines-cover.js).
 async function openCanvasPage(url, from, { seeded = false, fresh = false, picture = null } = {}) {
   if (embedOpens(url)) return;
-  if (HOSTED) { if (HOSTED.read) hostedCanvas(url); else hostedGo(url); return; }
+  if (HOSTED?.read) { hostedCanvas(url); return; }
   if (typeof window !== 'undefined' && window.PenEchoCanvasShell?.enabled?.()) {
     await window.PenEchoCanvasShell.open(url, { from, seeded, fresh, picture });
     return;
   }
+  if (HOSTED) { hostedGo(url); return; }
   if (orchFileWrites.size) await Promise.all(orchFileWrites);
   const img = from?.tagName === 'IMG' ? from : from?.querySelector?.('img'), src = img?.naturalWidth ? img.currentSrc || img.src : '';
   const motion = src && !reducedMotion() && document.body.animate, nw = img?.naturalWidth, nh = img?.naturalHeight;
@@ -832,10 +906,16 @@ function freeSource(p, dir, name) {
 
 // Reading is personal to this browser. The server's seen.json is for agent ingestion.
 const READ_KEY = 'penecho-line-reads-v1';
+const LINE_UNREAD_MARK = '__unread__';
 let lineReads = {};
 try { lineReads = JSON.parse(localStorage.getItem(READ_KEY) || '{}') || {}; } catch { /* Private browsing still works for this visit. */ }
 const receiptKey = (p, l) => `${p.id}:${l.id}`;
-const lineUnread = (p, l) => Boolean(l.readRevision && lineReads[receiptKey(p, l)] !== l.readRevision);
+const lineMarkedUnread = (pid, id) => Boolean(pid && id && lineReads[`${pid}:${id}`] === LINE_UNREAD_MARK);
+const lineUnread = (p, l) => {
+  const key = receiptKey(p, l), kept = lineReads[key];
+  if (kept === LINE_UNREAD_MARK) return true;
+  return Boolean(l.readRevision && kept !== l.readRevision);
+};
 // One label in one place, before the title, so they line up down the page. A question waiting for you beats Unread, and opening the line does not clear it.
 const lineHint = (p, l) => l.asking ? 'asking' : lineUnread(p, l) ? 'unread' : '';
 const lineHintClass = (p, l) => { const hint = lineHint(p, l); return hint ? ` is-${hint}` : ''; };
@@ -850,25 +930,56 @@ function readExample(p) {
 // Capture only the version deliberately opened. A refresh or an incoming reply does not read it.
 function readOpenedLine() {
   const p = project(), l = p && S.route.view === 'line' && lineById(p, S.route.line);
-  if (!l || !l.readRevision || document.hidden || !$('#linePage')) return;
+  if (!l || document.hidden || !$('#linePage')) return;
+  const key = receiptKey(p, l);
   try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ }
-  lineReads[receiptKey(p, l)] = l.readRevision;
+  if (!l.readRevision && lineReads[key] !== LINE_UNREAD_MARK) return;
+  const changed = l.readRevision ? lineReads[key] !== l.readRevision : lineReads[key] === LINE_UNREAD_MARK;
+  if (!changed) return;
+  if (l.readRevision) lineReads[key] = l.readRevision;
+  else delete lineReads[key];
   try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
+  if (typeof renderRail === 'function') renderRail();
 }
 // Mark one or more Lines read in this browser (e.g. after bulk Mark reviewed) so unread dots clear immediately.
 function markLinesRead(p, slugs) {
-  if (!p || !Array.isArray(slugs) || !slugs.length) return;
+  if (!p || !Array.isArray(slugs) || !slugs.length) return false;
   try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ }
+  const list = Array.isArray(p.landed) && Array.isArray(p.backlog) && typeof allLines === 'function' ? allLines(p) : (p.lines || []);
   let changed = false;
   for (const id of slugs) {
-    const l = lineById(p, id);
-    if (!l?.readRevision) continue;
-    const key = receiptKey(p, l);
-    if (lineReads[key] !== l.readRevision) { lineReads[key] = l.readRevision; changed = true; }
+    const l = list.find(x => x?.id === id);
+    const key = `${p.id}:${id}`;
+    if (l?.readRevision) {
+      if (lineReads[key] !== l.readRevision) { lineReads[key] = l.readRevision; changed = true; }
+    } else if (lineReads[key] === LINE_UNREAD_MARK) {
+      delete lineReads[key];
+      changed = true;
+    }
   }
   if (changed) {
     try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
   }
+  return changed;
+}
+// Mark one or more Lines unread in this browser so their unread indicator shows until opened again.
+function markLinesUnread(p, slugs) {
+  if (!p || !Array.isArray(slugs) || !slugs.length) return false;
+  try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ }
+  if (p.example && !Object.keys(lineReads).some(k => k.startsWith(`${p.id}:`))) {
+    const list = Array.isArray(p.landed) && Array.isArray(p.backlog) && typeof allLines === 'function' ? allLines(p) : (p.lines || []);
+    for (const x of list) if (x?.id && x.readRevision) lineReads[`${p.id}:${x.id}`] = x.readRevision;
+  }
+  let changed = false;
+  for (const id of slugs) {
+    if (!id) continue;
+    const key = `${p.id}:${id}`;
+    if (lineReads[key] !== LINE_UNREAD_MARK) { lineReads[key] = LINE_UNREAD_MARK; changed = true; }
+  }
+  if (changed) {
+    try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
+  }
+  return changed;
 }
 // ---------- Lines kept to hand in the sidebar ----------
 // The lines you pinned are kept with each line, in its file. Manual sidebar positions are personal to this browser.
@@ -984,5 +1095,6 @@ addEventListener('storage', e => {
     else if (e.key === LINE_VISITS_KEY) lineVisits = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
     else needHidden = value;
   } catch { return; }
+  if (e.key === READ_KEY && typeof renderRail === 'function') renderRail();
   if (project() && S.route.view === 'home') refreshAfterChange();
 });

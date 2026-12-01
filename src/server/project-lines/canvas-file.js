@@ -69,37 +69,244 @@ function newBundle({ id, name }) {
 const validBundle = b => b && b.bundleVersion === 2 && b.mode === "snapshot" && b.formatVersion === 1 && b.manifest?.format === "penecho-raster-tiles" && b.manifest?.formatVersion === 1 && Array.isArray(b.assets);
 const widgetId = key => `widget-${BigInt(`0x${hash(`penecho-project-picture:${key}`).slice(0, 12)}`).toString()}`;
 const decodeWidget = asset => JSON.parse(Buffer.from(asset.dataBase64, "base64").toString("utf8"));
+// Normalize a logical viewport rectangle { x, y, w, h } clamped to the Canvas.
+function normalizeBox(box) {
+  if (!box || typeof box !== "object") return null;
+  const x = Number(box.x), y = Number(box.y), w = Number(box.w), h = Number(box.h);
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
+  const left = Math.max(0, Math.min(SIZE - 1, Math.round(x)));
+  const top = Math.max(0, Math.min(SIZE - 1, Math.round(y)));
+  const right = Math.max(left + 1, Math.min(SIZE, Math.round(x + w)));
+  const bottom = Math.max(top + 1, Math.min(SIZE, Math.round(y + h)));
+  return { x:left, y:top, w:right - left, h:bottom - top };
+}
+// Effective saved logical viewport of a bundle: browser-recorded logical viewBox first, then view.region, then derived from scale/pan.
+function savedViewOf(bundle, { fallbackWidth = 1100, fallbackHeight = 720 } = {}) {
+  if (!bundle || typeof bundle !== "object") return null;
+  const fromLines = normalizeBox(linesOf(bundle)?.viewBox);
+  if (fromLines) return fromLines;
+  const view = bundle.manifest?.view;
+  const fromRegion = normalizeBox(view?.region);
+  if (fromRegion) return fromRegion;
+  if (view && [view.scale, view.panX, view.panY].every(Number.isFinite) && view.scale > 0) {
+    return normalizeBox({
+      x:-view.panX / view.scale,
+      y:-view.panY / view.scale,
+      w:fallbackWidth / view.scale,
+      h:fallbackHeight / view.scale,
+    });
+  }
+  return null;
+}
+function textBoxBoundsOf(tb) {
+  if (!tb || typeof tb.text !== "string" || !tb.text.trim() || !Number.isFinite(tb.x) || !Number.isFinite(tb.y)) return null;
+  const fontSize = Number.isFinite(tb.fontSize) && tb.fontSize > 0 ? tb.fontSize : 20;
+  const wrapW = Number.isFinite(tb.maxWidth) && tb.maxWidth > 0 ? tb.maxWidth : Number.isFinite(tb.w) && tb.w > 0 ? tb.w : 400;
+  const lines = wrapRenderLines(tb.text, fontSize, wrapW).slice(0, 200);
+  const estW = Math.ceil(Math.max(fontSize, ...lines.map(line => approxTextWidth(line, fontSize))) + 8);
+  const estH = Math.ceil(lines.length * fontSize * 1.35 + 8);
+  const w = Number.isFinite(tb.w) && tb.w > 0 ? Math.max(tb.w, estW) : estW;
+  const h = Number.isFinite(tb.h) && tb.h > 0 ? Math.max(tb.h, estH) : estH;
+  return { x:Math.round(tb.x), y:Math.round(tb.y), w:Math.round(w), h:Math.round(h) };
+}
+function safeViewportRect(view) {
+  const v = normalizeBox(view);
+  if (!v) return null;
+  const sideInset = Math.min(56, Math.round(v.w * 0.05));
+  const topInset = Math.min(88, Math.round(v.h * 0.12));
+  const bottomInset = Math.min(88, Math.round(v.h * 0.12));
+  const w = v.w - sideInset * 2, h = v.h - topInset - bottomInset;
+  if (w >= 240 && h >= 180) return { x:v.x + sideInset, y:v.y + topInset, w, h };
+  return v;
+}
+function boxesOverlap(a, b, gap = 0) {
+  return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+}
+function collectTaken(bundle, others, ink = undefined) {
+  const taken = [];
+  for (const w of others || []) if ([w?.x, w?.y, w?.w, w?.h].every(Number.isFinite) && w.w > 0 && w.h > 0) taken.push({ x:w.x, y:w.y, w:w.w, h:w.h });
+  for (const tb of bundle.manifest?.textBoxes || []) {
+    const box = textBoxBoundsOf(tb);
+    if (box) taken.push(box);
+  }
+  for (const anim of bundle.manifest?.animations || []) if ([anim?.x, anim?.y, anim?.w, anim?.h].every(Number.isFinite) && anim.w > 0 && anim.h > 0) taken.push({ x:anim.x, y:anim.y, w:anim.w, h:anim.h });
+  if (ink !== undefined) {
+    if (ink && [ink.x, ink.y, ink.w, ink.h].every(Number.isFinite) && ink.w > 0 && ink.h > 0) taken.push({ x:ink.x, y:ink.y, w:ink.w, h:ink.h });
+  } else {
+    for (const asset of bundle.assets || []) {
+      const m = /^(\d+),(\d+)$/.exec(asset?.kind === "tile" ? asset.metadata?.tileKey || "" : "");
+      if (m) taken.push({ x:+m[1] * TILE, y:+m[2] * TILE, w:TILE, h:TILE });
+    }
+  }
+  for (const asset of bundle.assets || []) {
+    if (asset?.kind === "resource" && asset.metadata?.resourceType === "image") {
+      const v = asset.metadata;
+      if ([v.x, v.y, v.w, v.h].every(Number.isFinite) && v.w > 0 && v.h > 0) taken.push({ x:v.x, y:v.y, w:v.w, h:v.h });
+    }
+  }
+  return taken;
+}
+// Largest non-overlapping blank sub-rectangles inside a viewport plus clean spots right beside existing content.
+function computeBlankSpots(taken, view) {
+  const spots = [];
+  const safe = safeViewportRect(view);
+  const gap = 48;
+  const trimAgainstAll = rect => {
+    let cur = normalizeBox(rect);
+    if (!cur) return null;
+    for (const b of taken) {
+      if (!boxesOverlap(cur, b, gap)) continue;
+      // Shrink along the side with the smallest loss to stay clear of b.
+      const options = [
+        { x:cur.x, y:cur.y, w:b.x - gap - cur.x, h:cur.h },
+        { x:b.x + b.w + gap, y:cur.y, w:cur.x + cur.w - (b.x + b.w + gap), h:cur.h },
+        { x:cur.x, y:cur.y, w:cur.w, h:b.y - gap - cur.y },
+        { x:cur.x, y:b.y + b.h + gap, w:cur.w, h:cur.y + cur.h - (b.y + b.h + gap) },
+      ].filter(c => c.w >= 240 && c.h >= 180);
+      if (!options.length) return null;
+      options.sort((a, c) => c.w * c.h - a.w * a.h);
+      cur = normalizeBox(options[0]);
+      if (!cur) return null;
+    }
+    return cur;
+  };
+  const pushUnique = (label, rect, insideViewport) => {
+    const clean = trimAgainstAll(rect);
+    if (!clean || clean.w < 360 || clean.h < 220) return;
+    if (spots.some(s => Math.abs(s.x - clean.x) < 40 && Math.abs(s.y - clean.y) < 40 && Math.abs(s.w - clean.w) < 60 && Math.abs(s.h - clean.h) < 60)) return;
+    spots.push({ label, ...clean, insideViewport });
+  };
+  if (safe) {
+    const inView = taken.filter(b => boxesOverlap(safe, b, 0));
+    if (!inView.length) {
+      pushUnique("viewport-center", safe, true);
+    } else {
+      let occ = null;
+      for (const b of inView) occ = unionBox(occ, intersectBox(b, safe) || b);
+      if (occ) {
+        const candidates = [
+          { label:"viewport-right", rect:{ x:occ.x + occ.w + gap, y:safe.y, w:safe.x + safe.w - (occ.x + occ.w + gap), h:safe.h } },
+          { label:"viewport-below", rect:{ x:safe.x, y:occ.y + occ.h + gap, w:safe.w, h:safe.y + safe.h - (occ.y + occ.h + gap) } },
+          { label:"viewport-left", rect:{ x:safe.x, y:safe.y, w:occ.x - gap - safe.x, h:safe.h } },
+          { label:"viewport-above", rect:{ x:safe.x, y:safe.y, w:safe.w, h:occ.y - gap - safe.y } },
+        ].sort((a, b) => (Math.max(0, b.rect.w) * Math.max(0, b.rect.h)) - (Math.max(0, a.rect.w) * Math.max(0, a.rect.h)));
+        for (const c of candidates) pushUnique(c.label, c.rect, true);
+      }
+    }
+  }
+  let content = null;
+  for (const b of taken) content = unionBox(content, b);
+  if (content) {
+    const spanW = Math.min(1800, Math.max(960, safe ? safe.w : 1200));
+    const spanH = Math.min(1200, Math.max(640, safe ? safe.h : 800));
+    const alignY = safe ? Math.max(0, Math.min(SIZE - spanH, safe.y)) : Math.max(0, Math.min(SIZE - spanH, content.y));
+    const alignX = safe ? Math.max(0, Math.min(SIZE - spanW, safe.x)) : Math.max(0, Math.min(SIZE - spanW, content.x));
+    pushUnique("right-of-content", { x:content.x + content.w + 80, y:alignY, w:Math.min(spanW, SIZE - (content.x + content.w + 80) - 40), h:spanH }, false);
+    pushUnique("below-content", { x:alignX, y:content.y + content.h + 80, w:spanW, h:Math.min(spanH, SIZE - (content.y + content.h + 80) - 40) }, false);
+  } else if (!safe) {
+    pushUnique("canvas-start", { x:START, y:START, w:1600, h:1000 }, false);
+  }
+  return spots.slice(0, 4);
+}
+// Structured spatial summary for AI agents: live/saved viewport, occupied elements, and verified non-overlapping blank regions.
+async function canvasLayout(bundle, liveView = null) {
+  if (!validBundle(bundle)) return { viewport:normalizeBox(liveView), ink:null, occupied:[], contentBounds:null, blankSpots:[] };
+  const ink = await inkBox(bundle).catch(() => null);
+  const viewport = normalizeBox(liveView) || savedViewOf(bundle);
+  const occupied = [];
+  if (ink) occupied.push({ kind:"ink", x:Math.round(ink.x), y:Math.round(ink.y), w:Math.round(ink.w), h:Math.round(ink.h) });
+  for (const asset of bundle.assets || []) {
+    if (asset?.kind === "widget" && typeof asset.dataBase64 === "string") {
+      try {
+        const w = decodeWidget(asset);
+        if (w && !w.pending && [w.x, w.y, w.w, w.h].every(Number.isFinite) && w.w > 0 && w.h > 0) {
+          occupied.push({ kind:"widget", id:w.id || asset.metadata?.widgetId || "", title:String(w.title || "").slice(0, 80), x:Math.round(w.x), y:Math.round(w.y), w:Math.round(w.w), h:Math.round(w.h) });
+        }
+      } catch { /* Skip unreadable widget. */ }
+    } else if (asset?.kind === "resource" && asset.metadata?.resourceType === "image") {
+      const m = asset.metadata;
+      if ([m.x, m.y, m.w, m.h].every(Number.isFinite) && m.w > 0 && m.h > 0) {
+        occupied.push({ kind:"image", x:Math.round(m.x), y:Math.round(m.y), w:Math.round(m.w), h:Math.round(m.h) });
+      }
+    }
+  }
+  for (const tb of bundle.manifest?.textBoxes || []) {
+    const box = textBoxBoundsOf(tb);
+    if (box) occupied.push({ kind:"text", text:String(tb.text || "").replace(/\s+/g, " ").trim().slice(0, 80), ...box });
+  }
+  for (const anim of bundle.manifest?.animations || []) {
+    if ([anim?.x, anim?.y, anim?.w, anim?.h].every(Number.isFinite) && anim.w > 0 && anim.h > 0) {
+      occupied.push({ kind:"animation", x:Math.round(anim.x), y:Math.round(anim.y), w:Math.round(anim.w), h:Math.round(anim.h) });
+    }
+  }
+  let contentBounds = null;
+  for (const item of occupied) contentBounds = unionBox(contentBounds, item);
+  const blankSpots = computeBlankSpots(occupied, viewport);
+  return { viewport, ink, occupied, contentBounds, blankSpots };
+}
 // A clear spot on the Canvas, so a picture never lands on top of what is already there.
-function clearSpot(bundle, others, w, h, view, beside) {
-  const taken = [...others, ...(bundle.manifest.textBoxes || []), ...(bundle.manifest.animations || [])].filter(v => [v?.x, v?.y, v?.w, v?.h].every(Number.isFinite));
-  for (const asset of bundle.assets) {
-    const m = /^(\d+),(\d+)$/.exec(asset.kind === "tile" ? asset.metadata?.tileKey || "" : "");
-    if (m) taken.push({ x:+m[1] * TILE, y:+m[2] * TILE, w:TILE, h:TILE });
-    if (asset.kind === "resource" && asset.metadata?.resourceType === "image") { const v = asset.metadata; if ([v.x, v.y, v.w, v.h].every(Number.isFinite)) taken.push(v); }
+function clearSpot(bundle, others, w, h, view, beside, ink = undefined) {
+  const taken = collectTaken(bundle, others, ink);
+  const gap = 32;
+  const free = spot => spot.x >= 0 && spot.y >= 0 && spot.x + spot.w <= SIZE && spot.y + spot.h <= SIZE
+    && !taken.some(b => spot.x < b.x + b.w + gap && spot.x + spot.w + gap > b.x && spot.y < b.y + b.h + gap && spot.y + spot.h + gap > b.y);
+  const freeStrict = spot => spot.x >= 0 && spot.y >= 0 && spot.x + spot.w <= SIZE && spot.y + spot.h <= SIZE
+    && !taken.some(b => spot.x < b.x + b.w && spot.x + spot.w > b.x && spot.y < b.y + b.h && spot.y + spot.h > b.y);
+  const safe = safeViewportRect(view);
+  const fitsSafe = p => !safe || (p.x >= safe.x && p.y >= safe.y && p.x + p.w <= safe.x + safe.w && p.y + p.h <= safe.y + safe.h);
+  const adjacent = (b, cw, ch) => [{ x:b.x + b.w + 48, y:b.y }, { x:b.x, y:b.y + b.h + 48 }, { x:b.x - cw - 48, y:b.y }, { x:b.x, y:b.y - ch - 48 }];
+  const neighbors = beside ? adjacent(beside, w, h).map(p => ({ x:Math.round(p.x), y:Math.round(p.y), w, h })) : [];
+  if (safe) {
+    const inView = taken.filter(b => boxesOverlap(safe, b, 0));
+    if (!inView.length && w <= safe.w && h <= safe.h) {
+      const centered = { x:Math.round(safe.x + (safe.w - w) / 2), y:Math.round(safe.y + (safe.h - h) / 2), w, h };
+      if (free(centered)) return centered;
+    }
+    const candidates = [
+      ...neighbors,
+      ...inView.flatMap(b => adjacent(b, w, h).map(p => ({ x:Math.round(p.x), y:Math.round(p.y), w, h }))),
+      { x:Math.round(safe.x + (safe.w - w) / 2), y:Math.round(safe.y + (safe.h - h) / 2), w, h },
+      { x:Math.round(safe.x), y:Math.round(safe.y), w, h },
+      { x:Math.round(safe.x + safe.w - w), y:Math.round(safe.y), w, h },
+      { x:Math.round(safe.x), y:Math.round(safe.y + safe.h - h), w, h },
+      { x:Math.round(safe.x + safe.w - w), y:Math.round(safe.y + safe.h - h), w, h },
+    ];
+    const spot = candidates.find(p => fitsSafe(p) && free(p)) || candidates.find(p => fitsSafe(p) && freeStrict(p));
+    if (spot) return spot;
+    // If the full size didn't fit inside the safe viewport beside existing content, fit cleanly inside the best blank sub-region of the viewport when legible.
+    if (!beside && inView.length) {
+      const ratio = w / Math.max(1, h);
+      const minW = Math.min(w, 560), minH = Math.min(h, 300);
+      const blankInView = computeBlankSpots(taken, view).filter(s => s.insideViewport);
+      for (const area of blankInView) {
+        const fitW = Math.min(w, Math.floor(area.w), Math.floor(area.h * ratio));
+        const fitH = Math.max(1, Math.round(fitW / ratio));
+        if (fitW >= minW && fitH >= minH) {
+          const fitted = { x:Math.round(area.x + (area.w - fitW) / 2), y:Math.round(area.y + (area.h - fitH) / 2), w:fitW, h:fitH };
+          if (freeStrict(fitted)) return fitted;
+        }
+      }
+    }
   }
-  const free = spot => spot.x >= 0 && spot.y >= 0 && spot.x + w <= SIZE && spot.y + h <= SIZE && !taken.some(b => spot.x < b.x + b.w && spot.x + w > b.x && spot.y < b.y + b.h && spot.y + h > b.y);
-  const fitsView = p => !view || (p.x >= view.x && p.y >= view.y && p.x + w <= view.x + view.w && p.y + h <= view.y + view.h);
-  const adjacent = b => [{ x:b.x + b.w + 32, y:b.y }, { x:b.x - w - 32, y:b.y }, { x:b.x, y:b.y + b.h + 32 }, { x:b.x, y:b.y - h - 32 }];
-  const neighbors = beside ? adjacent(beside) : [];
-  if (view) {
-    const left = Math.max(0, view.x), top = Math.max(0, view.y);
-    const right = Math.min(SIZE, view.x + view.w), bottom = Math.min(SIZE, view.y + view.h);
-    const inset = Math.max(0, Math.min(32, (right - left - w) / 2, (bottom - top - h) / 2));
-    const candidates = [...neighbors, ...taken.filter(b => b.x < right && b.y < bottom && b.x + b.w > left && b.y + b.h > top).flatMap(adjacent),
-      { x:left + inset, y:top + inset }, { x:right - w - inset, y:top + inset }, { x:left + inset, y:bottom - h - inset }, { x:right - w - inset, y:bottom - h - inset }];
-    const spot = candidates.map(p => ({ x:Math.round(p.x), y:Math.round(p.y) })).find(p => fitsView(p) && free(p));
-    if (spot) return { ...spot, w, h };
-  }
-  const neighbor = neighbors.find(free);
-  if (neighbor) return { ...neighbor, w, h };
-  // Beside what is already there, where the person is looking, not far off at the Canvas's top-left (PE-539: a clock landed 6,000 px from the drawing it was for).
+  const neighbor = neighbors.find(free) || neighbors.find(freeStrict);
+  if (neighbor) return neighbor;
+  // Beside what is already there, vertically aligned with the user's safe viewport (not raw tile top-edge) so it never clips above the view.
   if (taken.length) {
     const left = Math.min(...taken.map(b => b.x)), top = Math.min(...taken.map(b => b.y)), right = Math.max(...taken.map(b => b.x + b.w)), bottom = Math.max(...taken.map(b => b.y + b.h));
-    for (const spot of [{ x:right + 120, y:top }, { x:left, y:bottom + 120 }]) if (free({ ...spot, w, h })) return { ...spot, w, h };
+    const preferY = safe ? Math.max(0, Math.min(SIZE - h, Math.round(safe.y + Math.max(0, (safe.h - h) / 2)))) : Math.max(0, Math.min(SIZE - h, top));
+    const preferX = safe ? Math.max(0, Math.min(SIZE - w, Math.round(safe.x + Math.max(0, (safe.w - w) / 2)))) : Math.max(0, Math.min(SIZE - w, left));
+    const besideContent = [
+      { x:Math.round(right + 80), y:preferY, w, h },
+      { x:preferX, y:Math.round(bottom + 80), w, h },
+      { x:Math.round(right + 120), y:Math.round(top), w, h },
+      { x:Math.round(left), y:Math.round(bottom + 120), w, h },
+    ];
+    for (const spot of besideContent) if (free(spot)) return spot;
+    for (const spot of besideContent) if (freeStrict(spot)) return spot;
   }
   for (let row = 0; row < 40; row++) {
     const spot = { x:START, y:START + row * (h + 120), w, h };
-    if (free(spot)) return spot;
+    if (freeStrict(spot)) return spot;
   }
   return { x:START, y:START, w, h };
 }
@@ -113,26 +320,237 @@ async function inkBox(bundle) {
     const [tx, ty] = tile.metadata.tileKey.split(",").map(Number);
     let part = { x:tx * TILE, y:ty * TILE, w:TILE, h:TILE };
     try {
-      const { info } = await sharp(Buffer.from(tile.dataBase64, "base64")).ensureAlpha().trim({ threshold:10 }).toBuffer({ resolveWithObject:true });
+      const buf = Buffer.from(tile.dataBase64, "base64");
+      const { info } = await sharp(buf).ensureAlpha().trim({ threshold:10 }).toBuffer({ resolveWithObject:true });
       part = { x:tx * TILE - (info.trimOffsetLeft || 0), y:ty * TILE - (info.trimOffsetTop || 0), w:info.width, h:info.height };
-    } catch { /* An empty or unreadable tile: the whole tile, then. */ }
+    } catch {
+      try {
+        const stats = await sharp(Buffer.from(tile.dataBase64, "base64")).ensureAlpha().stats();
+        if ((stats.channels[3]?.max || 0) === 0) continue;
+      } catch { /* Keep whole tile fallback if unreadable. */ }
+    }
     box = box ? { x:Math.min(box.x, part.x), y:Math.min(box.y, part.y), r:Math.max(box.r, part.x + part.w), b:Math.max(box.b, part.y + part.h) } : { x:part.x, y:part.y, r:part.x + part.w, b:part.y + part.h };
   }
-  return { x:box.x, y:box.y, w:box.r - box.x, h:box.b - box.y };
+  return box ? { x:box.x, y:box.y, w:box.r - box.x, h:box.b - box.y } : null;
+}
+
+const RENDER_ASCII = "278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584".split(" ").map(Number);
+const RENDER_WIDE = /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u;
+const RENDER_WORDS = new RegExp(`\\s+|${RENDER_WIDE.source}|(?:(?!${RENDER_WIDE.source})\\S)+`, "gu");
+const RENDER_FONT = '"Noto Sans", "WenQuanYi Zen Hei", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
+const escapeSvg = value => String(value).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+const fixedSvg = value => Math.round(value * 100) / 100;
+const safeSvgColor = (value, fallback) => typeof value === "string" && /^#[0-9a-f]{3,8}$/i.test(value) ? value : fallback;
+function approxTextWidth(text, fontSize) {
+  let units = 0;
+  for (const ch of String(text)) {
+    const code = ch.codePointAt(0);
+    units += code >= 32 && code <= 126 ? RENDER_ASCII[code - 32] : RENDER_WIDE.test(ch) ? 1000 : code < 32 ? 0 : 580;
+  }
+  return units * fontSize / 1000;
+}
+function wrapRenderLines(text, fontSize, maxWidth) {
+  const lines = [];
+  for (const paragraph of String(text).replace(/\r/g, "").split("\n")) {
+    let line = "";
+    for (const part of paragraph.match(RENDER_WORDS) || []) {
+      if (approxTextWidth(line + part, fontSize) <= maxWidth) { line += part; continue; }
+      if (/^\s+$/.test(part)) { lines.push(line); line = ""; continue; }
+      if (line.trim()) lines.push(line.trimEnd());
+      line = "";
+      for (const ch of part) {
+        if (line && approxTextWidth(line + ch, fontSize) > maxWidth) { lines.push(line); line = ""; }
+        line += ch;
+      }
+    }
+    lines.push(line.trimEnd());
+  }
+  return lines;
+}
+function unionBox(a, b) {
+  if (!b || ![b.x, b.y, b.w, b.h].every(Number.isFinite) || b.w <= 0 || b.h <= 0) return a;
+  if (!a) return { x:b.x, y:b.y, w:b.w, h:b.h };
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w:Math.max(a.x + a.w, b.x + b.w) - x, h:Math.max(a.y + a.h, b.y + b.h) - y };
+}
+function intersectBox(a, b) {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), r = Math.min(a.x + a.w, b.x + b.w), btm = Math.min(a.y + a.h, b.y + b.h);
+  return r > x && btm > y ? { x, y, w:r - x, h:btm - y } : null;
+}
+// Server-side overview PNG from a saved .penecho.json bundle when the browser's 6s idle PNG has not arrived yet (behind: true).
+async function renderBundlePng(bundle, { widgetPngs = new Map(), maxDimension = 2048, maxPixels = 2048 * 2048, padding = 64 } = {}) {
+  if (!validBundle(bundle)) return null;
+  const sharp = require("sharp");
+  const canvasW = Math.max(TILE, Number(bundle.manifest?.canvasSize?.width) || SIZE);
+  const canvasH = Math.max(TILE, Number(bundle.manifest?.canvasSize?.height) || SIZE);
+  const tileSize = Math.max(64, Number(bundle.manifest?.tileSize) || TILE);
+  const dark = bundle.manifest?.theme === "dark";
+  const paper = dark ? "#141821" : "#ffffff";
+  let bounds = null;
+
+  const tileEntries = [];
+  for (const tile of (Array.isArray(bundle.assets) ? bundle.assets : []).filter(a => a?.kind === "tile" && /^\d+,\d+$/.test(a.metadata?.tileKey || "") && typeof a.dataBase64 === "string").slice(0, 400)) {
+    const [tx, ty] = tile.metadata.tileKey.split(",").map(Number);
+    const buf = Buffer.from(tile.dataBase64, "base64");
+    const tileBox = { x:tx * tileSize, y:ty * tileSize, w:tileSize, h:tileSize };
+    let inkPart = tileBox;
+    try {
+      const { info } = await sharp(buf).ensureAlpha().trim({ threshold:10 }).toBuffer({ resolveWithObject:true });
+      inkPart = { x:tileBox.x - (info.trimOffsetLeft || 0), y:tileBox.y - (info.trimOffsetTop || 0), w:info.width, h:info.height };
+    } catch {
+      try {
+        const stats = await sharp(buf).ensureAlpha().stats();
+        if ((stats.channels[3]?.max || 0) === 0) continue;
+      } catch { continue; }
+    }
+    bounds = unionBox(bounds, inkPart);
+    tileEntries.push({ buf, box:tileBox });
+  }
+
+  const widgets = [];
+  for (const asset of (Array.isArray(bundle.assets) ? bundle.assets : []).filter(a => a?.kind === "widget" && typeof a.dataBase64 === "string")) {
+    let w;
+    try { w = decodeWidget(asset); } catch { continue; }
+    if (!w || w.pending || ![w.x, w.y, w.w, w.h].every(Number.isFinite) || w.w <= 0 || w.h <= 0) continue;
+    bounds = unionBox(bounds, { x:w.x, y:w.y, w:w.w, h:w.h });
+    widgets.push(w);
+  }
+
+  const images = [];
+  for (const asset of (Array.isArray(bundle.assets) ? bundle.assets : []).filter(a => a?.kind === "resource" && a.metadata?.resourceType === "image" && typeof a.dataBase64 === "string")) {
+    const m = asset.metadata || {};
+    if (![m.x, m.y, m.w, m.h].every(Number.isFinite) || m.w <= 0 || m.h <= 0) continue;
+    bounds = unionBox(bounds, { x:m.x, y:m.y, w:m.w, h:m.h });
+    images.push({ buf:Buffer.from(asset.dataBase64, "base64"), x:m.x, y:m.y, w:m.w, h:m.h });
+  }
+
+  const textItems = [];
+  for (const tb of Array.isArray(bundle.manifest?.textBoxes) ? bundle.manifest.textBoxes : []) {
+    if (!tb || typeof tb.text !== "string" || !tb.text.trim() || !Number.isFinite(tb.x) || !Number.isFinite(tb.y)) continue;
+    const fontSize = Number.isFinite(tb.fontSize) && tb.fontSize > 0 ? tb.fontSize : 20;
+    const wrapW = Number.isFinite(tb.maxWidth) && tb.maxWidth > 0 ? tb.maxWidth : Number.isFinite(tb.w) && tb.w > 0 ? tb.w : 400;
+    const lines = wrapRenderLines(tb.text, fontSize, wrapW).slice(0, 200);
+    const estW = Math.ceil(Math.max(fontSize, ...lines.map(line => approxTextWidth(line, fontSize))) + 8);
+    const estH = Math.ceil(lines.length * fontSize * 1.35 + 8);
+    const w = Number.isFinite(tb.w) && tb.w > 0 ? Math.max(tb.w, estW) : estW;
+    const h = Number.isFinite(tb.h) && tb.h > 0 ? Math.max(tb.h, estH) : estH;
+    bounds = unionBox(bounds, { x:tb.x, y:tb.y, w, h });
+    textItems.push({ x:tb.x, y:tb.y, w, h, fontSize, color:tb.color, lines });
+  }
+
+  const animations = [];
+  for (const anim of Array.isArray(bundle.manifest?.animations) ? bundle.manifest.animations : []) {
+    if (!anim || ![anim.x, anim.y, anim.w, anim.h].every(Number.isFinite) || anim.w <= 0 || anim.h <= 0) continue;
+    bounds = unionBox(bounds, { x:anim.x, y:anim.y, w:anim.w, h:anim.h });
+    animations.push(anim);
+  }
+
+  if (!bounds) return null;
+  const left = Math.max(0, Math.floor(bounds.x) - padding), top = Math.max(0, Math.floor(bounds.y) - padding);
+  const right = Math.min(canvasW, Math.ceil(bounds.x + bounds.w) + padding), bottom = Math.min(canvasH, Math.ceil(bounds.y + bounds.h) + padding);
+  const region = { x:left, y:top, w:Math.max(1, right - left), h:Math.max(1, bottom - top) };
+  const scale = Math.min(1, maxDimension / region.w, maxDimension / region.h, Math.sqrt(maxPixels / (region.w * region.h)));
+  const width = Math.max(1, Math.round(region.w * scale)), height = Math.max(1, Math.round(region.h * scale));
+  const svgLayer = body => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${region.x} ${region.y} ${region.w} ${region.h}" preserveAspectRatio="none" font-family='${RENDER_FONT}'>${body}</svg>`);
+  const px = v => fixedSvg(v / scale);
+  const layers = [], outlines = [];
+
+  for (const anim of animations) {
+    if (!intersectBox(anim, region)) continue;
+    outlines.push(`<rect x="${anim.x}" y="${anim.y}" width="${anim.w}" height="${anim.h}" rx="${px(8)}" fill="${dark ? "#1e293b" : "#f8fafc"}" stroke="#94a3b8" stroke-width="${px(1.5)}" stroke-dasharray="${px(6)} ${px(4)}"/>`);
+  }
+
+  for (const w of widgets) {
+    const cut = intersectBox(w, region);
+    if (!cut) continue;
+    let wPng = widgetPngs instanceof Map ? widgetPngs.get(w.id) : null;
+    if (!wPng && typeof w.sourceFormat === "string" && typeof w.copyText === "string") {
+      const diagType = /^penecho-(architecture|sequence|workflow)\+json$/.exec(w.sourceFormat)?.[1];
+      if (diagType && DIAGRAMS[diagType]) {
+        try {
+          const parsed = JSON.parse(w.copyText);
+          const { svg } = await diagramSvg(diagType, DIAGRAMS[diagType].validate({ version:1, ...parsed }));
+          wPng = await svgToPng(svg);
+        } catch { /* Outline fallback below. */ }
+      }
+    }
+    if (wPng) {
+      try {
+        const dstL = Math.round((w.x - region.x) * scale), dstT = Math.round((w.y - region.y) * scale);
+        const dstW = Math.max(1, Math.round(w.w * scale)), dstH = Math.max(1, Math.round(w.h * scale));
+        if (dstL >= 0 && dstT >= 0 && dstL + dstW <= width && dstT + dstH <= height) {
+          const input = await sharp(wPng).resize(dstW, dstH, { fit:"fill" }).png().toBuffer();
+          layers.push({ input, left:dstL, top:dstT });
+          continue;
+        }
+      } catch { /* Outline fallback below. */ }
+    }
+    const title = String(w.title || "Widget").replace(/\s+/g, " ").trim(), room = Math.max(0, Math.floor((w.w * scale - 24) / 8));
+    outlines.push(`<rect x="${w.x}" y="${w.y}" width="${w.w}" height="${w.h}" rx="${px(8)}" fill="${dark ? "#1e293b" : "#f8fafc"}" stroke="#94a3b8" stroke-width="${px(1.5)}"/>`);
+    if (room > 2) outlines.push(`<text x="${fixedSvg(w.x + 12 / scale)}" y="${fixedSvg(w.y + 24 / scale)}" font-size="${px(14)}" font-weight="600" fill="${dark ? "#e2e8f0" : "#334155"}">${escapeSvg(title.length > room ? `${title.slice(0, room - 1)}…` : title)}</text>`);
+  }
+  if (outlines.length) layers.push({ input:svgLayer(outlines.join("")), left:0, top:0 });
+
+  for (const img of images) {
+    if (!intersectBox(img, region)) continue;
+    try {
+      const dstL = Math.round((img.x - region.x) * scale), dstT = Math.round((img.y - region.y) * scale);
+      const dstW = Math.max(1, Math.round(img.w * scale)), dstH = Math.max(1, Math.round(img.h * scale));
+      let full = await sharp(img.buf).resize(dstW, dstH, { fit:"fill" }).png().toBuffer();
+      let leftPx = dstL, topPx = dstT;
+      if (dstL < 0 || dstT < 0 || dstL + dstW > width || dstT + dstH > height) {
+        const exL = Math.max(0, -dstL), exT = Math.max(0, -dstT);
+        const exW = Math.min(dstW - exL, width - Math.max(0, dstL)), exH = Math.min(dstH - exT, height - Math.max(0, dstT));
+        if (exW < 1 || exH < 1) continue;
+        full = await sharp(full).extract({ left:exL, top:exT, width:exW, height:exH }).png().toBuffer();
+        leftPx = Math.max(0, dstL); topPx = Math.max(0, dstT);
+      }
+      layers.push({ input:full, left:leftPx, top:topPx });
+    } catch { /* Unreadable image resource skipped. */ }
+  }
+
+  for (const { buf, box } of tileEntries) {
+    const cut = intersectBox(box, region);
+    if (!cut) continue;
+    const dstL = Math.round((cut.x - region.x) * scale), dstT = Math.round((cut.y - region.y) * scale);
+    const dstW = Math.min(width - dstL, Math.round((cut.x + cut.w - region.x) * scale) - dstL);
+    const dstH = Math.min(height - dstT, Math.round((cut.y + cut.h - region.y) * scale) - dstT);
+    if (dstW < 1 || dstH < 1 || dstL < 0 || dstT < 0) continue;
+    try {
+      let pipe = sharp(buf).ensureAlpha();
+      if (cut.w !== box.w || cut.h !== box.h) pipe = pipe.extract({ left:cut.x - box.x, top:cut.y - box.y, width:cut.w, height:cut.h });
+      if (dstW !== cut.w || dstH !== cut.h) pipe = pipe.resize(dstW, dstH, { fit:"fill" });
+      layers.push({ input:await pipe.png().toBuffer(), left:dstL, top:dstT });
+    } catch { /* Corrupt tile skipped. */ }
+  }
+
+  if (textItems.length) {
+    const defaultText = dark ? "#f1f5f9" : "#1f2937";
+    const texts = textItems.filter(tb => intersectBox(tb, region)).map(tb => {
+      const row = tb.fontSize * 1.35;
+      return `<text font-size="${fixedSvg(tb.fontSize)}" fill="${safeSvgColor(tb.color, defaultText)}">${tb.lines.map((line, i) => `<tspan x="${fixedSvg(tb.x + 2)}" y="${fixedSvg(tb.y + 2 + i * row + tb.fontSize * 0.98)}">${escapeSvg(line)}</tspan>`).join("")}</text>`;
+    });
+    if (texts.length) layers.push({ input:svgLayer(texts.join("")), left:0, top:0 });
+  }
+
+  return sharp({ create:{ width, height, channels:4, background:paper } }).composite(layers).png({ compressionLevel:6 }).toBuffer();
 }
 // Adds the picture's Widget, or updates it in place. Everything else on that Canvas stays as it is.
 function putWidget(bundle, { key, id = widgetId(key), title, html, contentW, contentH, sourceFormat, frameworkVersion, copyText, copyLabel, at, width = WIDGET_W, placement = {} }) {
   const index = bundle.assets.findIndex(a => a.kind === "widget" && a.metadata?.widgetId === id);
   const others = bundle.assets.filter((a, i) => a.kind === "widget" && i !== index).map(decodeWidget), existing = index >= 0 ? decodeWidget(bundle.assets[index]) : null;
-  const { spot:explicit, view, beside } = placement;
-  width = explicit?.w || beside?.w || width;
-  if (!explicit && view && !beside) {
-    width = Math.max(120, Math.min(width, Math.floor(view.w * .94), Math.floor(view.h * .94 * contentW / contentH)));
+  const { spot:explicit, view, beside, ink, width:requestedWidth } = placement;
+  const safeView = view ? safeViewportRect(view) : null;
+  width = explicit?.w || beside?.w || (Number.isFinite(requestedWidth) && requestedWidth >= 120 ? Math.round(requestedWidth) : 0) || width;
+  if (!explicit && !requestedWidth && safeView && !beside) {
+    const maxW = Math.min(width, Math.floor(safeView.w * 0.90), Math.floor(safeView.h * 0.90 * contentW / contentH));
+    width = Math.max(Math.min(contentW, 560, Math.floor(safeView.w * 0.90)), Math.min(width, maxW));
+    width = Math.max(120, width);
   }
   const h = !explicit && beside ? beside.h : Math.max(1, Math.round(width * contentH / contentW));
   const spot = existing ? { x:existing.x, y:existing.y, w:existing.w, h:existing.h }
     : explicit ? { x:Math.max(0, Math.min(explicit.x, SIZE - width)), y:Math.max(0, Math.min(explicit.y, SIZE - h)), w:width, h }
-    : at ? { ...at(h), w:width, h } : clearSpot(bundle, others, width, h, view, beside);
+    : at ? { ...at(h), w:width, h } : clearSpot(bundle, others, width, h, view, beside, ink);
   // A page in place of a diagram, or of anything else the Canvas knew how to copy, is a page now.
   const kept = existing && !sourceFormat ? (({ sourceFormat:_f, frameworkVersion:_v, copyLabel:_l, ...rest }) => rest)(existing) : existing;
   const widget = { ...(kept || {}), id, widgetType:"html_widget", pluginId:"general", ...spot, contentW:existing?.contentW || contentW, contentH:existing?.contentH || contentH, title:String(title).slice(0, 120), refreshSeconds:0, html, ...(sourceFormat ? { sourceFormat } : {}), ...(frameworkVersion ? { frameworkVersion } : {}), ...(copyLabel ? { copyLabel } : {}) };
@@ -306,6 +724,11 @@ async function makePicture({ source, text, existing, name, placement = {}, rende
   const base = pictureBase(source);
   let bundle = null;
   if (existing) { try { bundle = JSON.parse(existing); } catch { /* A broken Canvas file is replaced below only if there is none. */ } if (!validBundle(bundle)) throw Error(`${base}.penecho.json is not a Canvas file PenEcho can update.`); }
+  if (bundle && placement && !placement.spot && !placement.beside) {
+    const resolvedView = placement.view || savedViewOf(bundle);
+    const resolvedInk = placement.ink !== undefined ? placement.ink : await inkBox(bundle).catch(() => null);
+    placement = { ...placement, ...(resolvedView ? { view:resolvedView } : {}), ink:resolvedInk };
+  }
   let title, png = null, rendered = true, checks = null;
   const { type, semantic, notes } = checkPicture(source, text);
   if (notes) {
@@ -412,17 +835,71 @@ function widgetFiles(bundle, base, has = () => false) {
   return out;
 }
 
+// Compact signatures of a Canvas bundle's visual content, computed once per file version (cached by mtime + size).
+// `contentSig` covers non-source-managed visual content (native ink tiles, images, text boxes, animations, unmanaged widgets).
+// `widgetsSig` covers source-managed widgets so moves, resizes, or deletions outside `sources` are still detected.
+function bundleSigs(bundle) {
+  if (!validBundle(bundle)) return { contentSig:"", widgetsSig:"", hasNonWidgetContent:false };
+  const sources = sourcesOf(bundle) || {};
+  const managed = new Set(Object.keys(sources));
+  const tiles = [], resources = [], unmanaged = [], managedWidgets = [];
+  for (const asset of bundle.assets) {
+    if (!asset || typeof asset !== "object") continue;
+    if (asset.kind === "tile" && typeof asset.metadata?.tileKey === "string") {
+      tiles.push(asset);
+    } else if (asset.kind === "resource") {
+      resources.push(asset);
+    } else if (asset.kind === "widget") {
+      const id = String(asset.metadata?.widgetId || "");
+      if (id && managed.has(id)) managedWidgets.push([id, asset]);
+      else unmanaged.push([id, asset]);
+    }
+  }
+  tiles.sort((a, b) => String(a.metadata.tileKey).localeCompare(String(b.metadata.tileKey)));
+  unmanaged.sort((a, b) => a[0].localeCompare(b[0]));
+  managedWidgets.sort((a, b) => a[0].localeCompare(b[0]));
+  const contentHash = crypto.createHash("sha256");
+  contentHash.update(`t:${tiles.length}\0`);
+  for (const a of tiles) contentHash.update(`${a.metadata.tileKey}\0${typeof a.dataBase64 === "string" ? a.dataBase64 : ""}\0`);
+  contentHash.update(`r:${resources.length}\0`);
+  for (const a of resources) contentHash.update(`${JSON.stringify(a.metadata || null)}\0${typeof a.dataBase64 === "string" ? a.dataBase64 : ""}\0`);
+  const textBoxes = Array.isArray(bundle.manifest?.textBoxes) ? bundle.manifest.textBoxes : [];
+  const animations = Array.isArray(bundle.manifest?.animations) ? bundle.manifest.animations : [];
+  contentHash.update(`tb:${JSON.stringify(textBoxes)}\0`);
+  contentHash.update(`an:${JSON.stringify(animations)}\0`);
+  contentHash.update(`uw:${unmanaged.length}\0`);
+  for (const [id, a] of unmanaged) contentHash.update(`${id}\0${typeof a.dataBase64 === "string" ? a.dataBase64 : ""}\0`);
+  const widgetsHash = crypto.createHash("sha256");
+  widgetsHash.update(`mw:${managedWidgets.length}\0`);
+  for (const [id, a] of managedWidgets) widgetsHash.update(`${id}\0${typeof a.dataBase64 === "string" ? a.dataBase64 : ""}\0`);
+  return {
+    contentSig:contentHash.digest("hex").slice(0, 16),
+    widgetsSig:widgetsHash.digest("hex").slice(0, 16),
+    hasNonWidgetContent:Boolean(tiles.length || resources.length || textBoxes.length || animations.length || unmanaged.length),
+  };
+}
+
 // What the project's pages and the picture maker need to know of a Canvas file, read once for each version of the file.
+// Keep this free of full-bundle/asset hashing so project listings with closed Canvases stay fast; open-canvas live sync
+// computes `bundleSigs` lazily in its own cache.
 function bundleInfo(text) {
-  const none = { valid:false, id:"", name:"", renamed:"", from:"", group:"", rev:"", slides:0, sources:null, widgets:[] };
-  let bundle;
-  try { bundle = JSON.parse(text); } catch { return none; }
+  const none = { valid:false, id:"", name:"", renamed:"", from:"", group:"", rev:"", savedContentSig:"", savedWidgetsSig:"", slides:0, sources:null, widgets:[] };
+  let bundle = null;
+  if (typeof text === "string") {
+    try { bundle = JSON.parse(text); } catch { return none; }
+  } else if (text && typeof text === "object") {
+    bundle = text;
+  } else {
+    return none;
+  }
   if (!validBundle(bundle)) return { ...none, name:typeof bundle?.name === "string" ? bundle.name : "" };
   const lines = linesOf(bundle) || {};
   return {
     valid:true, id:typeof bundle.id === "string" ? bundle.id : "", name:typeof bundle.name === "string" ? bundle.name.trim() : "", renamed:typeof lines.name === "string" ? lines.name : "", from:typeof lines.from === "string" ? lines.from : "", group:typeof lines.group === "string" ? lines.group : "", rev:typeof lines.rev === "string" ? lines.rev : "",
+    savedContentSig:typeof lines.savedContentSig === "string" ? lines.savedContentSig : "",
+    savedWidgetsSig:typeof lines.savedWidgetsSig === "string" ? lines.savedWidgetsSig : "",
     slides:canvasSlides(bundle).length, sources:sourcesOf(bundle), widgets:bundle.assets.filter(a => a?.kind === "widget" && a.metadata?.widgetId).map(a => a.metadata.widgetId),
   };
 }
 
-module.exports = { onlyWidget, inCanvas, isPrototypeHtml, inkBox, bundleInfo, linesOf, sourcesOf, sourceApplied, sourceWidgetId, namedWidget, widgetFiles, keepSources, keepName, nameBundle, rekeySources, previewPng, linesFor, sourceHash:hash, makePicture, canvasSlides, checkPicture, relaxPicture, slideUnchanged, pictureBase, canvasBase, slideNumber, diagramSvg, svgToPng, newBundle, validBundle, widgetId, chromePath, SOURCE:/^files\/.+\.(diagram\.json|explorer\.html|note\.json|slide-\d{1,2}\.html)$/, SLIDE_FILE, NOTE_FILE };
+module.exports = { onlyWidget, inCanvas, isPrototypeHtml, inkBox, savedViewOf, canvasLayout, textBoxBoundsOf, renderBundlePng, bundleInfo, bundleSigs, linesOf, sourcesOf, sourceApplied, sourceWidgetId, namedWidget, widgetFiles, keepSources, keepName, nameBundle, rekeySources, previewPng, linesFor, sourceHash:hash, makePicture, canvasSlides, checkPicture, relaxPicture, slideUnchanged, pictureBase, canvasBase, slideNumber, diagramSvg, svgToPng, newBundle, validBundle, widgetId, chromePath, SOURCE:/^files\/.+\.(diagram\.json|explorer\.html|note\.json|slide-\d{1,2}\.html)$/, SLIDE_FILE, NOTE_FILE };

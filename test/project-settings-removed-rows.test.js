@@ -38,7 +38,7 @@ test("Project settings omits Agents, Every project, and MeetCue rows while keepi
     S: { agentCheck: { problems: 2 } },
     SKILL_WHY: "Drawing skill description",
     MEMORY_WHY: "Memory skill description",
-    SYNC_WHY: "Your latest 50 conversations in this project's folders.",
+    syncWhy: () => "Your latest 50 conversations in this project's folders.",
     esc: (v) => String(v ?? ""),
     ic: (name) => `<svg data-ic="${name}"></svg>`,
     whereRow: () => `<section class="set-row" aria-label="Folders"><div class="set-text"><strong>Folders</strong></div></section>`,
@@ -71,11 +71,18 @@ test("Project settings omits Agents, Every project, and MeetCue rows while keepi
     "Folders",
     "Topics",
     "Project knowledge",
+    "Custom prompt",
     "Recent conversations",
     "Archive",
     "Drawing skill",
     "Memory skill",
   ]);
+
+  assert.match(document.querySelector('section.set-row[aria-label="Custom prompt"] p').textContent, /every agent's prompt/);
+  assert.equal(document.querySelector('[data-act="edit-prompt"]').textContent, "Add");
+  const withPrompt = parseHTML(ctx.settingsHTML({ id:"p1", name:"PenEcho", projectMemory:true, projectTopics:true, archived:false, prompt:"Use short sentences.", canvasSkill:false, memorySkill:true, memoryFolders:1 })).document;
+  assert.equal(withPrompt.querySelector('section.set-row[aria-label="Custom prompt"] p').textContent, "Use short sentences.");
+  assert.equal(withPrompt.querySelector('[data-act="edit-prompt"]').textContent, "Edit");
 
   assert.equal(document.querySelector("#autoWake"), null);
   assert.equal(document.querySelector("#followChats"), null);

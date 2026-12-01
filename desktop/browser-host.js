@@ -3,15 +3,25 @@
 // The part of page pictures and of the agents' browser that needs Electron's windows. Their rules, queues and files stay with the
 // server in its own process (src/server/project-lines/browser-engine.js, page-picture.js); this only does what it asks for.
 
+const { createEmbeddedBrowserHost } = require("./embedded-browser.js");
+
 const SAFE_URL = /^(?:data|about):/i;
 const EVENT_LIMITS = { console:100, consoleErrors:100, pageErrors:100, requestFailures:60 };
 
 function attachBrowserHost(link, {
   picture = (...args) => require("../src/server/project-lines/page-picture.js").desktopPicture(...args),
   createAdapter = () => { const { ElectronAdapter } = require("../src/server/project-lines/browser-engine.js"); return new ElectronAdapter({}); },
+  getMainWindow = () => null,
+  stateDir = "",
+  embeddedHost = null,
 } = {}) {
   const contexts = new Map();
   let adapter = null;
+  const embedded = embeddedHost || createEmbeddedBrowserHost({
+    getMainWindow,
+    stateDir,
+  });
+  const unsubEmbedded = embedded.onState?.(state => { link.notify("embedded-browser-state", state); });
 
   link.handle("picture", ({ page, width, height, check }) => picture(page, { width, height }, check));
 
@@ -63,8 +73,10 @@ function attachBrowserHost(link, {
     finally { if (adapter) link.notify("browser-pooled", { pooled:adapter.pooled() }); }
   });
   link.handle("browser-events", ({ context }) => { contexts.get(context)?.emptied(); });
+  link.handle("embedded-browser", ({ action, ...params }) => embedded.runAction(action, params));
   // The server has gone: nobody will ask for these pages again.
-  link.onClose(() => { contexts.clear(); void adapter?.close().catch(() => {}); });
+  link.onClose(() => { unsubEmbedded?.(); contexts.clear(); void adapter?.close().catch(() => {}); });
+  return { embedded };
 }
 
 module.exports = { attachBrowserHost };

@@ -563,6 +563,14 @@
       if (![...presses.values()].some((item) => item.active)) document.documentElement.classList.remove("penecho-widget-dragging");
       if (press.pointerType !== "touch") setControlCursor(controlHit(press.clientX, press.clientY, press.pointerType));
     }
+    // Native Hand input stays inside the authored document, so the Canvas
+    // cannot see the press itself. Report it so the clicked Widget can rise
+    // above its neighbours without intercepting the interaction.
+    addEventListener("pointerdown", (event) => {
+      if (!widgetState.interactive || event.isTrusted === false) return;
+      if (Number(event.button) !== 0 || !["mouse", "pen", "touch"].includes(event.pointerType)) return;
+      parent.postMessage({ type:"penecho-widget-press" }, "*");
+    }, { capture:true, passive:true });
     addEventListener("pointerdown", (event) => {
       if (widgetState.interactive) return;
       if (presses.has(event.pointerId) || Number(event.button) !== 0 || !["mouse", "pen", "touch"].includes(event.pointerType)) return;
@@ -2706,6 +2714,7 @@
       parent.postMessage({ type:message.type, requestId:message.requestId, slide:message.slide }, parentOrigin);
     else if (message.type === "penecho-widget-slide-error" && message.runtimeVersion === runtimeVersion && typeof message.requestId === "string" && message.requestId.length <= 128)
       parent.postMessage({ type:message.type, requestId:message.requestId, error:String(message.error || "").slice(0, 300) }, parentOrigin);
+    else if (message.type === "penecho-widget-press" && widgetState.interactive) parent.postMessage({ type:message.type }, parentOrigin);
     else if (validActivateMessage(message)) parent.postMessage({
       type:message.type,
       pointerId:message.pointerId,

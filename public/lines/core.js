@@ -42,6 +42,8 @@ const ICONS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7"/>',
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
+  eyeoff: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><path d="M4 4l16 16"/>',
+  unread: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
   branch: '<circle cx="7" cy="5.500" r="2"/><circle cx="7" cy="18.500" r="2"/><circle cx="17" cy="7.500" r="2"/><path d="M7 7.500v9M17 9.500c0 4-4.500 4-10 6"/>',
   merge: '<circle cx="7" cy="5.500" r="2"/><circle cx="7" cy="18.500" r="2"/><circle cx="17" cy="14" r="2"/><path d="M7 7.500v9M7.800 7.500C9 11 12 14 15 14"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
@@ -53,12 +55,13 @@ const ICONS = {
   pause: '<path d="M9 5.500v13M15 5.500v13"/>',
   play: '<path d="M7.500 5l11 7-11 7z"/>',
   stop: '<rect x="6.500" y="6.500" width="11" height="11" rx="1.500"/>',
+  stopall: '<rect x="9.500" y="9.500" width="11" height="11" rx="1.500"/><path d="M9.500 15.500h-4a1 1 0 01-1-1v-9a1 1 0 011-1h9a1 1 0 011 1v4"/>',
   copy: '<rect x="8.500" y="8.500" width="11" height="11" rx="1.500"/><path d="M15.500 8.500V5.500a1 1 0 00-1-1h-9a1 1 0 00-1 1v9a1 1 0 001 1h3"/>',
   code: '<path d="M8.500 7l-5 5 5 5M15.500 7l5 5-5 5"/>',
   split: '<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><path d="M12 4.500v15"/>',
   read: '<path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/>',
   refer: '<path d="M9 14l-5-5 5-5"/><path d="M20 20v-7a4 4 0 00-4-4H4"/>',
-  pin: '<path d="m15 3 6 6-3 1-4 5-.5 3.5-3.5-3.5L4 21l-1-1 6-6-3.5-3.5L9 10l5-4z"/>',
+  pin: '<path d="M8 16l-5 5M5.8 10.8l4.7-1.5 3.8-5.5a2 2 0 0 1 3.1-.3l3.1 3.1a2 2 0 0 1-.3 3.1l-5.5 3.8-1.5 4.7a1.5 1.5 0 0 1-2.5.6l-5.5-5.5a1.5 1.5 0 0 1 .6-2.5z"/>',
   more: '<circle cx="5.500" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.500" cy="12" r="1"/>',
   retry: '<path d="M19.500 12a7.500 7.500 0 11-2.300-5.400"/><path d="M19.500 3.500v4h-4"/>',
   trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>',
@@ -97,6 +100,7 @@ const ICONS = {
   setCanvasAi: '<path d="M11 5.5c.6 4 2.5 6.4 6.5 7-4 .6-5.9 3-6.5 7-.6-4-2.5-6.4-6.5-7 4-.6 5.9-3 6.5-7z"/><circle cx="18.7" cy="5.3" r="1.3"/>',
   setMcp: '<rect x="4" y="7.5" width="6" height="9" rx="2.5"/><rect x="14" y="7.5" width="6" height="9" rx="2.5"/><path d="M10 12h4"/><circle cx="12" cy="5.3" r="1.3"/>',
   setProviders: '<circle cx="8.5" cy="15" r="4.3"/><circle cx="8.5" cy="15" r="1.3"/><path d="M11.54 11.96L19 4.5M16.6 6.9l1.9 1.9M14.4 9.1l1.5 1.5"/>',
+  setShortcuts: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M7.5 14h9"/>',
   setLocalProviders: '<polyline points="4.5 16.5 10 11.5 4.5 6.5"/><path d="M11.5 17.5h8"/><circle cx="18.2" cy="6.2" r="1.3"/>',
   arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   setGeneral: '<path d="M4 6.5h9.2M15.8 6.5H20M4 12h3.2M9.8 12H20M4 17.5h10.2M16.8 17.5H20"/><circle cx="14.5" cy="6.5" r="1.3"/><circle cx="8.5" cy="12" r="1.3"/><circle cx="15.5" cy="17.5" r="1.3"/>',
@@ -106,7 +110,12 @@ const ICONS = {
   liveTests: '<path d="M19.5 12a7.5 7.5 0 1 1-2.8-5.9"/><path d="M8.6 12.2l2.4 2.4 5.3-5.4"/><circle cx="18.7" cy="5.3" r="1.3"/>',
   liveBrowser: '<path d="M3 12s3.5-5.6 9-5.6S21 12 21 12s-3.5 5.6-9 5.6S3 12 3 12z"/><circle cx="12" cy="12" r="2.7"/><circle cx="18.7" cy="5.3" r="1.3"/>',
   liveWeb: '<circle cx="12" cy="12" r="7.5"/><ellipse cx="12" cy="12" rx="3.2" ry="7.5"/><path d="M4.8 12.2c2.4-1.2 4.8-1.2 7.2 0s4.8 1.2 7.2 0"/>',
+  incognito: '<path d="M3 11h18M6 11l1.5-5h9L18 11"/><circle cx="8.5" cy="16.5" r="2.5"/><circle cx="15.5" cy="16.5" r="2.5"/><path d="M11 16.5h2"/>',
   liveGit: '<circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="7.5" r="2"/><path d="M7 8v8M17 9.5c0 4.2-4.2 3.2-10 6.5"/><circle cx="17.5" cy="16.5" r="1.3"/>',
+  quickNew: '<circle cx="5.8" cy="17.5" r="2.3"/><path d="M8.1 17.5C11 17.5 10.3 8.5 12.6 8.5"/><path d="M16.7 4.5v8M12.7 8.5h8"/>',
+  scribble: '<path d="M4 16.5C5.6 10.2 8.2 6.8 9.8 7.5C11.4 8.2 8.8 15.8 10.8 16.6C12.8 17.4 15.2 9.4 17 9.8C18.6 10.2 16.8 16.2 20 15.6"/>',
+  meetcue: '<path d="M5.5 4.75h13A2.75 2.75 0 0 1 21.25 7.5v7.25a2.75 2.75 0 0 1-2.75 2.75H11l-4.25 3.1v-3.1H5.5a2.75 2.75 0 0 1-2.75-2.75V7.5A2.75 2.75 0 0 1 5.5 4.75Z"/><path d="M12 7.85L13.05 10.1L15.3 11.15L13.05 12.2L12 14.45L10.95 12.2L8.7 11.15L10.95 10.1Z" fill="currentColor" stroke="none"/>',
+  computer: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
 };
 function ic(name, size = 18) {
   return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -290,7 +299,9 @@ function openMenu(anchor, items, { align = 'left', className = '', resolveAnchor
       if (it.sep) return '<hr>';
       if (it.head) return `<div class="menu-head">${esc(tr(it.head))}</div>`;
       const state = typeof it.checked === 'boolean' ? `role="menuitemradio" aria-checked="${it.checked}"` : 'role="menuitem"';
-      return `<button type="button" ${state} data-i="${i}" class="${it.on ? 'on' : ''} ${it.note ? 'has-note' : ''}" ${it.disabled ? 'disabled' : ''}>${it.icon ? ic(it.icon, 16) : ''}${it.glyph ? `<b class="menu-glyph" aria-hidden="true">${esc(it.glyph)}</b>` : ''}${it.av ? av(it.av, 20) : ''}<span>${esc(tr(it.label))}${it.note ? `<small>${esc(tr(it.note))}</small>` : ''}</span>${it.key ? `<kbd class="menu-key">${esc(it.key)}</kbd>` : ''}${it.on ? ic('check', 15) : ''}</button>`;
+      const cls = [it.on ? 'on' : '', it.note ? 'has-note' : '', it.cls || ''].filter(Boolean).join(' ');
+      const titleAttr = it.title ? ` title="${esc(tr(it.title))}"` : '';
+      return `<button type="button" ${state} data-i="${i}" class="${esc(cls)}"${titleAttr} ${it.disabled ? 'disabled' : ''}>${it.icon ? ic(it.icon, 16) : ''}${it.glyph ? `<b class="menu-glyph" aria-hidden="true">${esc(it.glyph)}</b>` : ''}${it.av ? av(it.av, 20) : ''}<span>${esc(tr(it.label))}${it.note ? `<small>${esc(tr(it.note))}</small>` : ''}</span>${it.badge ? `<em class="menu-badge">${esc(tr(it.badge))}</em>` : ''}${it.key ? `<kbd class="menu-key">${esc(it.key)}</kbd>` : ''}${it.on ? ic('check', 15) : ''}</button>`;
     }).join('');
   }
   m.innerHTML = renderItems(items);

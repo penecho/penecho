@@ -67,9 +67,14 @@
       scale = widgetPresentationScale(widget),
       toolbar = widget.presentationToolbar.offsetHeight,
       available = Math.max(1, shell.clientHeight - toolbar - parseFloat(style.paddingBottom)),
-      height = widget.presentationViewport ? available / scale : widget.contentH,
-      outside = Math.max(0, height * scale - available),
       content = widget.presentationScrollContent,
+      // A page taller than its Canvas box fills the window, rather than ending
+      // at the box height above an empty band. Once filled it stays taller
+      // than the box, so this cannot oscillate.
+      filled = available / scale,
+      height = widget.presentationViewport ? filled
+        : content && content.height > widget.contentH + 1 && filled > widget.contentH + 1 ? filled : widget.contentH,
+      outside = Math.max(0, height * scale - available),
       extraY = content ? Math.max(0, content.height - content.viewportHeight) : 0,
       width = Math.max(1, shell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
     widget.presentationScrollMetrics = { scale, outside };

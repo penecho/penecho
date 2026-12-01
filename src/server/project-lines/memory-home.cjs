@@ -108,6 +108,9 @@ function resolveProject(home, cwd) {
   const related = projects.filter(p => ids.has(p.id) || docs.has(canonical(p.docsPath)));
   const distinct = collapseClaims([...matches, ...related]);
   if (distinct.length > 1) {
+    // A code folder can be in several projects: the docs folder says which one is meant.
+    const projectsHere = [...new Map(distinct.map(p => [canonical(p.docsPath), p])).values()];
+    if (projectsHere.length > 1) return { error:`${cwd} is in more than one PenEcho project (${projectsHere.map(p => `“${p.name || p.docsPath}”`).join(", ")}). Pass --cwd with that project's docs folder; memory was not changed.` };
     return { error:`Conflicting PenEcho project entries match ${cwd}. Fix the project folders or registry state in PenEcho; memory was not changed.` };
   }
   const chosen = distinct[0];

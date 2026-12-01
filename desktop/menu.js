@@ -19,12 +19,14 @@ const COMMANDS = Object.freeze([...CANVAS_COMMANDS, ...PROJECT_COMMANDS]);
 const CANVAS_LEAVES = new Set(["show-projects", "new-project", "open-settings", "open-agents", "open-mcp", "open-archived"]);
 const LABELS = {
   en:{ file:"File", edit:"Edit", view:"View", window:"Window", help:"Help", about:"About PenEcho", updates:"Check for Updates…", hide:"Hide PenEcho", hideOthers:"Hide Others", unhide:"Show All", quit:"Quit PenEcho", exit:"Exit", close:"Close Window", minimize:"Minimize", zoom:"Zoom", front:"Bring All to Front", cut:"Cut", copy:"Copy", paste:"Paste", selectAll:"Select All", undo:"Undo", redo:"Redo", togglefullscreen:"Toggle Full Screen", services:"Services",
+    moveTo:"Move to {name}", display:"Display",
     devices:"Open on Another Device", unavailable:"No local network address available", lanOff:"Off for other devices (Settings → General)", guide:"Getting Started", issue:"Report a Problem…", website:"PenEcho Website", appearance:"Appearance",
     docsFolder:{ darwin:"Show Docs Folder in Finder", other:"Show Docs Folder in Explorer" }, codeFolder:{ darwin:"Show Code Folder in Finder", other:"Show Code Folder in Explorer" },
     "new-canvas":"New Canvas…", "close-canvas":"Close Canvas…", "canvas-library":"Canvas Library…", "save-canvas":"Save Canvas", "save-copy":"Save a Copy…", "export-png":"Export as PNG…", "search-work":"Search Canvases…", "canvas-view":"Canvas View Mode", "fit-content":"Fit All Content", "zoom-in":"Zoom In", "zoom-out":"Zoom Out", "zoom-reset":"Actual Size (100%)", "toggle-fullscreen":"Toggle Full Screen", shortcuts:"Keyboard Shortcuts…",
     "show-projects":"Back to Project", "new-project":"New Project…", "new-line":"New Line", "new-note":"New Note", "lines-new-canvas":"New Canvas", find:"Find…", "view-home":"Home", "view-topics":"Topics", "view-files":"Canvases & Files", "go-back":"Back", "go-forward":"Forward",
     "open-settings":"Settings…", "open-agents":"Agents…", "open-mcp":"MCP for AI Apps…", "open-archived":"Archived Projects…", "theme-light":"Light", "theme-dark":"Dark", "theme-system":"System" },
   zh:{ file:"文件", edit:"编辑", view:"视图", window:"窗口", help:"帮助", about:"关于 PenEcho", updates:"检查更新…", hide:"隐藏 PenEcho", hideOthers:"隐藏其他", unhide:"显示全部", quit:"退出 PenEcho", exit:"退出", close:"关闭窗口", minimize:"最小化", zoom:"缩放窗口", front:"全部置于顶层", cut:"剪切", copy:"复制", paste:"粘贴", selectAll:"全选", undo:"撤销", redo:"重做", togglefullscreen:"切换全屏", services:"服务",
+    moveTo:"移到 {name}", display:"显示器",
     devices:"在其他设备上打开", unavailable:"暂无可用的局域网地址", lanOff:"其他设备已关闭（设置 → 通用）", guide:"使用指南", issue:"报告问题…", website:"PenEcho 网站", appearance:"外观",
     docsFolder:{ darwin:"在访达中显示文档文件夹", other:"在资源管理器中显示文档文件夹" }, codeFolder:{ darwin:"在访达中显示代码文件夹", other:"在资源管理器中显示代码文件夹" },
     "new-canvas":"新建画布…", "close-canvas":"关闭画布…", "canvas-library":"画布库…", "save-canvas":"保存画布", "save-copy":"保存副本…", "export-png":"导出为 PNG…", "search-work":"搜索画布…", "canvas-view":"画布浏览模式", "fit-content":"适应全部内容", "zoom-in":"放大", "zoom-out":"缩小", "zoom-reset":"实际大小（100%）", "toggle-fullscreen":"切换全屏", shortcuts:"键盘快捷键…",
@@ -79,7 +81,51 @@ function menuCommandAllowed(command, state) {
   return COMMANDS.includes(command) && state?.enabled?.[command] === true;
 }
 
-function createMenuTemplate({ platform, language, state = {}, canvasFocused = false, dispatch, edit, checkUpdates, openHelp, openIssue = () => {}, openWebsite = () => {}, openFolder = () => {}, lanUrls = [], networkOff = false, openLan }) {
+function otherDisplaysForMenu(displays, currentDisplayId = null, language = "en") {
+  if (!Array.isArray(displays) || displays.length < 2) return [];
+  const words = LABELS[language] || LABELS.en;
+  const counts = new Map();
+  const baseNames = displays.map((d, index) => {
+    const raw = typeof d?.label === "string" ? d.label.trim().slice(0, 80) : "";
+    const name = raw || `${words.display} ${index + 1}`;
+    counts.set(name, (counts.get(name) || 0) + 1);
+    return name;
+  });
+  const seen = new Map();
+  return displays.reduce((result, display, index) => {
+    const base = baseNames[index];
+    const order = (seen.get(base) || 0) + 1;
+    seen.set(base, order);
+    if (!display || display.id === undefined || display.id === null || display.id === currentDisplayId) return result;
+    const name = counts.get(base) > 1 ? `${base} (${order})` : base;
+    result.push({ id:display.id, name });
+    return result;
+  }, []);
+}
+
+function boundsForDisplayMove(windowBounds, sourceWorkArea, targetWorkArea) {
+  const targetWidth = Math.max(1, Math.round(targetWorkArea.width));
+  const targetHeight = Math.max(1, Math.round(targetWorkArea.height));
+  const width = Math.min(Math.max(1, Math.round(windowBounds.width)), targetWidth);
+  const height = Math.min(Math.max(1, Math.round(windowBounds.height)), targetHeight);
+  const freeTargetX = Math.max(0, targetWidth - width);
+  const freeTargetY = Math.max(0, targetHeight - height);
+  let ratioX = 0.5, ratioY = 0.5;
+  if (sourceWorkArea && Number.isFinite(sourceWorkArea.width) && Number.isFinite(sourceWorkArea.height)) {
+    const freeSourceX = sourceWorkArea.width - windowBounds.width;
+    const freeSourceY = sourceWorkArea.height - windowBounds.height;
+    if (freeSourceX > 0) ratioX = Math.min(1, Math.max(0, (windowBounds.x - sourceWorkArea.x) / freeSourceX));
+    if (freeSourceY > 0) ratioY = Math.min(1, Math.max(0, (windowBounds.y - sourceWorkArea.y) / freeSourceY));
+  }
+  return {
+    x:Math.round(targetWorkArea.x + freeTargetX * ratioX),
+    y:Math.round(targetWorkArea.y + freeTargetY * ratioY),
+    width,
+    height,
+  };
+}
+
+function createMenuTemplate({ platform, language, state = {}, canvasFocused = false, dispatch, edit, checkUpdates, openHelp, openIssue = () => {}, openWebsite = () => {}, openFolder = () => {}, lanUrls = [], networkOff = false, openLan, displays = [], currentDisplayId = null, moveToDisplay = () => {} }) {
   const words = LABELS[language] || LABELS.en, mac = platform === "darwin", separator = { type:"separator" };
   const projects = state.page === "projects", here = canvasFocused;
   const action = command => ({
@@ -117,6 +163,11 @@ function createMenuTemplate({ platform, language, state = {}, canvasFocused = fa
       { label:words.appearance, submenu:["light", "dark", "system"].map(mode => go(`theme-${mode}`, undefined, { type:"radio", checked:state.theme === mode })) },
       separator, role("togglefullscreen")]
     : [action("search-work"), separator, action("canvas-view"), action("fit-content"), action("zoom-in"), action("zoom-out"), action("zoom-reset"), separator, action("toggle-fullscreen")];
+  // On macOS, role:"windowMenu" registers this submenu as NSApp.windowsMenu so macOS injects native tiling and "Move to <Display>" items.
+  // On other platforms, list other connected displays directly when multiple displays are present.
+  const moveItems = !mac ? otherDisplaysForMenu(displays, currentDisplayId, language).map(d => ({
+    id:`move-to-display:${d.id}`, label:words.moveTo.replace("{name}", d.name), click:() => moveToDisplay(d.id),
+  })) : [];
   // Projects are listed in the Window menu, as documents are in other apps, with the page's own Alt+1…9.
   const list = projects ? (state.projects || []).map((p, i) => ({
     id:`project:${p.id}`, label:p.name, type:"checkbox", checked:p.id === state.current, enabled:here,
@@ -127,9 +178,9 @@ function createMenuTemplate({ platform, language, state = {}, canvasFocused = fa
     { label:words.file, submenu:[...file, separator, ...(!mac ? [...settings, separator] : []), role("close"), ...(!mac ? [{ role:"quit", label:words.exit }] : [])] },
     { label:words.edit, submenu:[editing("undo"), editing("redo"), separator, role("cut"), role("copy"), role("paste"), role("selectAll"), ...(projects ? [separator, go("find", "CommandOrControl+F")] : [])] },
     { label:words.view, submenu:view },
-    { label:words.window, submenu:[role("minimize"), ...(mac ? [role("zoom")] : []), ...(list.length ? [separator, ...list, separator, go("open-archived")] : []), ...(mac ? [separator, role("front")] : [])] },
+    { role:"windowMenu", label:words.window, submenu:[role("minimize"), ...(mac ? [role("zoom")] : []), ...(moveItems.length ? [separator, ...moveItems] : []), ...(list.length ? [separator, ...list, separator, go("open-archived")] : []), ...(mac ? [separator, role("front")] : [])] },
     { label:words.help, submenu:[{ label:words.guide, click:openHelp }, ...(!projects ? [action("shortcuts")] : []), separator, { label:words.issue, click:openIssue }, { label:words.website, click:openWebsite }, ...(!mac ? [separator, updates, about] : [])] },
   ];
 }
 
-module.exports = { COMMANDS, menuCommandAllowed, CANVAS_COMMANDS, PROJECT_COMMANDS, createMenuTemplate, normalizeMenuState, canvasOwnsShortcut, acceleratorFor };
+module.exports = { COMMANDS, menuCommandAllowed, CANVAS_COMMANDS, PROJECT_COMMANDS, createMenuTemplate, normalizeMenuState, canvasOwnsShortcut, acceleratorFor, otherDisplaysForMenu, boundsForDisplayMove };

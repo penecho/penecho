@@ -14,7 +14,7 @@ const { createAgentPresets } = require("./agent-presets.js");
 const { createFolderPicker } = require("./pick-folder.js");
 const { createFolderOpener } = require("./open-folder.js");
 const { addExample, seedExamples } = require("./examples.js");
-const { failure, clip, defaultBase, MY_CANVASES_ID } = require("./store.js");
+const { failure, clip, defaultBase, MY_CANVASES_ID, QUICK_LINES_ID } = require("./store.js");
 const F = require("./format.js");
 const { linkedFilePath, workSourceFile } = require("../../../public/lines/line-status.js");
 const { find:findIn } = require("./find.js");
@@ -90,7 +90,8 @@ async function reachFolders(folders) {
     }
   }
 }
-function createProjectLines({ library = null, directory, authorizeRead, authorizeWrite, readJson, send, isThisComputer = () => true, folders = null, folderOpener = createFolderOpener(), agents, agentPaths = {}, serviceOptions = {}, examples = false, cloud = null, cloudSignIn = null, cloudSyncLogger = null, computerRounds = process.env.NODE_ENV === "test" ? 0 : ROUND_MS, onRuntimeAcquired = null, holdFolders = false } = {}) {
+function createProjectLines({ library = null, directory, authorizeRead, authorizeWrite, readJson, send, isThisComputer = () => true, folders = null, folderOpener = createFolderOpener(), agents, agentPaths = {}, serviceOptions = {}, examples = false, cloud = null, cloudSignIn = null, cloudSyncLogger = null, computerRounds = process.env.NODE_ENV === "test" ? 0 : ROUND_MS, onRuntimeAcquired = null, holdFolders = false, browserWorkspace = null } = {}) {
+  let activeBrowserWorkspace = browserWorkspace;
   const agentList = agents || createAgents({ paths:agentPaths });
   // PenEcho always starts. When another PenEcho runs these Lines (a second server on the same state folder, or the old one
   // still closing after Ctrl-C), this one reads them without running them, says where they run, and takes over once that one has gone.
@@ -190,7 +191,8 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     return body;
   }
   // Orchestrator tab (PE-613): PenEcho's functions for the tab and for the orchestrator's own agent.
-  const orchestrator = service.orchestrator = createOrchestrator({ service, directory, onUsage:serviceOptions.onUsage });
+  service.browserWorkspace = activeBrowserWorkspace;
+  const orchestrator = service.orchestrator = createOrchestrator({ service, directory, onUsage:serviceOptions.onUsage, getBrowserWorkspace:() => activeBrowserWorkspace });
   // Token savings are weighed by the prices the person saved, the ones each Work's cost is worked out with. Read at most every few seconds.
   let pricesAt = 0, priceList = [];
   Tokens.usePrices(model => {
@@ -230,13 +232,13 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
   // The projects as listed. `held`: the Canvas page opening by itself, before anything opened the folders. A project there is named from
   // PenEcho's own record, without looking into its folder; the examples are read as always.
   function projectList({ held = false } = {}) {
-    const unread = project => held && heldFolders(project).length > 0, mine = store.myCanvases({ create:false });
+    const unread = project => held && heldFolders(project).length > 0, mine = store.myCanvases({ create:false }), quick = store.quickLines({ create:false });
     return {
       projects:store.projects.map(p => {
         const summary = unread(p) ? { ...service.summaryFrom(p, null), missing:false } : service.summaryOf(p), notice = cloudShare?.noticeFor(p), syncedAt = cloudShare?.syncedAtFor?.(p) || 0;
         return { ...summary, ...(notice ? { cloudNotice:notice } : {}), ...(syncedAt ? { cloudSyncedAt:syncedAt } : {}) };
       }),
-      base:defaultBase(), caseInsensitive:process.platform === "darwin" || process.platform === "win32", myCanvases:mine?.id || "",
+      base:defaultBase(), caseInsensitive:process.platform === "darwin" || process.platform === "win32", myCanvases:mine?.id || "", quickLines:quick?.id || "", quickLinesPath:quick?.docsPath || store.quickLinesPath(),
       ...(!(mine && unread(mine)) && service.firstOpen() ? { firstOpen:true } : {}),
     };
   }
@@ -309,6 +311,8 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       // The system's dialog can only open on the screen of the computer running PenEcho. From another machine, the page shows that computer's folders instead.
       if (!isThisComputer(req)) return send(res, 200, { unavailable:true });
       const body = await readJson(req, 4096);
+      // A form with Choose… was opened: on a Mac the dialog is made ready now, so the click shows it at once (pick-folder.js).
+      if (body.warm === true) return send(res, 200, { ok:true, warm:picker.warm() });
       return send(res, 200, await picker.pick({ prompt:clip(body.prompt, 120) || "Choose a folder" }));
     }
     if (parts[0] === "folders" && method === "GET") {
@@ -356,6 +360,8 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     }
     // My Canvases, the project for Canvases that belong to no other, made the first time it is asked for.
     if (parts[0] === MY_CANVASES_ID && parts.length === 1 && method === "POST") { if (!store.myCanvases({ create:false })) await reach([store.docsBase]); const project = store.myCanvases(); store.syncGenerated(project, "Project"); return send(res, 200, { project:service.summaryOf(project) }); }
+    // Quick Lines, the container in PenEcho's own state folder for standalone Lines started without a project, made lazily on first use.
+    if (parts[0] === QUICK_LINES_ID && parts.length === 1 && method === "POST") { const project = store.quickLines(); store.syncGenerated(project, "Project"); return send(res, 200, { project:service.summaryOf(project) }); }
     if (parts[0] === "meetcue" && (method === "GET" || method === "DELETE")) {
       const answer = await meetcue.passThrough(method, parts.slice(1).map(encodeURIComponent).join("/"), url.search);
       return send(res, answer.status, answer.body);
@@ -381,25 +387,32 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       const known = new Set(store.projects.map(p => p.id)), body = await readJson(req, 16384);
       await reach([body?.docsPath]);
       const project = store.importFolder(body);
-      const codeConflict = store.importCodeConflict(project);
       store.syncGenerated(project, "Project");
       if (!known.has(project.id)) annotateUsage(res, "project-new");
-      return send(res, 200, { project:service.summaryOf(project), ...(codeConflict ? { codeConflict } : {}) });
+      return send(res, 200, { project:service.summaryOf(project) });
     }
-    // `my-canvases` stands for that project wherever a project id goes. Anything that writes makes it if it is not there yet.
-    const project = parts[1] === MY_CANVASES_ID && method !== "GET" ? store.myCanvases() : store.get(parts[1]), action = parts[2];
+    // `my-canvases` and `quick-lines` stand for those system containers wherever a project id goes. Anything that writes makes them if not there yet.
+    const project = parts[1] === MY_CANVASES_ID && method !== "GET" ? store.myCanvases()
+      : parts[1] === QUICK_LINES_ID && method !== "GET" ? store.quickLines()
+      : store.get(parts[1]), action = parts[2];
     if (!action) {
       if (method === "PATCH") {
-        const body = await readJson(req, 16384);
+        // A project's prompt can be long, and Chinese takes three bytes a character.
+        const body = await readJson(req, 64 * 1024);
+        if (!codeFoldersOnly(body)) { unnamedWrites.add(req); service.changed(project); }
         store.update(project.id, body);
         if (typeof body?.projectMemory === "boolean") await service.memorySwitched(project);
-        if (body?.codePath !== undefined) await service.resetCodeFolder(project);
+        if (body?.codePath !== undefined || body?.addCodePath || body?.removeCodePath) await service.resetCodeFolder(project);
         else if (body?.docsPath) service.conversations.rootsCache.delete(project.id);
         else if (typeof body?.name === "string" && project.trunkCache && !project.trunkCache.git) await service.refreshTrunk(project);
         service.sync(project);
         return send(res, 200, { ok:true });
       }
-      if (method === "DELETE") { if (project.myCanvases) throw failure("KEPT", "My Canvases stays where it is. It cannot be removed."); service.stopAll(project); store.forget(project.id); removeExampleFolders(store, project); return send(res, 200, { ok:true }); }
+      if (method === "DELETE") {
+        if (project.myCanvases) throw failure("KEPT", "My Canvases stays where it is. It cannot be removed.");
+        if (project.quickLines) throw failure("KEPT", "Quick Lines stays where it is. It cannot be removed.");
+        service.stopAll(project); store.forget(project.id); removeExampleFolders(store, project); return send(res, 200, { ok:true });
+      }
       return false;
     }
     if (action === "state" && method === "GET") {
@@ -409,7 +422,7 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       // ?for=line&line=: the same state with less in it (S1, PE-559). ?rev= answers { same:true } while nothing changed.
       const view = url.searchParams.get("for") || "", line = clip(url.searchParams.get("line") || "", 200);
       const wants = { line, full:clip(url.searchParams.get("full") || "", 8000), parts:clip(url.searchParams.get("parts") || "", 200) };
-      const read = () => (view ? service.stateFor(project, view, wants) : service.stateOf(project));
+      const read = () => (view ? service.stateFor(project, view, wants) : service.wholeStateOf(project));
       if (view && !service.stateViews.includes(view)) throw failure("BAD_VIEW", `There is no state for "${clip(view, 40)}".`, 400);
       const state = read();
       if (view === "light") return send(res, 200, service.stateSince(project, state, url.searchParams.get("base") || "", { rev:url.searchParams.get("rev") || "" }));
@@ -422,8 +435,9 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     if (action === "doc") {
       if (method === "GET") {
         const detail = url.searchParams.get("path"), doc = store.readText(project, detail);
-        const codeLinks = isThisComputer(req) && workCodeLinks(project, detail);
-        return send(res, 200, { path:detail, md:doc.text, hash:doc.hash, mtime:doc.mtime, ...(codeLinks?.size ? { codeLinks:[...codeLinks.keys()] } : {}) });
+        const workResult = await service.recoveredWorkResult(project, detail, doc);
+        const codeLinks = isThisComputer(req) && workCodeLinks(project, detail, undefined, workResult);
+        return send(res, 200, { path:detail, md:doc.text, hash:doc.hash, mtime:doc.mtime, ...(workResult ? { workResult } : {}), ...(codeLinks?.size ? { codeLinks:[...codeLinks.keys()] } : {}) });
       }
       if (method === "PUT") {
         const body = await readJson(req, 8 * 1024 * 1024);
@@ -485,18 +499,24 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     if (action === "file" && method === "GET") return sendFile(req, res, project, url);
     if (action === "result-file" && method === "GET") {
       if (!isThisComputer(req)) throw failure("LOCAL_ONLY", "Open this code file on the computer running PenEcho.", 403);
-      const href = url.searchParams.get("href"), file = workCodeLinks(project, url.searchParams.get("doc"), href).get(href);
+      const detail = url.searchParams.get("doc"), href = url.searchParams.get("href");
+      const workResult = await service.recoveredWorkResult(project, detail);
+      const file = workCodeLinks(project, detail, href, workResult).get(href);
       if (!file) throw failure("NOT_FOUND", "This Work no longer links to an available project file.", 404);
       return serveFile(res, file, { code:true });
     }
     // A page folder (N3): its index.html, and what it loads by relative links, at an address that keeps the folder's shape.
     if (action === "page" && method === "GET") return sendPage(res, project, parts.slice(3).join("/"));
-    if (action === "sync" && method === "POST") return send(res, 200, await service.syncRecent(project));
+    // A code folder's own tab syncs that folder alone, named by the project's folder it matches, never by a path of the page's choosing.
+    if (action === "sync" && method === "POST") {
+      const body = await readJson(req, 4096).catch(() => ({}));
+      return send(res, 200, await service.syncRecent(project, { folder:body?.folder ? service.folderMatch(project, String(body.folder)) : "" }));
+    }
     // The project's own folders, picked by name. The path comes from the project, never from the page.
     if (action === "open-folder" && method === "POST") {
       if (!isThisComputer(req)) throw failure("LOCAL_ONLY", "Folders can only be opened on the computer running PenEcho.", 403);
       const body = await readJson(req, 4096).catch(() => ({}));
-      let folder = body?.which === "code" ? project.codePaths[0] : project.docsPath;
+      let folder = body?.which === "code" ? (body?.folder ? service.folderMatch(project, String(body.folder)) : project.codePaths[0]) : project.docsPath;
       if (body?.which === "canvas" && body?.path) {
         const rel = service.checkSource(String(body.path));
         const candidate = service.store.resolve(project, path.dirname(rel));
@@ -541,8 +561,8 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     if (action === "build-topics" && method === "POST") return send(res, 200, await service.buildTopics(project, await readJson(req).catch(() => ({}))));
     if (action === "merge-topics" && method === "POST") return send(res, 200, await service.mergeTopics(project, await readJson(req, 4096)));
     if (action === "restore-line" && method === "POST") return send(res, 200, service.restoreLine(project, await readJson(req)));
-    if (action === "branches" && method === "GET") return send(res, 200, await service.branchChoices(project));
-    if (action === "track" && method === "POST") return send(res, 200, await service.trackChanges(project));
+    if (action === "branches" && method === "GET") return send(res, 200, await service.branchChoices(project, clip(url.searchParams.get("folder") || "", 4000)));
+    if (action === "track" && method === "POST") { const body = await readJson(req, 8192).catch(() => ({})); return send(res, 200, await service.trackChanges(project, clip(String(body?.folder || ""), 4000))); }
     if (action === "skill" && method === "POST") return send(res, 200, await service.addSkill(project));
     if (action === "skill" && method === "DELETE") { await service.removeSkill(project); return send(res, 200, { ok:true }); }
     if (action === "memory-skill" && method === "POST") return send(res, 200, await service.addMemorySkill(project));
@@ -578,7 +598,7 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     // The open Canvas's picture of what is on its screen, asked for by an agent (GET /api/draw?view=1).
     if (action === "canvas" && parts[3] === "view" && method === "POST") return send(res, 200, service.takeView(project, await readJson(req, 8 * 1024 * 1024)));
     if (action === "canvas") {
-      if (method === "GET") return send(res, 200, service.canvasInfo(project, url.searchParams.get("path"), { doc:url.searchParams.get("doc") }));
+      if (method === "GET") return send(res, 200, service.canvasInfo(project, url.searchParams.get("path"), { doc:url.searchParams.get("doc"), haveSha:url.searchParams.get("haveSha"), haveRev:url.searchParams.get("haveRev") }));
       if (method === "POST") return send(res, 200, await service.saveCanvas(project, await readJson(req, MAX_CANVAS)));
       return false;
     }
@@ -598,7 +618,9 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       if (parts[3] === "detach") return send(res, 200, await service.detachCanvasFromLine(project, body));
       // A Canvas of its own to another project: copied there, then this one goes to Deleted (canvas-move.js).
       if (parts[3] === "move") {
-        const target = body?.to === MY_CANVASES_ID ? store.myCanvases() : store.get(String(body?.to || ""));
+        const target = body?.to === MY_CANVASES_ID ? store.myCanvases()
+          : body?.to === QUICK_LINES_ID ? store.quickLines()
+          : store.get(String(body?.to || ""));
         if (!target || target.id === project.id || target.missing) throw failure("NOT_FOUND", "There is no such project to move it to.", 404);
         const made = CanvasMove.importCanvas(service, target, CanvasMove.exportCanvas(service, project, body));
         await service.deleteCanvas(project, { path:body.path });
@@ -625,6 +647,7 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     if (action === "cloud") {
       if (method === "GET") return send(res, 200, url.searchParams.get("activity") === "1" ? requireCloud().activity(project) : await requireCloud().status(project));
       if (method === "POST") {
+        if (project.quickLines) throw failure("KEPT", "Quick Lines stays on this computer. Move a Line to a project to sync or share it.");
         const body = await readJson(req, 4096);
         return send(res, 200, await requireCloud().setSync(project, Boolean(body?.sync), { syncDays:body?.syncDays }));
       }
@@ -632,6 +655,7 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     }
     if (action === "share") {
       if (method === "POST") {
+        if (project.quickLines) throw failure("KEPT", "Quick Lines stays on this computer. Move a Line to a project to share it.");
         const hasBody = Number(req.headers["content-length"]) > 0 || Boolean(req.headers["transfer-encoding"]);
         const body = hasBody ? await readJson(req, 4096) : {};
         return send(res, 200, await requireCloud().share(project, { syncDays:body?.syncDays }));
@@ -658,7 +682,7 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       const slug = decodeURIComponent(parts[3] || ""), verb = parts[4];
       if (!slug || slug.includes("/")) throw failure("BAD_PATH", "That Topic does not exist.");
       if (verb === "diff" && method === "GET") {
-        const doc = F.parseLine(store.readText(project, L.linePath(slug)).text), code = project.codePaths[0], step = String(url.searchParams.get("step") || "");
+        const doc = F.parseLine(store.readText(project, L.linePath(slug)).text), g = service.lineGit(project, doc), code = service.codePath(g), step = String(url.searchParams.get("step") || "");
         // What one piece of work changed, from the commits its detail file names.
         if (step) {
           const detail = F.detailPath(slug, step);
@@ -667,13 +691,13 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
           return send(res, 200, commit.test(from || "") && commit.test(to || "") ? await Git.diffFiles(code, from, to) : { files:[] });
         }
         if (!code || !doc.front.branch) return send(res, 200, { files:[] });
-        return send(res, 200, await Git.diffFiles(code, doc.front.base || service.trunkOf(project), doc.front.branch));
+        return send(res, 200, await Git.diffFiles(code, doc.front.base || service.trunkOf(g), doc.front.branch));
       }
       // Only files this branch changed can be read this way, so it never exposes the rest of a repository.
       if (verb === "branch-file" && method === "GET") {
-        const doc = F.parseLine(store.readText(project, L.linePath(slug)).text), code = project.codePaths[0], file = String(url.searchParams.get("path") || "");
+        const doc = F.parseLine(store.readText(project, L.linePath(slug)).text), g = service.lineGit(project, doc), code = service.codePath(g), file = String(url.searchParams.get("path") || "");
         if (!code || !doc.front.branch) throw failure("NOT_FOUND", "This Topic has no branch.", 404);
-        const changed = await Git.changedPaths(code, doc.front.base || service.trunkOf(project), doc.front.branch);
+        const changed = await Git.changedPaths(code, doc.front.base || service.trunkOf(g), doc.front.branch);
         if (!changed.includes(file)) throw failure("NOT_FOUND", "That file did not change on this branch.", 404);
         const text = await Git.showFile(code, doc.front.branch, file);
         if (text == null) throw failure("NOT_FOUND", "That file is not on this branch.", 404);
@@ -740,10 +764,10 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     return false;
   }
   // Resolve only links written in this Work. Look up code when its detail is read or a link is followed, never on a project poll.
-  function workCodeLinks(project, detail, onlyHref) {
+  function workCodeLinks(project, detail, onlyHref, workResult) {
     const found = new Map(), work = /^works\/([^/]+)\/[^/]+\.md$/.exec(detail || "");
     if (!work || !project.codePaths.length || !store.exists(project, detail)) return found;
-    const links = service.detailOf(project, detail).result.links;
+    const links = workResult ? F.resultOf(workResult.text).links : service.detailOf(project, detail).result.links;
     const roots = [service.worktreeFor(project, work[1]), ...project.codePaths];
     const inside = (root, file) => {
       const rel = path.relative(root, file);
@@ -835,6 +859,23 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     }
     const denied = req.method === "GET" || req.method === "HEAD" ? authorizeRead(req) : authorizeWrite(req);
     if (denied) { send(res, 403, { error:denied }); return true; }
+    // Embedded browser UI control runs on this computer only and does not read or invalidate project folders.
+    if (parts[0] === "browser" && parts.length === 1) {
+      if (!isThisComputer(req)) { send(res, 403, { error:"The embedded browser is available only on the computer running PenEcho." }); return true; }
+      if (!activeBrowserWorkspace) { send(res, 503, { error:"PenEcho's embedded browser service is unavailable.", code:"NO_BROWSER" }); return true; }
+      try {
+        if (req.method === "GET") { send(res, 200, await activeBrowserWorkspace.status()); return true; }
+        if (req.method === "POST") {
+          const body = await origReadJson(req, 2 * 1024 * 1024);
+          send(res, 200, await activeBrowserWorkspace.dispatch(body, { fromUi:true }));
+          return true;
+        }
+        send(res, 405, { error:"Use GET or POST." });
+      } catch (error) {
+        if (!res.headersSent) send(res, error.status || 500, { ok:false, error:error.status ? error.message : "Embedded browser request failed.", code:error.code || "FAILED" });
+      }
+      return true;
+    }
     // While another PenEcho runs these Lines, this one says so and where, rather than showing its projects as missing.
     if (service.closed || service.closing) { send(res, 503, { error:"PenEcho is shutting down.", code:"CLOSING" }); return true; }
     // The Canvas page opening by itself only asks which projects there are (project-lines-cover.js): that does not open the folders.
@@ -852,7 +893,8 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       catch (error) { send(res, error.status || 500, { error:error.status ? error.message : "Something went wrong opening this project.", code:error.code }); }
       return true;
     }
-    if (changes) service.changed(routeProject(parts));
+    const keeps = changes && (keepsList(req.method, parts) || projectPatch(req.method, parts));
+    if (changes) service.changed(routeProject(parts), null, { routed:keeps });
     try {
       const handled = await route(req, res, url, parts);
       if (handled === false) send(res, 404, { error:"Not found." });
@@ -863,16 +905,29 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       if (!res.headersSent && error.body && error.status) send(res, error.status, error.body);
       else if (!res.headersSent) send(res, error.status || 500, { error:error.status ? error.message : "Something went wrong reading this project.", code:error.code, ...(error.owner ? { owner:error.owner } : {}), ...(error.conflict ? { conflict:error.conflict } : {}), ...(error.current !== undefined ? { current:error.current, currentHash:error.currentHash } : {}), ...(error.moved ? { moved:error.moved } : {}) });
       else res.destroy();
-    } finally { if (changes) service.changed(routeProject(parts)); }
+    } finally { if (changes) service.changed(routeProject(parts), null, { routed:keeps && !unnamedWrites.has(req) }); }
     return true;
   }
+  // A page action on one Line (service.act): it changes that Line's own files through the store, which names each one, so a folder its watcher
+  // watches keeps its list (folder-watch.js touch). Walking a project of 19,000 files after every click, twice, took seconds (PE-1299).
+  // Any other call may write files without naming them (a Canvas made, a file moved), and still makes the next look fresh (S1).
+  const LINE_ACTIONS = new Set(["todo", "review", "review-all", "review-tree", "rate", "scope", "dismiss-questions", "edit-note", "toggle-task", "pin", "outdated", "approve", "hand", "assign", "insert", "feedback", "steer", "answer", "start", "retry", "continue", "stop", "carry-on", "resend", "unqueue", "discard", "close", "reopen", "rename"]);
+  const keepsList = (method, parts) => method === "POST" && parts[0] === "projects" && parts[2] === "topics" && parts.length === 5 && LINE_ACTIONS.has(parts[4]);
+  // Linking or unlinking a code folder writes nothing into the docs folder but what the store names (each line's status, the README), so
+  // the folder's list is kept too: saving one walked a project of 19,000 files three times, a second or more each on a busy computer.
+  // What a project's PATCH carries is known only once its body is read, so any other one says so then (unnamedWrites) and is listed again.
+  const projectPatch = (method, parts) => method === "PATCH" && parts[0] === "projects" && parts.length === 2;
+  const CODE_FOLDER_KEYS = new Set(["codePath", "addCodePath", "removeCodePath"]), unnamedWrites = new WeakSet();
+  const codeFoldersOnly = body => { const keys = Object.keys(body && typeof body === "object" ? body : {}); return keys.length > 0 && keys.every(key => CODE_FOLDER_KEYS.has(key)); };
   const openedOnly = (req, url, parts) => req.method === "PATCH" && parts.length === 2 && parts[0] === "projects" && url.searchParams.get("opened") === "1";
   // The project a route under /projects/<id>/ is about, or null.
   function routeProject(parts) {
     if (parts[0] !== "projects" || !parts[1] || parts[1] === "import") return null;
-    return (parts[1] === MY_CANVASES_ID ? store.myCanvases({ create:false }) : store.projects.find(p => p.id === parts[1])) || null;
+    return (parts[1] === MY_CANVASES_ID ? store.myCanvases({ create:false })
+      : parts[1] === QUICK_LINES_ID ? store.quickLines({ create:false })
+      : store.projects.find(p => p.id === parts[1])) || null;
   }
-  return { handle, service, orchestrator, cloudShare, computer, openFolders, close:() => { clearInterval(takeOver); orchestrator?.close?.(); computer?.close(); cloudShare?.close(); service.close(); } };
+  return { handle, service, orchestrator, cloudShare, computer, openFolders, setBrowserWorkspace:ws => { activeBrowserWorkspace = ws; service.browserWorkspace = ws; }, close:() => { clearInterval(takeOver); picker.close(); orchestrator?.close?.(); computer?.close(); cloudShare?.close(); service.close(); } };
 }
 
 module.exports = { createProjectLines, zip };

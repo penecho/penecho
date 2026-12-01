@@ -6,9 +6,9 @@ const { randomUUID } = require("node:crypto");
 const { spawn } = require("node:child_process");
 const { fileURLToPath, pathToFileURL } = require("node:url");
 const {
-  app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, safeStorage, shell, powerSaveBlocker,
+  app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, safeStorage, screen, shell, powerSaveBlocker,
 } = require("electron");
-const { menuCommandAllowed, createMenuTemplate, normalizeMenuState, canvasOwnsShortcut } = require("./menu.js");
+const { menuCommandAllowed, createMenuTemplate, normalizeMenuState, canvasOwnsShortcut, boundsForDisplayMove } = require("./menu.js");
 const { createMcpPowerLease } = require("./mcp-power.js");
 const mcpPowerLease = createMcpPowerLease(powerSaveBlocker);
 const {
@@ -26,6 +26,7 @@ const { createWindowRecovery, keepsRunning } = require("./window-recovery.js");
 const { attachWindowCloseGuard, destroyHelperWindows } = require("./window-close.js");
 const { createServerProcess } = require("./server-process.js");
 const { attachBrowserHost } = require("./browser-host.js");
+const { createEmbeddedBrowserHost, cleanChromeUserAgent } = require("./embedded-browser.js");
 const { createInitialWindowVisibility, watchInitialWindowLoad } = require("./startup-window.js");
 const { initialDesktopUrl } = require("./startup-route.js");
 const { normalizeThemePreference, resolveWindowColors, readWindowTheme, writeWindowTheme, titleBarOverlay, titleBarOptionsForPlatform } = require("./window-theme.js");
@@ -37,6 +38,11 @@ const pkg = require("../package.json");
 const DESKTOP_VERSION = pkg.config?.desktopVersion || pkg.version;
 
 app.setName("PenEcho");
+// Strip PenEcho/Electron tokens from the global fallback UA before any sessions, workers, or popups initialize.
+if (typeof app.userAgentFallback === "string" && app.userAgentFallback) {
+  const cleanedUa = cleanChromeUserAgent(app.userAgentFallback);
+  if (cleanedUa) app.userAgentFallback = cleanedUa;
+}
 
 function handleSquirrelStartup() {
   if (process.platform !== "win32") return false;
@@ -105,13 +111,25 @@ let mainWindow = null,
   openAgain = false,
   pageFailed = false,
   endNow = false,
-  desktopProjectStore = null;
+  desktopProjectStore = null,
+  embeddedBrowserHost = null;
+
+function getEmbeddedBrowserHost() {
+  if (!embeddedBrowserHost) {
+    embeddedBrowserHost = createEmbeddedBrowserHost({
+      getMainWindow:() => mainWindow,
+      stateDir:userPaths().stateDir,
+    });
+  }
+  return embeddedBrowserHost;
+}
 
 function shutdownServices() {
   if (servicesShutDown) return;
   servicesShutDown = true;
   mcpPowerLease.release();
   updateManager?.stop();
+  void embeddedBrowserHost?.closeAll?.().catch(() => {});
   destroyHelperWindows(BrowserWindow.getAllWindows(), isPictureWindow);
   void serverProcess?.stop();
 }
@@ -251,6 +269,14 @@ function createMainWindow(url) {
   });
   mainWindow.on("focus", installMenu);
   mainWindow.on("blur", installMenu);
+  if (process.platform !== "darwin") {
+    let lastDisplayId = null;
+    mainWindow.on("moved", () => {
+      if (!mainWindow || mainWindow.isDestroyed() || typeof screen?.getDisplayMatching !== "function") return;
+      const nextDisplayId = screen.getDisplayMatching(mainWindow.getBounds())?.id ?? null;
+      if (nextDisplayId !== lastDisplayId) { lastDisplayId = nextDisplayId; installMenu(); }
+    });
+  }
   mainWindow.on("enter-full-screen", () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("penecho:fullscreen-change", true);
   });
@@ -309,6 +335,7 @@ function createMainWindow(url) {
     showDialogSync:options => dialog.showMessageBoxSync(window, options),
   });
   mainWindow.on("closed", () => {
+    embeddedBrowserHost?.detachHost?.();
     mcpPowerLease.release();mainWindow = null; mainWindowVisibility = null; desktopMenuState = normalizeMenuState(null); installMenu();
     if (process.platform !== "darwin" && !quitting && !keepsRunning(BrowserWindow.getAllWindows(), isPictureWindow)) {
       destroyHelperWindows(BrowserWindow.getAllWindows(), isPictureWindow);
@@ -344,7 +371,7 @@ function startServer(configuration) {
     inheritOutput:!app.isPackaged,
     logFile:path.join(app.getPath("userData"), "logs", "desktop-server.log"),
     attach:link => {
-      attachBrowserHost(link);
+      attachBrowserHost(link, { getMainWindow:() => mainWindow, stateDir:userPaths().stateDir, embeddedHost:getEmbeddedBrowserHost() });
       link.handle("network-access", ({ on }) => { networkAccessOff = !on; installMenu(); });
     },
     onUp:serverUp,
@@ -463,7 +490,35 @@ function openMenuFolder(folder) {
   try { if (folder && fs.statSync(folder).isDirectory()) void shell.openPath(folder); } catch { /* It was moved or removed; nothing to show. */ }
 }
 
+function moveWindowToDisplay(displayId) {
+  const targetWindow = BrowserWindow.getFocusedWindow() || mainWindow;
+  if (!targetWindow || targetWindow.isDestroyed() || typeof screen?.getAllDisplays !== "function") return;
+  const target = screen.getAllDisplays().find(display => display.id === displayId);
+  if (!target) return;
+  const bounds = targetWindow.getBounds();
+  const source = screen.getDisplayMatching(bounds);
+  if (source?.id === target.id) return;
+  const wasFullScreen = targetWindow.isFullScreen();
+  const wasMaximized = targetWindow.isMaximized();
+  if (wasFullScreen) targetWindow.setFullScreen(false);
+  if (wasMaximized) targetWindow.unmaximize();
+  targetWindow.setBounds(boundsForDisplayMove(targetWindow.getBounds(), source?.workArea, target.workArea));
+  if (wasMaximized) targetWindow.maximize();
+  if (wasFullScreen) targetWindow.setFullScreen(true);
+  installMenu();
+}
+
 function installMenu() {
+  let displays = [], currentDisplayId = null;
+  if (process.platform !== "darwin" && typeof screen !== "undefined" && typeof screen?.getAllDisplays === "function") {
+    try {
+      const targetWindow = (typeof BrowserWindow !== "undefined" && BrowserWindow.getFocusedWindow?.()) || mainWindow;
+      if (targetWindow && !targetWindow.isDestroyed()) {
+        displays = screen.getAllDisplays();
+        currentDisplayId = screen.getDisplayMatching(targetWindow.getBounds())?.id ?? null;
+      }
+    } catch { displays = []; currentDisplayId = null; }
+  }
   const template = createMenuTemplate({
     platform:process.platform, language:desktopLanguage, state:desktopMenuState,
     canvasFocused:Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused()),
@@ -471,6 +526,7 @@ function installMenu() {
     // The same state the server keeps (Settings → Other devices): off, the menu says so and lists no address.
     openHelp:() => void shell.openExternal(HELP_URL), openIssue:() => void shell.openExternal(ISSUE_URL), openWebsite:() => void shell.openExternal(WEBSITE_URL), openFolder:openMenuFolder, lanUrls:networkAccessOff ? [] : currentLanUrls, networkOff:networkAccessOff,
     openLan:url => { clipboard.writeText(url); void shell.openExternal(url); },
+    displays, currentDisplayId, moveToDisplay:displayId => moveWindowToDisplay(displayId),
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -676,7 +732,19 @@ function registerIpc() {
     const scale = normalizeCanvasPageScale(value);
     mainWindow.webContents.setZoomFactor(scale);
     applyMainWindowTheme();
+    if (embeddedBrowserHost) {
+      const h = embeddedBrowserHost.state().host;
+      if (h?.visible) embeddedBrowserHost.syncHost(h);
+    }
     return { ok:true, scale };
+  });
+  ipcMain.handle("penecho:embedded-browser-sync", (event, params) => {
+    if (!fromCanvas(event) || event.senderFrame !== event.sender.mainFrame) return { ok:false };
+    return getEmbeddedBrowserHost().syncHost(params || {});
+  });
+  ipcMain.handle("penecho:embedded-browser-state", event => {
+    if (!fromCanvas(event) || event.senderFrame !== event.sender.mainFrame) return null;
+    return getEmbeddedBrowserHost().state();
   });
   ipcMain.handle("penecho:copy-text", (_event, input) => {
     const text = String(input ?? "");
@@ -732,6 +800,9 @@ async function bootstrap() {
     nativeTheme.on("updated", () => {
       if (windowThemePref === "system") applyMainWindowTheme();
     });
+  }
+  if (process.platform !== "darwin" && typeof screen !== "undefined" && typeof screen?.on === "function") {
+    for (const event of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(event, installMenu);
   }
   const loaded = loadConfiguration();
   try {

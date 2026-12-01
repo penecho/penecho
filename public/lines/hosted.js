@@ -28,7 +28,7 @@ const HOSTED_OFF = {
   // Asked by name where words or a whole flow depend on it: can('canvas').
   can:['agents', 'paste', 'favorites', 'continue-work'],
   // These views use the computer's own tools. Synced Topics are available in Cloud.
-  views:['markup'],
+  views:['markup', 'stats'],
   // Buttons, by what they do.
   acts:[
     'build-topics', 'rebuild-topics', 'topics-recover', 'topic-merge', 'new-knowledge-topic', 'edit-knowledge-topic', 'delete-knowledge-topic', 'topic-menu', 'edit-topic-area', 'delete-topic-area', 'area-menu', 'open-archived', 'sw-relocate', 'sw-forget', 'sw-pin', 'shelf-restore', 'shelf-delete',   // Topics, and the computer's list of projects
@@ -41,6 +41,7 @@ const HOSTED_OFF = {
     'resend-work', 'carry-on', 'continue-work',                                                                  // steps a run on penecho.ai cannot take yet (Retry works here: a stopped Work is tried again, or held for the computer)
     'meetcue-connect', 'meetcue-sign-in',                                                    // MeetCue's own pages and its link are the dashboard's
     'computer-asks-on', 'computer-asks-toggle',                                                                              // computer-only switch for running Asks sent from penecho.ai
+    'browser-open', 'browser-open-menu', 'browser-toggle', 'browser-hide', 'browser-close',                                  // embedded browser is desktop-app only
   ],
   // The Orchestrator hands a job to the agents on a computer: here only for a project that lives on one (owner, 2026-11-22).
   needsComputer:{ views:['orchestrator'], acts:['review-tree', 'review-tree-menu', 'review-tree-apply', 'work-review', 'work-review-pick'] },
@@ -52,7 +53,7 @@ const HOSTED_OFF = {
   // Whole parts of a page, by where they are.
   parts:[
     '.where', '.rail-pin', '#railUpdate', '.skill-pair', '.skill-offer', '.sync-offer', '.empty-agents', '.start-code', '.node-legend p', '.starter',
-    '.bar-keep', '.unsent-about', '.cmp-branch',
+    '.bar-keep', '.unsent-about', '.cmp-branch', '.lb-icon-btn', '#lpBrowser', '#orchBrowserSlot',
     '[data-verb="start"]',
     // Project settings: the skills for agents on a computer, and its conversations. Archive is the computer's project list.
     '.set-row[aria-label="Recent conversations"]', '.set-row[aria-label="Drawing skill"]', '.set-row[aria-label="Memory skill"]',
@@ -70,7 +71,7 @@ const HOSTED_READ = {
     'unsent-run', 'unsent-run-pick', 'unsent-edit', 'unsent-drop', 'unsent-finish', 'note-edit', 'note-save', 'note-cancel', 'yours-drop',                              // an Ask not sent, a note
     'work-reviewed', 'all-reviewed', 'review-tree', 'review-tree-menu', 'review-tree-apply', 'work-review', 'work-review-pick', 'conflict-choose', 'reader-edit', 'canvas-menu', 'canvas-restore', 'shelf-delete', 'shelf-restore',               // reviews, a file, a Canvas
     'plan-run', 'plan-remove', 'plan-clear', 'meetcue-delete', 'meetcue-retry', 'conv-about',                                                           // and asking about a step
-    'line-do', 'carry-on', 'lane-reviewed', 'fv-delete', 'cmp-send-pick', 'computer-asks-on', 'held-computer-back', 'lines-sort',                     // Retry, Stop, another agent, a file, the order
+    'line-do', 'work-stop', 'carry-on', 'lane-reviewed', 'fv-delete', 'cmp-send-pick', 'computer-asks-on', 'held-computer-back', 'lines-sort',                     // Retry, Stop, another agent, a file, the order
     'approve-step', 'discard-work', 'line-pin', 'line-outdated', 'restore-line', 'similar-merge', 'merge-accept', 'merge-undo', 'group-merge',                         // steps, pins, merging lines
     'file-add', 'file-menu', 'file-restore', 'cmp-attach', 'cmp-meeting', 'cmp-meeting-node', 'line-meeting', 'meetcue-add', 'new-note-quick', 'open-example',                             // adding files, notes, meetings, examples
     'open-setup', 'open-settings', 'open-keys', 'project-share', 'project-rename', 'project-archive', 'project-restore', 'project-delete', 'download-folder', // the project and its settings
@@ -104,7 +105,7 @@ if (HOSTED) {
     ${[...HOSTED_OFF.computer.map(a => `html.is-hosted.is-on-computer [data-act="${a}"]`), ...HOSTED_OFF.system.map(a => `html.is-hosted.is-system [data-act="${a}"]`)].join(',')}{display:none !important}
     ${[...HOSTED_READ.acts.filter(a => !hostedGuestMay(a)).map(a => `[data-act="${a}"]`), ...HOSTED_READ.views.map(v => `[data-act="go-view"][data-view="${v}"]`), ...HOSTED_READ.parts.filter(p => !hostedGuestMay(p))].map(s => `html.is-read ${s}`).join(',')}{display:none !important}
     ${HOSTED_GUEST.hide.map(s => `html.is-shared ${s}`).join(',')}{display:none !important}
-    ${['#rail', '.proj-switch', '[data-act="toggle-projects"]', '.nav-hist'].map(s => `html.is-shared ${s}`).join(',')}{display:none !important}`);
+    ${['#rail', '.proj-switch', '[data-act="toggle-projects"]'].map(s => `html.is-shared ${s}`).join(',')}{display:none !important}`);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }
 // Read only from now on: what changes the project does nothing, by a button or a key.
@@ -152,6 +153,20 @@ function hostedBoot() {
   const mine = railMineHTML;
   railMineHTML = () => `<div class="rail-item"><button type="button" class="rail-row" data-act="hosted-home" title="Dashboard"><img src="/media/products/dashboard-icon.svg" alt="" width="22" height="22"><span class="rail-name">Dashboard</span></button></div>${mine()}`;
   ACT['hosted-home'] = () => hostedGo('/dashboard.html#dashboard');
+  // Encourage downloading the local app right above the account row on penecho.ai (never in shared read-only links or local desktop).
+  if (!HOSTED.shared && typeof chromeHTML === 'function') {
+    const ownChrome = chromeHTML;
+    chromeHTML = () => ownChrome().replace('<div class="rail-foot" id="railAccount"></div>', `${hostedDownloadAppHTML()}<div class="rail-foot" id="railAccount"></div>`);
+    ACT['hosted-app-dismiss'] = () => hostedDismissDownloadApp();
+    addEventListener('storage', event => {
+      if (event.key === HOSTED_APP_CTA_DISMISSED_KEY) {
+        if (hostedDownloadAppDismissed()) $('#hostedDownloadAppWrap')?.remove();
+      } else if (event.key === 'penecho-site-language') {
+        const wrap = $('#hostedDownloadAppWrap');
+        if (wrap) wrap.outerHTML = hostedDownloadAppHTML();
+      }
+    });
+  }
   ACT['unsent-run-pick'] = hostedRunPick;
   // An example becomes a project of the account's own, as from the dashboard's Home, and opens there.
   ACT['open-example'] = async el => {
@@ -172,12 +187,45 @@ function hostedBoot() {
     // The dashboard's address changed under the page (Back, or a link to another line of this project).
     // It may name another project, after Back across a switch made here.
     if (typeof event.data.hash === 'string') { const key = typeof event.data.key === 'string' && event.data.key ? event.data.key : HOSTED.key, next = `#${hostedHash(event.data.hash, key)}`; if (next !== location.hash) location.hash = next; }
+    if (event.data.dismissAppCta === true) hostedDismissDownloadApp({ tellParent:false });
+    if (event.data.syncSettings === true) {
+      window.PenEchoPageScale?.syncFromStorage?.();
+      window.PenEchoCanvasShell?.syncSettings?.();
+      if (typeof linesRefreshLanguage === 'function') linesRefreshLanguage();
+    }
   });
+}
+
+// Download local app card shown right above the sidebar account footer on penecho.ai.
+const HOSTED_APP_CTA_DISMISSED_KEY = 'penecho-rail-download-app-dismissed';
+function hostedIsChinese() {
+  try {
+    const saved = localStorage.getItem('penecho-site-language');
+    if (saved) return saved.startsWith('zh');
+  } catch { /* Default to document language. */ }
+  return String(document.documentElement.lang || '').startsWith('zh');
+}
+// The dashboard sets penecho-rail-has-computer once it knows a computer of this account: it has the app already.
+function hostedDownloadAppDismissed() {
+  try { return localStorage.getItem(HOSTED_APP_CTA_DISMISSED_KEY) === '1' || localStorage.getItem('penecho-rail-has-computer') === '1'; } catch { return false; }
+}
+function hostedDismissDownloadApp({ tellParent = true } = {}) {
+  try { localStorage.setItem(HOSTED_APP_CTA_DISMISSED_KEY, '1'); } catch { /* This visit only. */ }
+  $('#hostedDownloadAppWrap')?.remove();
+  if (tellParent) hostedTell({ dismissAppCta:true });
+}
+function hostedDownloadAppHTML() {
+  if (hostedDownloadAppDismissed()) return '';
+  const zh = hostedIsChinese();
+  const title = zh ? '下载 PenEcho 应用' : 'Get PenEcho App';
+  const copy = zh ? '在本地使用你自己的 Agent 和 API' : 'Use your own agents & API keys locally';
+  const dismiss = zh ? '关闭' : 'Dismiss';
+  return `<div class="rail-app-wrap" id="hostedDownloadAppWrap"><a class="rail-app-card" id="hostedDownloadApp" href="/downloads.html" target="_top" title="${esc(`${title} — ${copy}`)}"><span class="rail-app-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><span class="rail-app-body"><strong class="rail-app-title">${esc(title)}</strong><small class="rail-app-copy">${esc(copy)}</small></span></a><button type="button" class="rail-app-dismiss" data-act="hosted-app-dismiss" aria-label="${esc(dismiss)}" title="${esc(dismiss)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`;
 }
 
 // ---------- The address ----------
 // Here a page's address starts with the project, as on a computer. The dashboard's has the project in its path, so it gets the rest.
-const HOSTED_PLACES = ['line', 'step', 'find', 'doc', 'files', 'canvases', 'topics', 'stats', 'orchestrator', 'memory', 'vault', 'archive', 'deleted', 'newline'];
+const HOSTED_PLACES = ['line', 'step', 'find', 'doc', 'files', 'canvases', 'canvas', 'topics', 'stats', 'orchestrator', 'memory', 'vault', 'archive', 'deleted', 'newline'];
 const HOSTED_OUTSIDE = ['settings', 'setup', 'archived', 'agents', 'providers', 'new'];
 // "line/<line>", "memory" …, as the dashboard has it → this page's own. A bare "<line>" is a line too: links made before lines had "line/".
 function hostedHash(rest, project = HOSTED.key) {
@@ -193,8 +241,8 @@ function hostedTell(message) { if (HOSTED && window.parent !== window) window.pa
 function hostedFirstRoute() {
   let parts = []; try { parts = location.hash.replace(/^#/, '').split('/').map(decodeURIComponent); } catch { /* Home. */ }
   const [key, view, what = ''] = parts;
-  if (key !== HOSTED.key || !view) return { view:'home' };
-  return view === 'line' || view === 'step' ? { view:'line', line:what } : view === 'doc' || view === 'markup' ? { view, doc:what } : { view };
+  if (key !== HOSTED.key || !view || HOSTED_OFF.views.includes(view)) return { view:'home' };
+  return view === 'line' || view === 'step' ? { view:'line', line:what } : view === 'doc' || view === 'markup' ? { view, doc:what } : view === 'canvas' ? { view:'canvases' } : { view };
 }
 // Called whenever the page's address is written (main.js syncHash), and once the page is up.
 function hostedAddress() {
@@ -215,7 +263,15 @@ if (HOSTED) {
   addEventListener('hashchange', () => setTimeout(hostedAddress, 0));
 }
 // A page of the dashboard around this one: Plan & credits, a meeting's minutes, sign-in.
-function hostedGo(path) { if (typeof EMBED !== 'undefined' && EMBED) embedTell({ leave:path }); else if (window.parent !== window) hostedTell({ go:path }); else location.assign(path); }
+function hostedGo(path) {
+  if (typeof EMBED !== 'undefined' && EMBED) { embedTell({ leave:path }); return; }
+  const goNow = () => { if (window.parent !== window) hostedTell({ go:path }); else location.assign(path); };
+  if (typeof window !== 'undefined' && window.PenEchoCanvasShell?.active) {
+    void window.PenEchoCanvasShell.close({ refresh:false }).then(closed => { if (closed) goNow(); });
+    return;
+  }
+  goNow();
+}
 
 // ---------- Where this project lives ----------
 // A project made on penecho.ai (and My Canvases) works here, with PenEcho. Every other project lives on a computer: its Asks run there, with
@@ -687,6 +743,10 @@ if (HOSTED) {
 // Where it lives, its agents and its state are asked for together, not one after another.
 async function hostedSwitch(own, id, options = {}) {
   if (EMBED?.rail) return own(id, options);
+  if (typeof window !== 'undefined' && window.PenEchoCanvasShell?.active) {
+    const closed = await window.PenEchoCanvasShell.close({ refresh:false });
+    if (!closed) return;
+  }
   const route = options.route || (options.view ? { view:options.view } : lastProjectRoute(id)), lives = hostedRekey(id);
   const read = S.data[id] && !options.fresh ? null : loadState(id, { force:true, route }).catch(() => null);
   await lives;

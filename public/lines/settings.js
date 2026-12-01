@@ -23,6 +23,8 @@ const SET = {
   usageOpen:false,
   cloudAccountVersion:0,
   canvasAiSaved:'',
+  shortcutRecording:'',
+  shortcutStatus:null,
   saving:false,
   redraw:false,
   pinAll:false,
@@ -216,23 +218,32 @@ function readyPresetRowHTML(x, chosen) {
     <span class="sys-text"><strong><span>${esc(x.name)}</span>${x.agent === 'penecho' ? '<span class="kind-tag">Built in</span>' : ''}</strong><small>${esc(model ? `Default model ${model}` : 'Default model')}</small></span>
     <span class="sys-acts">${on ? `<span class="sys-default" title="Every Ask in every project runs with it, unless a project or the Ask picks another">${ic('check', 13)}Default</span><button type="button" class="link" data-act="preset-default-clear" data-id="${esc(x.id)}">Clear</button>` : ''}${add}</span></div>`;
 }
-function presetRowHTML(x, chosen) {
+// One click turns Auto-assign (PenEcho Auto, auto-review, and Orchestrator sub-agents) on or off for this preset.
+function presetOrchSwitchHTML(x) {
+  const on = x.allowDelegation !== false;
+  const say = on
+    ? 'Exclude from Auto-assign (PenEcho Auto, auto-review, and Orchestrator sub-agents)'
+    : 'Include in Auto-assign (PenEcho Auto, auto-review, and Orchestrator sub-agents)';
+  return `<button type="button" class="preset-orch-switch" role="switch" aria-checked="${on}" title="${esc(say)}" aria-label="${esc(say)}" data-act="preset-orch-toggle" data-id="${esc(x.id)}" ${SET.saving ? 'disabled' : ''}>${ic(on ? 'check' : 'x', 12)}Auto-assign</button>`;
+}
+// A preset alone in its group takes Auto-assign from the group button, so its row carries no second copy.
+function presetRowHTML(x, chosen, grouped = false, siblings = 0) {
   if (x.auto) return readyPresetRowHTML(x, chosen);
   const on = x.id === chosen, act = (name, label) => `<button type="button" class="link" data-act="${name}" data-id="${esc(x.id)}">${label}</button>`;
   const builtIn = x.agent === 'penecho' ? '<span class="kind-tag">Built in</span>' : '';
   // One chip says why a found agent isn't counted yet; its reason is in the title.
   const notRated = presetNotRated(x);
   const status = notRated ? `<span class="kind-tag is-amber" title="Jobs on the agent's default effort are not counted in ratings. Pin a model and effort so they are.">Not rated</span>`
-    : SET.pinned.has(x.id) ? '<span class="kind-tag is-green">Rated from next Work</span>' : '';
-  const facts = !x.available ? esc(x.why || 'Not on this computer') : presetShouldShowFacts(x) ? esc(presetFacts(x)) : '';
+    : '';
+  const facts = !x.available ? esc(x.why || 'Not on this computer') : presetShouldShowFacts(x) ? esc(presetFacts(x)) : SET.pinned.has(x.id) ? 'Rated from next Work' : '';
   const shown = notRated ? facts.replace(/default effort$/, '<span class="is-amber-text">default effort</span>') : facts;
-  const off = [x.showInPicker === false ? 'Hidden from agent pickers' : '', x.allowDelegation === false ? 'Orchestrator assignments off' : ''];
+  const harness = `${agentInfo(x.agent).name} · `, title = presetTitle(x), shownTitle = grouped && title.startsWith(harness) ? title.slice(harness.length) : title;
   const noPrice = typeof presetNoPrice === 'function' && presetNoPrice(x)
     ? `<button type="button" class="kind-tag is-amber is-link" data-act="prices-open" data-id="${esc(x.id)}" title="PenEcho Auto and the Orchestrator can’t compare this agent’s cost. Click to get the price.">No price${ic('right', 11)}</button>` : '';
   const makeDefault = x.available ? `<button type="button" class="link is-quiet" data-act="preset-default" data-id="${esc(x.id)}">Make default</button>` : '';
-  return `<div class="sys-row ${x.available ? '' : 'is-off'}" data-preset="${esc(x.id)}">${av(x.agent, 28)}
-    <span class="sys-text"><strong><span>${esc(presetTitle(x))}</span>${builtIn}</strong><small>${[shown, ...off].filter(Boolean).join(' · ')}</small></span>
-    <span class="sys-acts">${presetProviderFixHTML(x)}${noPrice}${status}${on ? `<span class="sys-default" title="Every Ask in every project runs with it, unless a project or the Ask picks another">${ic('check', 13)}Default</span>${act('preset-default-clear', 'Clear')}` : makeDefault}
+  return `<div class="sys-row ${x.available ? '' : 'is-off'}" data-preset="${esc(x.id)}">${grouped ? '' : av(x.agent, 28)}
+    <span class="sys-text"><strong><span>${esc(shownTitle)}</span>${builtIn}</strong>${shown ? `<small>${shown}</small>` : ''}</span>
+    <span class="sys-acts">${presetProviderFixHTML(x)}${noPrice}${status}${grouped && siblings === 1 ? '' : presetOrchSwitchHTML(x)}${on ? `<span class="sys-default" title="Every Ask in every project runs with it, unless a project or the Ask picks another">${ic('check', 13)}Default</span>${act('preset-default-clear', 'Clear')}` : makeDefault}
       ${act('preset-edit', 'Edit')}${act('preset-remove', 'Remove')}</span></div>`;
 }
 // The levels most agents take, offered when nothing is known about the model, so effort can always be picked. A model its agent lists with no levels gets none, but one can still be typed.
@@ -297,8 +308,7 @@ function presetFormHTML() {
     <label class="sys-wide ${r.access?.normal ? 'sys-span2' : ''}"><span>Name</span><input name="name" value="${esc(f.name)}" placeholder="${esc(presetAutoName(r.id, f.model, f.effort, f.access))}" maxlength="80" autocomplete="off"></label>
     ${r.access?.normal ? `<p class="sys-warn">${esc(presetAccessHint(r, f.access))}</p>` : ''}
     <fieldset class="preset-use"><legend>Where this preset is used</legend>
-      <label><input type="checkbox" name="showInPicker" aria-labelledby="presetPickerLabel" aria-describedby="presetPickerHint" ${f.showInPicker ? 'checked' : ''}><span><span id="presetPickerLabel">Show in agent pickers</span><small id="presetPickerHint">Choose this preset yourself when you run a Line or start an orchestrator, or let PenEcho Auto choose it.</small></span></label>
-      <label><input type="checkbox" name="allowDelegation" aria-labelledby="presetAssignmentLabel" aria-describedby="presetAssignmentHint" ${f.allowDelegation ? 'checked' : ''}><span><span id="presetAssignmentLabel">Allow orchestrator assignments</span><small id="presetAssignmentHint">Let the orchestrator choose this preset when it delegates work.</small></span></label>
+      <label><input type="checkbox" name="allowDelegation" aria-labelledby="presetAssignmentLabel" aria-describedby="presetAssignmentHint" ${f.allowDelegation ? 'checked' : ''}><span><span id="presetAssignmentLabel">Allow auto-assign</span><small id="presetAssignmentHint">Allow this preset for PenEcho Auto, auto-review, and Orchestrator sub-agents.</small></span></label>
     </fieldset>
     <footer><label class="sys-check"><input type="checkbox" name="makeDefault" ${f.makeDefault ? 'checked' : ''}><span>Default for every project</span></label>${presetTryHTML(f)}<button type="button" class="btn sm" data-act="preset-cancel">Cancel</button><button type="submit" class="btn sm primary" ${SET.saving ? 'disabled' : ''}>${f.id ? 'Save' : f.makeDefault ? 'Add &amp; make default' : 'Add preset'}</button></footer>
   </form>`;
@@ -401,7 +411,8 @@ function agentsSectionHTML() {
   const canNew = (S.agentCheck?.agents || []).some(a => a.state !== 'missing' && presetRunnable(a.id)) || readyToAdd.length > 0;
   const head = `<header class="sys-head"><div><h2 id="sysAgents">Your preset agents</h2><p class="sys-sub">Saved <strong>provider + model + effort</strong> profiles used by Lines, PenEcho Auto, and Orchestrator. Save the same model at several efforts (e.g. high and medium) so Auto learns which fits each job.</p></div>${!S.presets || SET.form || !canNew || !saved.length ? '' : `<button type="button" class="btn sm" data-act="preset-new">${ic('plus', 14)}New preset</button>`}</header>`;
   if (!S.presets) return `<section class="sys-sec" aria-labelledby="sysAgents">${head}<p class="empty-line">Restart PenEcho to save agents here.</p></section>`;
-  const editing = x => SET.form?.id === x.id ? `<div class="sys-row is-editing">${presetFormHTML()}</div>` : presetRowHTML(x, chosen);
+  const editing = (x, n) => SET.form?.id === x.id ? `<div class="sys-row is-editing">${presetFormHTML()}</div>` : presetRowHTML(x, chosen, true, n);
+  const formInGroup = SET.form?.group && saved.some(x => x.agent === SET.form.group);
   const empty = saved.length ? ''
     : agentsScanning() && !readyToAdd.length ? '<div class="sys-empty" role="status"><i class="spin"></i><strong>Checking local providers…</strong></div>'
     : SET.form && !SET.form.id && !SET.form.from ? ''
@@ -414,11 +425,65 @@ function agentsSectionHTML() {
     </section>` : '';
   return `<section class="sys-sec" aria-labelledby="sysAgents">${head}
     ${agentsRatingStripHTML(saved)}
-    ${SET.form && !SET.form.id && !SET.form.from ? presetFormHTML() : ''}
-    ${saved.length ? `<div class="shelf-list">${saved.map(editing).join('')}</div>` : empty}
+    ${SET.form && !SET.form.id && !SET.form.from && !formInGroup ? presetFormHTML() : ''}
+    ${saved.length ? presetGroupsHTML(saved, editing) : empty}
     ${chosen || !saved.length ? '' : '<p class="sys-note">No default: each project picks its own working agent, or an agent that already builds.</p>'}
   </section>${ready}`;
 }
+// Saved presets grouped by provider (Claude Code, Codex…).
+function presetGroups(saved) {
+  const groups = new Map();
+  for (const x of saved) { if (!groups.has(x.agent)) groups.set(x.agent, []); groups.get(x.agent).push(x); }
+  return [...groups].map(([agent, list]) => ({ agent, name:agentInfo(agent).name, list }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity:'base', numeric:true }));
+}
+function presetGroupState(list) {
+  const on = list.filter(x => x.allowDelegation !== false).length;
+  return { on, state:on === list.length ? 'true' : on ? 'mixed' : 'false' };
+}
+// The button reads On, Off or a count, and one click turns Auto-assign on for the whole group, or off when it is all on.
+function presetGroupButtonHTML(group) {
+  const { on, state } = presetGroupState(group.list), n = group.list.length;
+  const icon = state === 'mixed' ? 'minus' : state === 'true' ? 'check' : 'x';
+  const say = state === 'true'
+    ? `Turn off Auto-assign for all ${group.name} presets (PenEcho Auto, auto-review, and Orchestrator sub-agents)`
+    : `Turn on Auto-assign for all ${group.name} presets (PenEcho Auto, auto-review, and Orchestrator sub-agents)`;
+  return `<button type="button" class="preset-batch" aria-pressed="${state}" title="${esc(say)}" aria-label="${esc(say)}" data-act="preset-orch-group" data-agent="${esc(group.agent)}" ${SET.saving ? 'disabled' : ''}>${ic(icon, 13)}Auto-assign${state === 'mixed' ? `<em>${on}/${n}</em>` : ''}</button>`;
+}
+function presetGroupsHTML(saved, row) {
+  return `<div class="preset-groups">${presetGroups(saved).map(g => {
+    const addLabel = esc(`Add preset for ${g.name}`);
+    const add = !SET.form && !SET.saving && presetRunnable(g.agent)
+      ? `<button type="button" class="icon-btn" id="preset-group-add-${esc(g.agent)}" data-act="preset-group-add" data-agent="${esc(g.agent)}" aria-label="${addLabel}" title="${addLabel}">${ic('plus', 16)}</button>` : '';
+    return `<section class="preset-group" data-harness="${esc(g.agent)}" aria-label="${esc(g.name)}">
+      <header class="preset-group-head">${av(g.agent, 24)}<strong>${esc(g.name)}</strong><span class="preset-group-count">${g.list.length}</span>
+        ${add}<span class="preset-batches">${presetGroupButtonHTML(g)}</span></header>
+      ${SET.form?.group === g.agent ? presetFormHTML() : ''}
+      <div class="shelf-list">${g.list.map(x => row(x, g.list.length)).join('')}</div></section>`;
+  }).join('')}</div>`;
+}
+// Turns the Orchestrator on or off for some presets, one PATCH each, and redraws once at the end. A preset an older version hid from the pickers shows again.
+async function presetsSetDelegation(list, allow) {
+  const change = list.filter(x => (x.allowDelegation !== false) !== allow);
+  if (SET.saving || !change.length) return 0;
+  SET.saving = true; settingsRender();
+  let done = 0;
+  try {
+    for (const x of change) { updateAgentPresets(await api(`/agent-presets/${encodeURIComponent(x.id)}`, { method:'PATCH', body:{ allowDelegation:allow, ...(x.showInPicker === false ? { showInPicker:true } : {}) } })); done++; }
+  } catch (error) { toast(error.message); }
+  SET.saving = false; settingsRender();
+  return done;
+}
+const presetsOfHarness = agent => (S.presets?.presets || []).filter(x => !x.auto && x.agent === agent);
+ACT['preset-orch-group'] = async el => {
+  const list = presetsOfHarness(el.dataset.agent), name = agentInfo(el.dataset.agent).name;
+  const allow = !list.every(x => x.allowDelegation !== false);
+  if (await presetsSetDelegation(list, allow)) toast(allow ? `Auto-assign is on for all ${name} presets.` : `Auto-assign is off for ${name} presets.`);
+};
+ACT['preset-orch-toggle'] = async el => {
+  const x = savedPreset(el.dataset.id); if (!x) return;
+  await presetsSetDelegation([x], x.allowDelegation === false);
+};
 // Quick-add all: one saved preset for each ready CLI, with its default model and a suggested effort.
 ACT['preset-quick-add-all'] = async () => {
   const list = presetReadyToAdd(), chosen = S.presets?.default || '';
@@ -462,26 +527,39 @@ function openPresetForm(x, copy = false, makeDefault = false) {
   requestAnimationFrame(() => $('.sys-form select, .sys-form input')?.focus());
 }
 ACT['preset-new'] = () => openPresetForm(null);
-// + Create preset on a Local providers row: Preset agents, with a new preset's form filled in for that provider.
-ACT['setup-create-preset'] = el => {
-  const agent = el.dataset.agent, about = presetRunner(agent)?.model || {}, model = about.picked || about.name || '';
-  openSettings('agents');
-  if (typeof EMBED !== 'undefined' && EMBED) return;
+function openProviderPresetForm(agent, group = '') {
+  const about = presetRunner(agent)?.model || {}, model = about.picked || about.name || '';
   SET.pinAll = false;
   SET.presetTry = null;
-  SET.form = { id:'', from:'', agent, model, effort:presetStartEffort(agent, model, about), access:'', name:'', makeDefault:false, showInPicker:true, allowDelegation:true };
+  SET.form = { id:'', from:'', group, agent, model, effort:presetStartEffort(agent, model, about), access:'', name:'', makeDefault:false, showInPicker:true, allowDelegation:true };
   settingsRender();
   requestAnimationFrame(() => {
     const form = $('.sys-form[data-form="preset"]');
     form?.scrollIntoView?.({ block:'nearest' });
     form?.querySelector('select, input')?.focus({ preventScroll:true });
   });
+}
+ACT['preset-group-add'] = el => {
+  const { agent } = el.dataset;
+  if (!SET.form && !SET.saving && presetRunnable(agent)) openProviderPresetForm(agent, agent);
+};
+// + Create preset on a Local providers row opens Preset agents with the same provider already selected.
+ACT['setup-create-preset'] = el => {
+  openSettings('agents');
+  if (typeof EMBED !== 'undefined' && EMBED) return;
+  openProviderPresetForm(el.dataset.agent);
 };
 ACT['preset-copy'] = el => openPresetForm(savedPreset(el.dataset.id), true);
 ACT['preset-edit'] = el => openPresetForm(savedPreset(el.dataset.id));
 // A found agent is pinned before it becomes the default, so the agent that handles most Works is rated.
 ACT['preset-pin-default'] = el => openPresetForm(savedPreset(el.dataset.id), true, true);
-ACT['preset-cancel'] = () => { SET.form = null; settingsRender(); };
+function closePresetForm() {
+  const group = SET.form?.group;
+  SET.form = null;
+  settingsRender();
+  if (group) document.getElementById(`preset-group-add-${group}`)?.focus();
+}
+ACT['preset-cancel'] = closePresetForm;
 function updateAgentPresets(presets) {
   S.presets = presets;
   refreshAgentsSetupHint();
@@ -514,7 +592,7 @@ function presetFormRead(form) {
   if (f.model !== previousModel && !f.customEffort && !runnerEfforts(f.model || about.name, about).includes(f.effort)) f.effort = '';
   if (data.has('access')) f.access = String(data.get('access') || '');
   f.name = String(data.get('name') || '').trim(); f.makeDefault = data.get('makeDefault') === 'on';
-  f.showInPicker = data.has('showInPicker'); f.allowDelegation = data.has('allowDelegation');
+  f.showInPicker = true; f.allowDelegation = data.has('allowDelegation');
 }
 // Saves a new preset and remembers it as pinned on this visit. It gives the new preset's id.
 async function pinPreset(body) {
@@ -536,9 +614,13 @@ async function presetSave(form) {
       if (made) toast(`Pinned ${made.name}. Its jobs are rated from the next Work.`, { label:'Undo', fn:() => presetCall(`/${encodeURIComponent(made.id)}`, 'DELETE') });
     } else updateAgentPresets(f.id ? await api(`/agent-presets/${encodeURIComponent(f.id)}`, { method:'PATCH', body }) : await api('/agent-presets', { method:'POST', body }));
     if (!f.makeDefault && f.id && S.presets.default === f.id) updateAgentPresets(await api('/agent-presets/default', { method:'POST', body:{ id:'' } }));
-    SET.form = null;
-  } catch (error) { toast(error.message); }
-  SET.saving = false; settingsRender();
+  } catch (error) {
+    toast(error.message);
+    SET.saving = false; settingsRender();
+    return;
+  }
+  SET.saving = false;
+  closePresetForm();
 }
 
 // ---------- Providers: PenEcho Cloud and Canvas AI keys ----------
@@ -688,7 +770,12 @@ function cloudRowHTML() {
 // as hosted:<id> under the signed-in account. This page is on the same origin, so it reads and writes the very same entries.
 const CANVAS_AI = 'penecho-ai-connection-id';
 const localAiKey = () => `${CANVAS_AI}:local:${location.origin}`;
-const hostedAiKey = () => (SET.cloud?.account ? `${CANVAS_AI}:${SET.cloud.origin || 'https://penecho.ai'}:${SET.cloud.account}:local:hosted` : '');
+const hostedAiKey = () => {
+  if (!SET.cloud?.account) return '';
+  const isCloud = typeof HOSTED !== 'undefined' && HOSTED;
+  return `${CANVAS_AI}:${SET.cloud.origin || (isCloud ? location.origin : 'https://penecho.ai')}:${SET.cloud.account}:${isCloud ? 'cloud' : 'local'}:hosted`;
+};
+const notifyCanvasSettingsChanged = () => { if (typeof window !== 'undefined') window.PenEchoCanvasShell?.syncSettings?.(); };
 const canvasAiSettingsOpen = () => S.shelfPage === 'agents' && SET.agentsTab === 'canvas';
 const cloudSignInNeeded = () => S.cloudAccount?.signedIn === false && !S.cloudAccount.unavailable;
 function refreshCloudSettings(previous, account) {
@@ -798,6 +885,7 @@ document.addEventListener('change', e => {
   if (!box.matches?.('select[data-canvas-effort]') || !box.value) return;
   lsSet(CANVAS_AI_EFFORT, box.value);
   SET.canvasAiSaved = 'Saved';
+  notifyCanvasSettingsChanged();
   toast(`Canvas AI: ${box.selectedOptions[0]?.textContent || box.value}, from now on.`);
   requestAnimationFrame(settingsRender);
 });
@@ -812,6 +900,7 @@ function selectCanvasAiConnection(id) {
     localStorage.setItem(CANVAS_AI, id);
     if (hosted) localStorage.setItem(`${hosted}:selected`, 'false');
   }
+  notifyCanvasSettingsChanged();
 }
 document.addEventListener('change', e => {
   const box = e.target;
@@ -961,6 +1050,7 @@ const SYS_TABS = [
   { id:'providers', label:'API providers', icon:'setProviders', page:'providers', hash:'#providers', group:'canvas', domain:'Canvas AI · Step 1' },
   { id:'canvas-ai', label:'Canvas AI', icon:'setCanvasAi', page:'agents', sub:'canvas', hash:'#agents/canvas', group:'canvas', domain:'Canvas AI · Step 2' },
   { id:'canvas', label:'View', title:'Canvas view', icon:'navCanvases', page:'settings', sub:'canvas', hash:'#settings/canvas', group:'canvas', domain:'Canvas' },
+  { id:'shortcuts', label:'Shortcuts', title:'Keyboard shortcuts', icon:'setShortcuts', page:'settings', sub:'shortcuts', hash:'#settings/shortcuts', group:'canvas', domain:'Canvas' },
   { id:'apps', label:'MCP', icon:'setMcp', page:'agents', sub:'apps', hash:'#agents/apps', group:'integrations', domain:'External integration' },
   { id:'general', label:'General', icon:'setGeneral', page:'settings', sub:'general', hash:'#settings/general', group:'app', domain:'App' },
   // penecho.ai's dashboard keeps its own projects, so there is nothing archived to list there.
@@ -972,7 +1062,7 @@ const sysTab = id => SYS_TABS.find(t => t.id === id) || SYS_TABS.find(t => t.id 
 function sysTabNow() {
   if (S.shelfPage === 'setup') return 'setup';
   if (S.shelfPage === 'agents') return SET.agentsTab === 'canvas' ? 'canvas-ai' : SET.agentsTab === 'apps' ? 'apps' : 'agents';
-  if (S.shelfPage === 'settings') return SET.tab === 'general' ? 'general' : 'canvas';
+  if (S.shelfPage === 'settings') return SET.tab === 'general' ? 'general' : SET.tab === 'shortcuts' ? 'shortcuts' : 'canvas';
   return S.shelfPage === 'archived' ? 'archived' : 'providers';
 }
 // Where the gear opens: Local providers while a CLI needs a fix or no preset is saved yet, else Preset agents. penecho.ai has no CLIs to check.
@@ -990,9 +1080,18 @@ function openSettings(id, { replace = false, sub = '' } = {}) {
     embedTell({ leave:`/projects.html${hash}` });
     return;
   }
+  // Inside PenEcho Cloud's One Window dashboard shell, delegate to the single top-level Settings dialog
+  // so Settings opens over the entire workspace (including live Canvases) without closing or reloading.
+  if (typeof HOSTED !== 'undefined' && HOSTED && !HOSTED.shared && typeof window !== 'undefined' && window.parent && window.parent !== window && typeof hostedTell === 'function') {
+    closeSwitcher?.();
+    const cloudTab = t.id === 'apps' ? 'connections' : t.id === 'setup' ? 'agents' : t.id;
+    hostedTell({ openSettings: cloudTab });
+    return;
+  }
   SET.canvasAiSaved = '';
+  SET.shortcutRecording = '';
   closeSwitcher?.();
-  if (!was) { SET.pushed = !replace; SET.from = document.activeElement; }
+  if (!was) { SET.pushed = !replace && location.hash !== hash; SET.from = document.activeElement; }
   S.shelfPage = t.page;
   if (t.page === 'agents') SET.agentsTab = sub || t.sub;
   if (t.page === 'settings') SET.tab = t.sub;
@@ -1004,7 +1103,7 @@ function openSettings(id, { replace = false, sub = '' } = {}) {
   if (typeof hostedAddress === 'function') hostedAddress();
   render();
 }
-const SETTINGS_TAB_IDS = new Set(['setup', 'agents', 'providers', 'canvas-ai', 'apps', 'canvas', 'general', 'archived']);
+const SETTINGS_TAB_IDS = new Set(['setup', 'agents', 'providers', 'canvas-ai', 'apps', 'canvas', 'shortcuts', 'general', 'archived']);
 function openSettingsTab(tab, { replace = false } = {}) {
   openSettings(!tab ? defaultSettingsTab() : SETTINGS_TAB_IDS.has(tab) ? tab : 'agents', { replace });
 }
@@ -1015,12 +1114,29 @@ ACT['open-settings'] = () => openSettings(defaultSettingsTab());
 ACT['open-providers'] = () => openProviders();
 ACT['open-agents'] = () => openAgents();
 ACT['open-canvas-settings'] = () => openSettings('canvas');
+ACT['open-feedback'] = () => {
+  if (typeof HOSTED !== 'undefined' && HOSTED && typeof hostedGo === 'function') { hostedGo('/dashboard.html#feedback'); return; }
+  window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer');
+};
 ACT['settings-tab'] = el => openSettings(el.dataset.tab);
 ACT['settings-close'] = () => closeSettings();
+function navigateSettingsReturn(url) {
+  if (typeof HOSTED !== 'undefined' && HOSTED && typeof hostedGo === 'function') {
+    try {
+      const resolved = new URL(url, location.href);
+      if (resolved.origin === location.origin) {
+        hostedGo(resolved.pathname + resolved.search + resolved.hash);
+        return;
+      }
+    } catch { /* Fall back below. */ }
+  }
+  location.assign(url);
+}
 // Closing shows the page beneath at once. A window opened from here steps Back over its own address; one opened by its
 // address alone (the Canvas's settings link) goes back to where that came from.
 function closeSettings() {
   if (!settingsUp()) return;
+  SET.shortcutRecording = '';
   const ret = settingsReturnInfo(), pushed = SET.pushed, from = SET.from;
   try { sessionStorage.removeItem(SETTINGS_RETURN_KEY); } catch { /* Nothing to forget. */ }
   if (window.PenEchoCanvasShell?.active) {
@@ -1039,16 +1155,17 @@ function closeSettings() {
       void window.PenEchoCanvasShell.open(ret.url, { replaceHistory:true });
       return;
     }
-    location.assign(ret.url);
+    navigateSettingsReturn(ret.url);
     return;
   }
   Object.assign(SET, { pushed:false, from:null, form:null, key:null, canvasAiSaved:'' });
   S.shelfPage = false;
-  const h = S.newPage ? '#new' : S.cur ? `#${routeToHash(S.route)}` : '';
+  const h = S.newPage ? '#new' : S.quickStart ? (typeof quickStartHashFor === 'function' ? quickStartHashFor() : '#start') : S.cur ? `#${routeToHash(S.route)}` : '';
   S.hashWrite = h;
   if (pushed) history.back();
   else history.replaceState(null, '', h || `${location.pathname}${location.search}`);
   render();
+  if (!pushed && typeof hostedAddress === 'function') hostedAddress();
   if (from?.isConnected) from.focus({ preventScroll:true });
 }
 
@@ -1068,12 +1185,13 @@ ACT['settings-return'] = () => {
   try { sessionStorage.removeItem(SETTINGS_RETURN_KEY); } catch {}
   if (ret?.url) {
     if (window.PenEchoCanvasShell?.enabled?.() && window.PenEchoCanvasShell.parseCanvasUrl(ret.url)) {
+      Object.assign(SET, { pushed:false, from:null, form:null, key:null, canvasAiSaved:'' });
       S.shelfPage = false;
       dropSettingsModal();
       void window.PenEchoCanvasShell.open(ret.url, { replaceHistory:true });
       return;
     }
-    location.assign(ret.url);
+    navigateSettingsReturn(ret.url);
   }
 };
 
@@ -1258,15 +1376,47 @@ function installedSectionHTML() {
     ${listsHTML}</section>`;
 }
 
+const CANVAS_AI_COLORS = [
+  ['#2563eb', 'Blue'],
+  ['#1f2937', 'Ink black'],
+  ['#dc2626', 'Red'],
+  ['#ea580c', 'Orange'],
+  ['#ca8a04', 'Gold'],
+  ['#16a34a', 'Green'],
+  ['#0891b2', 'Cyan'],
+  ['#9333ea', 'Purple'],
+];
+function canvasAiColorName(value) {
+  const color = String(value || '').trim().toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(color) ? color : '';
+}
+function canvasAiColorCurrent() {
+  return canvasAiColorName(lsGet('penecho-ai-color', '#2563eb')) || '#2563eb';
+}
+function setCanvasAiColor(value) {
+  const color = canvasAiColorName(value);
+  if (!color) return false;
+  lsSet('penecho-ai-color', color);
+  notifyCanvasSettingsChanged();
+  settingsRender();
+  toast('Canvas setting updated.');
+  return true;
+}
+function canvasAiColorRowHTML(current) {
+  const swatches = CANVAS_AI_COLORS.map(([color, label]) => `<button type="button" class="sys-color" role="radio" aria-checked="${color === current}" data-canvas-ai-color="${color}" aria-label="${esc(label)}" title="${esc(label)}" style="--c:${color}"></button>`).join('');
+  return `<div class="sys-row sys-pref-row"><div class="sys-text"><strong>AI color</strong><small>The color AI uses when it writes on the Canvas.</small></div><div class="sys-acts"><div class="sys-colors" role="radiogroup" aria-label="AI color">${swatches}<label class="sys-color-custom" title="Custom color"><input type="color" data-canvas-ai-color-custom value="${current}" aria-label="Custom AI color"></label></div></div></div>`;
+}
+
 function canvasAiSectionHTML() {
   if (!SET.keysAsked) loadKeys();
   if (!SET.suggestAsked) loadSuggestStatus();
   const keys = SET.keys || [];
-  const autoOn = lsGet('penecho-auto-ai', 'false') === 'true';
+  const autoOn = lsGet('penecho-auto-ai', 'true') !== 'false';
   const delaySec = String(Math.round(Number(lsGet('penecho-auto-delay-ms', '5000')) / 1000) || (lsGet('penecho-auto-delay-ms') === '0' ? 0 : 5));
-  const smartOn = lsGet('penecho-smart-suggestions', 'true') !== 'false';
+  const smartOn = lsGet('penecho-smart-suggestions', 'false') === 'true';
   const intel = penIntelRead();
   const aiFont = lsGet('penecho-ai-font', 'ui-rounded, system-ui, sans-serif');
+  const aiColor = canvasAiColorCurrent();
   const illStyle = lsGet('penecho-illustration-style', 'storybook');
   const illBg = lsGet('penecho-illustration-background', 'auto');
   const summonOn = lsGet('penecho-summon-enabled', 'true') !== 'false';
@@ -1288,6 +1438,7 @@ function canvasAiSectionHTML() {
     <section class="sys-sec" aria-labelledby="sysCanvasDraw">
       <header class="sys-head"><div><h2 id="sysCanvasDraw">How AI draws</h2></div></header>
       <div class="shelf-list">
+        ${canvasAiColorRowHTML(aiColor)}
         ${selectRow('AI handwriting', 'The lettering AI uses when it writes onto the Canvas.', 'aiFont', [
           ['ui-rounded, system-ui, sans-serif', 'Rounded'],
           ['Bradley Hand, Segoe Print, Comic Sans MS, cursive', 'Handwritten'],
@@ -1330,6 +1481,93 @@ function canvasSectionHTML() {
   </section>`;
 }
 
+// ---------- Canvas keyboard shortcuts (shared with src/client/app/keyboard-shortcuts.js) ----------
+const SHORTCUT_KEY = 'penecho-keyboard-shortcuts-v1';
+const SHORTCUT_MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent || '');
+const SHORTCUT_RESERVED = new Set(['Mod+c', 'Mod+v', 'Mod+x', 'Mod+a', 'Mod+r', 'Mod+w', 'Mod+t', 'Mod+l', 'Mod+p', 'Mod+q', 'Mod+m', 'Mod+h', 'Mod+n', 'Mod+Shift+r', 'Mod+Alt+i', 'Mod+Shift+i', 'Mod+Shift+c']);
+const SHORTCUT_COMMANDS = [
+  ...(typeof window !== 'undefined' && window.penechoDesktop ? [{ id:'new-canvas', group:'workspace', label:'New canvas', help:'Start a blank canvas.', def:'Mod+n' }] : []),
+  { id:'pen-tool', group:'essential', label:'Pen', help:'Switch back to the pen tool.', def:'p' },
+  { id:'search-work', group:'essential', label:'Search work', help:'Jump to your canvases, notes, or lines.', def:'Mod+k' },
+  { id:'save-canvas', group:'essential', label:'Save canvas', help:'Save the active canvas now.', def:'Mod+s' },
+  { id:'undo', group:'essential', label:'Undo', help:'Undo the last change on the canvas.', def:'Mod+z' },
+  { id:'redo', group:'essential', label:'Redo', help:'Redo an undone canvas change.', def:'Mod+Shift+z' },
+  { id:'canvas-library', group:'workspace', label:'Canvas library', help:'Open saved canvases.', def:'Mod+o' },
+  { id:'notes-library', group:'workspace', label:'Notes library', help:'Toggle notes and cards.', def:'Mod+Shift+e' },
+  { id:'toggle-fullscreen', group:'workspace', label:'Full screen', help:'Toggle presentation / full screen mode.', def:'Mod+Shift+f' },
+  { id:'open-settings', group:'workspace', label:'Settings', help:'Open or close Settings.', def:'Mod+,' },
+];
+const SHORTCUT_GROUPS = [['essential', 'Essential'], ['workspace', 'Workspace']];
+function shortcutNormalizeKey(raw) {
+  if (!raw || ['Control', 'Meta', 'Shift', 'Alt', 'AltGraph', 'Dead', 'Process', 'Unidentified'].includes(raw)) return '';
+  if (raw === ' ') return 'Space';
+  if (raw.length === 1) return raw.toLowerCase();
+  return /^(?:F(?:[1-9]|1[0-2])|Arrow(?:Up|Down|Left|Right)|Enter|Tab|Escape|Backspace|Delete|Home|End|PageUp|PageDown)$/.test(raw) ? raw : '';
+}
+function shortcutChordFromEvent(e) {
+  const key = shortcutNormalizeKey(e.key);
+  if (!key) return '';
+  const mods = [];
+  if (SHORTCUT_MAC ? e.metaKey : e.ctrlKey) mods.push('Mod');
+  if (SHORTCUT_MAC ? e.ctrlKey : e.metaKey) return '';
+  if (e.altKey) mods.push('Alt');
+  if (e.shiftKey && (mods.length || key.length > 1)) mods.push('Shift');
+  return [...mods, key].join('+');
+}
+function shortcutAllowed(chord) {
+  if (!chord || SHORTCUT_RESERVED.has(chord)) return false;
+  const parts = chord.split('+'), key = parts.at(-1), hasMod = parts.includes('Mod') || parts.includes('Alt');
+  if (!hasMod) return /^[a-z0-9]$/.test(key);
+  return !['Escape', 'Tab', 'Enter', 'Backspace', 'Delete'].includes(key);
+}
+function shortcutDisplay(chord) {
+  if (!chord) return 'Not set';
+  const map = SHORTCUT_MAC ? { Mod:'⌘', Shift:'⇧', Alt:'⌥', Space:'Space' } : { Mod:'Ctrl', Shift:'Shift', Alt:'Alt', Space:'Space' };
+  const parts = chord.split('+').map(p => map[p] || (p.length === 1 ? p.toUpperCase() : p));
+  return SHORTCUT_MAC ? parts.join('') : parts.join('+');
+}
+function loadShortcuts() {
+  const bindings = Object.fromEntries(SHORTCUT_COMMANDS.map(c => [c.id, c.def]));
+  try {
+    const raw = JSON.parse(lsGet(SHORTCUT_KEY, '{}') || '{}');
+    if (raw && typeof raw === 'object') {
+      for (const c of SHORTCUT_COMMANDS) {
+        if (raw[c.id] === '') bindings[c.id] = '';
+        else if (typeof raw[c.id] === 'string' && shortcutAllowed(raw[c.id])) bindings[c.id] = raw[c.id];
+      }
+    }
+  } catch {}
+  return bindings;
+}
+function saveShortcuts(bindings) {
+  const overrides = {};
+  for (const c of SHORTCUT_COMMANDS) if (bindings[c.id] !== c.def) overrides[c.id] = bindings[c.id];
+  try {
+    if (Object.keys(overrides).length) localStorage.setItem(SHORTCUT_KEY, JSON.stringify(overrides));
+    else localStorage.removeItem(SHORTCUT_KEY);
+  } catch (error) { toast(error.message); }
+  notifyCanvasSettingsChanged();
+}
+function shortcutsSectionHTML() {
+  const bindings = loadShortcuts(), rec = SET.shortcutRecording || '', status = SET.shortcutStatus;
+  const hasCustom = SHORTCUT_COMMANDS.some(c => bindings[c.id] !== c.def);
+  const groups = SHORTCUT_GROUPS.map(([gid, title]) => {
+    const rows = SHORTCUT_COMMANDS.filter(c => c.group === gid).map(c => {
+      const chord = bindings[c.id] || '', isRec = rec === c.id, changed = chord !== c.def;
+      return `<div class="sys-row sys-pref-row"><div class="sys-text"><strong>${esc(c.label)}</strong><small>${esc(c.help)}</small></div><div class="sys-acts"><button type="button" class="sys-shortcut-key" data-shortcut-edit="${esc(c.id)}" data-recording="${isRec}" data-unset="${!chord && !isRec}" aria-label="Change shortcut for ${esc(c.label)}">${esc(isRec ? 'Press keys…' : shortcutDisplay(chord))}</button>${changed ? `<button type="button" class="link" data-shortcut-reset="${esc(c.id)}">Reset</button>` : ''}</div></div>`;
+    }).join('');
+    return `<section class="sys-sec" aria-labelledby="sysSc-${gid}"><header class="sys-head"><div><h2 id="sysSc-${gid}">${esc(title)}</h2></div>${gid === 'essential' ? `<button type="button" class="btn sm" data-act="shortcuts-reset-all" ${hasCustom ? '' : 'disabled'}>Reset all</button>` : ''}</header><div class="shelf-list">${rows}</div></section>`;
+  }).join('');
+  return `<div class="sys-notice"><p>Select a command, then press the key combination you want to use. Press <code>Esc</code> to cancel, or <code>Backspace</code> / <code>Delete</code> to clear.</p></div>${status?.text ? `<p class="sys-shortcut-status ${status.tone === 'error' ? 'is-error' : status.tone === 'success' ? 'is-success' : ''}" role="status">${esc(status.text)}</p>` : ''}${groups}`;
+}
+ACT['shortcuts-reset-all'] = () => {
+  const bindings = Object.fromEntries(SHORTCUT_COMMANDS.map(c => [c.id, c.def]));
+  SET.shortcutRecording = '';
+  SET.shortcutStatus = { text:'All shortcuts reset to defaults.', tone:'success' };
+  saveShortcuts(bindings);
+  settingsRender();
+};
+
 async function loadMcpStatus() {
   SET.mcpAsked = true;
   if (!S.thisComputer) { SET.mcp = null; SET.mcpError = ''; return; }
@@ -1364,12 +1602,12 @@ function appsSectionHTML() {
   if (!SET.mcpAsked) loadMcpStatus();
   const keepAwake = lsGet('penecho-mcp-keep-awake', 'false') === 'true';
   const scope = '<div class="sys-notice"><p><strong>Separate external integration:</strong> MCP lets outside AI apps connect <em>into</em> PenEcho to read and draw on Canvases you opt in. It does not require Canvas AI API keys or Project Agent presets.</p></div>';
-  const optIn = '<p class="sys-note">Per-Canvas access is always opt-in: turn on or pause “MCP can draw here” from any Canvas’s <code>⋯</code> menu.</p>';
+  const optIn = '<p class="sys-note">Per-Canvas access is always opt-in: turn on or pause MCP directly from any Canvas’s top bar.</p>';
   if (!S.thisComputer) {
     return `${scope}<section class="sys-sec" aria-labelledby="sysApps">
       <header class="sys-head"><div><h2 id="sysApps">MCP</h2><p class="sys-sub">Let Claude, ChatGPT, or another MCP client draw directly on your Canvases.</p></div></header>
       <div class="shelf-list">
-        <div class="sys-row"><span class="sys-mark is-mcp">${ic('setMcp', 15)}</span><span class="sys-text"><strong>Connect via MCP</strong><small>Open a Canvas and turn on “MCP can draw here” in its ⋯ menu, or configure local desktop clients from PenEcho on your computer.</small></span></div>
+        <div class="sys-row"><span class="sys-mark is-mcp">${ic('setMcp', 15)}</span><span class="sys-text"><strong>Connect via MCP</strong><small>Open a Canvas and turn on MCP from its top bar, or configure local desktop clients from PenEcho on your computer.</small></span></div>
         ${sysSwitchRowHTML('prefKeepAwake', 'Keep awake while MCP is connected', 'Prevent display sleep during live MCP drawing sessions.', keepAwake, 'data-canvas-toggle="keepAwake"')}
       </div>
     </section>`;
@@ -1406,6 +1644,7 @@ ACT['canvas-grid'] = el => {
   const mode = el.dataset.grid || 'dots';
   if (mode === 'none') lsSet('penecho-grid', 'false');
   else { lsSet('penecho-grid', 'true'); lsSet('penecho-grid-style', mode === 'lines' ? 'lines' : 'dots'); }
+  notifyCanvasSettingsChanged();
   settingsRender();
 };
 ACT['set-lang'] = el => {
@@ -1440,6 +1679,7 @@ if (typeof window !== 'undefined' && window.PenEchoPageScale) {
 }
 
 const CHANGELOG_URL = 'https://github.com/penecho/penecho/blob/main/CHANGELOG.md';
+const FEEDBACK_URL = 'https://github.com/penecho/penecho/issues';
 function generalSectionHTML() {
   const lang = lsGet('penecho-language', 'en') === 'zh' ? 'zh' : 'en';
   const pageScale = window.PenEchoPageScale, scale = pageScale?.current();
@@ -1462,7 +1702,7 @@ function generalSectionHTML() {
   ${cloudAsksSectionHTML()}
   <section class="sys-sec" aria-labelledby="sysAbout"><header class="sys-head"><div><h2 id="sysAbout">About</h2></div></header>
     <div class="shelf-list">
-      ${(typeof desktopAboutHTML === 'function' && desktopAboutHTML()) || `<div class="sys-row sys-pref-row"><div class="sys-text"><strong>PenEcho 1.5.0</strong><small>Handwriting canvas &amp; Project Lines workspace.</small></div><div class="sys-acts"><a class="btn sm" href="${CHANGELOG_URL}" target="_blank" rel="noopener noreferrer">Changelog</a></div></div>`}
+      ${(typeof desktopAboutHTML === 'function' && desktopAboutHTML()) || `<div class="sys-row sys-pref-row"><div class="sys-text"><strong>PenEcho 1.5.1</strong><small>Handwriting canvas &amp; Project Lines workspace.</small></div><div class="sys-acts"><a class="btn sm" href="${CHANGELOG_URL}" target="_blank" rel="noopener noreferrer">Changelog</a><button type="button" class="btn sm" data-act="open-feedback">Send feedback</button></div></div>`}
     </div>
   </section>
   ${helpImproveSectionHTML(lang)}`;
@@ -1477,6 +1717,7 @@ function sysBodyHTML(id) {
   if (id === 'canvas-ai') return canvasAiSectionHTML();
   if (id === 'apps') return appsSectionHTML();
   if (id === 'providers') return penechoSectionHTML();
+  if (id === 'shortcuts') return shortcutsSectionHTML();
   if (id === 'general') return generalSectionHTML();
   if (id === 'archived') return archivedProjectsHTML();
   return canvasSectionHTML();
@@ -1567,6 +1808,32 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 
 document.addEventListener('click', e => {
+  const aiColor = e.target.closest?.('button[data-canvas-ai-color]');
+  if (aiColor) {
+    setCanvasAiColor(aiColor.dataset.canvasAiColor);
+    return;
+  }
+  const scEdit = e.target.closest?.('button[data-shortcut-edit]');
+  if (scEdit) {
+    const id = scEdit.dataset.shortcutEdit, cmd = SHORTCUT_COMMANDS.find(c => c.id === id);
+    if (!cmd) return;
+    SET.shortcutRecording = SET.shortcutRecording === id ? '' : id;
+    SET.shortcutStatus = SET.shortcutRecording ? { text:`Press a new shortcut for "${cmd.label}".`, tone:'' } : null;
+    settingsRender();
+    return;
+  }
+  const scReset = e.target.closest?.('button[data-shortcut-reset]');
+  if (scReset) {
+    const id = scReset.dataset.shortcutReset, cmd = SHORTCUT_COMMANDS.find(c => c.id === id);
+    if (!cmd) return;
+    const bindings = loadShortcuts();
+    bindings[id] = cmd.def;
+    SET.shortcutRecording = '';
+    SET.shortcutStatus = { text:`Reset "${cmd.label}" to default.`, tone:'success' };
+    saveShortcuts(bindings);
+    settingsRender();
+    return;
+  }
   const sw = e.target.closest?.('button[data-canvas-toggle]');
   if (!sw) return;
   const kind = sw.dataset.canvasToggle, next = sw.getAttribute('aria-checked') !== 'true';
@@ -1579,8 +1846,52 @@ document.addEventListener('click', e => {
   else if (kind === 'hints') lsSet('penecho-canvas-hints-enabled', next);
   else if (kind === 'widgetShadow') lsSet('penecho-widget-shadow', next);
   else if (kind === 'keepAwake') lsSet('penecho-mcp-keep-awake', next);
+  notifyCanvasSettingsChanged();
   settingsRender();
 });
+
+document.addEventListener('keydown', e => {
+  if (SET.shortcutRecording && settingsUp() && sysTabNow() === 'shortcuts') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const id = SET.shortcutRecording, cmd = SHORTCUT_COMMANDS.find(c => c.id === id);
+    if (e.key === 'Escape') {
+      SET.shortcutRecording = '';
+      SET.shortcutStatus = { text:'Shortcut edit cancelled.', tone:'' };
+      settingsRender();
+      return;
+    }
+    if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      const bindings = loadShortcuts();
+      bindings[id] = '';
+      SET.shortcutRecording = '';
+      SET.shortcutStatus = { text:`Cleared shortcut for "${cmd?.label || id}".`, tone:'success' };
+      saveShortcuts(bindings);
+      settingsRender();
+      return;
+    }
+    const chord = shortcutChordFromEvent(e);
+    if (!chord) return;
+    if (!shortcutAllowed(chord)) {
+      SET.shortcutStatus = { text:`${shortcutDisplay(chord)} is reserved or not allowed.`, tone:'error' };
+      settingsRender();
+      return;
+    }
+    const bindings = loadShortcuts();
+    const conflict = SHORTCUT_COMMANDS.find(c => c.id !== id && bindings[c.id] === chord);
+    if (conflict) {
+      SET.shortcutStatus = { text:`${shortcutDisplay(chord)} is already used by "${conflict.label}".`, tone:'error' };
+      settingsRender();
+      return;
+    }
+    bindings[id] = chord;
+    SET.shortcutRecording = '';
+    SET.shortcutStatus = { text:`Updated shortcut for "${cmd?.label || id}".`, tone:'success' };
+    saveShortcuts(bindings);
+    settingsRender();
+    return;
+  }
+}, true);
 
 document.addEventListener('keydown', e => {
   const zoomBtn = e.target.closest?.('#pageZoomOptions [role="radio"]');
@@ -1613,6 +1924,11 @@ document.addEventListener('keydown', e => {
 
 // What is typed into a form is read when it is sent, and the parts that depend on a choice are drawn again when it changes.
 document.addEventListener('change', e => {
+  const aiColorInput = e.target.closest?.('input[data-canvas-ai-color-custom]');
+  if (aiColorInput) {
+    setCanvasAiColor(aiColorInput.value);
+    return;
+  }
   const pref = e.target.closest?.('select[data-canvas-pref]');
   if (pref) {
     const p = pref.dataset.canvasPref, v = pref.value;
@@ -1620,6 +1936,7 @@ document.addEventListener('change', e => {
     else if (p === 'aiFont') lsSet('penecho-ai-font', v);
     else if (p === 'illustrationStyle') lsSet('penecho-illustration-style', v);
     else if (p === 'illustrationBackground') lsSet('penecho-illustration-background', v);
+    notifyCanvasSettingsChanged();
     toast('Canvas setting updated.');
     return;
   }

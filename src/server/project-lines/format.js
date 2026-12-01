@@ -1140,7 +1140,8 @@ Tell the person it is on their Canvas in PenEcho. There is nothing else to open,
 `;
 }
 function statusBlock(doc, trunk) {
-  const cur = doc.steps.find(s => !s.done), who = cur?.who && cur.who !== "you" ? ` · @${cur.who}` : "", status = doc.status, label = cur?.label || "", why = doc.front.why;
+  // A background Orchestrator review is not the Line's own work: the service reads the current step the same way (service.js curIndex).
+  const cur = doc.steps.find(s => !s.done && s.kind !== "orch-review"), who = cur?.who && cur.who !== "you" ? ` · @${cur.who}` : "", status = doc.status, label = cur?.label || "", why = doc.front.why;
   const head = isOutdated(doc) ? "Outdated and archived: no longer valid, or replaced by newer work" : status === "landed" ? `Landed on ${trunk || "main"}${doc.front.commit ? ` as ${doc.front.commit}` : ""}` : status === "closed" ? "Closed" : status === "done" ? "Done, in the docs folder"
     : status === "not-started" ? "Not started" : status === "ready" ? `Finished. The changes are on ${doc.front.branch || "their branch"}, not merged` : status === "waiting" ? `${label || "This"} needs you` : status === "stopped" ? `${label || "This"} stopped${who}` : status === "notes" ? "Notes and drawings, nothing sent to an agent" : `Working on ${label}${who}`;
   return `<!-- status: PenEcho keeps this current -->\n> [!status] ${head}${why && ["waiting", "stopped"].includes(status) ? `\n> ${why}` : ""}\n<!-- /status -->`;

@@ -8,14 +8,16 @@ const crypto = require("node:crypto");
 const { concreteModel } = require("../../public/lines/work-pricing.js");
 
 const DAY_MS = 86_400_000, KEEP_FINISHED_DAYS = 30, MAX_REPORT_DAYS = 31, MAX_FEATURES = 64;
+// PE-995 modern 3-dimension decimal rubric epoch: pre-Nov-23 integer reviews are excluded once on/after this date.
+const RATING_EPOCH_DAY = "2026-11-23";
 // On start: send once within FIRST_SEND_MS, at a moment when no agent is running (checked every IDLE_CHECK_MS; at the
 // deadline it sends anyway), and only if something is unsent. Then once a day while the app stays open (owner, PE-742).
-// Agent results: every completed day of the last KEEP_FINISHED_DAYS (the window penecho.ai shows) whose results changed
-// since they were last sent, in requests of whole days that Cloud stores atomically as replacements of those days (PE-817).
+// Agent results: every completed UTC day of the last KEEP_FINISHED_DAYS whose results changed since they were last sent,
+// in requests of whole days (PE-817).
 const MAX_AGENT_ROWS = 200, MAX_DAY_ROWS = 500, MAX_REPORT_BYTES = 90_000, MAX_DAY_BYTES = 200_000;
 const FIRST_SEND_MS = 5 * 60_000, IDLE_CHECK_MS = 30_000, SEND_EVERY_MS = 24 * 3_600_000, SAVE_EVERY_MS = 2_000, SEND_TIMEOUT_MS = 10_000;
 const USAGE_ANNOTATIONS = Symbol.for("penecho.usage-stats.keys");
-// Keep in step with LOCAL_FEATURES in PenEcho Cloud's src/services/feature-use.mjs.
+// Fixed action names, kept in step with the feature list the statistics page shows.
 const USAGE_KEYS = new Set([
   "open", "canvas-new", "canvas-ai", "suggestions", "plugin-install", "plugin-improve", "liveclay", "live-link", "slides-download", "model-connection", "agent-folder",
   "cloud-sign-in", "device-link", "cloud-project", "project-share", "project-sync",
@@ -122,6 +124,8 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
     return kept;
   }
   function validRevision(value) { return Number.isSafeInteger(value) && value > 0 ? value : 0; }
+  // A revision only has to rise: backed by the clock, so a state file restored or rebuilt elsewhere cannot reuse one.
+  function nextRevision() { return Math.max(validRevision(state.agentRevision) + 1, Math.floor(now() / 1000)); }
   function validTime(value) { return Number.isSafeInteger(value) && value > 0 ? value : 0; }
   // Nothing is shared: no installation id and no pending data either.
   function off() { return { enabled:false, ratingsEnabled:false, installation:null, days:{} }; }
@@ -202,18 +206,27 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
   }
   function toolCall(name) { if (typeof name === "string" && tools.has(name)) count(`mcp.${name.slice("penecho_".length)}`); }
 
-  // The days whose agent results may be sent: the last KEEP_FINISHED_DAYS completed days plus today (matching
-  // penecho.ai's 30-day window), never before agentsFrom. Because Cloud replaces each day atomically with revision
-  // fencing and per-day SHA-256 digests skip unchanged days, including today keeps Cloud aligned with local Statistics
-  // without waiting for UTC midnight or double-counting (PE-817, PE-851).
+  // The days whose agent results may be sent: the last KEEP_FINISHED_DAYS completed UTC days, never before agentsFrom
+  // (or RATING_EPOCH_DAY once on/after PE-995). Today is never sent, because its Works can still change.
+  function agentFloor() {
+    const stored = validDay(state.agentsFrom) ? state.agentsFrom : agentStart();
+    const today = dayOf(now());
+    return today >= RATING_EPOCH_DAY && stored < RATING_EPOCH_DAY ? RATING_EPOCH_DAY : stored;
+  }
+  function effectiveAgentsFromAt() {
+    const floor = agentFloor();
+    const floorMs = Date.parse(`${floor}T00:00:00.000Z`);
+    const stored = validTime(state.agentsFromAt);
+    return stored ? Math.max(stored, floorMs) : floorMs;
+  }
   function agentRange(first = dayOf(now() - KEEP_FINISHED_DAYS * DAY_MS)) {
     if (!state.ratingsEnabled) return null;
-    const floor = validDay(state.agentsFrom) ? state.agentsFrom : agentStart();
-    const to = dayOf(now()), from = [first, floor].sort().at(-1);
+    const floor = agentFloor();
+    const to = dayOf(now() - DAY_MS), from = [first, floor].sort().at(-1);
     return from <= to ? { from, to } : null;
   }
-  // Check the 30-day window (including today) plus any earlier unresolved pending days whenever send() runs;
-  // unchanged days are skipped by their stored digest, so a quiet send does zero HTTP work.
+  // Check the completed-day window plus any earlier unresolved pending days whenever send() runs; unchanged days are
+  // skipped by their stored digest, so a quiet send does zero HTTP work.
   function agentWindow() {
     if (!state.ratingsEnabled) return null;
     const pendingKeys = Object.keys(state.agentsPending || {}).filter(validDay).sort();
@@ -234,7 +247,7 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
   function validAgentRow(row) {
     const counts = ["works", "finished", "failed", "stopped", "followups", "scoreCount", "good", "bad"], amounts = ["minutes", "tokens", "costUsd", "tokensIn", "tokensOut", "tokensCached"];
     // Built-in PenEcho Agent ratings never leave, even from an older caller that still builds them (PE-782).
-    // Cloud ratings require an explicit effort because the default can vary by agent setup.
+    // A rating needs an explicit effort, because the default can vary by agent setup.
     const scope = row?.scope == null ? "" : String(row.scope).trim().toLowerCase();
     const hasTier = row?.passCount !== undefined || row?.passSum !== undefined || row?.negWeight !== undefined || row?.negWeightedSum !== undefined;
     const tierOk = !hasTier || (
@@ -253,12 +266,12 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
       && typeof row.scoreSum === "number" && Number.isFinite(row.scoreSum) && row.scoreSum >= 0 && row.scoreSum <= 50_000 && row.scoreSum >= row.scoreCount - 1e-9 && row.scoreSum <= 5 * row.scoreCount + 1e-9;
   }
   /** Valid rows of the window, one per day, agent app, model, effort, kind and scope: rows of several projects are summed,
-   *  as Cloud would, so a report carries fewer rows. Sorted deterministically so digests never flap. */
+   *  so a report carries fewer rows. Sorted deterministically so digests never flap. */
   function agents(window = agentWindow(), { strict = false } = {}) {
     if (!state.ratingsEnabled || !window) return [];
     let rows;
     try {
-      rows = agentRows(window, { ranOnFrom:state.ranOnFrom || "", fromAt:validTime(state.agentsFromAt) });
+      rows = agentRows(window, { ranOnFrom:state.ranOnFrom || "", fromAt:effectiveAgentsFromAt() });
       if (!Array.isArray(rows)) throw new Error("agentRows must return an array");
     } catch (error) {
       if (strict) throw error;
@@ -287,7 +300,7 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
         if (hasTier && current.passCount !== undefined) {
           for (const name of tierSums) current[name] += clean[name];
         } else if (current.passCount !== undefined || hasTier) {
-          // Mixed legacy + exact rows for the same bucket: drop exact breakdown so Cloud uses row average fallback cleanly.
+          // Mixed legacy and exact rows for the same bucket: drop the exact breakdown so one plain average is used.
           for (const name of tierSums) delete current[name];
         }
       } else merged.set(key, clean);
@@ -319,8 +332,8 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
     };
   }
   /** The days of the window to send and their rows: every day whose rows changed since last sent, plus any uncertain
-   *  day in `agentsPending` (even if now empty, so a Work deleted after a lost 204 still clears Cloud). A day exceeding
-   *  single-request row or byte limits is NEVER truncated or acknowledged. */
+   *  day in `agentsPending` (even if now empty, so a Work deleted after a lost 204 still clears the earlier upload). A day
+   *  exceeding single-request row or byte limits is NEVER truncated or acknowledged. */
   function agentPlan(window, { force = false, strict = false, base = null } = {}) {
     const collected = agents(window, { strict });
     if (collected === null) return { days:[], digests:{}, rows:[], byDay:new Map(), oversized:[], failed:true };
@@ -328,7 +341,17 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
     for (const row of collected) { const list = byDay.get(row.day) || []; list.push(row); byDay.set(row.day, list); }
     const days = [], digests = {}, oversized = [], sent = state.agentsSent || {}, pending = state.agentsPending || {};
     const oldestNormal = dayOf(now() - KEEP_FINISHED_DAYS * DAY_MS);
-    const probeBase = { ...(base || baseEnvelope(true)), days:[] }, nextRev = validRevision(state.agentRevision) + 1;
+    const probeBase = { ...(base || baseEnvelope(true)), days:[] }, nextRev = nextRevision();
+    // Clear any previously uploaded pre-epoch days (< window.from) with an empty whole-day replacement.
+    if (window) {
+      const preDays = [...new Set([...Object.keys(sent), ...Object.keys(pending)])]
+        .filter(day => validDay(day) && day >= oldestNormal && day < window.from)
+        .sort();
+      for (const day of preDays) {
+        digests[day] = "";
+        days.push(day);
+      }
+    }
     if (window) for (let at = Date.parse(`${window.from}T00:00:00.000Z`), end = Date.parse(`${window.to}T00:00:00.000Z`); at <= end; at += DAY_MS) {
       const day = dayOf(at), rows = byDay.get(day) || [];
       digests[day] = digestOf(rows);
@@ -352,7 +375,7 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
     if (!withAgents) return base;
     if (!state.ratingsEnabled) return { ...base, agents:[] };
     const plan = agentPlan(agentWindow(), { strict:false, base });
-    return { ...base, agents:plan.rows, ...(plan.days.length ? { agentDays:plan.days, agentRevision:validRevision(state.agentRevision) + 1 } : {}) };
+    return { ...base, agents:plan.rows, ...(plan.days.length ? { agentDays:plan.days, agentRevision:nextRevision() } : {}) };
   }
   function status() {
     const sharing = state.enabled || state.ratingsEnabled;
@@ -399,8 +422,7 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
   }
   function setEnabled(enabled) { return setPreferences({ enabled }); }
 
-  // Reports from an app signed in to PenEcho Cloud carry its account token, only to that same Cloud, so its agent
-  // results count fully on the PenEcho Real-World AI Agent Leaderboard (the account is kept there only as a one-way hash).
+  // Reports from an app signed in to PenEcho Cloud carry its account token, and only to that same Cloud origin.
   function reportHeaders(target) {
     const headers = { "content-type":"application/json" };
     try {
@@ -441,9 +463,9 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
     if (days.length || countsPending || !out.length) out.push(body(countsPending, days, rows));
     return out;
   }
-  /** Sends the requests in order and records each one Cloud stored. Persists revision and pending days BEFORE sending
-   *  (aborting if persistence fails), rechecks preference epochs before every POST, retains counts on 429/409/5xx, and
-   *  syncs `agentRevision` on 409 stale_revision so Local never acknowledges data Cloud skipped (PE-817). */
+  /** Sends the requests in order and records each one stored. Persists revision and pending days BEFORE sending
+   *  (aborting if persistence fails), rechecks preference epochs before every POST, and retains counts on 429/5xx so
+   *  nothing is acknowledged that was not stored (PE-817). */
   async function deliver(base, plan, { window = null } = {}) {
     let target;
     try { target = new URL("/api/v1/analytics/local-usage", origin() || "https://penecho.ai"); } catch { return { ok:false, reason:"origin", rows:0 }; }
@@ -453,7 +475,7 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
     if (plan.days.length && state.ratingsEnabled && state.installation === base.installation) {
       const prevRevision = validRevision(state.agentRevision);
       const prevPending = { ...(state.agentsPending || {}) };
-      revision = prevRevision + 1;
+      revision = Math.max(prevRevision + 1, Math.floor(now() / 1000));
       state.agentRevision = revision;
       const pending = state.agentsPending ??= {};
       for (const day of plan.days) pending[day] = 1;
@@ -477,18 +499,9 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
         const response = await fetchImpl(target, { method:"POST", redirect:"error", headers:reportHeaders(target), body:JSON.stringify(body), signal:controller.signal });
         if (response.status >= 500 || response.status === 429) return { ok:false, reason:`HTTP ${response.status}`, rows };
         if (state.installation !== body.installation) return { ok:false, reason:"changed", rows };
-        if (response.status === 409) {
-          let detail = null;
-          try { detail = typeof response.json === "function" ? await response.json() : null; } catch {}
-          if (ratingsEpoch === myRatingsEpoch && state.ratingsEnabled && validRevision(detail?.minRevision) > validRevision(state.agentRevision)) {
-            state.agentRevision = validRevision(detail.minRevision);
-            save();
-          }
-          return { ok:false, reason:"HTTP 409", rows };
-        }
         let changed = false;
         const hasAgents = Boolean(body.agents.length || body.agentDays?.length);
-        // Never discard valid daily feature counts when a mixed counts+agents request is rejected (e.g. 400 on an agent field).
+        // Never discard valid daily feature counts when a mixed counts+agents request is rejected.
         if (countsEpoch === myCountsEpoch && state.enabled && body.days.length && (response.ok || !hasAgents)) { for (const { day } of body.days) delete state.days[day]; changed = true; }
         if (response.ok && ratingsEpoch === myRatingsEpoch && state.ratingsEnabled) {
           const sent = state.agentsSent ??= {}, pending = state.agentsPending ??= {};
@@ -513,6 +526,8 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
       return { ok:false, reason:"day-too-large", rows, oversized:plan.oversized };
     }
     if (window && ratingsEpoch === myRatingsEpoch && state.ratingsEnabled && state.installation === base.installation) {
+      state.agentsFrom = agentFloor();
+      state.agentsFromAt = effectiveAgentsFromAt();
       state.agentsThrough = completedThrough(window); state.agentsSent = sentDigests(state.agentsSent); state.agentsPending = pendingDays(state.agentsPending); save();
     }
     return { ok:true, rows };
@@ -522,8 +537,8 @@ function createUsageStats({ agentRows = () => [], busy = () => false, account = 
     queue = next.then(() => {}, () => {});
     return next;
   }
-  /** The person asked to share their last `days` days of agent results now (through today): every eligible day is sent
-   *  again, serialized behind any active upload so snapshots, Cloud commits and local digests stay in one order. */
+  /** The person asked to share their last `days` days of agent results now (completed days only): every eligible day is
+   *  sent again, serialized behind any active upload so snapshots, remote commits and local digests stay in one order. */
   function sendRecent(days = 7) {
     return enqueue(async () => {
       if (!state.ratingsEnabled || closed || typeof fetchImpl !== "function") return { sent:false, reason:"off" };

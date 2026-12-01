@@ -39,12 +39,12 @@ function projectLineFilter(id, route) {
   return route.view === 'line' && saved?.route.line === route.line ? copyLineFilter(saved.lineFilter, route.line) : null;
 }
 function rememberProjectRoute() {
-  if (!S.cur || S.newPage || S.shelfPage || EMBED?.rail) return;
+  if (!S.cur || S.newPage || S.quickStart || S.shelfPage || EMBED?.rail) return;
   (S.routes ||= Object.create(null))[S.cur] = projectRoute(S.route);
   rememberTabs();
 }
 function captureProjectPosition() {
-  if (!S.cur || S.newPage || S.shelfPage || S.route.view !== 'line' || !$('#linePage')) return;
+  if (!S.cur || S.newPage || S.quickStart || S.shelfPage || S.route.view !== 'line' || !$('#linePage')) return;
   projectPositions.set(S.cur, { route:projectRoute(S.route), panelShut:S.panelShut === S.route.line, lineFilter:copyLineFilter(S.lineFilter, S.route.line),
     main:$('#lpScroll')?.scrollTop || 0, list:$('#lpList')?.scrollTop || 0, panel:$('#lppScroll')?.scrollTop || 0 });
 }
@@ -69,7 +69,7 @@ let docRouteProject = null;
 function setDocRouteProject(id) { docRouteProject = id; }
 const docBackTrail = (id = S.cur) => (id ? ((S.docTrails ||= Object.create(null))[id] ||= []) : []);
 function docOriginEntry(toDoc, fromKey) {
-  if (!S.cur || S.newPage || S.shelfPage || (docRouteProject && docRouteProject !== S.cur)) return null;
+  if (!S.cur || S.newPage || S.quickStart || S.shelfPage || (docRouteProject && docRouteProject !== S.cur)) return null;
   const route = projectRoute(S.route);
   if (route.view === 'markup' || (route.view === 'doc' && route.doc === toDoc)) return null;
   const entry = { toDoc, route, fromKey, viewTop:$('#view')?.scrollTop || 0 };

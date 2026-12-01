@@ -835,13 +835,14 @@
     button.setAttribute("data-state",ui.key);
     const headerPill=mcpEl("headerMcpPill");
     if(headerPill){
-      const showPill=Boolean(mcpRuntime.wanted||connected||opening||(ui.key!=="off"&&ui.key!=="signin")||(typeof companionCanvasesEnabled==="function"&&companionCanvasesEnabled()&&typeof canvasCompanionMinimal==="function"&&canvasCompanionMinimal()));
+      const isDraft=Boolean(document.body?.classList?.contains("project-lines-draft"));
+      const showPill=Boolean((mcpLocal()&&!isDraft)||(typeof companionCanvasesEnabled==="function"&&companionCanvasesEnabled()&&typeof canvasCompanionMinimal==="function"&&canvasCompanionMinimal()));
       headerPill.hidden=!showPill;
       headerPill.setAttribute("data-state",ui.key);
       headerPill.setAttribute("aria-pressed",String(mcpRuntime.wanted||connected||opening));
       headerPill.setAttribute("aria-busy",String(opening));
       headerPill.disabled=Boolean(mcpRuntime.toolbarChecking);
-      headerPill.title=mcpUiText("MCP connection details","MCP 连接详情");
+      headerPill.title=ui.key==="off"?mcpUiText("Turn on MCP so AI tools can draw here","开启 MCP，让 AI 工具在此画布作画"):mcpUiText("MCP connection details","MCP 连接详情");
       headerPill.setAttribute("aria-label",`MCP · ${ui.label}`);
       const hName=mcpEl("headerMcpName"),hState=mcpEl("headerMcpState");
       if(hName)hName.textContent=ui.key==="updating"?mcpRuntime.activeMutation:"MCP";
@@ -1242,7 +1243,10 @@ Install a small PenEcho bootstrap skill in this Agent's supported local skill fo
   };
   addEventListener("penecho:open-cloud-mcp",()=>{if(!mcpRuntime.wanted)mcpConnect();});
   addEventListener("penecho:close-mcp",()=>mcpCancelReconnect());
-  addEventListener("penecho:show-mcp-settings",()=>{openSettings();selectSettingsPage("mcp");window.PenEchoMcpSettings?.select("cloud");});
+  addEventListener("penecho:show-mcp-settings",()=>{
+    if(typeof window.PenEchoOpenAppSettings==="function"){window.PenEchoOpenAppSettings();return;}
+    openSettings();selectSettingsPage("mcp");window.PenEchoMcpSettings?.select("cloud");
+  });
   addEventListener("pointerdown",event=>{
     if([mcpEl("mcpToolbarToggle"),mcpEl("headerMcpPill"),mcpEl("companionRailMcp")].some(control=>control?.contains(event.target)))mcpStatusOpenAtPointerDown=!!mcpEl("mcpStatusPopover")?.matches(":popover-open");
   },true);
@@ -1262,7 +1266,7 @@ Install a small PenEcho bootstrap skill in this Agent's supported local skill fo
   });
   for(const id of ["mcpStatusConnect","mcpStatusSettings"])mcpEl(id)?.addEventListener("click",()=>{
     mcpEl("mcpStatusPopover").hidePopover();
-    if(id==="mcpStatusSettings"&&typeof window.PenEchoOpenAppSettings==="function"){window.PenEchoOpenAppSettings();return;}
+    if(typeof window.PenEchoOpenAppSettings==="function"){window.PenEchoOpenAppSettings();return;}
     openSettings();selectSettingsPage("mcp");if(id==="mcpStatusConnect")mcpEl("mcpManual")?.setAttribute("open","");
   });
   mcpEl("mcpStatusFollow")?.addEventListener("click",()=>{mcpEl("studioMcpFollowLatest")?.click();mcpRenderStatusPopover();});

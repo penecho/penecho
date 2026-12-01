@@ -10,7 +10,7 @@
 <h3 align="center">No es otro agente de IA. Es una mejor forma de trabajar con los tuyos.</h3>
 
 <p align="center">
-  Dibuja lo que quieres decir, sigue cada tarea como una línea y deja que un agente revise el trabajo de otro.<br>
+  Varios agentes trabajan sin fricción en una misma Line con revisión en un clic, reducción real de tokens, un Orchestrator rentable y un Canvas de IA interactivo.<br>
   Funciona con los agentes que ya usas. Código abierto, gratis en tu ordenador, sin necesidad de cuenta.
 </p>
 
@@ -39,12 +39,56 @@
 
 ---
 
+## Por qué PenEcho Lines
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. Varios agentes en una Line y revisión en un clic</strong><br><br>
+      Deja que un agente diseñe, otro implemente y otro revise en un clic. <em>Send fixes</em> devuelve los hallazgos a la misma Line, sin copiar contexto entre ventanas de chat.
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. Reducción real de tokens, con pruebas</strong><br><br>
+      Decide automáticamente cuándo empezar de cero con contexto compacto o continuar una sesión cálida, recortando aproximadamente a la mitad el uso de tokens en tareas largas y mostrando por qué cada trabajo ahorró tokens.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. Orchestrator rentable</strong><br><br>
+      Divide los trabajos grandes, asigna cada parte al agente con mejor relación calidad-precio usando valoraciones de tareas reales y precios de modelos, y aprende de cada ejecución completada para mantener la calidad a menor coste.
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. Canvas de IA interactivo</strong><br><br>
+      Interactúa con prototipos clicables, anota o edita imágenes directamente y trabaja de forma visual con la IA en el Canvas: tus agentes ven tus marcas junto con tu prompt y actualizan sobre la marcha.
+    </td>
+  </tr>
+</table>
+
+Funciona con Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp y el ejecutor integrado de PenEcho.
+
+---
+
+## Míralo en 3 minutos
+
+<p align="center">
+  <a href="https://penecho.ai/lines.html#film">
+    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="Vídeo de PenEcho Lines: varios agentes en una Line, revisión en un clic, envío de correcciones, ahorro de tokens demostrado, el Orchestrator rentable y el Canvas de IA interactivo" width="100%">
+  </a>
+</p>
+<p align="center"><a href="https://penecho.ai/lines.html#film">▶ Ver el vídeo completo</a></p>
+
+<p align="center">
+  <img src="../assets/penecho-lines-architecture.svg" alt="Cómo llega un trabajo a tus agentes: directo a un agente o repartido por el Orchestrator entre varios agentes que comparten el mismo registro de proyecto." width="880">
+</p>
+
+---
+
 <a name="quick-start"></a>
 <a name="install"></a>
 
 ## Instalar
 
-<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.0-2563eb" alt="Release v1.5.0"></a>
+<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-2563eb" alt="Release v1.5.1"></a>
 <img src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-64748b" alt="macOS, Windows, Linux">
 <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-64748b" alt="AGPL-3.0"></a>
 
@@ -56,7 +100,7 @@
 
 Elige un código de acceso, abre una carpeta de proyecto y añade tus agentes en **Ajustes → Agents**. Usa los planes de agentes que ya pagas, tu propia clave de API o los modelos de PenEcho.
 
-Novedades en 1.5.0: Lines, revisión en un clic, Orchestrator con puntuaciones reales, ahorro de tokens demostrado y Canvas compartido en directo. Consulta el [registro de cambios](../../CHANGELOG.md#150).
+Novedades en 1.5.1: navegador de escritorio integrado por Line, Inicio rápido y proyectos con varias carpetas de código, detención por Work y archivado instantáneo, dirección en curso de Antigravity por ACP, modo Vista en Canvas y carga más rápida en proyectos grandes. Consulta el [registro de cambios](../../CHANGELOG.md#151).
 
 ### Ejecutar desde el código fuente
 
@@ -70,85 +114,6 @@ npm start        # PenEcho se abre en http://localhost:3888
 ```
 
 Para la app de escritorio desde el código fuente, ejecuta `npm run desktop:deps` una vez y luego `npm run desktop`. `npm run check` ejecuta todas las comprobaciones y pruebas.
-
----
-
-## Míralo en 3 minutos
-
-Un trabajo real de principio a fin: un agente construye, otro revisa, las correcciones vuelven atrás y tú tomas la última decisión.
-
-<p align="center">
-  <a href="https://penecho.ai/lines.html#film">
-    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="Vídeo de PenEcho Lines: rodea una captura, elige un agente, revisión en un clic, enviar correcciones, listo 5 de 5, el Orchestrator elige agentes según su historial" width="100%">
-  </a>
-</p>
-<p align="center"><a href="https://penecho.ai/lines.html#film">▶ Ver el vídeo completo</a></p>
-
-<p align="center">
-  <img src="../assets/penecho-lines-architecture.svg" alt="Cómo llega un trabajo a tus agentes: PenEcho envía una tarea directa a un agente o una tarea del Orchestrator dividida en partes para varios agentes. Los agentes trabajan en la carpeta del proyecto y comparten el mismo registro Markdown: MEMORY.md, lines y works." width="880">
-</p>
-
-Envía un trabajo directamente a un agente o pásaselo al Orchestrator, que lo divide y elige un agente para cada parte. Todos los agentes trabajan en tu carpeta y mantienen el mismo registro en Markdown plano.
-
----
-
-## Qué obtienes
-
-<table width="100%">
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Agentes colaborando en una tarea</strong><br>
-      Un agente construye, otro revisa en un clic y <em>Send fixes</em> devuelve los hallazgos en la misma Line.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Ahorro de tokens demostrado</strong><br>
-      Continúa o empieza de cero según lo que cueste menos, y muestra cuánto ahorró cada tarea.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Un Orchestrator que aprende</strong><br>
-      Divide trabajos grandes, elige agentes por su historial real y puntúa cada resultado para afinar sus decisiones.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Todos tus agentes, sincronizados</strong><br>
-      Las sesiones de Claude Code, Codex, Kimi, OpenCode y más se sincronizan. Continúa cualquiera con cualquier agente.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Cientos de tareas en una pantalla</strong><br>
-      Ask, En marcha, Te necesita, Para revisar, Hecho. Ve de un vistazo qué está esperando por ti.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Dibuja lo que quieres decir</strong><br>
-      Rodea una captura, boceta un prototipo, crea diagramas y diapositivas. Los agentes ven tus trazos junto con tus palabras.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Markdown plano que es tuyo</strong><br>
-      Cada Line es un archivo Markdown en tu carpeta, con un único <code>MEMORY.md</code> para el proyecto. Léelo donde quieras.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Comparte con un enlace</strong><br>
-      Comparte un proyecto o un Canvas con un enlace. Tu equipo lo abre en el navegador para revisar y dibujar notas.
-    </td>
-  </tr>
-</table>
-
-Funciona con Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp y el ejecutor integrado de PenEcho.
-
----
-
-## Canvas AI
-
-Escribe, boceta o rodea algo, y la respuesta aparece justo donde dibujaste.
-
-<p align="center">
-  <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_full_demo.webp" alt="Ecuaciones, problemas de física, bocetos y un laberinto resueltos en un PenEcho Canvas" width="720">
-</p>
-<p align="center"><sub><strong>Dibuja y pregunta</strong> — escritura a mano, ecuaciones, dibujos y laberintos.</sub></p>
 
 ---
 

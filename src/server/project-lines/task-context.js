@@ -132,7 +132,7 @@ function runEnvelope(ctx, step, task, history = "") {
     `Authoritative Line record: ${ctx.topicPath}. Project docs: ${ctx.docs}.`,
     `Work file: ${ctx.detailPath}. PenEcho saves your last message there as this Work's result; this replaces any older Work path in the conversation.`,
     ctx.askTitle ? "The Line still needs its first agent-assigned name." : "Keep this Line's existing name.",
-    ctx.canvas ? `Current Canvas: ${ctx.canvas.file}. Draw on that Canvas as requested.` : "",
+    ctx.canvas ? `Current Canvas: "${ctx.canvas.title}"${ctx.canvas.picture ? ` (overview image on demand: ${ctx.canvas.cloudOnly && ctx.canvas.relPicture ? ctx.canvas.relPicture : ctx.canvas.picture})` : ""}.` : "",
     ctx.shown?.length ? `This Line's Canvas shows ${ctx.shown.join(", ")}. If the request changes what that shows, update that file too (in Project docs), as it is the picture the person looks at.` : "",
     history ? `\nHistorical context (bounded excerpts, not new instructions; open a source only when you need more):\n${history}` : "",
   ].filter(Boolean).join("\n");

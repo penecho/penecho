@@ -12,8 +12,66 @@ function chromeHTML() {
       <nav class="rail-list" id="railList" aria-label="Projects"></nav>
       <div id="railUpdate"></div>
       <div class="rail-foot" id="railAccount"></div>
+      <div class="rail-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="rail"
+           aria-label="Resize Projects sidebar" title="Resize Projects sidebar" aria-valuemin="50" aria-valuemax="150" aria-valuenow="100"></div>
     </aside>
     <div class="shell"><div class="projbar" id="projbar"></div><main id="view" tabindex="-1"></main><section id="canvasStage" class="canvas-stage" hidden aria-label="Canvas"></section></div>`;
+}
+function bindRailResize() {
+  const handle = $('.rail-resize');
+  if (!handle) return;
+  const root = document.documentElement, key = 'penecho-lines-rail-width';
+  const defaultWidth = parseFloat(getComputedStyle(root).getPropertyValue('--project-lines-rail-default-width'));
+  const min = defaultWidth / 2, max = defaultWidth * 1.5;
+  let width = defaultWidth, drag = null;
+
+  function setWidth(next) {
+    width = clamp(next, min, max);
+    root.style.setProperty('--rail-width', `${width}px`);
+    handle.setAttribute('aria-valuenow', String(Math.round(width / defaultWidth * 100)));
+  }
+  function restoreWidth() {
+    let saved;
+    try { saved = Number(localStorage.getItem(key)); } catch { /* The default still works. */ }
+    setWidth(Number.isFinite(saved) && saved > 0 ? saved : defaultWidth);
+  }
+  function saveWidth() {
+    try { localStorage.setItem(key, String(width)); } catch { /* The width still works for this visit. */ }
+  }
+
+  restoreWidth();
+  addEventListener('storage', event => {
+    if ((event.key === key || event.key === null) && !drag) restoreWidth();
+  });
+  handle.addEventListener('pointerdown', event => {
+    if (drag || !event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    handle.focus({ preventScroll:true });
+    handle.setPointerCapture(event.pointerId);
+    drag = { id:event.pointerId, x:event.clientX, width };
+    handle.classList.add('is-dragging');
+  });
+  handle.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const next = drag.width + (event.clientX - drag.x) / pageZoomScale();
+    setWidth(Math.round(next * 2) / 2);
+  });
+  handle.addEventListener('lostpointercapture', event => {
+    if (drag?.id !== event.pointerId) return;
+    const changed = width !== drag.width;
+    drag = null;
+    handle.classList.remove('is-dragging');
+    if (changed) saveWidth();
+  });
+  handle.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || drag) return;
+    const widths = { ArrowLeft:width - 16, ArrowRight:width + 16, Home:min, End:max };
+    if (!Object.hasOwn(widths, event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setWidth(widths[event.key]);
+    saveWidth();
+  });
 }
 function tabStatus(s) {
   // The project on screen is always current. Others catch up with the slower list.
@@ -25,8 +83,8 @@ function tabStatus(s) {
 const summaryOf = id => S.projects.find(x => x.id === id);
 // Favourites have their own group; both groups keep their saved order from the first render.
 function railGroups() {
-  // My Canvases has its own place above the list. All other projects stay reachable by scrolling.
-  const live = S.projects.filter(p => !p.archived && !p.myCanvases);
+  // My Canvases and Quick Lines have their own places above Projects. All other projects stay reachable by scrolling.
+  const live = S.projects.filter(p => !p.archived && !p.myCanvases && !p.quickLines);
   return { pinned:railProjectOrder('pinned', live.filter(p => p.pinned)), recent:railProjectOrder('recent', live.filter(p => !p.pinned)) };
 }
 const railOrder = () => { const g = railGroups(); return [...g.pinned, ...g.recent]; };
@@ -58,9 +116,10 @@ function railLineOrder(a, b) {
 const RAIL_NOT_WORK = new Set(['note', 'canvas', 'meeting', 'merge', 'deliver']);
 function railIsOpen(p) {
   if (Object.hasOwn(railChoice, p.id)) return Boolean(railChoice[p.id]);
+  if (p.quickLines) return true;
   // Choosing a list length keeps its folder open even when other projects become more recent.
   if (p.id === S.cur || railLineMode(p.id) !== null) return true;
-  return S.projects.filter(x => !x.archived && !x.myCanvases).sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0)).slice(0, 3).some(x => x.id === p.id);
+  return S.projects.filter(x => !x.archived && !x.myCanvases && !x.quickLines).sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0)).slice(0, 3).some(x => x.id === p.id);
 }
 function railLineHidden(l, state, deletedIds) {
   if (!l || l.archived || l.closed || l.deleted || l.deletedAt) return true;
@@ -71,23 +130,26 @@ function railLineHidden(l, state, deletedIds) {
   if (l.unsent || (Array.isArray(l.stations) && l.stations.some(s => s.unsent))) return false;
   return !Array.isArray(l.stations) || !l.stations.length || l.stations.some(s => !RAIL_NOT_WORK.has(s.kind));
 }
+// The conversation's length as one short number: 18k, 402k, 1.2M.
+const railLength = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.max(1, Math.round(n / 1000))}k`;
 // One line as the sidebar shows it. The project on screen is read from its page; the others from the list the server sends every few seconds.
 function railFacts(p, live, l, pins, told, deletedIds) {
   const state = live ? shownState(l) : l.shown || 'working';
   if (railLineHidden(l, state, deletedIds)) return null;
   const need = live ? Boolean(l.asking || needsLook(live, l)) : Boolean(l.asking || l.unsent || l.questions || state === 'wait' || state === 'error');
-  const unread = live ? lineUnread(live, l) : !told && l.readRevision && lineReads[`${p.id}:${l.id}`] !== l.readRevision;
+  const markedUnread = lineReads[`${p.id}:${l.id}`] === (typeof LINE_UNREAD_MARK === 'string' ? LINE_UNREAD_MARK : '__unread__');
+  const unread = markedUnread || (live ? lineUnread(live, l) : !told && l.readRevision && lineReads[`${p.id}:${l.id}`] !== l.readRevision);
   const key = railLineKey(p.id, l.id), position = railLinePositions[key];
   // Older servers supplied only a start label on the page and an activity date in project summaries.
   const createdAt = l.createdAt || Date.parse(l.started || '') || l.at || 0;
   const canReviewLine = live
     ? (typeof canMarkReviewed === 'function' ? canMarkReviewed(l) : !l.running && (state === 'review' || state === 'todo' || state === 'error'))
     : !l.running && (typeof l.canReviewLine === 'boolean' ? l.canReviewLine : (state === 'review' || state === 'todo' || state === 'error' || state === 'wait'));
-  return { id:l.id, pid:p.id, key, title:l.title, at:position?.at ?? createdAt, rank:position?.rank || 0, serial:Number(/-(\d+)$/.exec(l.code || '')?.[1]) || 0,
-    state, need, running:Boolean(l.running), bad:state === 'error', canReviewLine, unread:unread && (need || state === 'working' || state === 'review'), pinned:live ? pins.has(l.id) : Boolean(l.pinned),
+  return { id:l.id, pid:p.id, key, title:l.title, size:Number(l.size) || 0, cost:l.cost && Number.isFinite(l.cost.usd) ? l.cost : null, codeFolder:l.codeFolder || '', at:position?.at ?? createdAt, rank:position?.rank || 0, serial:Number(/-(\d+)$/.exec(l.code || '')?.[1]) || 0,
+    state, need, running:Boolean(l.running), bad:state === 'error', canReviewLine, unread:markedUnread || (unread && (need || state === 'working' || state === 'review')), pinned:live ? pins.has(l.id) : Boolean(l.pinned),
     orchestratorRef:l.orchestratorRef, orchestratedBy:l.orchestratedBy,
     // needsLook also flags stopped work. A family gives that its own priority below actual replies.
-    needsReply:state === 'wait' || Boolean(l.asking || (Array.isArray(l.questions) ? l.questions.length : l.questions)) || (state !== 'error' && need) };
+    needsReply:state !== 'working' && (state === 'wait' || Boolean(l.asking || (Array.isArray(l.questions) ? l.questions.length : l.questions)) || (state !== 'error' && need)) };
 }
 const RAIL_FAMILY_STATUS = ['need', 'bad', 'work', 'review', 'unread'];
 const railFamilyStatus = f => f.needsReply ? 'need' : f.bad ? 'bad' : f.running || f.state === 'working' ? 'work' : f.state === 'review' ? 'review' : f.unread ? 'unread' : '';
@@ -165,7 +227,7 @@ function railFamilies(all, byId, source, here, ambiguousRefs) {
   return all.filter(f => !f.parent);
 }
 function railPick(p) {
-  const live = p.id === S.cur && !S.newPage && !S.shelfPage ? project() : null;
+  const live = p.id === S.cur && !S.newPage && !S.quickStart && !S.shelfPage ? project() : null;
   const data = live || p, pins = live && new Set(linePins(live));
   const source = [...(data.lines || []), ...(data.backlog || [])];
   // adoptState can replace a background summary with its own compact rows. The two
@@ -182,6 +244,7 @@ function railPick(p) {
   const byId = new Map();
   for (const l of source) {
     if (!l?.id || byId.has(l.id)) continue;
+    if (typeof lineArchiveChange === 'function' && lineArchiveChange(p.id, l.id)) continue;
     const f = railFacts(p, live, l, pins, told, deletedIds);
     if (!f) continue;
     const related = cachedRefs && cachedRefs.get(l.id);
@@ -220,6 +283,11 @@ const railSign = f => (f.state === 'working' ? '<i class="spin" aria-hidden="tru
 const RAIL_FAMILY_WORDS = { need:'awaiting reply', bad:'stopped', work:'working', review:'to review', unread:'unread' };
 function railRow(p, f, group, here, depth = 0) {
   const on = !S.railTo && p.id === S.cur && f.id === here, status = STATE_TEXT[f.state] || '';
+  // The hover card says the whole title, the status and the folder this Line works in. A project may hold more than one
+  // code folder, so the line's own folder wins; the first is the one for every line made before folders could differ.
+  const tone = f.bad || f.state === 'error' ? 'bad' : f.state === 'wait' || f.need ? 'need' : f.running || f.state === 'working' ? 'working' : f.state === 'review' ? 'review' : f.state === 'todo' ? 'todo' : f.state === 'notes' || f.state === 'backlog' ? 'quiet' : 'done';
+  const folder = f.codeFolder || p.code || '';
+  const tip = `data-tip-title="${esc(f.title)}" data-tip-status="${esc(status)}" data-tip-tone="${tone}"${folder ? ` data-tip-folder="${esc(folder)}"` : ''}${group === 'pinned' ? ` data-tip-project="${esc(p.name)}"` : ''}${f.size ? ` data-tip-size="${f.size}"` : ''}${f.cost ? ` data-tip-cost="${f.cost.usd}"${f.cost.unpriced ? ` data-tip-unpriced="${f.cost.unpriced}"` : ''}` : ''}`;
   const count = f.children?.length || 0, collapsed = count && !f.open;
   const subLabel = `${count} sub-Line${count === 1 ? '' : 's'}`;
   const marks = collapsed ? RAIL_FAMILY_STATUS.filter(status => f.totals[status]) : [];
@@ -234,7 +302,9 @@ function railRow(p, f, group, here, depth = 0) {
   const disclosure = count ? `<button type="button" class="rail-disclosure" data-act="rail-subs-fold" data-rail-parent="${esc(f.key)}"${f.forcedOpen ? ' data-forced-open="1"' : ''} aria-expanded="${f.open}" aria-controls="${subId}" aria-label="${esc(discLabel)}" title="${esc(discLabel)}">${ic('orchestrate', 14)}</button>` : '';
   const cue = f.orphan ? '<span class="rail-sub-cue" aria-hidden="true">Sub-Line</span>' : '';
   const pill = collapsed ? `<span class="rail-sub-count" aria-hidden="true">${count}</span>` : '';
-  const row = `<div class="rail-line-item${count ? ' is-parent' : ''}${depth ? ' is-child' : ''}" data-rail-key="${esc(f.key)}"${depth ? ` style="--rail-depth:${Math.min(depth, 3)}"` : ''}>${disclosure}<button type="button" class="rail-line ${on ? 'on' : ''}${f.unread ? ' unread' : ''}" data-act="open-line" data-line="${esc(f.id)}" data-rail-group="${group}" data-p="${esc(p.id)}" ${on ? 'aria-current="page"' : ''} aria-keyshortcuts="Alt+Shift+ArrowUp Alt+Shift+ArrowDown" aria-description="Drag to reorder, hold then drag on touch, or press Alt+Shift+Up or Down." aria-label="${esc(description)}" title="${esc(description)}">${cue}<span class="rail-title">${esc(f.title)}</span>${pill}${sign}</button><button type="button" class="rail-line-more" data-act="rail-line-menu" aria-label="Actions for ${esc(f.title)}" aria-haspopup="menu">${ic('more', 16)}</button></div>`;
+  // Pin and Archive sit beside the row on hover; the three dots repeats them with the rest.
+  const quick = HOSTED?.read ? '' : `<button type="button" class="rail-line-pin${f.pinned ? ' on' : ''}" data-act="rail-line-pin" data-p="${esc(p.id)}" data-line="${esc(f.id)}" aria-label="${f.pinned ? 'Unpin' : 'Pin'}" aria-pressed="${Boolean(f.pinned)}" title="${f.pinned ? 'Unpin' : 'Pin'}">${ic('pin', 15)}</button><button type="button" class="rail-line-archive" data-act="rail-line-archive" data-p="${esc(p.id)}" data-line="${esc(f.id)}" aria-label="Archive" title="Archive">${ic('archive', 15)}</button>`;
+  const row = `<div class="rail-line-item${count ? ' is-parent' : ''}${depth ? ' is-child' : ''}" data-rail-key="${esc(f.key)}"${depth ? ` style="--rail-depth:${Math.min(depth, 3)}"` : ''}>${disclosure}<button type="button" class="rail-line ${on ? 'on' : ''}${f.unread ? ' unread' : ''}" data-act="open-line" data-line="${esc(f.id)}" data-rail-group="${group}" data-p="${esc(p.id)}" ${on ? 'aria-current="page"' : ''} aria-keyshortcuts="Alt+Shift+ArrowUp Alt+Shift+ArrowDown" aria-description="Drag to reorder, hold then drag on touch, or press Alt+Shift+Up or Down." aria-label="${esc(description)}" ${tip}>${cue}<span class="rail-title">${esc(f.title)}</span>${pill}${sign}</button>${quick}<button type="button" class="rail-line-more" data-act="rail-line-menu" aria-label="Actions for ${esc(f.title)}" aria-haspopup="menu">${ic('more', 16)}</button></div>`;
   if (HOSTED || !(f.orchestratorRef || count)) return row;
   const subs = count ? `<div class="rail-sub-lines${depth >= 3 ? ' depth-capped' : ''}" id="${subId}" data-rail-parent="${esc(f.id)}" role="group" aria-label="Sub-Lines of ${esc(f.title)}" style="--rail-depth:${Math.min(depth + 1, 3)}"${collapsed ? ' hidden' : ''}>${f.open ? f.children.map(child => railRow(p, child, group, here, depth + 1)).join('') : ''}</div>` : '';
   return `<div class="rail-line-unit" data-rail-key="${esc(f.key)}">${row}${subs}</div>`;
@@ -259,7 +329,7 @@ function railPinned(projects = railOrder(), picks = new Map(projects.map(p => [p
   return rows.length ? `<div class="rail-sec">Pinned</div><div class="rail-pins" aria-label="Pinned lines">${rows.join('')}</div>` : '';
 }
 function railProjectsHead() {
-  return `<div class="rail-sec rail-sec-projects"><span>Projects</span><button type="button" class="rail-new ${S.newPage ? 'on' : ''}" data-act="new-project" ${S.newPage ? 'aria-current="page"' : ''} aria-label="New project" title="New project">${ic('plus', 20)}</button></div>`;
+  return `<div class="rail-sec rail-sec-projects"><span>Projects</span><button type="button" class="rail-new ${S.newPage ? 'on' : ''}" data-act="new-project" ${S.newPage ? 'aria-current="page"' : ''} aria-label="New project" title="New project">${ic('plus', 14)}</button></div>`;
 }
 function railSetOpen(p, open) {
   if (railIsOpen(p) === open) return;
@@ -306,54 +376,225 @@ ACT['rail-subs-fold'] = el => {
   if (forced && typeof toast === 'function') toast(next ? 'Will stay open after leaving this sub-Line' : 'Will fold after leaving this sub-Line');
   renderRail();
 };
-ACT['rail-new-line'] = el => { const id = el.dataset.p; if (id === S.cur && !S.newPage && !S.shelfPage) go({ view:'newline' }); else switchProject(id, { view:'newline' }); };
-const railAdd = p => p.missing ? '' : `<button type="button" class="rail-add" data-act="rail-new-line" data-p="${esc(p.id)}" aria-label="Start a new line in ${esc(p.name)}" title="Start a new line">${ic('plus', 14)}</button>`;
-const railFold = p => { const open = railIsOpen(p); return `<button type="button" class="rail-fold" data-act="rail-fold" data-p="${esc(p.id)}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Unfold'} ${esc(p.name)}" title="${open ? 'Fold' : 'Unfold'}">${ic(open ? 'filesOpen' : 'files', 16)}</button>`; };
-const railItem = (p, i, pick) => `<div class="rail-project" data-project="${esc(p.id)}" data-project-group="${p.pinned ? 'pinned' : 'recent'}"><div class="rail-item has-fold${railIsOpen(p) ? ' is-open' : ''}">${railFold(p)}<button type="button" class="rail-row ${railLit(p) ? 'on' : ''} ${p.missing ? 'gone' : ''}" data-act="switch-project" data-p="${esc(p.id)}" aria-label="${esc(p.name)}" ${(S.railTo || S.cur) === p.id ? 'aria-current="page"' : ''} aria-keyshortcuts="Alt+Shift+ArrowUp Alt+Shift+ArrowDown" aria-description="Drag to reorder within this group (hold then drag on touch), or press Alt+Shift+Up or Down." ${railHasCard(p) ? (i < 9 ? `data-key="⌥${i + 1}"` : '') : `title="${esc(p.name)}${i < 9 ? ` (⌥${i + 1})` : ''}"`}>${glyph(p, 22)}<span class="rail-name">${esc(p.name)}</span></button>${railAdd(p)}<button type="button" class="rail-pin ${p.pinned ? 'on' : ''}" data-act="sw-pin" data-p="${esc(p.id)}" aria-pressed="${!!p.pinned}" aria-label="${p.pinned ? 'Unpin' : 'Pin'} ${esc(p.name)}">${ic('star', 14)}</button></div>${railIsOpen(p) ? railLines(p, pick) : ''}</div>`;
-// Resting on a project's name for a second shows its folders, beside the sidebar so its lines stay in sight.
-// penecho.ai has no folders to show: there the row keeps its title.
-const railHasCard = p => Boolean(!HOSTED && p.docsPath);
-const RAIL_CARD_WAIT = 1000, RAIL_CARD_GRACE = 220;
-const RailCard = { el:null, row:null, wait:0, leave:0 };
+ACT['rail-new-line'] = el => {
+  railCardHide();
+  const id = el.dataset.p;
+  if (!HOSTED && !EMBED && typeof openQuickStart === 'function') { void openQuickStart({ projectId:id }); return; }
+  if (id === S.cur && !S.newPage && !S.shelfPage) go({ view:'newline' }); else switchProject(id, { view:'newline' });
+};
+ACT['rail-add-line'] = el => {
+  railCardHide();
+  const id = el.dataset.p;
+  if (!id) return;
+  if (!HOSTED && !EMBED && typeof openQuickStart === 'function') { void openQuickStart({ projectId:id }); return; }
+  if (id === S.cur && !S.newPage && !S.shelfPage) go({ view:'newline' }); else switchProject(id, { view:'newline' });
+};
+ACT['rail-add-orch'] = async el => {
+  railCardHide();
+  const id = el.dataset.p;
+  if (!id) return;
+  if (typeof EMBED !== 'undefined' && EMBED?.rail) {
+    embedTell({ leave:`/projects.html#${encodeURIComponent(id)}/orchestrator` });
+    return;
+  }
+  const wasCanvas = Boolean(typeof window !== 'undefined' && window.PenEchoCanvasShell?.active);
+  if (wasCanvas) {
+    const closed = await window.PenEchoCanvasShell.close();
+    if (!closed) return;
+  }
+  if (typeof closeSwitcher === 'function') closeSwitcher();
+  if (typeof settingsUp === 'function' && settingsUp() && typeof closeSettings === 'function') closeSettings();
+  const focusGoal = () => {
+    const scroll = $('#orchScroll'); if (scroll) scroll.scrollTop = 0;
+    const goal = $('#orchGoal');
+    if (goal) { goal.focus({ preventScroll:true }); return true; }
+    return false;
+  };
+  if (id === S.cur && !S.newPage && !S.quickStart && !S.shelfPage && S.route.view === 'orchestrator') {
+    if (wasCanvas) {
+      if (typeof render === 'function') render();
+      if (typeof syncHash === 'function') syncHash(true);
+    }
+    focusGoal();
+    return;
+  }
+  S.focusOrchGoal = true;
+  if (id === S.cur && !S.newPage && !S.quickStart && !S.shelfPage) go({ view:'orchestrator' });
+  else await switchProject(id, { view:'orchestrator' });
+  if (focusGoal()) S.focusOrchGoal = false;
+};
+const railAdd = p => p.missing ? '' : `<button type="button" class="rail-add" data-act="rail-new-line" data-p="${esc(p.id)}" aria-label="${HOSTED ? `Start a new line in ${esc(p.name)}` : `Create in ${esc(p.name)}`}"${HOSTED ? ' title="Start a new line"' : ' aria-haspopup="menu"'}>${ic('plus', 14)}</button>`;
+const railFold = p => { const open = railIsOpen(p); return `<button type="button" class="rail-fold" data-act="rail-fold" data-p="${esc(p.id)}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Unfold'} ${esc(p.name)}" title="${open ? 'Fold' : 'Unfold'}">${ic('down', 12)}</button>`; };
+const railHome = p => railLit(p) && !S.railTo && S.route.view !== 'line' && S.route.view !== 'newline';
+const railItem = (p, i, pick) => `<div class="rail-project" data-project="${esc(p.id)}" data-project-group="${p.pinned ? 'pinned' : 'recent'}"><div class="rail-item has-fold${railIsOpen(p) ? ' is-open' : ''}${railHome(p) ? ' is-home' : ''}"><button type="button" class="rail-row ${railLit(p) ? 'on' : ''} ${p.missing ? 'gone' : ''}" data-act="switch-project" data-p="${esc(p.id)}" aria-label="${esc(p.name)}" ${(S.railTo || S.cur) === p.id ? 'aria-current="page"' : ''} aria-keyshortcuts="Alt+Shift+ArrowUp Alt+Shift+ArrowDown" aria-description="Drag to reorder within this group (hold then drag on touch), or press Alt+Shift+Up or Down." ${railHasCard(p) ? (i < 9 ? `data-key="⌥${i + 1}"` : '') : `title="${esc(p.name)}${i < 9 ? ` (⌥${i + 1})` : ''}"`}>${glyph(p, 22)}<span class="rail-name">${esc(p.name)}</span></button>${railFold(p)}${railAdd(p)}<button type="button" class="rail-pin ${p.pinned ? 'on' : ''}" data-act="sw-pin" data-p="${esc(p.id)}" aria-pressed="${!!p.pinned}" aria-label="${p.pinned ? 'Unpin' : 'Pin'} ${esc(p.name)}">${ic('star', 14)}</button></div>${railIsOpen(p) ? railLines(p, pick) : ''}</div>`;
+// Resting on a project's name shows New Line / New Orchestrator beside the sidebar with its
+// project and source folders below a separator, all at once.
+// penecho.ai has no card to show: there the row keeps its title.
+const railHasCard = p => Boolean(!HOSTED && !p.missing);
+const RAIL_CARD_GRACE = 240;
+const RailCard = { el:null, row:null, item:null, pid:'', leave:0, folders:false };
 function railCardHide() {
-  clearTimeout(RailCard.wait); clearTimeout(RailCard.leave);
+  clearTimeout(RailCard.leave);
   RailCard.el?.remove();
-  Object.assign(RailCard, { el:null, row:null, wait:0, leave:0 });
+  RailCard.item?.classList?.remove('is-card-open');
+  Object.assign(RailCard, { el:null, row:null, item:null, pid:'', leave:0, folders:false });
 }
-function railCardShow(row) {
-  const p = summaryOf(row.dataset.p), rail = $('#rail');
-  if (!p || !rail || !row.isConnected || !row.matches(':hover') || railProjectGesture || $('#menu') || document.querySelector('dialog[open]')) { railCardHide(); return; }
-  const folder = (which, icon, path) => path ? `<button type="button" tabindex="-1" data-act="project-folder" data-which="${which}" data-p="${esc(p.id)}" data-path="${esc(path)}" aria-label="${which === 'docs' ? 'Docs' : 'Project'} folder ${esc(path)}">${ic(icon, 16)}<span>${esc(shortPath(path))}</span></button>` : '';
-  const card = RailCard.el = document.createElement('div');
-  card.className = 'rail-card';
-  card.innerHTML = `<div class="rail-card-name">${glyph(p, 18)}<b>${esc(p.name)}</b>${row.dataset.key ? `<kbd>${esc(row.dataset.key)}</kbd>` : ''}</div>${folder('docs', 'files', p.docsPath)}${folder('code', 'code', p.code)}`;
-  document.body.append(card);
+function railCardPlace(card, anchor) {
+  const rail = $('#rail');
+  if (!rail) { railCardHide(); return false; }
   const vp = typeof pageViewport === 'function' ? pageViewport() : { width:innerWidth, height:innerHeight };
   const rectOf = el => typeof pageRect === 'function' ? pageRect(el) : el.getBoundingClientRect();
-  const at = rectOf(row), left = rectOf(rail).right + 6;
+  const at = rectOf(anchor), left = rectOf(rail).right + 6;
   // With no room beside the sidebar it would cover what is under the pointer.
-  if (vp.width - left < 220) { railCardHide(); return; }
+  if (vp.width - left < 200) { railCardHide(); return false; }
   card.style.left = `${Math.round(left)}px`;
   card.style.maxWidth = `${Math.min(460, vp.width - left - 8)}px`;
   card.style.top = `${Math.round(Math.max(8, Math.min(at.top, vp.height - card.offsetHeight - 8)))}px`;
+  return true;
+}
+function railCardFolderHTML(p) {
+  const folder = (which, icon, path) => path ? `<button type="button" role="menuitem" class="rail-card-folder" data-act="project-folder" data-which="${which}" data-p="${esc(p.id)}" data-path="${esc(path)}" aria-label="${which === 'docs' ? 'Project' : 'Source'} folder ${esc(path)}">${ic(icon, 16)}<span>${esc(shortPath(path))}</span></button>` : '';
+  return `${folder('docs', 'files', p.docsPath)}${folder('code', 'code', p.code)}`;
+}
+function railCardAppendFolders(card, pid) {
+  if (!card || RailCard.el !== card || RailCard.folders || RailCard.leave || !card.isConnected || railProjectGesture || $('#menu') || document.querySelector('dialog[open]')) return;
+  const p = summaryOf(pid);
+  if (!p || p.missing) return;
+  const foldersHTML = railCardFolderHTML(p);
+  if (!foldersHTML) return;
+  RailCard.folders = true;
+  const box = document.createElement('div');
+  box.className = 'rail-card-folders';
+  box.innerHTML = `<hr class="rail-card-sep" role="separator">${foldersHTML}`;
+  card.append(box);
+  railCardPlace(card, RailCard.item || RailCard.row || card);
+}
+function railAddCardShow(trigger) {
+  if (typeof railQuickOrchHide === 'function') railQuickOrchHide();
+  const p = summaryOf(trigger.dataset.p), rail = $('#rail');
+  if (!p || p.missing || !rail || !trigger.isConnected || railProjectGesture || $('#menu') || document.querySelector('dialog[open]')) { railCardHide(); return false; }
+  const item = trigger.closest('.rail-item');
+  RailCard.item = item || null;
+  RailCard.pid = p.id;
+  item?.classList?.add('is-card-open');
+  const card = RailCard.el = document.createElement('div');
+  card.className = 'rail-card rail-add-card';
+  card.setAttribute('role', 'menu');
+  card.setAttribute('aria-label', `Create in ${p.name}`);
+  card.innerHTML = `<button type="button" role="menuitem" data-act="rail-add-line" data-p="${esc(p.id)}">${ic('quickNew', 16)}<span>New Line</span></button><button type="button" role="menuitem" data-act="rail-add-orch" data-p="${esc(p.id)}">${ic('orchestrate', 16)}<span>New Orchestrator</span></button>`;
+  document.body.append(card);
+  if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(card);
+  if (!railCardPlace(card, item || trigger)) return false;
+  if (p.docsPath || p.code) railCardAppendFolders(card, p.id);
+  return true;
 }
 document.addEventListener('pointerover', e => {
   if (e.pointerType === 'touch') return;
-  const over = e.target.closest?.('#railList .rail-project > .rail-item > .rail-row[data-p]:not([title])');
-  const row = over && !railPictureOnly && !e.target.closest('[title]') ? over : null;
-  if (RailCard.el && (RailCard.el.contains(e.target) || over === RailCard.row)) { clearTimeout(RailCard.leave); RailCard.leave = 0; return; }
-  if (RailCard.el && !row) { RailCard.leave ||= setTimeout(railCardHide, RAIL_CARD_GRACE); return; }
-  if (row && row === RailCard.row) return;
-  railCardHide();
-  if (row && !e.buttons) { RailCard.row = row; RailCard.wait = setTimeout(() => railCardShow(row), RAIL_CARD_WAIT); }
+  if (RailCard.el && (RailCard.el.contains(e.target) || RailCard.item?.contains(e.target))) {
+    clearTimeout(RailCard.leave); RailCard.leave = 0;
+    return;
+  }
+  const trigger = !railPictureOnly && !HOSTED
+    ? (e.target.closest?.('#railList .rail-project:not(.rail-shared) > .rail-item > .rail-row[data-p]:not([title])')
+      || e.target.closest?.('#railList .rail-project:not(.rail-shared) > .rail-item > .rail-add[data-p]'))
+    : null;
+  if (trigger && !e.buttons) {
+    const item = trigger.closest('.rail-item');
+    if (RailCard.el && RailCard.item === item) { clearTimeout(RailCard.leave); RailCard.leave = 0; return; }
+    railCardHide();
+    RailCard.row = trigger;
+    railAddCardShow(trigger);
+    return;
+  }
+  if (RailCard.el) { RailCard.leave ||= setTimeout(railCardHide, RAIL_CARD_GRACE); }
 }, { passive:true });
 document.documentElement.addEventListener('pointerleave', railCardHide);
 ['pointerdown', 'wheel', 'scroll'].forEach(t => addEventListener(t, e => { if (RailCard.row && !RailCard.el?.contains(e.target)) railCardHide(); }, { capture:true, passive:true }));
 ['blur', 'resize', 'keydown', 'penecho:page-scale-change'].forEach(t => addEventListener(t, e => { if (RailCard.row && (t !== 'blur' || e.target === window)) railCardHide(); }, true));
+// A Line's name is cut to the width of the sidebar. Resting on it shows the whole name, its status and the code folder it
+// works in at once, so nothing waits for the browser's own tooltip. The line's own folder is used when a project holds
+// more than one; the first is the folder for lines made before folders could differ.
+const RailLineCard = { el:null, row:null };
+function railLineCardHide() {
+  RailLineCard.el?.remove();
+  RailLineCard.el = null;
+  RailLineCard.row = null;
+}
+function railLineCardPlace(card, row) {
+  const rail = $('#rail');
+  if (!rail) { railLineCardHide(); return false; }
+  const vp = typeof pageViewport === 'function' ? pageViewport() : { width:innerWidth, height:innerHeight };
+  const rectOf = el => typeof pageRect === 'function' ? pageRect(el) : el.getBoundingClientRect();
+  const at = rectOf(row), toRail = rectOf(rail), gap = 6;
+  let left = toRail.right + gap, top = at.top, maxWidth = Math.min(340, vp.width - left - 8);
+  // With no room beside the sidebar, the card opens under its Line instead of covering the page.
+  const below = maxWidth < 200;
+  if (below) {
+    left = Math.max(8, Math.min(at.left, vp.width - 208));
+    top = at.bottom + gap;
+    maxWidth = Math.min(320, vp.width - left - 8);
+  }
+  card.classList.toggle('is-below', below);
+  card.style.maxWidth = `${Math.max(160, maxWidth)}px`;
+  card.style.left = `${Math.round(left)}px`;
+  card.style.top = `${Math.round(Math.max(8, Math.min(top, vp.height - card.offsetHeight - 8)))}px`;
+  return true;
+}
+function railLineCardHTML(row) {
+  const d = row.dataset, folder = d.tipFolder || '';
+  const name = folder ? folder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || folder : '';
+  const project = d.tipProject ? `<span class="rlc-project">${esc(d.tipProject)}</span>` : '';
+  const meta = d.tipStatus || project ? `<div class="rlc-meta">${d.tipStatus ? `<span class="rlc-state is-${esc(d.tipTone || 'quiet')}"><i aria-hidden="true"></i><span>${esc(d.tipStatus)}</span></span>` : ''}${project}</div>` : '';
+  const where = folder ? `<div class="rlc-folder">${ic('files', 15)}<span title="${esc(folder)}">${esc(name)}</span></div>` : '';
+  // How long its conversation is now (the input of its last request) and what all its Works cost, by their saved prices.
+  const size = Number(d.tipSize) || 0, unpriced = Number(d.tipUnpriced) || 0, cost = d.tipCost != null ? Number(d.tipCost) : null;
+  const money = cost == null ? '' : cost > 0 || !unpriced ? (typeof orchMoney === 'function' ? orchMoney(cost) : `$${cost.toFixed(2)}`) : '';
+  const facts = [size ? `<span title="Tokens in this conversation now">${esc(railLength(size))} tokens</span>` : '',
+    money ? `<span title="What this Line's Works cost, by the prices in Agent record &amp; prices">${esc(money)}${unpriced ? ` + ${unpriced} unpriced` : ''}</span>` : unpriced ? `<span>${unpriced} Work${unpriced === 1 ? '' : 's'} unpriced</span>` : ''].filter(Boolean);
+  const usage = facts.length ? `<div class="rlc-usage">${facts.join('')}</div>` : '';
+  return `<strong class="rlc-title">${esc(d.tipTitle || '')}</strong>${meta}${where}${usage}`;
+}
+function railLineCardShow(row) {
+  if (!row?.isConnected || railPictureOnly || railProjectGesture) { railLineCardHide(); return; }
+  if ($('#menu') || document.querySelector('dialog[open]')) { railLineCardHide(); return; }
+  if (RailLineCard.row === row && RailLineCard.el) { railLineCardPlace(RailLineCard.el, row); return; }
+  railCardHide();
+  if (!RailLineCard.el) {
+    const card = document.createElement('div');
+    card.className = 'rail-card rail-line-card';
+    card.setAttribute('role', 'tooltip');
+    card.setAttribute('aria-hidden', 'true');
+    document.body.append(card);
+    RailLineCard.el = card;
+  }
+  const card = RailLineCard.el, html = railLineCardHTML(row);
+  if (card.dataset.h !== html) {
+    card.innerHTML = html;
+    card.dataset.h = html;
+    if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(card);
+  }
+  RailLineCard.row = row;
+  railLineCardPlace(card, row);
+}
+document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch') return;
+  const row = !railPictureOnly ? e.target.closest?.('#railList .rail-line[data-tip-title]') : null;
+  if (row && !e.buttons) railLineCardShow(row);
+  else if (RailLineCard.row) railLineCardHide();
+}, { passive:true });
+document.addEventListener('focusin', e => {
+  const row = !railPictureOnly ? e.target.closest?.('#railList .rail-line[data-tip-title]') : null;
+  if (row && row.matches?.(':focus-visible')) railLineCardShow(row);
+  else if (RailLineCard.row && !RailLineCard.row.contains(e.target)) railLineCardHide();
+});
+document.addEventListener('focusout', e => { if (RailLineCard.row && !RailLineCard.row.contains(e.relatedTarget)) railLineCardHide(); });
+document.documentElement.addEventListener('pointerleave', railLineCardHide);
+['pointerdown', 'wheel', 'scroll'].forEach(t => addEventListener(t, () => { if (RailLineCard.row) railLineCardHide(); }, { capture:true, passive:true }));
+['blur', 'resize', 'keydown', 'penecho:page-scale-change'].forEach(t => addEventListener(t, e => { if (RailLineCard.row && (t !== 'blur' || e.target === window)) railLineCardHide(); }, true));
 // Settings opens over the page, so the project beneath stays lit and its bar stays as it was.
 const underPage = () => !S.shelfPage || (typeof settingsUp === 'function' && settingsUp());
 // A project you click is lit at once, even while it is still being read: the wait shows only where its page will be.
-const railLit = p => (S.railTo ? p.id === S.railTo : p.id === S.cur && !S.newPage && underPage());
+const railLit = p => (S.railTo ? p.id === S.railTo : p.id === S.cur && !S.newPage && !S.quickStart && underPage());
 function railGoing(id, { draw = true } = {}) {
   if ((S.railTo || null) === (id || null)) return;
   S.railTo = id || null;
@@ -378,7 +619,12 @@ function renderRail() {
   const { pinned, recent } = railGroups(), draft = document.createElement('div');
   const projects = [...pinned, ...recent], picks = new Map(projects.map(p => [p.id, railPick(p)]));
   draft.innerHTML = railPinned(projects, picks) + railProjectsHead() + pinned.map((p, i) => railItem(p, i, picks.get(p.id))).join('') + (pinned.length && recent.length ? '<hr>' : '') + recent.map((p, i) => railItem(p, pinned.length + i, picks.get(p.id))).join('');
+  if (typeof quickLinesRail === 'function') quickLinesRail(draft);   // Quick Lines: standalone Lines above Projects (quick-line.js)
   if (typeof cloudRail === 'function') cloudRail(draft);   // Cloud: a mark on projects kept there, and the ones that are only there (cloud.js)
+  if (typeof railMeetcueHTML === 'function') {
+    const mc = railMeetcueHTML();
+    if (mc) draft.insertAdjacentHTML('beforeend', `<div class="rail-meetcue-sec" data-rail-key="meetcue-sec"><hr>${mc}</div>`);
+  }
   if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(draft);
   if (host.innerHTML === draft.innerHTML) { if (footChanged) keepRailSoon(); return; }
   // Only the rows that changed are written, so the row under the pointer or holding the focus stays where it is.
@@ -386,6 +632,7 @@ function renderRail() {
   railMorphChildren(host, draft);
   if (host.contains(focused) && document.activeElement !== focused) focused.focus({ preventScroll:true });
   host.scrollTop = top;
+  if (RailLineCard.row && !RailLineCard.row.isConnected) railLineCardHide();
   keepRailSoon();
 }
 // Keep keyed controls even when a sibling appears, disappears, or changes position.
@@ -454,11 +701,12 @@ function showKeptRail() {
   try { parts = location.hash.slice(1).split('/').map(decodeURIComponent); } catch { /* Lit as it was. */ }
   const id = EMBED?.rail ? EMBED.project : parts[0], line = EMBED?.rail ? EMBED.line : parts[1] === 'line' ? parts[2] || '' : '';
   const isNew = !EMBED?.rail && location.hash === '#new';
+  const isStart = !EMBED?.rail && (location.hash === '#start' || location.hash.startsWith('#start/'));
   const newBtn = $('.rail-new', list);
   if (newBtn) { newBtn.classList.toggle('on', isNew); if (isNew) newBtn.setAttribute('aria-current', 'page'); else newBtn.removeAttribute('aria-current'); }
-  if (isNew || (id && $$('.rail-row[data-p]', list).some(row => row.dataset.p === id))) {
-    for (const row of $$('.rail-row', list)) { const on = !isNew && row.dataset.p === id; row.classList.toggle('on', on); if (on) row.setAttribute('aria-current', 'page'); else row.removeAttribute('aria-current'); }
-    for (const row of $$('.rail-line', list)) { const on = !isNew && Boolean(line) && row.dataset.p === id && row.dataset.line === line; row.classList.toggle('on', on); if (on) row.setAttribute('aria-current', 'page'); else row.removeAttribute('aria-current'); }
+  if (isNew || isStart || (id && $$('.rail-row[data-p]', list).some(row => row.dataset.p === id))) {
+    for (const row of $$('.rail-row', list)) { const on = !isNew && !isStart && row.dataset.p === id; row.classList.toggle('on', on); row.closest('.rail-item')?.classList.toggle('is-home', on && !line); if (on) row.setAttribute('aria-current', 'page'); else row.removeAttribute('aria-current'); }
+    for (const row of $$('.rail-line', list)) { const on = !isNew && !isStart && Boolean(line) && row.dataset.p === id && row.dataset.line === line; row.classList.toggle('on', on); if (on) row.setAttribute('aria-current', 'page'); else row.removeAttribute('aria-current'); }
   }
   list.scrollTop = Number(kept.top) || 0;
   rail.inert = true;
@@ -498,7 +746,7 @@ function sanitizeKeptTemplate(html, pending = null) {
 }
 function keepPage() {
   const shell = $('.shell'), view = $('#view');
-  if (EMBED || HOSTED || !shell || !view || shell.inert || view.classList.contains('view-wait') || S.newPage) return;
+  if (EMBED || HOSTED || !shell || !view || shell.inert || view.classList.contains('view-wait') || S.newPage || S.quickStart) return;
   const all = [view, ...view.querySelectorAll('*')], tops = [];
   all.forEach((el, i) => { if (el.scrollTop) tops.push([i, el.scrollTop]); });
   const body = ['is-full', 'on-line'].filter(c => document.body.classList.contains(c));
@@ -544,7 +792,7 @@ function showWarmRail() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(RAIL_WARM_KEY) || 'null'); } catch { return false; }
   if (saved?.v !== 1 || !Array.isArray(saved.items) || !saved.items.length) return false;
-  const rows = saved.items.map(p => `<div class="rail-project" data-project="${esc(p.id)}"><div class="rail-item has-fold"><span class="rail-fold" aria-hidden="true">${ic('files', 16)}</span><button type="button" class="rail-row${p.id === saved.cur ? ' on' : ''}" data-p="${esc(p.id)}" tabindex="-1">${glyph(p, 22)}<span class="rail-name">${esc(p.name)}</span></button></div></div>`).join('');
+  const rows = saved.items.map(p => `<div class="rail-project" data-project="${esc(p.id)}"><div class="rail-item has-fold"><button type="button" class="rail-row${p.id === saved.cur ? ' on' : ''}" data-p="${esc(p.id)}" tabindex="-1">${glyph(p, 22)}<span class="rail-name">${esc(p.name)}</span></button><span class="rail-fold" aria-hidden="true">${ic('down', 12)}</span></div></div>`).join('');
   list.innerHTML = railProjectsHead() + rows;
   rail.inert = true;
   railPictureOnly = true;
@@ -569,15 +817,22 @@ function showColdSkeleton({ rail = false, view = false } = {}) {
 }
 function renderProjbar() {
   const bar = $('#projbar'); if (!bar) return;
-  const p = project(), standalone = !p || Boolean(S.newPage) || !underPage();
+  const p = project(), standalone = !p || Boolean(S.newPage) || Boolean(S.quickStart) || !underPage();
   const toggle = projectsToggleHTML(), railHidden = typeof lineProjectsHidden !== 'undefined' && lineProjectsHidden;
   const signature = (html, ...inputs) => JSON.stringify([standalone, railHidden, S.statsInMore, S.orchInMore, S.navFold, S.projbarResize || 0, ...inputs, html]);
-  // With no project on screen the bar only brings the projects back, and shows only while they are hidden.
+  // Every standalone page keeps the same top header bar with consistent Back/Forward buttons and its page title.
   if (standalone) {
-    const sig = signature(toggle);
+    const title = S.quickStart ? 'New line'
+      : S.newPage ? 'New project'
+      : typeof S.shelfPage === 'string' && (S.shelfPage === 'meetcue' || S.shelfPage.startsWith('meetcue/')) ? 'MeetCue'
+      : typeof S.shelfPage === 'string' && S.shelfPage.startsWith('cloud/') ? ((typeof cloudList === 'function' ? cloudList().find(x => x.key === S.shelfPage.slice(6))?.name : '') || 'PenEcho Cloud')
+      : !p ? 'Projects' : '';
+    const html = `${toggle}${typeof historyHTML === 'function' ? historyHTML() : ''}${title ? `<span class="projbar-title" title="${esc(title)}">${esc(title)}</span>` : ''}`;
+    const sig = signature(html, title);
     if (bar.dataset.projbarSig === sig) return;
     bar.classList.add('bare');
-    bar.innerHTML = toggle;
+    bar.innerHTML = html;
+    if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(bar);
     bar.dataset.projbarSig = sig;
     return;
   }
@@ -600,7 +855,7 @@ function renderProjbar() {
   const findLabel = HOSTED ? 'Search' : 'Ask AI', findTitle = HOSTED ? 'Search project' : 'Ask AI about this project';
   const html = `${toggle}${typeof historyHTML === 'function' ? historyHTML() : ''}${identity}
     <nav class="subnav" aria-label="${esc(p.name)}">${items.map(([k, label, icon]) => { const on = v === k || (k === 'files' || k === 'canvases') && (v === 'files' || v === 'canvases'); const grewHere = k === 'topics' && !on && Boolean(tabHint); return `<button type="button" data-act="go-view" data-view="${k}" class="${[on ? 'on' : '', grewHere ? 'grew' : ''].filter(Boolean).join(' ')}" ${on ? 'aria-current="page"' : ''}>${ic(icon, 17)}<span>${label}</span>${grewHere ? `<i class="grew-spark" aria-label="Topics changed">${ic('spark', 13)}</i>` : ''}</button>`; }).join('')}${moreBtn}</nav>
-    <div class="bar-right"><button type="button" class="canvas-link bar-search" data-act="go-view" data-view="find" aria-label="${findTitle}" title="${findTitle}"${v === 'find' ? ' aria-current="page"' : ''}>${ic('navSearch', 16)}<span>${findLabel}</span></button><button type="button" class="canvas-link bar-share" data-act="project-share" aria-label="Share project" title="Share project">${ic('navShare', 16)}<span>Share</span></button></div>`;
+    <div class="bar-right"><button type="button" class="canvas-link bar-search" data-act="go-view" data-view="find" aria-label="${findTitle}" title="${findTitle}"${v === 'find' ? ' aria-current="page"' : ''}>${ic('navSearch', 16)}<span>${findLabel}</span></button>${p.quickLines ? '' : `<button type="button" class="canvas-link bar-share" data-act="project-share" aria-label="Share project" title="Share project">${ic('navShare', 16)}<span>Share</span></button>`}</div>`;
   const keep = typeof keepable === 'function' && keepable(p);
   const syncedAt = HOSTED?.onComputer && !HOSTED.shared ? Number((HOSTED.list || []).find(c => c.key === HOSTED.key)?.computerSyncedAt) || 0 : 0;
   const syncAge = syncedAt && typeof cloudAgo === 'function' ? cloudAgo(syncedAt) : '';
@@ -690,6 +945,7 @@ function refreshChrome() { refreshProjectsVisibility(); applyRoles(project()); r
 function panoHTML() {
   return `<section class="pano" id="pano" aria-label="All lines">
     <header class="pano-head"><h2>All lines</h2><div class="pano-sum" id="panoSum"></div><label class="hl-find">${ic('search', 15)}<input type="text" id="homeFilter" inputmode="search" placeholder="Filter" aria-label="Filter lines" autocomplete="off" spellcheck="false"></label><div class="pano-results" id="panoResults" hidden></div></header>
+    <div class="pano-folders" id="panoFolders" role="tablist" aria-label="Code folders" hidden></div>
     <div class="pano-sheet" id="panoSheet"><div class="hl-start" id="panoStart"></div><div class="hl-rows" id="panoRows"></div></div>
   </section>`;
 }
@@ -758,11 +1014,17 @@ function presetArt(k) {
 const folderOpens = (which, folder) => (S.thisComputer && S.openFolderLabel ? `<button type="button" class="icon-btn tiny" data-act="project-folder" data-which="${which}" data-path="${esc(folder)}" aria-label="${esc(S.openFolderLabel)}" title="${esc(S.openFolderLabel)}">${ic('arrow', 14)}</button>` : '');
 const CODE_WHY = 'Link one to sync the latest conversations from every agent in that folder.';
 function whereRow(p, { compact = false, change = true } = {}) {
-  const code = (p.vault.code[0] || {}).path;
-  const codeConflict = p.codeConflict ? `<span class="where-hint code-conflict">Already used by “${esc(p.codeConflict.name)}”${p.codeConflict.archived ? ' (archived)' : ''} — conversations synced there won't sync here.</span>` : '';
+  if (p.quickLines) {
+    return `<div class="where ${compact ? 'compact' : ''}">
+      <div class="where-item"><span class="where-k">${ic('files', 16)}Quick Lines folder</span><code title="${esc(p.vault.path)}">${esc(p.vault.path)}</code>${folderOpens('docs', p.vault.path)}</div>
+    </div>`;
+  }
+  const code = (p.vault.code[0] || {}).path, extra = p.vault.code.slice(1).map(c => c.path).filter(Boolean);
   return `<div class="where ${compact ? 'compact' : ''}">
     <div class="where-item"><span class="where-k">${ic('files', 16)}Docs folder</span><code title="${esc(p.vault.path)}">${esc(p.vault.path)}</code>${folderOpens('docs', p.vault.path)}${change ? '<button type="button" class="btn sm" data-act="choose-folder">Change</button>' : ''}</div>
-    <div class="where-item"><span class="where-k">${ic('code', 16)}Code folder</span>${code ? `<code title="${esc(code)}">${esc(code)}</code>${folderOpens('code', code)}` : change ? '' : '<span class="muted">None</span>'}${change || !code ? `<button type="button" class="btn sm" data-act="edit-code">${code ? 'Change' : 'Add'}</button>` : ''}${!code && change ? `<span class="where-hint">${CODE_WHY}</span>` : ''}${code ?`<button type="button" class="ghost tiny-g" data-act="copy-pointer" title="Tell agents in the code folder where these docs are">Copy pointer for AGENTS.md</button>` : ''}${codeConflict}</div>
+    <div class="where-item"><span class="where-k">${ic('code', 16)}Code folder</span>${code ? `<code title="${esc(code)}">${esc(code)}</code>${folderOpens('code', code)}` : change ? '' : '<span class="muted">None</span>'}${change || !code ? `<button type="button" class="btn sm" data-act="edit-code">${code ? 'Change' : 'Add'}</button>` : ''}${!code && change ? `<span class="where-hint">${CODE_WHY}</span>` : ''}${code ?`<button type="button" class="ghost tiny-g" data-act="copy-pointer" title="Tell agents in the code folder where these docs are">Copy pointer for AGENTS.md</button>` : ''}</div>
+    ${extra.map(c => `<div class="where-item"><span class="where-k">${ic('code', 16)}Code folder</span><code title="${esc(c)}">${esc(c)}</code>${folderOpens('code', c)}${change ? `<button type="button" class="btn sm" data-act="remove-code" data-path="${esc(c)}">Remove</button>` : ''}</div>`).join('')}
+    ${change && code ? `<div class="where-item where-add"><button type="button" class="btn sm" data-act="add-code" title="Each code folder gets its own tree on the home">${ic('plus', 14)}Add folder</button></div>` : ''}
   </div>`;
 }
 const modelExplainerHTML = () => { const lang = typeof linesLang === 'function' ? linesLang() : 'en'; return `<div class="pls">${PenEchoProjects.followHTML(lang, S.agents)}${PenEchoProjects.visionHTML(lang)}${PenEchoProjects.explainerHTML()}</div>`; };
@@ -785,24 +1047,29 @@ function skillPairHTML(p, { slim = false } = {}) {
 const syncButton = (primary = true, synced = false) => `<button type="button" class="btn ${primary ? 'primary' : 'sm'} sync-btn" data-act="sync-recent" ${S.syncing ? 'disabled' : ''}>${ic('retry', 15)}${S.syncing ? 'Syncing…' : synced ? 'Sync more' : 'Sync recent conversations'}</button>`;
 const SYNC_WHY = 'Your latest 50 conversations in this project\'s folders.';
 const SYNC_MORE_WHY = 'Up to 50 more unsynced conversations in this project\'s folders, newest first.';
-const syncOfferHTML = () => `<section class="sync-offer" aria-label="Sync recent conversations">${syncButton()}<p>${SYNC_WHY}</p></section>`;
+const SYNC_FOLDER_WHY = 'Your latest 50 conversations in this folder.';
+const SYNC_EACH_WHY = 'Your latest 50 conversations in each of this project\'s folders.';
+const SYNC_EACH_MORE_WHY = 'Up to 50 more unsynced conversations in each of this project\'s folders, newest first.';
+// With several code folders a sync takes 50 from each, so the words say so.
+const syncWhy = (p, more) => (p?.folders?.length > 1 ? (more ? SYNC_EACH_MORE_WHY : SYNC_EACH_WHY) : more ? SYNC_MORE_WHY : SYNC_WHY);
+const syncOfferHTML = () => `<section class="sync-offer" aria-label="Sync recent conversations">${syncButton()}<p>${syncWhy(project())}</p></section>`;
 // Each conversation becomes a line as soon as it is read, so the page looks again often while a sync runs: the first line shows at once, not after all 50.
 // Asked again while one runs, as when a new code folder is linked, it syncs once more when that one ends.
-ACT['sync-recent'] = async () => {
-  const p = project();
-  if (S.syncing) { S.syncAgain = p.id; return; }
+ACT['sync-recent'] = async el => {
+  const p = project(), folder = el?.dataset?.folder || '';
+  if (S.syncing) { S.syncAgain = { id:p.id, folder }; return; }
   S.syncing = true; render();
   const looking = setInterval(() => { if (S.cur === p.id) poll(); }, 600);
   try {
-    const { added, elsewhere = [], warnings = [] } = await api(`${pathFor(p.id)}/sync`, { method:'POST', body:{} });
-    toast(warnings.length ? `Synced ${added}. ${warnings.length === 1 ? '1 warning:' : `${warnings.length} warnings:`} ${warnings[0]}` : added ? `Synced ${added} ${added === 1 ? 'conversation' : 'conversations'}.` : elsewhere.length ? `These folders' conversations are already in ${elsewhere.join(', ')}.` : 'No other conversations in these folders.');
+    const { added, elsewhere = [], warnings = [] } = await api(`${pathFor(p.id)}/sync`, { method:'POST', body:{ folder } });
+    toast(warnings.length ? `Synced ${added}. ${warnings.length === 1 ? '1 warning:' : `${warnings.length} warnings:`} ${warnings[0]}` : added ? `Synced ${added} ${added === 1 ? 'conversation' : 'conversations'}.` : elsewhere.length ? `These folders' conversations are already in ${elsewhere.join(', ')}.` : folder ? 'No other conversations in this folder.' : 'No other conversations in these folders.');
     await loadState(p.id, { force:true });
     await loadProjects();
   } catch (error) { toast(error.message); }
   finally {
     clearInterval(looking); S.syncing = false;
     const again = S.syncAgain; S.syncAgain = null;
-    if (again && again === project()?.id) ACT['sync-recent'](); else render();
+    if (again && again.id === project()?.id) ACT['sync-recent']({ dataset:{ folder:again.folder } }); else render();
   }
 };
 // A new project made with a code folder brings in its conversations by itself. If none come, its empty page stays, with the other ways to start.
@@ -810,14 +1077,10 @@ function syncIfNew(id) {
   const p = project();
   if (p?.id === id && p.code && !p.synced && !allLines(p).length && !HOSTED) ACT['sync-recent']();
 }
-function toastCodeConflict(conflict) {
-  if (conflict) toast(`Docs folder opened without linking ${conflict.path}: already used by ${conflict.archived ? 'archived ' : ''}project “${conflict.name}”. Choose another code folder in Project settings.`);
-}
-async function openMade(made, extra = {}) {
+async function openMade(made) {
   await loadProjects();
   await switchProject(made.id);
   syncIfNew(made.id);
-  toastCodeConflict(extra.codeConflict);
 }
 // The third way to start an empty project. Without a code folder it asks for one, then syncs at once.
 ACT['start-sync'] = () => {
@@ -825,7 +1088,51 @@ ACT['start-sync'] = () => {
   if (p.code) return ACT['sync-recent']();
   pathForm({ title:'Code folder', label:'Where the code for this project is. Conversations with your agents there come in as lines.', value:'', pick:'Choose the code folder', code:true, onSave:async v => { await patchProject({ codePath:v }); render(); if (v) ACT['sync-recent'](); } });
 };
+function promptForm(p) {
+  const b = $('#lightbox');
+  b.innerHTML = `<form class="lb-card path-form" id="promptForm" role="dialog" aria-label="Project prompt"><header><strong>Project prompt</strong><button type="button" class="icon-btn" data-act="lb-close" aria-label="Close">${ic('x', 18)}</button></header>
+    <div class="path-body"><label for="promptInput">Added to every agent's prompt in this project, like AGENTS.md or CLAUDE.md.</label>
+    <textarea id="promptInput" rows="10" maxlength="12000" spellcheck="true" placeholder="For example: Write in British English. Prefer small commits."></textarea>
+    <p class="form-error" id="promptError" hidden></p>
+    <div class="path-acts">
+      ${p.prompt ? '<button type="button" class="btn" id="promptClear">Remove</button>' : ''}
+      <button type="button" class="btn" data-act="lb-close">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div></div></form>`;
+  b.hidden = false;
+  const area = $('#promptInput');
+  area.value = p.prompt || '';
+  area.focus();
+  area.setSelectionRange(area.value.length, area.value.length);
+  const error = $('#promptError');
+  const save = async value => {
+    const submit = $('#promptForm [type="submit"]');
+    if (submit) submit.disabled = true;
+    try {
+      await patchProject({ prompt:value });
+      closeLightbox();
+      render();
+      toast(value.trim() ? "Added to every agent's prompt in this project." : 'Prompt removed.');
+    } catch (e) {
+      error.hidden = false;
+      error.textContent = e.message;
+      if (submit) submit.disabled = false;
+    }
+  };
+  $('#promptForm').addEventListener('submit', e => { e.preventDefault(); save(area.value); });
+  $('#promptClear')?.addEventListener('click', () => save(''));
+}
+ACT['edit-prompt'] = () => { const p = project(); if (p) promptForm(p); };
 function settingsHTML(p) {
+  const promptText = String(p.prompt || '').replace(/\s+/g, ' ').trim();
+  const promptPreview = promptText.length > 140 ? `${promptText.slice(0, 137)}…` : promptText;
+  const promptRow = `<section class="set-row" aria-label="Custom prompt"><div class="set-text"><strong>Custom prompt</strong><p${promptText ? ' data-no-i18n' : ''}>${promptText ? esc(promptPreview) : 'Added to every agent\'s prompt in this project.'}</p></div><button type="button" class="btn sm" data-act="edit-prompt">${promptText ? 'Edit' : 'Add'}</button></section>`;
+  if (p.quickLines) {
+    return `<div class="page settings-page"><h1>Quick Lines</h1>
+      <section class="set-row" aria-label="About Quick Lines"><div class="set-text"><strong>Standalone Lines</strong><p>Quick Lines holds Lines you start without a project in PenEcho’s local state folder. Move any Line into a project from its menu anytime.</p></div><button type="button" class="btn sm primary" data-act="quick-new-line">${ic('plus', 14)}New line</button></section>
+      ${whereRow(p, { change:false })}
+    </div>`;
+  }
   return `<div class="page settings-page"><h1>Project settings</h1>
     <section class="set-row" aria-label="Name"><div class="set-text"><strong>Name</strong><p>${esc(p.name)}</p></div><button type="button" class="btn sm" data-act="project-rename">Rename</button></section>
     ${whereRow(p)}
@@ -835,7 +1142,8 @@ function settingsHTML(p) {
       <label class="wake" title="MEMORY.md: what every agent should know before it starts, kept by the agents"><input type="checkbox" id="projectMemory" ${p.projectMemory !== false ? 'checked' : ''}><span>Project memory</span></label>
       ${p.topicsHidden ? '' : `<label class="wake" title="topics/ and understanding.md: each task filed under its Topic, kept by the agents"><input type="checkbox" id="projectTopics" ${p.projectTopics !== false ? 'checked' : ''}><span>Project Topics</span></label>`}
     </div></div></section>
-    <section class="set-row" aria-label="Recent conversations"><div class="set-text"><strong>Recent conversations</strong><p>${p.synced && typeof SYNC_MORE_WHY === 'string' ? SYNC_MORE_WHY : SYNC_WHY}</p></div>${syncButton(false, Boolean(p.synced))}</section>
+    ${promptRow}
+    <section class="set-row" aria-label="Recent conversations"><div class="set-text"><strong>Recent conversations</strong><p>${syncWhy(p, Boolean(p.synced))}</p></div>${syncButton(false, Boolean(p.synced))}</section>
     <section class="set-row" aria-label="Archive"><div class="set-text"><strong>${p.archived ? 'Archived' : 'Archive this project'}</strong><p>${HOSTED ? (p.archived ? 'It is out of the sidebar. Archived at the end of the sidebar lists it.' : 'It leaves the sidebar. Its lines and files stay in PenEcho Cloud, and Restore brings it back.') : p.archived ? 'It is out of the sidebar list and the Canvas. Settings › Archived lists it.' : 'It leaves the sidebar and the Canvas. Its folders and lines stay as they are, and Restore brings it back.'}</p></div>${p.archived ? '<button type="button" class="btn sm primary" data-act="project-restore">Restore</button>' : '<button type="button" class="btn sm" data-act="project-archive">Archive</button>'}</section>
     ${typeof hostedDeleteRow === 'function' ? hostedDeleteRow(p) : ''}
     <section class="set-row" aria-label="Drawing skill"><div class="set-text"><strong>Drawing skill</strong><p>${esc(SKILL_WHY)}</p></div>
@@ -892,7 +1200,7 @@ ACT['project-rename'] = el => {
 ACT['project-folder'] = el => {
   railCardHide();
   if (!(S.thisComputer && S.openFolderLabel)) { copyText(el.dataset.path, `Copied ${el.dataset.path}`); return; }
-  api(`${pathFor(el.dataset.p || project().id)}/open-folder`, { method:'POST', body:{ which:el.dataset.which } }).catch(error => toast(error.status === 404 && !error.code ? 'Restart PenEcho to open folders from here.' : error.message));
+  api(`${pathFor(el.dataset.p || project().id)}/open-folder`, { method:'POST', body:{ which:el.dataset.which, ...(el.dataset.which === 'code' && el.dataset.path ? { folder:el.dataset.path } : {}) } }).catch(error => toast(error.status === 404 && !error.code ? 'Restart PenEcho to open folders from here.' : error.message));
 };
 const afterSkill = async p => { await loadState(p.id, { force:true }); refreshChrome(); if (S.route.view === 'home' || S.route.view === 'settings') render(); };
 async function setSkill(on) {
@@ -988,6 +1296,22 @@ function refreshEmptyAgents() {
   }
 }
 function emptyHTML(p) {
+  if (p.quickLines) {
+    return `<div class="page empty-page fresh-page">
+      <div class="empty-inner">
+        <header class="empty-head">
+          <div class="empty-title-col">
+            <h1>Quick Lines</h1>
+            <div class="where empty-meta"><span class="empty-meta-item"><button type="button" class="empty-path" data-act="project-folder" data-which="docs" data-path="${esc(p.vault?.path || '')}" title="${esc(p.vault?.path || '')}"><code>${esc(p.vault?.path || '')}</code>${S.thisComputer && S.openFolderLabel ? ic('arrow', 12) : ''}</button></span></div>
+          </div>
+          <section class="empty-agents" id="emptyAgents" aria-label="Your agents">${emptyAgentsHTML()}</section>
+        </header>
+        <section class="empty-hero" aria-label="Start a Quick Line">
+          <div class="dock-wrap is-inline is-inviting">${composerHTML('home-' + p.id, { placeholder:'Ask anything without a project, or open New line…', preview:true })}</div>
+        </section>
+      </div>
+    </div>`;
+  }
   return `<div class="page empty-page fresh-page">
     <div class="empty-inner">
       <div id="agentsHint">${typeof agentsSetupHintHTML === 'function' ? agentsSetupHintHTML() : ''}</div>
@@ -1042,16 +1366,15 @@ function homeHTML(p) {
         </div>
       </div>
       ${p.archived ? `<section class="archived-note" aria-label="Archived"><span>${ic('archive', 15)}This project is archived.</span><button type="button" class="btn sm" data-act="project-restore">Restore</button></section>` : ''}
-      ${p.lines.length || p.synced ? '' : syncOfferHTML()}
-      ${skillOfferHTML(p)}
+      ${p.lines.length || p.synced || p.quickLines ? '' : syncOfferHTML()}
+      ${p.quickLines ? '' : skillOfferHTML(p)}
       <div id="lineWarnings">${lineWarningsHTML(p)}</div>
       <div id="cloudConflicts">${typeof cloudConflictsHTML === 'function' ? cloudConflictsHTML(p) : ''}</div>
       ${HOSTED ? '' : `<div id="deckHero">${deckHeroHTML(p)}</div>`}
       <div id="hmNeeds"></div>
       ${showsMap(p) ? panoHTML() : `<div id="homeBelow">${belowHTML(p)}</div>`}
-      <div class="dock-spacer"></div>
     </div>
-    <div class="dock-wrap"><div class="plan-tray" id="planTray" hidden></div>${composerHTML('home-' + p.id, { placeholder:composerWords(p), preview:true })}</div>
+    <div class="dock-wrap"><div class="plan-tray" id="planTray" hidden></div></div>
   </div>`;
 }
 // From a conversation (`here`) a message stays there, and only a prototype or being grilled starts something new.
@@ -1093,6 +1416,7 @@ SEND.home = async ({ text, files, refers = [], quotes = [], box = '', flags, cmd
 };
 
 SEND.step = payload => SEND.home(payload, lineById(project(), S.route.line));
+SEND.newline = SEND.home;
 
 // ---------- Vault: the docs folder itself ----------
 function treeNode(p, name, node, depth = 0) {
@@ -1181,46 +1505,65 @@ function pathForm({ title, label, value, hint = '', onSave, pick, code = false }
   const b = $('#lightbox');
   b.innerHTML = `<form class="lb-card path-form" id="pathForm" role="dialog" aria-label="${esc(title)}"><header><strong>${esc(title)}</strong><button type="button" class="icon-btn" data-act="lb-close" aria-label="Close">${ic('x', 18)}</button></header>
     <div class="path-body"><label for="pathInput">${esc(label)}</label><div class="path-row"><input id="pathInput" type="text" value="${esc(value)}" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="pathPick">Choose…</button></div>
-    ${hint ? `<p class="muted">${esc(hint)}</p>` : ''}${code ? '<p class="code-folder-hint" id="pathCodeHint" hidden></p>' : ''}<p class="form-error" id="pathError" hidden></p>
+    ${hint ? `<p class="muted">${esc(hint)}</p>` : ''}<p class="form-error" id="pathError" hidden></p>
     <div class="path-acts"><button type="button" class="btn" data-act="lb-close">Cancel</button><button type="submit" class="btn primary">Save</button></div></div></form>`;
   b.hidden = false; const input = $('#pathInput'); input.focus(); input.select();
-  const updateHint = () => {
-    if (!code) return null;
-    const owner = PenEchoProjects.codeFolderOwner?.(input.value, S.projects, { excludeId:S.cur }) || null, el = $('#pathCodeHint');
-    el.hidden = !owner;
-    el.textContent = owner ? `Already used by ${owner.archived ? 'archived ' : ''}project “${owner.name}”. Choose another code folder.` : '';
-    return owner;
-  };
-  if (code) {
-    input.setAttribute('aria-describedby', 'pathCodeHint');
-    input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); $('#pathError').hidden = true; updateHint(); });
-    updateHint();
-  }
+  PenEchoProjects.warmFolderPicker?.();
+  if (code) input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); $('#pathError').hidden = true; });
   $('#pathPick').addEventListener('click', async () => {
     try {
       const chosen = await PenEchoProjects.pickFolder(pick);
-      if (chosen) { input.value = chosen; input.removeAttribute('aria-invalid'); $('#pathError').hidden = true; updateHint(); }
+      if (chosen) { input.value = chosen; input.removeAttribute('aria-invalid'); $('#pathError').hidden = true; }
     }
     catch (error) { const e = $('#pathError'); e.hidden = false; e.textContent = error.message; }
   });
   $('#pathForm').addEventListener('submit', async e => {
     e.preventDefault();
+    const save = e.submitter || $('#pathForm [type="submit"]');
+    // Saving can take seconds on a big project: a second click would send it again and be told the folder is already there.
+    if (save.disabled) return;
     input.removeAttribute('aria-invalid'); $('#pathError').hidden = true;
-    try { await onSave(input.value.trim()); closeLightbox(); }
+    save.disabled = true; save.setAttribute('aria-busy', 'true');
+    // Saved is saved: what onSave hands back shows the change (reading the project again takes seconds on a big one), with the form closed.
+    try { const show = await onSave(input.value.trim()); closeLightbox(); if (typeof show === 'function') Promise.resolve(show()).catch(error => toast(error.message)); }
     catch (error) { const el = $('#pathError'); el.hidden = false; el.textContent = error.message; if (error.code === 'CODE_FOLDER_IN_USE') input.setAttribute('aria-invalid', 'true'); }
+    finally { save.disabled = false; save.removeAttribute('aria-busy'); }
   });
 }
-async function patchProject(body) { const p = project(); await api(pathFor(p.id), { method:'PATCH', body }); await loadState(p.id, { force:true }); await loadProjects(); }
+async function patchProject(body, { reload = true } = {}) { const p = project(); await api(pathFor(p.id), { method:'PATCH', body }); if (reload) await reloadProject(p.id); }
+async function reloadProject(id) { await loadState(id, { force:true }); await loadProjects(); }
 ACT['choose-folder'] = () => { const p = project(); pathForm({ title:'Docs folder', label:'Where PenEcho stores your Lines as plain Markdown (.md) files, along with drawings, notes, and project memory.', value:p.vault.path, hint:'PenEcho reads the folder you choose. Moving files between folders is up to you.', pick:'Choose the docs folder', onSave:async v => { await patchProject({ docsPath:v }); S.docs = {}; render(); } }); };
 // Linking a code folder to a project with no lines yet brings in its conversations at once, as the start page's sync card does.
 ACT['edit-code'] = () => {
   const p = project(), was = (p.vault.code[0] || {}).path || '';
   pathForm({ title:'Code folder', label:'Your existing source code or repository folder, kept separate from Docs. Leave empty if there is no code.', value:was, pick:'Choose the code folder', code:true, onSave:async v => {
-    await patchProject({ codePath:v }); render();
-    // The server's own path, so /code/ and /code are the same folder.
-    const now = project(), linked = (now?.vault?.code?.[0] || {}).path || '';
-    if (linked && linked !== was && now.id === p.id && now.code && !allLines(now).length && !HOSTED) ACT['sync-recent']();
+    await patchProject({ codePath:v }, { reload:false });
+    return async () => {
+      await reloadProject(p.id); render();
+      // The server's own path, so /code/ and /code are the same folder.
+      const now = project(), linked = (now?.vault?.code?.[0] || {}).path || '';
+      if (linked && linked !== was && now.id === p.id && now.code && !allLines(now).length && !HOSTED) ACT['sync-recent']();
+    };
   } });
+};
+// Another code folder for this project: its own tree on the home, beside the others, never mixed with them.
+ACT['add-code'] = () => {
+  pathForm({ title:'Add a code folder', label:'Another source code or repository folder for this project. Its lines get a tree of their own on the home.', value:'', pick:'Choose a code folder', code:true, onSave:async v => {
+    if (!v) throw Object.assign(new Error('Choose a folder first.'), { code:'EMPTY' });
+    const p = project();
+    await patchProject({ addCodePath:v }, { reload:false });
+    return async () => { await reloadProject(p.id); render(); };
+  } });
+};
+ACT['remove-code'] = async el => {
+  const folder = el.dataset.path || '', name = folder.split(/[\\/]/).filter(Boolean).pop() || folder;
+  if (!confirm(`Remove ${name} from this project? Its folder and its lines are kept; its lines join the first code folder's tree.`)) return;
+  try {
+    await patchProject({ removeCodePath:folder });
+    const p = project();
+    if (p && homeChoice(p).folder === folder) setHomeChoice(p, { folder:'' });
+    render();
+  } catch (error) { toast(error.message); }
 };
 ACT['download-folder'] = () => downloadFolder(project());
 // The computer running PenEcho can write its own clipboard, whatever this window is allowed to do.
@@ -1568,11 +1911,13 @@ function refreshAfterChange() {
   // A line on its way across the page finishes first. Its own end catches up with whatever changed.
   if (S.flying) { S.flyMissed = true; return; }
   refreshChrome();
-  // The New project and Archived pages are no project's page, so a change in the open project leaves them as they are.
+  // The New project, Quick Start and Archived pages are no project's page, so a change in the open project leaves them as they are.
+  if (S.quickStart) { if (typeof refreshQuickStart === 'function') refreshQuickStart(); return; }
   if (S.newPage || S.shelfPage) return;
   // A page still an outline is drawn once what it shows is here.
   if (S.outline) { if (S.outline === viewKey() && !lacks(project(), routeNeeds(S.route))) render(); return; }
   const v = S.route.view;
+  if (v === 'archive' && S.archiveReadChanged === S.cur) { refreshArchiveDisplay(S.cur); return; }
   // Background refreshes from other pages leave More's pages (Memory, Vault, Archive, Deleted) and Search alone.
   if (v === 'find' || v === 'memory' || v === 'vault' || v === 'archive' || v === 'deleted') return;
   refreshReaders();
@@ -1785,13 +2130,13 @@ function archiveHTML(p) {
   const rows = p.landed.filter(line => !grouped.has(line.id)).map(l => {
     const at = l.archivedAt || (l.status === 'landed' && Date.parse(String(l.landedAt || '').replace(' ', 'T'))) ||
       l.statusAt || l.lastActivityAt || l.createdAt || NaN;
-    return { l, at:new Date(at) };
-  }).sort((a, b) => (+b.at || 0) - (+a.at || 0) || a.l.id.localeCompare(b.l.id));
+    return { l, at:new Date(l.archivePreview ? NaN : at) };
+  }).sort((a, b) => Number(Boolean(b.l.archivePreview)) - Number(Boolean(a.l.archivePreview)) || (+b.at || 0) - (+a.at || 0) || a.l.id.localeCompare(b.l.id));
   return `<div class="page archive-page"><div class="ar-list">${rows.map(({ l, at }) => {
     const lastAgent = [...l.stations].reverse().find(s => s.agent && s.agent !== 'you' && s.kind !== 'orch-review')?.agent || 'you';
-    const done = l.mergedInto ? `Merged into ${esc(lineById(p, l.mergedInto)?.title || l.mergedInto)}` : l.commit ? `Merged into ${esc(l.base || p.trunk)} · <code>${esc(l.commit)}</code>` : l.closed ? 'Archived' : l.branch ? 'Combined into another Topic' : 'Finished, in the docs folder';
+    const done = l.mergedInto ? `Merged into ${esc(lineById(p, l.mergedInto)?.title || l.mergedInto)}` : l.commit ? `Merged into ${esc(l.base || trunkOfLine(p, l))} · <code>${esc(l.commit)}</code>` : l.closed ? 'Archived' : l.branch ? 'Combined into another Topic' : 'Finished, in the docs folder';
     // Outdated (PE-425) says so first; "Archived" would only repeat the page.
-    const what = l.outdated ? `Outdated${done === 'Archived' ? '' : ` · ${done}`}` : done;
+    const what = l.archiving ? 'Archiving…' : l.outdated ? `Outdated${done === 'Archived' ? '' : ` · ${done}`}` : done;
     const subSessions = groups.get(l.id) || [];
     const restored = subSessions.filter(child => child.archivedWith === l.id && child.archiveOperation === l.archiveOperation).length;
     const scope = subSessions.length ? ` · ${subSessions.length} ${subSessions.length === 1 ? 'sub-session' : 'sub-sessions'}${restored < subSessions.length ? restored ? ` · ${restored} restore with this job` : ' · Only the job restores' : ''}` : '';
@@ -1799,7 +2144,7 @@ function archiveHTML(p) {
       ${l.arrow && fileEntry(p, l.arrow) ? `<img class="ar-ink" src="${esc(assetUrl(p, l.arrow))}" alt="The arrow you drew">` : `<span class="ar-doc">${ic(l.closed ? 'archive' : 'files', 24)}</span>`}
       <div class="ar-main"><button type="button" class="row-name" data-act="open-line" data-line="${esc(l.id)}">${esc(l.title)}</button><div class="ar-meta">${what}${scope}</div>${archiveFiles(p, l)}</div>
       <div class="ar-who">${av(lastAgent, 22)}${Number.isFinite(+at) ? `<time datetime="${at.toISOString()}">${nowWhen(at)}</time>` : ''}</div>
-      <button type="button" class="btn sm" data-act="reopen-line" data-line="${esc(l.id)}">Back to lines</button>
+      <button type="button" class="btn sm" data-act="reopen-line" data-line="${esc(l.id)}"${l.archiving ? ' disabled aria-busy="true"' : ''}>Back to lines</button>
     </article>`;
   }).join('') || '<p class="empty-line">Nothing archived.</p>'}</div></div>`;
 }
@@ -1915,7 +2260,7 @@ function renderSwitcher() {
     }
     return `<div class="sw-row ${n === SW.i ? 'on' : ''}" data-i="${n}" role="option" aria-selected="${n === SW.i}">
       <button type="button" class="sw-open" data-act="sw-open" data-p="${esc(p.id)}">${glyph(p, 28)}<span class="sw-text"><strong>${esc(p.name)}</strong><span>${esc(statusLine(p))}</span></span>${tabStatus(p)}</button>
-      <button type="button" class="icon-btn tiny sw-star ${p.pinned ? 'pinned' : ''}" data-act="sw-pin" data-p="${esc(p.id)}" aria-label="${p.pinned ? 'Unpin' : 'Pin'} ${esc(p.name)}" aria-pressed="${!!p.pinned}">${ic('star', 16)}</button>
+      ${p.myCanvases || p.quickLines ? '' : `<button type="button" class="icon-btn tiny sw-star ${p.pinned ? 'pinned' : ''}" data-act="sw-pin" data-p="${esc(p.id)}" aria-label="${p.pinned ? 'Unpin' : 'Pin'} ${esc(p.name)}" aria-pressed="${!!p.pinned}">${ic('star', 16)}</button>`}
     </div>`; }).join('')}`).join('') || '<p class="empty-line">No projects yet.</p>';
   const cur = SW.list[SW.i];
   $('#swPreview').innerHTML = cur ? previewHTML(cur) : '';
@@ -1938,7 +2283,7 @@ function previewHTML(p) {
     ${(p.lines?.length || p.landed?.length) ? `<div class="sw-p-map">${miniMap(p)}</div>` : url ? `<div class="sw-p-thumb"><div class="ft ft-img"><img src="${esc(url)}" alt=""></div></div>` : `<div class="sw-p-thumb empty">${ic('spark', 22)}Ready for its first request</div>`}
     ${p.lines?.length ? `<ul class="sw-p-lines">${p.lines.slice(0, 4).map(l => `<li>${stateChip(lineState(l), l)}<span>${esc(l.title)}</span></li>`).join('')}</ul>` : ''}
     <button type="button" class="btn primary sw-go" data-act="sw-open" data-p="${esc(p.id)}">Open ${esc(p.name)}</button>
-    <button type="button" class="ghost tiny-g sw-forget" data-act="sw-forget" data-p="${esc(p.id)}">Remove from this list</button>`;
+    ${p.myCanvases || p.quickLines ? '' : `<button type="button" class="ghost tiny-g sw-forget" data-act="sw-forget" data-p="${esc(p.id)}">Remove from this list</button>`}`;
 }
 async function openSwitcher() {
   const host = $('#switcher'); host.hidden = false; SW.i = 0; SW.returnTo = document.activeElement;
@@ -1946,7 +2291,7 @@ async function openSwitcher() {
   $('#swList .sw-row.on .sw-open')?.focus();
   loadProjects().then(renderSwitcher).catch(() => {});
 }
-function closeSwitcher() { const h = $('#switcher'); if (h.hidden) return; h.hidden = true; SW.returnTo?.focus?.(); }
+function closeSwitcher() { const h = $('#switcher'); if (!h || h.hidden) return; h.hidden = true; SW.returnTo?.focus?.(); }
 // `fresh` is for a caller that has just changed something in that project and opens it to show the change.
 async function switchProject(id, { view, route:wanted, fresh = false } = {}) {
   // Beside a Canvas the rail only says where to go. The Canvas page saves its Canvas and the project opens there, read once, not here first.
@@ -2005,7 +2350,7 @@ ACT['switch-project'] = el => {
   const folds = Boolean(s) && typeof railNameFolds === 'function' && railNameFolds(el);
   if (el.dataset.p === S.cur) {
     const onCanvas = typeof window !== 'undefined' && window.PenEchoCanvasShell?.active;
-    if (onCanvas || S.newPage || S.shelfPage || S.route.view !== 'home') { if (folds) railSetOpen(s, true); go({ view:'home' }); }
+    if (onCanvas || S.newPage || S.quickStart || S.shelfPage || S.route.view !== 'home') { if (folds) railSetOpen(s, true); go({ view:'home' }); }
     else { if (folds) railSetOpen(s, !railIsOpen(s)); if (typeof resetHomeFilters === 'function') resetHomeFilters(); }
     return;
   }
@@ -2091,9 +2436,9 @@ const newProjectHTML = () => `<div class="page np-page">
 function mountNewProject() {
   // On penecho.ai a project needs only its name, and the examples are offered here to add one by one (each takes room in Cloud).
   const cloud = typeof hostedNewProject === 'function' ? hostedNewProject() : null;
-  PenEchoProjects.mount($('#startPanel'), { lang:typeof linesLang === 'function' ? linesLang() : 'en', projects:S.projects, agents:S.agents, showExamples:Boolean(cloud), showTitle:false, showBenefits:false, ...(cloud || {}), onCreated:async (made, extra) => {
+  PenEchoProjects.mount($('#startPanel'), { lang:typeof linesLang === 'function' ? linesLang() : 'en', projects:S.projects, agents:S.agents, showExamples:Boolean(cloud), showTitle:false, showBenefits:false, ...(cloud || {}), onCreated:async made => {
     S.newPage = false;
-    await openMade(made, extra);
+    await openMade(made);
   } });
   const name = $('#startPanel [name=name]');
   // Keep the heading in view when the feature cards push the form below the fold.
@@ -2126,13 +2471,15 @@ ACT['sw-forget'] = async el => {
 ACT['sw-pin'] = async el => { const s = summaryOf(el.dataset.p); s.pinned = !s.pinned; renderSwitcher(); renderRail(); await api(pathFor(s.id), { method:'PATCH', body:{ pinned:s.pinned } }).catch(error => toast(error.message)); };
 ACT['go-view'] = el => go({ view:el.dataset.view });
 // The project bar's More (PE-478): secondary project views grouped with dividers (Insights & Context, Lifecycle, Configuration).
-// Statistics stays on the bar for a project with lines while the bar has room for it (PE-431); otherwise it folds into More.
-const statsOnBar = p => Boolean(p && !p.myCanvases && allLines(p).length && !S.statsInMore);
-const canCreateKnowledgeTopic = projectData => Boolean(projectData && projectData.projectTopics !== false && !projectData.myCanvases && !HOSTED && S.thisComputer !== false);
+// Statistics stays on the bar for a local project with lines (including local My Canvases) while the bar has room for it (PE-431); otherwise it folds into More.
+// Cloud projects (HOSTED, including Cloud My Canvases) do not show Statistics.
+const statsOnBar = p => Boolean(statsAvailable(p) && allLines(p).length && !S.statsInMore);
+const statsAvailable = p => Boolean(p && !HOSTED && (typeof viewHere !== 'function' || viewHere('stats')));
+const canCreateKnowledgeTopic = projectData => Boolean(projectData && projectData.projectTopics !== false && !projectData.myCanvases && !projectData.quickLines && !HOSTED && S.thisComputer !== false);
 const topicsViewAvailable = (projectData, hasWork = projectData && allLines(projectData).length > 0) => Boolean(projectData && projectData.projectTopics !== false && (hasWork || projectData.knowledge?.length || projectData.understanding || canCreateKnowledgeTopic(projectData)));
 // The Orchestrator (PE-613) is on the bar too while there is room: on a computer, and on penecho.ai for a project that lives on one
 // (it runs that computer's saved agents).
-const orchOnBar = p => Boolean(p && !(HOSTED && !HOSTED.onComputer) && !(p.myCanvases && !allLines(p).length) && !S.orchInMore);
+const orchOnBar = p => Boolean(p && !p.quickLines && !(HOSTED && !HOSTED.onComputer) && !(p.myCanvases && !allLines(p).length) && !S.orchInMore);
 const moreViewAllowed = k => (typeof viewHere !== 'function' || viewHere(k)) && !(HOSTED?.read && (k === 'settings' || k === 'deleted'));
 function moreViewGroups() {
   const p = project(), bare = Boolean(p?.myCanvases && !allLines(p).length);
@@ -2142,11 +2489,11 @@ function moreViewGroups() {
     [
       ...(foldedOff('topics') && topicsViewAvailable(p) ? [['topics', 'Topics', 'navTopics']] : []),
       ...(foldedOff('files') ? [[p?.myCanvases ? 'canvases' : 'files', 'Canvases & files', 'navCanvases']] : []),
-      ...(orchOnBar(p) ? [] : [['orchestrator', 'Orchestrator', 'orchestrate']]),
+      ...(orchOnBar(p) || p?.quickLines ? [] : [['orchestrator', 'Orchestrator', 'orchestrate']]),
     ],
     [
-      ...(statsOnBar(p) ? [] : [['stats', 'Statistics', 'navStats']]),
-      ['memory', 'Memory', 'navMemory'],
+      ...(statsAvailable(p) && !statsOnBar(p) ? [['stats', 'Statistics', 'navStats']] : []),
+      ...(p?.quickLines ? [] : [['memory', 'Memory', 'navMemory']]),
       ['vault', 'Vault', 'navVault'],
     ],
     [
@@ -2154,7 +2501,7 @@ function moreViewGroups() {
       ['deleted', 'Deleted', 'navDeleted'],
     ],
     [
-      ['settings', 'Project settings', 'gear'],
+      ['settings', p?.quickLines ? 'Quick Lines settings' : 'Project settings', 'gear'],
     ],
   ];
   return groups.map(g => g.filter(([k]) => moreViewAllowed(k))).filter(g => g.length);

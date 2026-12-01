@@ -258,11 +258,25 @@ test("a finished Line under active Orchestrator review stays Working rather than
   assert.match(ui.render("filtersHTML(line)").textContent, /1 to review/);
   assert.equal(ui.run("subLineStatusInfo(line).label"), "To review");
 
-  // Manually marking reviewed (or Todo / Needs you) while reviewing still takes effect immediately.
+  // Marking the reviewed Work while its review still runs, or reviewing it again after it was reviewed, keeps the Line Working until the review settles.
   reviewingWork.reviewing = true;
   reviewingWork.reviewed = true;
-  assert.equal(ui.run("LINE_STATUS.isReviewPending(line)"), false);
+  assert.equal(ui.run("LINE_STATUS.isReviewPending(line)"), true);
   assert.equal(ui.run("LINE_STATUS.toReview(line)"), false);
-  assert.equal(ui.run("LINE_STATUS.shownState(line)"), "landed");
+  assert.equal(ui.run("LINE_STATUS.lineReviewed(line)"), false);
+  assert.equal(ui.run("LINE_STATUS.shownState(line)"), "working");
+  assert.equal(ui.run("LINE_STATUS.matches(line, 'working')"), true);
+  assert.match(ui.render("stateChip(lineState(line), line)").textContent, /Working/);
+  delete reviewingWork.reviewing;
+  assert.equal(ui.run("LINE_STATUS.lineReviewed(line)"), true);
   assert.match(ui.render("stateChip(lineState(line), line)").textContent, /Reviewed/);
+});
+
+test("an active review makes a finished or working Line Working, but never hides a stopped or needed Line", () => {
+  const LINE_STATUS = require("../public/lines/line-status.js");
+  const reviewing = work("work-1", "done", { reviewed:true, reviewing:true });
+  assert.equal(LINE_STATUS.shownState(child("done", "done", { landed:true, stations:[reviewing] })), "working");
+  assert.equal(LINE_STATUS.shownState(child("working", "working", { stations:[work("work-1", "done", { reviewing:true }), work("work-2", "active")] })), "working");
+  assert.equal(LINE_STATUS.shownState(child("stopped", "stopped", { stations:[reviewing] })), "error");
+  assert.equal(LINE_STATUS.shownState(child("waiting", "waiting", { stations:[reviewing], asking:{ kind:"reply" } })), "wait");
 });

@@ -136,17 +136,27 @@ test('the sidebar opens its existing review plan lazily for parents and keeps th
     const host = document.createElement('nav'); host.id = 'railList';
     host.innerHTML = c.railLines(summary);
     document.body.append(host);
-    return id => {
+    const pick = id => {
       const anchor = host.querySelector(`[data-line="${id}"]`).nextElementSibling;
       c.ACT['rail-line-menu'](anchor);
       return h.openedMenus.at(-1).items;
     };
+    pick.opts = () => h.openedMenus.at(-1)?.opts;
+    pick.row = id => host.querySelector(`.rail-line[data-line="${id}"]`);
+    return pick;
   };
 
   const h = createHarness({ lines:[parent, leaf] });
   const menu = railMenu(h, [parent, leaf]);
   assert.ok(!menu('leaf').some(i => i.label === 'Mark reviewed…'));
   const actions = menu('root');
+  assert.equal(actions[0].label, 'Rename');
+  // Right-click opens that same menu at the pointer, like other apps' Line menus.
+  const point = { x:320, y:180 };
+  h.c.ACT['rail-line-menu'](menu.row('root'), { point });
+  assert.deepEqual(menu.opts().point, point);
+  assert.equal(menu.opts().align, 'left');
+  assert.equal(h.openedMenus.at(-1).items[0].label, 'Rename');
   assert.equal(actions.find(i => i.label === 'Mark reviewed').disabled, true);
   const tree = actions.find(i => i.label === 'Mark reviewed…');
   assert.equal(tree.disabled, false);

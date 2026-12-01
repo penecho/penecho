@@ -5,7 +5,10 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { test, after } = require("node:test");
+const http = require("node:http");
 const { Service } = require("../src/server/project-lines/service.js");
+const { createProjectLines } = require("../src/server/project-lines/http.js");
+const { createAgents } = require("../src/server/project-lines/agents.js");
 
 // One project's sync, and the live following of every project, must never be blocked by anything outside that project:
 // on 2026-11-20 another project's deleted docs folder made every text conversation of "Demo Coding Project" fail to import (PE-822).
@@ -165,7 +168,7 @@ test("scanCodex: the project that owns a thread reads it; one owned elsewhere is
   assert.ok(!titles(topics(a.project)).includes("Belongs to B"), "A never takes what B owns");
 }));
 
-test("scanOpencode and recentOpencode skip what another project owns, and one failing session does not stop the rest", quiet(async t => {
+test("explicit OpenCode discovery includes shared history while live following keeps its existing owner", quiet(async t => {
   const { service, conv, make, topics } = setup();
   t.after(() => service.close());
   const a = make("A"), b = make("B");
@@ -174,11 +177,152 @@ test("scanOpencode and recentOpencode skip what another project owns, and one fa
   const client = opencodeClient(sessions, { failRead:new Set(["oc-bad"]) });
   conv.opencodeOverride = client;
   const recent = await conv.recentOpencode({ project:a.project, roots:[a.docs] }, 0);
-  assert.deepEqual(recent.map(x => x.id).sort(), ["oc-a", "oc-bad"]);
+  assert.deepEqual(recent.map(x => x.id).sort(), ["oc-a", "oc-b", "oc-bad"]);
   await conv.scanOpencode([{ project:a.project, roots:[a.docs] }]);
   assert.ok(!client.reads.includes("oc-b"), "a session another project owns is never read");
   assert.deepEqual(titles(topics(a.project)), ["Asked in oc-a"]);
 }));
+
+test("explicit Sync imports shared source folder history into each project once", async t => {
+  const { service, conv, make, say, topics, folder } = setup();
+  t.after(() => service.close());
+  const original = make("Original"), target = make("Cloud history");
+  const ownCode = folder("desktop-code"), shared = folder("cloud-code"), other = folder("cloud-code-other");
+  original.project.codePaths = [ownCode, shared];
+  target.project.codePaths = [shared];
+  say(shared, "shared-claude", "Plan the Cloud release");
+  say(shared, "internal-claude", "Internal PenEcho run");
+  conv.ignoreSession("claude", "internal-claude");
+  say(ownCode, "desktop-claude", "Only in desktop code");
+  say(other, "other-claude", "Outside the shared folder");
+  conv.codexOverride = codexClient([
+    codexThread("shared-codex", shared, "Review the Cloud API"),
+    codexThread("other-codex", other, "Outside the shared folder"),
+  ]);
+  conv.opencodeOverride = opencodeClient([opencodeSession("shared-opencode", shared)]);
+
+  assert.equal((await service.syncRecent(original.project)).added, 4);
+  const before = topics(original.project).map(line => line.text);
+  assert.equal((await service.syncRecent(target.project)).added, 3);
+  assert.deepEqual(titles(topics(target.project)).sort(), ["Asked in shared-opencode", "Plan the Cloud release", "Review the Cloud API"]);
+  assert.ok(topics(target.project).every(line => line.doc.front.code === shared));
+  assert.deepEqual(topics(original.project).map(line => line.text), before);
+  conv.reload();
+  assert.equal((await service.syncRecent(target.project)).added, 0);
+  assert.equal((await service.syncRecent(original.project)).added, 0);
+  assert.equal(topics(target.project).length, 3);
+  assert.equal(conv.records["codex:shared-codex"].projectId, original.project.id);
+});
+
+// A project with several code folders: the busy folder's newest conversations used to fill the one shared 50, so a quiet folder got nothing (xuanan beside penecho_071_version).
+function twoFolders(extra = {}) {
+  const made = setup(extra), busy = made.folder("busy-code"), quiet = made.folder("quiet-code"), { project } = made.make("Two folders");
+  project.codePaths = [busy, quiet];
+  // The busy folder's conversations are all newer than the quiet folder's.
+  const say = (folder, id, text, age) => { const file = made.say(folder, id, text), at = (NOW() - age * 1000) / 1000; fs.utimesSync(file, at, at); };
+  return { ...made, project, busy, quiet, say };
+}
+const foldersOf = (project, topics) => Object.fromEntries(titles(topics).map((title, i) => [title, topics[i].doc.front.code]));
+
+test("Sync from the whole project gives every code folder its own 50, not one 50 for all", quiet(async t => {
+  const { service, conv, project, busy, quiet:other, say, topics } = twoFolders();
+  t.after(() => service.close());
+  for (let i = 0; i < 55; i++) say(busy, `busy-${i}`, `Busy ${i}`, i);
+  for (let i = 0; i < 3; i++) say(other, `quiet-${i}`, `Quiet ${i}`, 1000 + i);
+  const result = await service.syncRecent(project);
+  assert.equal(result.added, 53);
+  const where = foldersOf(project, topics(project));
+  assert.equal(Object.values(where).filter(f => f === busy).length, 50, "the busy folder keeps its 50");
+  assert.deepEqual(Object.keys(where).filter(title => where[title] === other).sort(), ["Quiet 0", "Quiet 1", "Quiet 2"], "the quiet folder's three come in too");
+  // Syncing again brings in the busy folder's last five and nothing is taken twice.
+  assert.equal((await service.syncRecent(project)).added, 5);
+  assert.equal(topics(project).length, 58);
+}));
+
+test("Sync from one folder's tab looks in that folder alone", quiet(async t => {
+  const { service, conv, project, busy, quiet:other, say, topics } = twoFolders();
+  t.after(() => service.close());
+  for (let i = 0; i < 4; i++) say(busy, `busy-${i}`, `Busy ${i}`, i);
+  for (let i = 0; i < 2; i++) say(other, `quiet-${i}`, `Quiet ${i}`, 1000 + i);
+  conv.codexOverride = codexClient([codexThread("cx-busy", busy, "Codex in busy"), codexThread("cx-quiet", other, "Codex in quiet")]);
+  conv.opencodeOverride = opencodeClient([opencodeSession("oc-busy", busy), opencodeSession("oc-quiet", other)]);
+  const result = await service.syncRecent(project, { folder:other });
+  assert.equal(result.added, 4, "two Claude, one Codex and one OpenCode conversation of the quiet folder");
+  assert.deepEqual(Object.values(foldersOf(project, topics(project))), [other, other, other, other]);
+  assert.deepEqual((await service.syncRecent(project, { folder:other })).added, 0);
+  assert.equal((await service.syncRecent(project, { folder:busy })).added, 6);
+  assert.equal(topics(project).length, 10);
+}));
+
+test("the sync route takes the folder of a tab, matched to the project's own folders", quiet(async t => {
+  const root = path.join(temp, `route-${++counter}`), home = path.join(root, "home"), docs = path.join(root, "docs"), busy = path.join(root, "busy"), other = path.join(root, "other");
+  for (const dir of [home, docs, busy, other]) fs.mkdirSync(dir, { recursive:true });
+  const api = createProjectLines({ directory:path.join(root, "state"), agents:createAgents({ env:{ PATH:"" } }), serviceOptions:{ autoWatch:false, conversations:{ home, idleMs:45000 } }, authorizeRead:() => null, authorizeWrite:() => null,
+    readJson:async req => { let body = ""; for await (const chunk of req) body += chunk; return JSON.parse(body || "{}"); }, send:(res, status, data) => { res.writeHead(status, { "content-type":"application/json" }); res.end(JSON.stringify(data)); } });
+  t.after(() => api.close());
+  const project = api.service.store.create({ name:"Route", docsPath:fs.realpathSync(docs), codePath:null });
+  project.followSince = 1; project.codePaths = [fs.realpathSync(busy), fs.realpathSync(other)];
+  const talk = (folder, id, text) => {
+    const dir = path.join(home, ".claude/projects", folder.replace(/[^A-Za-z0-9]/g, "-")); fs.mkdirSync(dir, { recursive:true });
+    const file = path.join(dir, `${id}.jsonl`);
+    fs.writeFileSync(file, `${JSON.stringify({ type:"user", timestamp:new Date(NOW()).toISOString(), cwd:folder, entrypoint:"claude-desktop", message:{ role:"user", content:text } })}\n`);
+    fs.utimesSync(file, NOW() / 1000, NOW() / 1000);
+  };
+  talk(fs.realpathSync(busy), "b1", "In the busy folder"); talk(fs.realpathSync(other), "o1", "In the other folder");
+  const server = http.createServer((req, res) => api.handle(req, res, new URL(req.url, "http://localhost")));
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  t.after(() => new Promise(r => server.close(r)));
+  const sync = async body => (await fetch(`http://127.0.0.1:${server.address().port}/api/lines/projects/${project.id}/sync`, { method:"POST", body:JSON.stringify(body) })).json();
+  // A path that is not one of the project's folders asks for the whole project, never for that path.
+  assert.equal((await sync({ folder:path.join(root, "elsewhere") })).added, 2);
+  const again = await sync({ folder:fs.realpathSync(other) });
+  assert.equal(again.added, 0);
+  talk(fs.realpathSync(other), "o2", "A newer one in the other folder");
+  talk(fs.realpathSync(busy), "b2", "A newer one in the busy folder");
+  assert.equal((await sync({ folder:fs.realpathSync(other) })).added, 1);
+  assert.equal((await sync({})).added, 1);
+}));
+
+test("Sync of a folder that is not one of the project's looks in all of them", quiet(async t => {
+  const { service, project, busy, quiet:other, say, topics } = twoFolders();
+  t.after(() => service.close());
+  say(busy, "busy-1", "Busy one", 1);
+  say(other, "quiet-1", "Quiet one", 2);
+  assert.equal((await service.syncRecent(project, { folder:"" })).added, 2);
+  assert.equal(topics(project).length, 2);
+}));
+
+test("Sync resumes a partial shared history import without replaying the first Ask", async t => {
+  const { service, conv, make, say, topics, folder } = setup();
+  t.after(() => service.close());
+  const original = make("Original"), target = make("Target"), shared = folder("shared-code");
+  original.project.codePaths = [shared];
+  target.project.codePaths = [shared];
+  const file = say(shared, "shared-chat", "The first Ask");
+  const firstSize = fs.statSync(file).size;
+  fs.appendFileSync(file, JSON.stringify({ type:"user", timestamp:new Date(NOW() + 1000).toISOString(), cwd:shared,
+    message:{ role:"user", content:"The second Ask" } }) + "\n");
+  fs.utimesSync(file, NOW() / 1000, NOW() / 1000);
+  assert.equal((await service.syncRecent(original.project)).added, 1);
+
+  const readWhole = conv.readWhole.bind(conv);
+  conv.readWhole = async (source, project, roots, rec, stat, since, full) => {
+    await readWhole(source, project, roots, rec, { size:firstSize, mtimeMs:stat.mtimeMs }, since, full);
+    throw Error("Interrupted while reading the next chunk");
+  };
+  const interrupted = await service.syncRecent(target.project);
+  assert.match(interrupted.warnings?.[0] || "", /Interrupted/);
+  assert.equal(topics(target.project).length, 1);
+  assert.doesNotMatch(topics(target.project)[0].text, /The second Ask/);
+
+  conv.readWhole = readWhole;
+  conv.reload();
+  assert.equal((await service.syncRecent(target.project)).added, 0);
+  const imported = topics(target.project);
+  assert.equal(imported.length, 1);
+  assert.equal(imported[0].doc.steps.filter(step => step.kind === "ask" && step.body.includes("The first Ask")).length, 1);
+  assert.match(imported[0].text, /The second Ask/);
+});
 
 test("syncRecent: one agent source that fails does not stop the others, and says which failed", quiet(async t => {
   const { service, conv, make, say, topics } = setup();

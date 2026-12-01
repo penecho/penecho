@@ -431,7 +431,7 @@ test("desktop shell and Forge config keep the renderer isolated and package nati
   assert.match(desktopReleaseWorkflow, /TimeStamperCertificate/);
   assert.match(main, /credentialProtector = process\.platform === "darwin" \? null : safeStorage/);
   assert.match(main, /readSecret\(paths\.secretFile, credentialProtector\)/);
-  assert.equal(rootPackage.version, "1.5.0");
+  assert.equal(rootPackage.version, "1.5.1");
   const manifestPath = path.join(ROOT, ".penecho-build-manifest.json"),
     buildManifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : null;
   assert.equal(rootPackage.config.desktopVersion, buildManifest?.desktopVersionOverride || rootPackage.version);

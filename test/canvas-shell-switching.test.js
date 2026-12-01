@@ -38,7 +38,7 @@ function frame({ saveFails = () => false } = {}) {
     projectLinesShellTell:message => told.push({ ...message }), setStatus:text => statuses.push(text), projectLinesShellSyncUi:noop,
     projectLinesRememberView:noop, projectLinesRestoreView:noop, projectLinesRememberDoc:noop, projectLinesWasUnsaved:() => false, projectLinesRemember:noop,
     projectLinesBlank:() => false, projectLinesPanelPause:noop, projectLinesBindRail:() => true, projectLinesSyncLinks:noop, projectLinesSyncMoreMenu:noop,
-    projectLinesRenderBreadcrumb:noop, projectLinesRenderContextStrip:noop, projectLinesBindMenuActions:noop, projectLinesEnsureMeta:noop,
+    projectLinesRenderContextStrip:noop, projectLinesBindMenuActions:noop, projectLinesEnsureMeta:noop,
     projectLinesBindSaveLabel:noop, projectLinesWatchInput:noop, projectLinesBindPanel:noop, projectLinesPanel:{}, projectLinesIntervalsWired:true, projectLinesMeta:{}, projectLinesStripState:{},
     projectLinesDestination:() => "/projects.html", projectLinesLanding:() => null, projectLinesActiveLineSlug:() => "", projectLinesShowElsewhere:noop, projectLinesTake:async () => 0,
     projectLinesSettingsHashOf:() => "", applySettingsFromStorage:noop,
@@ -70,6 +70,7 @@ function frame({ saveFails = () => false } = {}) {
     between(bridge, "  const projectLinesNewRun =", "  const projectLinesUnsavedKey") +
     between(bridge, "  async function projectLinesRequest(", "  // A picture from a project") +
     between(bridge, "  async function projectLinesOpen(", "  // The picture a new Canvas") +
+    between(bridge, "  async function projectLinesKeepCopy(", "  // Two pages had this Canvas open") +
     between(bridge, "  async function projectLinesSave(", "  // Saves once the pen has been still") +
     between(bridge, "  async function projectLinesFlushAndDeactivate(", "  // An empty Canvas shows") +
     between(bridge, "  function projectLinesSwitchTarget(", "  async function projectLinesStart()") +
@@ -144,27 +145,49 @@ test("leaving while a Canvas is loading stops it, and it does not come alive beh
   assert.deepEqual(f.shown, []);
 });
 
-test("a Canvas that cannot be saved stays open, whether it is left, switched from or left by its own way back", async () => {
+test("a Canvas that cannot be saved never holds you: its work stays in this browser and comes back when it opens again", async () => {
   let fails = true;
-  const f = frame({ saveFails:() => fails });
+  const f = frame({ saveFails:() => fails }), unsaved = new Set();
+  f.ctx.projectLinesRemember = kept => { const id = f.ctx.run().documentId; if (kept) unsaved.add(id); else unsaved.delete(id); };
+  f.ctx.projectLinesWasUnsaved = () => unsaved.has(f.ctx.run().documentId);
+  f.ctx.projectLinesUnsavedBase = () => "v1";
   f.open("one"); await settle(); f.answer("one"); await settle(); f.draw("stroke"); f.told.length = 0;
 
   f.say({ action:"leave", requestId:"leave-1" }); await settle();
-  assert.deepEqual(f.told, [{ stayed:true, requestId:"leave-1", error:"The disk is full.", project:"p", canvas:"one" }]);
-  f.open("two"); f.open("three"); await settle();
-  assert.deepEqual(f.told.slice(1), [{ stayed:true, requestId:"open-three", error:"The disk is full.", project:"p", canvas:"one" }], "only the last one asked for is answered");
-  await assert.rejects(f.ctx.leave("/projects.html#p"), /disk is full/);
-  assert.equal(f.told.length, 2, "nothing is left");
-  assert.equal(f.front(), "doc-one");
-  assert.equal(f.ctx.run().ready, true);
-  assert.equal(f.ctx.target().source, "one");
-  assert.match(f.statuses.at(-1), /Could not save to the project folder: The disk is full/);
-  assert.deepEqual(f.gets.map(get => get.path), ["one"]);
+  assert.deepEqual(f.told, [{ unsaved:"This Canvas could not be saved: The disk is full. Your changes are kept in this browser and come back when you open it again." }, { left:true, requestId:"leave-1" }]);
+  assert.equal(f.ctx.run().ready, false);
+  assert.equal(unsaved.has("doc-one"), true, "the work is kept as unsaved");
+  assert.deepEqual(f.writes, []);
 
-  fails = false;
+  // Switching from it and leaving by its own way back go on as well.
   f.open("two"); await settle(); f.answer("two"); await settle();
-  assert.deepEqual(f.writes, [{ path:"one", from:"doc-one", ink:"stroke" }]);
   assert.equal(f.front(), "doc-two");
+  assert.ok(f.told.some(said => said.ready && said.canvas === "two"));
+
+  // Opened again, it is the work that was not saved, and it is saved once it can be.
+  f.open("one"); await settle(); f.answer("one"); await settle();
+  assert.equal(f.front(), "doc-one");
+  assert.equal(f.draft.get("doc-one"), "stroke");
+  fails = false;
+  f.told.length = 0;
+  await f.ctx.leave("/projects.html#p"); await settle();
+  assert.deepEqual(f.writes, [{ path:"one", from:"doc-one", ink:"stroke" }]);
+  assert.deepEqual(f.told, [{ leave:"/projects.html#p" }]);
+});
+
+test("saved first by another window, a Canvas being left keeps this window's work as a copy and goes on", async () => {
+  const f = frame(), made = [];
+  const fetch = f.ctx.fetch;
+  f.ctx.fetch = (address, init) => {
+    if (init.method !== "POST") return fetch(address, init);
+    if (address.endsWith("/canvases")) { made.push(JSON.parse(init.body)); return Promise.resolve({ ok:true, json:async () => ({ source:"one-copy", title:"one copy" }) }); }
+    return Promise.resolve({ ok:false, status:409, json:async () => ({ error:"canvas_changed", message:"This Canvas was saved from another page since this page opened it." }) });
+  };
+  f.open("one"); await settle(); f.answer("one"); await settle(); f.draw("mine"); f.told.length = 0;
+  f.say({ action:"leave", requestId:"leave-1" }); await settle();
+  assert.deepEqual(made.map(body => [body.title, body.source.ink]), [["Canvas copy", "mine"]]);
+  assert.deepEqual(f.told, [{ unsaved:"Another window saved this Canvas first. Your changes were kept as “one copy”." }, { left:true, requestId:"leave-1" }]);
+  assert.equal(f.front(), "blank", "the copy is in the folder, so the Canvas is let go of");
 });
 
 test("a stroke made while the Canvas is being left is saved as well", async () => {
@@ -212,6 +235,64 @@ function shellPage({ narrow = false } = {}) {
   return { shell:window.PenEchoCanvasShell, Event:window.Event, document, S, loc, posted, toasts, say, ready, open:(source, project = "p1") => window.PenEchoCanvasShell.open({ project, source, title:source }),
     veil:() => Boolean(document.querySelector(".canvas-stage-veil:not(.is-out)")), last:action => posted.filter(msg => msg.action === action).at(-1) };
 }
+
+test("a card under the pointer reads its Canvas ahead without opening it", () => {
+  const p = shellPage();
+  p.shell.warmSoon();
+  assert.equal(p.shell.prefetch({ project:"p1", source:"one" }), true);
+  assert.equal(p.posted.some(msg => msg.action === "prefetch"), false, "waits until the page has started");
+  p.say({ ready:true, warm:true, project:"", canvas:"" });
+  assert.deepEqual(JSON.parse(JSON.stringify(p.posted.filter(msg => msg.action === "prefetch").map(msg => msg.target))), [{ project:"p1", source:"one", doc:"" }]);
+  assert.equal(p.shell.active, false, "nothing is opened");
+  assert.equal(p.shell.prefetch({ project:"p1", source:"two", doc:"lines/b.md" }), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(p.last("prefetch").target)), { project:"p1", source:"two", doc:"lines/b.md" });
+});
+
+test("hover read-ahead cancels on pointerout, keeps timer across child moves, and covers file-card canvases", async () => {
+  const listeners = new Map(), prefetched = [];
+  const card = (source, cls = "cv-card", kind = "") => {
+    const child = {
+      closest:sel => (cls === "cv-card" && sel.includes(".cv-card")) || (kind === "canvas" && sel.includes('.file-card[data-kind="canvas"]')) ? el : null,
+    };
+    const el = {
+      dataset:{ source, ...(kind ? { kind } : {}) },
+      contains:node => node === el || node === child,
+      closest:child.closest,
+      child,
+    };
+    return el;
+  };
+  const ctx = vm.createContext({
+    document:{ addEventListener:(type, fn) => listeners.set(type, fn) },
+    window:{ PenEchoCanvasShell:{ prefetch:target => prefetched.push(target) } },
+    navigator:{}, setTimeout, clearTimeout,
+    project:() => ({ id:"p1" }),
+    canvasByPath:(_p, source) => ({ topic:source === "files/a.penecho.json" ? "line-a" : "" }),
+  });
+  vm.runInContext(between(read("public/lines/canvases.js"), "// ---------- Read ahead ----------", "// ---------- The rail:"), ctx);
+  const fire = (type, event) => listeners.get(type)?.(event);
+  const c1 = card("files/a.penecho.json"), c2 = card("files/b.penecho.json", "file-card", "canvas");
+
+  // Brief hover followed by pointerout cancels prefetch.
+  fire("pointerover", { target:c1 });
+  await new Promise(r => setTimeout(r, 40));
+  fire("pointerout", { target:c1, relatedTarget:null });
+  await new Promise(r => setTimeout(r, 140));
+  assert.equal(prefetched.length, 0, "leaving the card cancels the pending read-ahead");
+
+  // Moving between child elements inside the same card does not cancel or reset the timer.
+  fire("pointerover", { target:c1 });
+  await new Promise(r => setTimeout(r, 80));
+  fire("pointerout", { target:c1, relatedTarget:c1.child });
+  fire("pointerover", { target:c1.child });
+  await new Promise(r => setTimeout(r, 90));
+  assert.deepEqual(JSON.parse(JSON.stringify(prefetched)), [{ project:"p1", source:"files/a.penecho.json", doc:"lines/line-a.md" }]);
+
+  // File-card canvases on Home/Line shelves also read ahead on focus.
+  fire("focusin", { target:c2 });
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(JSON.parse(JSON.stringify(prefetched[1])), { project:"p1", source:"files/b.penecho.json", doc:"" });
+});
 
 test("the Canvas page is started out of sight, and the first Canvas opens in it without a load", async () => {
   const p = shellPage();
@@ -357,6 +438,18 @@ test("a Canvas that could not be saved keeps its place: close says so, and a swi
   assert.equal(p.shell.active, false);
 });
 
+test("a Canvas let go of without being saved says so, and you still go where you were going", async () => {
+  const p = shellPage();
+  await p.open("one"); p.ready("one");
+  const closing = p.shell.close();
+  const requestId = p.last("leave").requestId;
+  p.say({ unsaved:"Another window saved this Canvas first. Your changes were kept as “one copy”." });
+  p.say({ left:true, requestId });
+  assert.equal(await closing, true);
+  assert.equal(p.shell.active, false);
+  assert.equal(p.toasts.at(-1), "Another window saved this Canvas first. Your changes were kept as “one copy”.");
+});
+
 test("the page you were going to waits for the Canvas, and only moves when it closed", () => {
   for (const [file, pattern] of [
     ["public/lines/main.js", /PenEchoCanvasShell\.close\(\)\.then\(closed => \{\s+if \(transition !== navigationTransition\) return;[^]*?if \(!closed\) \{ setRailGoing\(null\); return; \}/],
@@ -403,15 +496,120 @@ test("closed while its frame was starting, a Canvas is let go of again", async (
   assert.equal(p.shell.active, false);
 });
 
+test("hosted one-window shell keeps Settings over Canvas, syncs address on close, uses hostedGo fallbacks, and recovers from blocked frame loads", async () => {
+  const { document, window } = parseHTML('<!doctype html><html><head></head><body><div id="app"><aside id="rail"></aside><section id="canvasStage" hidden></section></div></body></html>');
+  const posted = [], toasts = [], listeners = [], hostedWent = [], settingsOpened = [];
+  let hostedAddressCalls = 0, assignedUrl = "", sessionChecks = 0, sessionAccount = null;
+  const loc = {
+    href:"https://penecho.ai/canvas/projects.html?hosted=my-canvases#my-canvases/canvases",
+    origin:"https://penecho.ai",
+    pathname:"/canvas/projects.html",
+    search:"?hosted=my-canvases",
+    hash:"#my-canvases/canvases",
+    assign(url) { assignedUrl = url; },
+  };
+  const create = document.createElement.bind(document);
+  document.createElement = tag => { const el = create(tag); if (tag === "iframe") el.contentWindow = { postMessage:msg => posted.push(msg) }; return el; };
+  const S = { cur:"my-canvases", route:{ view:"canvases" }, projects:[{ id:"my-canvases" }], data:{}, shelfPage:false };
+  const HOSTED = { key:"my-canvases", read:false, shared:false };
+  const ctx = vm.createContext({
+    window, document, location:loc, URL, URLSearchParams, S, EMBED:null, HOSTED, lineProjectsHidden:false,
+    SETTINGS_PAGES:new Set(["agents", "providers", "settings", "archived", "setup"]),
+    outsidePage:h => /^#(?:agents|providers|settings|archived|setup)(?:\/|$)/.test(h),
+    parseShelfPage:h => h.startsWith("#settings") ? "settings" : h.startsWith("#agents") ? "agents" : h === "#providers" ? "providers" : false,
+    hostedHash:(raw, key) => /^#?(?:agents|providers|settings|archived|setup)(?:\/|$)/.test(raw) ? raw.replace(/^#/, "") : `${key}/${raw.replace(/^#/, "")}`,
+    hostedGo:path => hostedWent.push(path),
+    hostedAddress:() => { hostedAddressCalls++; },
+    hostedSession:async () => { sessionChecks++; return { account:sessionAccount }; },
+    openSettings:tab => settingsOpened.push(tab),
+    history:{ pushState:(_s, _t, url) => { loc.hash = url; }, replaceState:(_s, _t, url) => { loc.hash = url; }, back() {} },
+    addEventListener:(type, fn) => { if (type === "message") listeners.push(fn); },
+    setTimeout:(fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return t; }, clearTimeout,
+    navigator:{}, matchMedia:() => ({ matches:false }),
+    summaryOf:id => S.projects.find(p => p.id === id), project:() => null, routeToHash:() => "my-canvases/canvases",
+    renderRail() {}, render() {}, syncHash() {}, toast:text => toasts.push(text), loadState:async () => false, refreshAfterChange() {},
+  });
+  // Hosted runs inside the Dashboard iframe, so window.top !== window.
+  window.top = {};
+  vm.runInContext(read("public/lines/canvas-shell.js"), ctx);
+  const shell = window.PenEchoCanvasShell;
+  assert.equal(shell.enabled(), true, "editable hosted project enables one-window shell inside Dashboard iframe");
+
+  HOSTED.read = true;
+  assert.equal(shell.enabled(), false, "read-only hosted project disables shell");
+  assert.equal(await shell.open("/canvas/project?linesProject=my-canvases&linesCanvas=files%2Fa%2Fcanvas.penecho.json"), false);
+  assert.deepEqual(hostedWent, ["/canvas/project?linesProject=my-canvases&linesCanvas=files%2Fa%2Fcanvas.penecho.json"]);
+  assert.equal(assignedUrl, "", "disabled hosted shell falls back via hostedGo, never iframe location.assign");
+  hostedWent.length = 0;
+  HOSTED.read = false;
+
+  // Non-project Canvas URL also routes via hostedGo, never iframe location.assign.
+  assert.equal(await shell.open("/canvas/11111111-2222-4333-8444-555555555555"), false);
+  assert.deepEqual(hostedWent, ["/canvas/11111111-2222-4333-8444-555555555555"]);
+  assert.equal(assignedUrl, "");
+  hostedWent.length = 0;
+
+  // Opening a project Canvas loads /canvas/project?shell=1... and updates parent address.
+  await shell.open("/canvas/project?linesProject=my-canvases&linesCanvas=files%2Fa%2Fcanvas.penecho.json&linesTitle=Arch");
+  const frameEl = document.getElementById("canvasFrame");
+  assert.match(frameEl.getAttribute("src"), /^\/canvas\/project\?shell=1&linesProject=my-canvases&linesCanvas=files%2Fa%2Fcanvas\.penecho\.json/);
+  assert.ok(hostedAddressCalls >= 1);
+  listeners.forEach(fn => fn({ origin:loc.origin, source:frameEl.contentWindow, data:{ source:"penecho-canvas-shell", ready:true, project:"my-canvases", canvas:"files/a/canvas.penecho.json" } }));
+
+  // Navigating to Settings from an active hosted Canvas opens the Settings modal over the live Canvas (not /dashboard.html#settings).
+  await shell.navigateToDestination("/lines/my-canvases#agents/apps");
+  await shell.navigateToDestination("/projects.html#settings/canvas");
+  assert.deepEqual(settingsOpened, ["apps", "canvas"]);
+  assert.equal(shell.active, true, "Canvas stays active beneath Settings on Cloud");
+  assert.deepEqual(hostedWent, [], "Settings does not eject from the hosted shell to Dashboard");
+
+  // Closing Settings without history.back() restores the parent Dashboard address and syncs Canvas settings.
+  hostedAddressCalls = 0;
+  posted.length = 0;
+  assert.equal(shell.onSettingsClosed(false), true);
+  assert.equal(hostedAddressCalls, 1);
+  assert.ok(posted.some(m => m.action === "sync-settings"));
+
+  // A blocked or non-Canvas load inside #canvasFrame (e.g. expired auth redirect to /auth.html) tears down the dead frame and triggers hostedSession().
+  sessionAccount = null;
+  frameEl.contentWindow.projectLinesInShell = false;
+  frameEl.dispatchEvent(new window.Event("load"));
+  await settle();
+  assert.equal(shell.active, false);
+  assert.equal(document.getElementById("canvasFrame"), null);
+  assert.equal(document.getElementById("canvasStage").hidden, true);
+  assert.equal(sessionChecks, 1);
+  assert.deepEqual(toasts, [], "signed-out redirect avoids showing a generic error toast");
+
+  // When still signed in, a failed non-Canvas load reports a clean toast instead of leaving a blocked frame visible.
+  sessionAccount = { id:"acct-1" };
+  await shell.open("/canvas/project?linesProject=my-canvases&linesCanvas=files%2Fb%2Fcanvas.penecho.json&linesTitle=Second");
+  const frame2 = document.getElementById("canvasFrame");
+  frame2.contentWindow.projectLinesInShell = false;
+  frame2.dispatchEvent(new window.Event("load"));
+  await settle();
+  assert.equal(shell.active, false);
+  assert.equal(document.getElementById("canvasFrame"), null);
+  assert.match(toasts.at(-1) || "", /Could not open this Canvas/);
+
+  // projectLinesSettingsHashOf in project-lines-bridge.js recognizes hosted /canvas/projects.html and /lines/<key> settings URLs too.
+  const bridgeCtx = vm.createContext({ URL, location:{ origin:"https://penecho.ai", href:"https://penecho.ai/canvas/project?shell=1" } });
+  vm.runInContext(between(bridge, "  const PROJECT_LINES_SETTINGS_HASH =", "  async function projectLinesFlushAndDeactivate("), bridgeCtx);
+  assert.equal(bridgeCtx.projectLinesSettingsHashOf("/projects.html#agents/apps"), "#agents/apps");
+  assert.equal(bridgeCtx.projectLinesSettingsHashOf("/canvas/projects.html#settings/canvas"), "#settings/canvas");
+  assert.equal(bridgeCtx.projectLinesSettingsHashOf("/lines/my-canvases#providers"), "#providers");
+  assert.equal(bridgeCtx.projectLinesSettingsHashOf("/dashboard.html#billing"), "");
+});
+
 // ---------- Settings ----------
 test("a Canvas that is never loaded again reads every setting the Settings pages write", () => {
   const stored = new Map(Object.entries({
     "penecho-language":"zh", "penecho-canvas-page-scale":"1.2", "penecho-grid":"true", "penecho-grid-style":"lines", "penecho-wheel-zoom":"true", "penecho-auto-delay-ms":"2000",
     "penecho-auto-ai":"true", "penecho-summon-enabled":"false", "penecho-canvas-hints-enabled":"false", "penecho-widget-shadow":"true", "penecho-ai-font":"serif",
-    "penecho-illustration-style":"3d", "penecho-illustration-background":"none", "penecho-ai-effort":"low", "penecho-smart-suggestions":"false", "penecho-pen-intelligence":'{"gestures":false}',
+    "penecho-illustration-style":"3d", "penecho-illustration-background":"none", "penecho-ai-color":"#16a34a", "penecho-ai-effort":"low", "penecho-smart-suggestions":"false", "penecho-pen-intelligence":'{"gestures":false}',
   }));
   const calls = [], call = (name, change = () => {}) => (...args) => { calls.push(name); change(...args); };
-  const state = { language:"en", pageScale:1, gridVisible:true, gridStyle:"dots", wheelZoom:false, autoDelayMs:5000, autoPreference:false, summonEnabled:true, canvasHintsEnabled:true, widgetShadowEnabled:false, aiFont:"rounded", illustrationStyle:"storybook", illustrationBackground:"auto", reasoningEffort:"medium" };
+  const state = { language:"en", pageScale:1, gridVisible:true, gridStyle:"dots", wheelZoom:false, autoDelayMs:5000, autoPreference:false, summonEnabled:true, canvasHintsEnabled:true, widgetShadowEnabled:false, aiFont:"rounded", aiColor:"#2563eb", illustrationStyle:"storybook", illustrationBackground:"auto", reasoningEffort:"medium" };
   const smartSuggest = { enabled:true }, pen = { gestures:true, stepCheck:true };
   const ctx = vm.createContext({
     localStorage:{ getItem:key => stored.get(key) ?? null, setItem:(key, value) => stored.set(key, value) }, state, smartSuggest,
@@ -419,12 +617,13 @@ test("a Canvas that is never loaded again reads every setting the Settings pages
       const next = Number(stored.get("penecho-canvas-page-scale") || 1);
       if (state.pageScale !== next) { state.pageScale = next; calls.push("scale"); }
     } } },
-    AI_FONT_STORAGE_KEY:"penecho-ai-font", ILLUSTRATION_STYLE_STORAGE_KEY:"penecho-illustration-style", ILLUSTRATION_BACKGROUND_STORAGE_KEY:"penecho-illustration-background", SMART_SUGGEST_STORAGE_KEY:"penecho-smart-suggestions",
+    AI_FONT_STORAGE_KEY:"penecho-ai-font", AI_COLOR_STORAGE_KEY:"penecho-ai-color", ILLUSTRATION_STYLE_STORAGE_KEY:"penecho-illustration-style", ILLUSTRATION_BACKGROUND_STORAGE_KEY:"penecho-illustration-background", SMART_SUGGEST_STORAGE_KEY:"penecho-smart-suggestions",
     GRID_PREFERENCE_VERSION_KEY:"v", GRID_PREFERENCE_VERSION:"1",
     applyLanguage:call("language"), updateGridButton:call("grid"), requestRender() {}, updateAutoControl:call("delay"), updateEffortControl:call("effort"),
     setWheelZoom:value => { if (value !== state.wheelZoom) { calls.push("wheel"); state.wheelZoom = value; } },
     setAutoEnabled:call("auto", value => { state.autoPreference = value; }), setSummonEnabled:call("summon", value => { state.summonEnabled = value; }), setCanvasHintsEnabled:call("hints", value => { state.canvasHintsEnabled = value; }), setWidgetShadowEnabled:call("shadow", value => { state.widgetShadowEnabled = value; }),
     normalizeAiFont:value => value || "rounded", setAiFont:call("font", value => { state.aiFont = value; }),
+    normalizeAiColor:value => /^#[0-9a-f]{6}$/i.test(value || "") ? String(value).toLowerCase() : "", setAiColor:call("aiColor", value => { state.aiColor = value; }),
     PenEchoIllustrationStyle:{ normalize:value => value || "storybook", normalizeBackground:value => value || "auto" }, setIllustrationStyle:call("style", value => { state.illustrationStyle = value; }), setIllustrationBackground:call("background", value => { state.illustrationBackground = value; }),
     normalizeToolbarReasoningEffort:value => value || "", setSmartSuggestEnabled:call("suggestions", value => { smartSuggest.enabled = value; }),
     penIntelStoredSettings:() => ({ gestures:true, stepCheck:true, ...JSON.parse(stored.get("penecho-pen-intelligence") || "{}") }), penIntelSetting:name => pen[name], setPenIntelSetting:call("pen", (name, value) => { pen[name] = value; }),
@@ -433,11 +632,12 @@ test("a Canvas that is never loaded again reads every setting the Settings pages
   stored.set("v", "1");
   vm.runInContext(between(core, "  function loadCanvasGridPreference()", "  function normalizeAiFont(") + between(core, "  function applySettingsFromStorage()", "  window.PenEchoOpenSettingsPage"), ctx);
   ctx.applySettingsFromStorage();
-  assert.deepEqual(calls.sort(), ["auto", "background", "delay", "effort", "font", "grid", "hints", "keys and models", "language", "pen", "scale", "shadow", "style", "suggestions", "summon", "wheel"]);
+  assert.deepEqual(calls.sort(), ["aiColor", "auto", "background", "delay", "effort", "font", "grid", "hints", "keys and models", "language", "pen", "scale", "shadow", "style", "suggestions", "summon", "wheel"]);
   assert.equal(state.language, "zh");
   assert.equal(state.pageScale, 1.2);
   assert.equal(state.gridStyle, "lines");
   assert.equal(state.autoDelayMs, 2000);
+  assert.equal(state.aiColor, "#16a34a");
   assert.equal(pen.gestures, false);
   calls.length = 0;
   ctx.applySettingsFromStorage();
@@ -452,7 +652,7 @@ test("every Canvas setting the Settings pages write is one the open Canvas reads
   const settings = read("public/lines/settings.js"), reads = between(core, "  function applySettingsFromStorage()", "  window.PenEchoOpenSettingsPage") + between(core, "  function loadCanvasGridPreference()", "  function normalizeAiFont(");
   const keys = new Set([...settings.matchAll(/lsSet\('(penecho-[a-z-]+)'/g)].map(match => match[1]));
   assert.ok(keys.size >= 15, [...keys].join(" "));
-  const named = { "penecho-ai-font":"AI_FONT_STORAGE_KEY", "penecho-illustration-style":"ILLUSTRATION_STYLE_STORAGE_KEY", "penecho-illustration-background":"ILLUSTRATION_BACKGROUND_STORAGE_KEY", "penecho-smart-suggestions":"SMART_SUGGEST_STORAGE_KEY", "penecho-pen-intelligence":"penIntelStoredSettings", "penecho-mcp-keep-awake":"mcpSyncWakeLock" };
+  const named = { "penecho-ai-font":"AI_FONT_STORAGE_KEY", "penecho-ai-color":"AI_COLOR_STORAGE_KEY", "penecho-illustration-style":"ILLUSTRATION_STYLE_STORAGE_KEY", "penecho-illustration-background":"ILLUSTRATION_BACKGROUND_STORAGE_KEY", "penecho-smart-suggestions":"SMART_SUGGEST_STORAGE_KEY", "penecho-pen-intelligence":"penIntelStoredSettings", "penecho-mcp-keep-awake":"mcpSyncWakeLock" };
   for (const key of keys) assert.ok(reads.includes(`"${key}"`) || reads.includes(named[key] || "\0"), `${key} is written in Settings and not read by applySettingsFromStorage`);
   assert.match(bridge, /if \(msg\.action === "sync-settings"\) applySettingsFromStorage\(\);/);
 });

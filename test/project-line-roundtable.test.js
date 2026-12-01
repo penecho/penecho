@@ -80,7 +80,7 @@ test("delegation accepts a hidden preset and enforces later opt-outs on new and 
   await f.finish(saved.line, work.work);
   for (const p of [both, hidden]) f.service.presets.update(p.id, { allowDelegation:false });
   assert.deepEqual((await f.call({ do:"agents" })).agents, []);
-  await assert.rejects(f.call({ do:"create-line", task:"Empty pool" }), /Allow orchestrator assignments/);
+  await assert.rejects(f.call({ do:"create-line", task:"Empty pool" }), /Auto-assign/);
   await assert.rejects(f.orchestrator.start(f.project, { preset:hidden.id, goal:"Manual start" }), { code:"BAD_AGENT" });
   const coordinator = await f.orchestrator.start(f.project, { preset:manual.id, goal:"Handle this directly" });
   assert.equal(f.state(coordinator.line).running, true, "a person can start a visible coordinator with an empty delegation pool");

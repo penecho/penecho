@@ -247,3 +247,29 @@ test("closing the evidence dialog before loading all batches disconnects its Int
   dialog.close();
   assert.equal(observers[0].disconnected, true);
 });
+
+test("an Orchestrator review's token details show what it used, named as a review, with nothing compared", () => {
+  const evidence = T.create({ workId:"p/deep/work-9--review", taskId:"work-9--review", taskMode:"review" });
+  const a = T.startAttempt(evidence, { agent:"claude", config:{}, resumed:false });
+  T.observe(evidence, a, { type:"assistant", message:{ id:"m1", model:"claude-opus-5-5", content:[], usage:{ input_tokens:1200, cache_read_input_tokens:30000, cache_creation_input_tokens:0, output_tokens:80 } } });
+  T.finish(evidence, a);
+  const tokens = T.forPage(T.summary(evidence, { events:false }));
+  assert.equal(tokens.startup.status, "review", "not a Work that could not be resumed");
+  const pg = page(evidence), host = pg.document.querySelector("#host");
+  pg.c.row = { s:{ id:"work-9--review", kind:"orch-review", isOrchReview:true, workLabel:"Work 9", label:"Orchestrator review", tokens, tokenEvidencePath:"works/deep/work-9--review.tokens.json" }, l:line };
+  pg.c.p = project;
+  host.innerHTML = pg.run("tokenProofBody([row], p)");
+  assert.equal(host.querySelector(".token-proof-work h3").textContent, "Deep-sea icons · Review of Work 9");
+  assert.equal(host.querySelector(".token-proof-work > strong").textContent, "An Orchestrator review: not compared with resuming");
+  assert.doesNotMatch(host.textContent, /could not be resumed|Continued the same conversation/);
+  assert.match(host.textContent, /31,200/);
+});
+
+test("tokenBrief and tokenFewerCount never print a double negative for million- or billion-token increases", () => {
+  const pg = page({});
+  assert.equal(pg.run("tokenBrief(-7520591)"), "7.5M");
+  assert.equal(pg.run("tokenBrief(-1500000000)"), "1.5B");
+  assert.equal(pg.run("tokenBrief(-42500)"), "42.5k");
+  assert.equal(pg.run("tokenFewerCount({ fresh:{ tokensIn:10155780 }, resumed:{ tokensIn:2635189 }, tokensPercent:-285.4 })"), "≈ 7.5M more tokens (285%)");
+  assert.equal(pg.run("tokenFewerCount({ fresh:{ tokensIn:1000000 }, resumed:{ tokensIn:2500000000 }, tokensPercent:99.9 })"), "≈ 2.5B fewer tokens (100%)");
+});

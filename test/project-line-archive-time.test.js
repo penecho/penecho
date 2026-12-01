@@ -55,7 +55,7 @@ for (const hosted of [false, true]) {
     const context = vm.createContext({
       document, navigator:{}, location:{ hash:"", pathname:"/" }, addEventListener() {},
       localStorage:{ getItem:() => null }, HOSTED:hosted, LINE_STATUS:require("../public/lines/line-status.js"),
-      view, render() {}, toast() {}, reopen:(line, action) => service.act(project, line.id, action),
+      view, render() {}, toast() {},
     });
     for (const file of ["core", "state", "composer", "pages", "line"]) {
       vm.runInContext(fs.readFileSync(path.join(__dirname, `../public/lines/${file}.js`), "utf8"), context, { filename:`${file}.js` });
@@ -63,7 +63,11 @@ for (const hosted of [false, true]) {
     document.body.innerHTML = vm.runInContext("archiveHTML(view)", context);
     assert.deepEqual([...document.querySelectorAll(".ar-row .row-name")].map(button => button.dataset.line).sort(), ["job", "separate-archive"]);
     assert.match(document.querySelector(".ar-row:has([data-line=job]) .ar-meta").textContent, /3 sub-sessions/);
-    const reopen = vm.runInContext("S.cur = view.project.id; S.data[S.cur] = view; act = reopen; ACT['reopen-line']", context);
+    Object.assign(context, {
+      api:(url, { body }) => service.act(project, url.split("/").at(-2), "reopen", body),
+      loadState:async () => {}, refreshAfterChange() {},
+    });
+    const reopen = vm.runInContext("S.cur = view.project.id; S.data[S.cur] = view; ACT['reopen-line']", context);
     await reopen(document.querySelector("[data-act=reopen-line][data-line=job]"));
     assert.deepEqual([read("job").status, read("exact-child").status, read("exact-child").why, read("legacy-child").status], ["notes", "waiting", "Needs input", "notes"]);
     assert.equal(read("old-child").commit, "abc1234");
@@ -241,7 +245,7 @@ test("Archive renders the newest entry first from a mixed-order hosted view and 
   const context = vm.createContext({
     document, navigator:{}, location:{ hash:"", pathname:"/" }, addEventListener() {},
     localStorage:{ getItem:() => null }, HOSTED:true, LINE_STATUS:require("../public/lines/line-status.js"),
-    view, render() {}, toast() {}, reopen:(l, action) => service.act(project, l.id, action),
+    view, render() {}, toast() {},
   });
   for (const file of ["core", "state", "composer", "pages", "line"]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, `../public/lines/${file}.js`), "utf8"), context, { filename:`${file}.js` });
@@ -255,7 +259,11 @@ test("Archive renders the newest entry first from a mixed-order hosted view and 
   assert.equal(document.querySelector(".ar-row.is-outdated .ar-meta").textContent, "Outdated");
   assert.equal(buttons[0].textContent, "Back to lines");
   assert.equal(buttons[0].getAttribute("type"), "button");
-  const reopen = vm.runInContext("S.cur = view.project.id; S.data[S.cur] = view; act = reopen; ACT['reopen-line']", context);
+  Object.assign(context, {
+    api:(url, { body }) => service.act(project, url.split("/").at(-2), "reopen", body),
+    loadState:async () => {}, refreshAfterChange() {},
+  });
+  const reopen = vm.runInContext("S.cur = view.project.id; S.data[S.cur] = view; ACT['reopen-line']", context);
   await reopen(buttons[0]);
   assert.ok(service.stateOf(project).lines.some(l => l.id === "a-recent-archive"));
 });

@@ -482,7 +482,7 @@
       <td class="sx-num sx-wide">${money(r.costPerWork)}${r.costPerWork == null ? '' : bar(r.costPerWork, maxCost)}</td>
       <td class="sx-num sx-wide">${r.minutes == null ? '—' : `${r.minutes.toFixed(1)} min`}${r.minutes == null ? '' : bar(r.minutes, maxMin)}</td>
       <td class="sx-num">${r.rating.toFixed(2)}</td><td class="sx-num">${r.works}</td></tr>`).join('');
-    return `<div class="sx-scroll"><table class="sx-table sx-ix-table"><tr><th>Rank</th><th>Model · Agent · Effort</th><th>Score</th><th class="sx-wide">Cost / Work</th><th class="sx-wide">Time / Work</th><th title="Orchestrator score and yours, combined; yours counts twice">Rating</th><th>Works</th></tr>${rows}</table></div>`;
+    return `<div class="sx-scroll"><table class="sx-table sx-ix-table"><tr><th>Rank</th><th>Model · Agent · Effort</th><th>Score</th><th class="sx-wide">Cost / Work</th><th class="sx-wide">Time / Work</th><th title="Method 5.0 difficulty-tiered Bayesian rating (70% Standard + 30% Heavy), 1–5">Rating</th><th>Works</th></tr>${rows}</table></div>`;
   }
   function indexHeatmap(data, current, example = false) {
     const kinds = JOB_KINDS, models = [];
@@ -542,9 +542,13 @@
     const tabs = `<div class="seg sx-seg-sm" role="tablist" aria-label="Kind of job">${[['all', 'All jobs'], ...JOB_KINDS].map(([k, l]) => `<button type="button" role="tab" aria-selected="${kind === k}" data-act="stats-index-kind" data-kind="${k}">${l}<em>${data.tables[k]?.ranked.length || 0}</em></button>`).join('')}</div>`;
     const head = `<div><p class="sx-eyebrow">${escHtml(scope)}</p><h2>Agent index</h2><p class="sx-muted">${about}</p></div>${tabs}`;
     const hint = !onCloud() ? ' Rate Works yourself (optional) or use the Orchestrator (auto-rates) to rank pairings and make Orchestrator decisions more accurate.' : '';
+    const works = Number(data.thresholds?.works), rated = Number(data.thresholds?.rated), installs = Number(data.thresholds?.installs);
+    const need = works > 0 && rated > 0
+      ? `A pairing is ranked after ${works} Works with at least ${rated} rating${rated === 1 ? '' : 's'}${installs > 0 ? `, from ${installs} installs` : ''}, from the Orchestrator or from ${onCloud() ? 'people' : 'you'}.`
+      : `Pairings are ranked from the Orchestrator’s scores and ${onCloud() ? 'people’s' : 'your'} ratings.`;
     const body = table.ranked.length ? `${indexColumns(table.ranked)}${indexTable(table.ranked)}`
-      : `<div class="sx-empty"><b>Not enough rated Works yet</b><p class="sx-muted">A pairing is ranked after ${data.thresholds.works} Works with at least ${data.thresholds.rated} rating${data.thresholds.rated === 1 ? '' : 's'}${data.thresholds.installs ? `, from ${data.thresholds.installs} installs` : ''}, from the Orchestrator or from ${onCloud() ? 'people' : 'you'}.${hint}</p></div>`;
-    const waiting = table.collecting.length ? `<details class="sx-collect"><summary>Not ranked yet (${table.collecting.length})</summary><ul>${table.collecting.slice(0, 40).map(r => `<li><span>${escHtml(pairName(r))}</span><span class="sx-muted">${r.works} Work${r.works === 1 ? '' : 's'} · ${r.rated != null ? `${r.rated} rated` : `${r.installs} install${r.installs === 1 ? '' : 's'}`}</span></li>`).join('')}</ul></details>` : '';
+      : `<div class="sx-empty"><b>Not enough rated Works yet</b><p class="sx-muted">${need}${hint}</p></div>`;
+    const waiting = table.collecting.length ? `<details class="sx-collect"><summary>Not ranked yet (${table.collecting.length})</summary><ul>${table.collecting.slice(0, 40).map(r => `<li><span>${escHtml(pairName(r))}${r.lightOnly ? ' · <em class="sx-scope-tag">Light only</em>' : ''}</span><span class="sx-muted">${r.works} Work${r.works === 1 ? '' : 's'} · ${r.rated != null ? `${r.rated} rated` : `${r.installs} install${r.installs === 1 ? '' : 's'}`}</span></li>`).join('')}</ul></details>` : '';
     return `${card('sx-index', head, body + waiting)}${indexHeatmap(data, kind, example)}${indexValue(table.ranked, example)}`;
   }
   function indexHTML(p) {
@@ -701,7 +705,7 @@
       const ranked = rankRows(catalog.specs.filter(s => s.kinds[kind]).map(s => makeRow(s, s.kinds[kind])));
       tables[kind] = { ranked, collecting:[] };
     }
-    return { projects:3, works:74, thresholds:{ works:3, rated:1 }, tables };
+    return { projects:3, works:74, thresholds:{ works:3, rated:3 }, tables };
   }
   // Deterministic 30-day sample Works so the example Works-by-day, Who-did-the-work, KPIs and Agent record stay consistent.
   const EXAMPLE_DAYS_PATTERN = [

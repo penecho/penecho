@@ -210,13 +210,18 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+const canvasNameKey = name => String(name || '').trim().toLowerCase().replace(/^untitled(?: canvas)?$/, 'untitled');
+const sameCanvasName = (a, b) => canvasNameKey(a) === canvasNameKey(b);
 function flCardHTML(p, it) {
   const items = it.items || [it], many = items.length > 1, st = flState(), line = flLine(p, it);
   const page = it.kind === 'page' ? flPageUrl(p, it) : '';
   const preview = page ? `<div class="fl-page-preview" data-page-url="${esc(`${page}${page.includes('?') ? '&' : '?'}v=${Math.round(it.mtime || 0)}`)}" aria-hidden="true" inert></div>` : '';
   const ext = !many && !it.pic && !it.canvas && !it.folder && it.kind !== 'artifact' ? (/\.([^./]{1,5})$/.exec(it.path) || [])[1] : '';
   const thumb = it.pic ? `<img src="${esc(assetUrl(p, it.pic))}" alt="" loading="lazy">` : `<span class="fl-mark">${ic(FL_ICON[it.kind] || 'file', 26)}${ext ? `<small>${esc(ext)}</small>` : ''}</span>${preview}`;
-  const where = line ? line.title : it.canvas ? (p.myCanvases && !S.cvGroup && it.canvas.group ? it.canvas.group : shortWhen(it.mtime)) : it.kind === 'artifact' ? '' : 'Project folder';
+  // Its line, or a Canvas's old project label in My Canvases, is shown unless it only repeats the item's own name; then its date is.
+  const lineName = line && !sameCanvasName(line.title, it.title) ? line.title : '';
+  const group = p.myCanvases && !S.cvGroup && it.canvas?.group && !sameCanvasName(it.canvas.group, it.title) ? it.canvas.group : '';
+  const where = lineName || (it.canvas || line ? (group || shortWhen(it.mtime)) : it.kind === 'artifact' ? '' : 'Project folder');
   const fav = many ? '' : flFavButton(p, it, `tiny fl-fav${flIsFav(p, it.key) ? ' on' : ''}`);
   const more = it.canvas ? `<button type="button" class="icon-btn tiny fl-more cv-more" data-act="canvas-menu" data-source="${esc(it.source)}" aria-label="More for ${esc(it.title)}" title="More">${ic('more', 16)}</button>` : '';
   const tags = new Set(items.map(flTag)), tag = tags.size === 1 ? [...tags][0] : 'Mixed Lines';
@@ -453,6 +458,23 @@ async function flUndoBatch(p, removed) {
   await afterCanvasChange(p);
   toast(failed.length ? `Some items could not be restored: ${failed.join('; ')}` : 'Selected files restored');
 }
+// The page's own dialog, not the browser's: it looks like the rest of PenEcho and does not stop the page while it is open.
+function flConfirmDelete(title, body) {
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    let sure = false;
+    dialog.className = 'line-command-dialog';
+    dialog.setAttribute('aria-labelledby', 'flDeleteTitle');
+    dialog.innerHTML = `<form><h2 id="flDeleteTitle">${esc(title)}</h2><p>${esc(body)}</p><footer><button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn danger">Delete</button></footer></form>`;
+    $('[data-cancel]', dialog).onclick = () => dialog.close();
+    $('form', dialog).onsubmit = event => { event.preventDefault(); sure = true; dialog.close(); };
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(sure); });
+    document.body.append(dialog);
+    dialog.showModal();
+    // Enter pressed by habit never deletes.
+    $('[data-cancel]', dialog).focus();
+  });
+}
 ACT['file-delete-selected'] = async () => {
   const p = project(), st = flState();
   if (!can('files') || st.deleting) return;
@@ -460,7 +482,7 @@ ACT['file-delete-selected'] = async () => {
   const inUse = items.filter(it => it.usage === 'active').length;
   const them = inUse === 1 ? 'it' : 'them';
   const warn = !inUse ? 'Links from other files may stop working.' : `${items.length === 1 ? 'It is' : `${inUse} of ${items.length} ${inUse === 1 ? 'is' : 'are'}`} in use: Lines, Works and Topics that show ${them} will lose ${them}.`;
-  if (!items.length || !confirm(`Delete ${items.length} selected item${items.length === 1 ? '' : 's'}? Associated Canvas source files and page-folder contents are included. Files remain recoverable in Deleted for 7 days. ${warn}`)) return;
+  if (!items.length || !await flConfirmDelete(`Delete ${items.length} selected item${items.length === 1 ? '' : 's'}?`, `Associated Canvas source files and page-folder contents are included. Files remain recoverable in Deleted for 7 days. ${warn}`)) return;
   items.sort((a, b) => (a.canvas ? 0 : a.folder ? 1 : 2) - (b.canvas ? 0 : b.folder ? 1 : 2));
   st.deleting = true; st.deleteError = ''; flRedraw();
   const done = [], removed = []; let failure = '';
@@ -505,6 +527,8 @@ ACT['file-pick'] = (el, e) => {
   const p = project(), st = flState(), it = flStacked(flShown(p)).find(x => x.key === el.dataset.key) || flItems(p).find(x => x.key === el.dataset.key);
   // While choosing files, a click on a card chooses it too, as in a photo library.
   if (flSelected().size && it && can('files') && (it.items || [it]).every(flSelectable)) { ACT['file-select'](el); return; }
+  // On My Canvases a Canvas opens at once; a project's listing still looks at it in the viewer first.
+  if (p.myCanvases && it?.canvas && !it.items) { flOpen(p, it, el); return; }
   // Anything but a link is looked at in the viewer, over the page (files-view.js); a stack opens on its first picture.
   if (it && it.kind !== 'artifact') {
     if (st.open) { st.open = null; flRedraw(); }

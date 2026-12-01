@@ -476,3 +476,38 @@ process.stdin.on("data", d => prompt += d).on("end", () => {
   assert.match(cloud.text(p.id, "topics/rain/work-2.md"), /It is called Cloudburst\./);
   assert.equal(a.service.stateOf(p).lines.concat(a.service.stateOf(p).landed).find(l => l.slug === "rain").waitingForReply, false);
 });
+
+test("computer sync loop slows to idleMs when idle and runs at everyMs while a Cloud-held run is active", async () => {
+  const { createComputer, ROUND_MS, IDLE_ROUND_MS } = require("../src/server/project-lines/computer.js");
+  assert.equal(ROUND_MS, 10_000);
+  assert.equal(IDLE_ROUND_MS, 30_000);
+  const dir = fs.mkdtempSync(path.join(temp, "cadence-"));
+  const times = [];
+  const service = { runs:new Map(), agents:{ available:() => [] }, foldersHeld:false };
+  const cloudShare = { synced:() => [{ key:"proj-1", rev:"r1", project:{ id:"p1" } }] };
+  const connector = {
+    status:() => ({ accountSession:{ signedIn:true } }),
+    cloudRequest:async () => { times.push(Date.now()); return { projects:[], dropped:[] }; },
+  };
+  const comp = createComputer({ directory:dir, service, cloudShare, connector, everyMs:40, idleMs:150 });
+  closing.push(() => comp.close());
+  // Idle: should wait ~150 ms before first round, so at 90 ms still 0 rounds.
+  await wait(90);
+  assert.equal(times.length, 0, "idle computer waits idleMs before polling Cloud");
+  await until(() => times.length >= 1, "first idle round", 1000);
+  // Start a Cloud-held run and trigger a round so schedule switches to fast everyMs (40 ms).
+  service.runs.set("p1/rain", { lease:{ id:"hold-1", fromCloud:true } });
+  const beforeActive = times.length;
+  await comp.round();
+  // Reset timer to active cadence via set() or wait for next fast ticks.
+  comp.set({ name:"Fast Mac" });
+  await until(() => times.length >= beforeActive + 3, "fast active rounds", 1000);
+  const fastGap = times[times.length - 1] - times[times.length - 2];
+  assert.ok(fastGap < 110, `active Cloud-held run polls at everyMs (gap ${fastGap} ms)`);
+  // Once the held run finishes, cadence slows back to idleMs.
+  service.runs.clear();
+  await until(() => times.length >= beforeActive + 5, "return to idle rounds", 1500);
+  const slowGap = times[times.length - 1] - times[times.length - 2];
+  assert.ok(slowGap >= 120, `idle cadence returns to idleMs after held run ends (gap ${slowGap} ms)`);
+  comp.close();
+});

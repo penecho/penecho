@@ -210,7 +210,7 @@ function keepProgressHTML(g) {
 }
 
 function projectCloudSettingsHTML(project) {
-  if (project.myCanvases || project.readOnly || HOSTED?.read || HOSTED?.shared) return '';
+  if (project.myCanvases || project.quickLines || project.readOnly || HOSTED?.read || HOSTED?.shared) return '';
   const message = HOSTED?.onComputer ? 'Manage sharing and sync in PenEcho on the computer that syncs this project.' : 'Checking PenEcho Cloud…';
   return `<section class="set-row project-cloud-settings" id="projectCloudSettings" aria-labelledby="projectCloudTitle">
     <h2 id="projectCloudTitle" tabindex="-1">${ic('cloud', 17)}Cloud and sharing</h2>
@@ -400,7 +400,7 @@ ACT['project-cloud-setting'] = (button) => {
   if (command === 'create' || command === 'stop' || (command === 'enable' && !model.hosted)) return changeCloudSettings(model, command);
 };
 
-const keepable = p => Boolean(p && S.cloudAccount?.signedIn && !p.myCanvases && !p.archived && !HOSTED);
+const keepable = p => Boolean(p && S.cloudAccount?.signedIn && !p.myCanvases && !p.quickLines && !p.archived && !HOSTED);
 // penecho.ai: a project kept in step with a computer says, in its bar, when the computer last synced it (Cloud's computerSyncedAt).
 function syncedTag(bar) {
   const right = bar && $('.bar-right', bar); if (!right) return;
@@ -736,6 +736,13 @@ function runMenuCredits(menu, agents) {
   placeMenu(menu);
 }
 
-// Asked once now and then every minute, as the account row always was.
-loadCloudAccount();
-setInterval(loadCloudAccount, 60 * 1000);
+// Asked once now and then every minute while visible, as the account row always was.
+let cloudAccountAt = 0;
+const refreshCloudAccount = () => { cloudAccountAt = Date.now(); return loadCloudAccount(); };
+refreshCloudAccount();
+setInterval(() => { if (typeof document === 'undefined' || !document.hidden) refreshCloudAccount(); }, 60 * 1000);
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - cloudAccountAt >= 60 * 1000) refreshCloudAccount();
+  });
+}

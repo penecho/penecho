@@ -64,6 +64,8 @@ function makeHarness({ projectOverrides = {}, lineOverrides = {}, stepOverrides 
   const copied = [];
   const toasts = [];
   const requests = [];
+  const menus = [];
+  const pasteboards = [];
   const c = vm.createContext({
     document,
     window,
@@ -75,6 +77,7 @@ function makeHarness({ projectOverrides = {}, lineOverrides = {}, stepOverrides 
     HOSTED:null,
     EMBED:null,
     S:{ cur:proj.id, route:{ view:"line", line:line.id, step:work.id }, thisComputer:true },
+    navigator:{ platform:"MacIntel" },
     project:() => proj,
     lineById:(p, id) => p.lines.find(l => l.id === id),
     stationById:(l, id) => l.stations.find(s => s.id === id),
@@ -86,6 +89,8 @@ function makeHarness({ projectOverrides = {}, lineOverrides = {}, stepOverrides 
     esc:v => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch])),
     stepLabel:s => s.label || "Work",
     fileEntry:(p, filePath) => p.files.find(f => f.path === filePath),
+    canvasByPath:() => null,
+    assetUrl:(_p, filePath) => `/asset/${filePath}`,
     docById:() => null,
     loadDoc:async () => null,
     api:async (url, opts) => { requests.push({ url, opts }); return { rows:[], seq:0 }; },
@@ -95,6 +100,10 @@ function makeHarness({ projectOverrides = {}, lineOverrides = {}, stepOverrides 
     can:() => true,
     availableAgents:() => [],
     copyText:(text, msg) => copied.push({ text, msg }),
+    pasteboard:async payload => { pasteboards.push(payload); return true; },
+    filesLabel:({ attachments, what }) => `${attachments} ${what}${attachments === 1 ? "" : "s"}`,
+    openMenu:(anchor, items, opts) => menus.push({ anchor, items, opts }),
+    menuAnchorRect:() => ({ left:0, top:0, width:100, height:28 }),
     toast:msg => toasts.push(msg),
     reducedMotion:() => true,
     lineState:() => "ready",
@@ -117,16 +126,17 @@ function makeHarness({ projectOverrides = {}, lineOverrides = {}, stepOverrides 
   for (const file of ["work-pricing.js", "line-status.js", "markdown.js", "line.js"]) {
     vm.runInContext(read(file), c, { filename:file });
   }
-  return { document, $, $$, c, proj, line, work, copied, toasts, requests };
+  return { document, $, $$, c, proj, line, work, copied, toasts, requests, menus, pasteboards };
 }
 
-test("Work panel Focused Toolbar renders Refer, desktop link, Work file, and copy paths while footer keeps Details and metadata", () => {
+test("Work panel Focused Toolbar combines Copy result, Copy file paths, and Markdown source in one top bar while footer keeps Details and metadata", async () => {
   const h = makeHarness();
   h.c.panelInto(h.proj, h.line, h.work);
 
   const toolbar = h.$("#lpPanel #lppToolbar.lpp-toolbar");
   assert.ok(toolbar, "sticky Focused Toolbar #lppToolbar exists");
   assert.equal(toolbar.hidden, false);
+  assert.equal(h.$("#lppResultTools"), null, "duplicate #lppResultTools row below toolbar is removed");
 
   const referBtn = h.$('[data-act="line-refer"]', toolbar);
   assert.ok(referBtn, "Refer button renders in Focused Toolbar");
@@ -142,12 +152,39 @@ test("Work panel Focused Toolbar renders Refer, desktop link, Work file, and cop
   assert.equal(workFileBtn.dataset.doc, "works/demo-line/work-1.md");
   assert.equal(workFileBtn.textContent, "Work file");
 
-  const copyRefsBtn = h.$('[data-act="copy-refs"]', toolbar);
-  assert.ok(copyRefsBtn, "copy-refs button renders in Focused Toolbar using project.vault.path");
+  // Combined right-side utility group: 1-click Copy result + chevron menu with Copy file paths + Markdown source toggle.
+  const rightGroup = h.$(".lpp-tb-right", toolbar);
+  assert.ok(rightGroup, "right-aligned utility group renders in toolbar");
+  const copyMain = h.$('.lpp-tb-copy-split [data-act="copy-step"]', rightGroup);
+  const copyPick = h.$('.lpp-tb-copy-split [data-act="copy-menu"]', rightGroup);
+  const srcBtn = h.$('[data-act="result-mode"].lpp-src', rightGroup);
+  assert.ok(copyMain, "primary 1-click Copy button renders in combined split control");
+  assert.ok(copyPick, "Copy menu chevron renders in combined split control");
+  assert.ok(srcBtn, "Markdown source toggle renders beside Copy in Focused Toolbar");
+  assert.equal(srcBtn.getAttribute("aria-pressed"), "false");
+
   const expectedRefs = "Work file: /Users/test/Docs/works/demo-line/work-1.md\nLine file: /Users/test/Docs/lines/demo-line.md";
-  assert.equal(copyRefsBtn.dataset.refs, expectedRefs);
-  h.c.ACT["copy-refs"](copyRefsBtn);
-  assert.deepEqual(h.copied[0], { text:expectedRefs, msg:"Copied the Work and Line file paths" });
+  assert.equal(copyPick.dataset.refs, expectedRefs);
+
+  // Clicking primary Copy copies the Work result.
+  await h.c.ACT["copy-step"](copyMain);
+  assert.deepEqual(h.copied[0], { text:"Done.", msg:"Copied" });
+
+  // Clicking chevron opens unified menu with Copy result and Copy file paths.
+  h.c.ACT["copy-menu"](copyPick);
+  assert.equal(h.menus.length, 1);
+  assert.equal(h.menus[0].opts.align, "right");
+  const menuLabels = Array.from(h.menus[0].items.filter(x => x.label), x => x.label);
+  assert.deepEqual(menuLabels, ["Copy result", "Copy file paths"]);
+  h.menus[0].items.find(x => x.label === "Copy file paths").fn();
+  assert.deepEqual(h.copied[1], { text:expectedRefs, msg:"Copied the Work and Line file paths" });
+
+  // Clicking Markdown source toggle updates #lppResult and aria-pressed in the toolbar.
+  h.c.ACT["result-mode"](srcBtn);
+  assert.equal(h.$('#lppToolbar [data-act="result-mode"]').getAttribute("aria-pressed"), "true");
+  assert.ok(h.$("#lppResult .src"), "Markdown source view renders in #lppResult");
+  h.c.ACT["result-mode"](h.$('#lppToolbar [data-act="result-mode"]'));
+  assert.equal(h.$('#lppToolbar [data-act="result-mode"]').getAttribute("aria-pressed"), "false");
 
   const footer = h.$("#lpPanel .lpp-bottom");
   assert.ok(footer, "clean .lpp-bottom footer exists");
@@ -161,7 +198,7 @@ test("Work panel Focused Toolbar renders Refer, desktop link, Work file, and cop
   assert.ok(folderBtn, "folder copy button renders");
   assert.equal(folderBtn.dataset.path, "/Users/test/workspace/repo");
   h.c.ACT["copy-path"](folderBtn);
-  assert.deepEqual(h.copied[1], { text:"/Users/test/workspace/repo", msg:"Copied the folder path" });
+  assert.deepEqual(h.copied[2], { text:"/Users/test/workspace/repo", msg:"Copied the folder path" });
 
   const meta = h.$("#lppWhere .where-card", footer);
   assert.ok(meta, "quiet metadata strip renders");
@@ -177,7 +214,14 @@ test("Work panel Focused Toolbar renders Refer, desktop link, Work file, and cop
   assert.equal(h.$("svg", footBtn).getAttribute("data-ic"), "down");
 });
 
-test("Work panel toolbar hides copy-refs on hosted projects (no local docs root) and supports terminal commands + live refresh", () => {
+test("Work panel toolbar keeps its actions on one row and shrinks the command instead", () => {
+  const css = read("line.css");
+  assert.match(css, /\.lpp-toolbar\s*\{[^}]*flex-wrap:\s*nowrap/);
+  assert.match(css, /\.lpp-toolbar \.wc-cmd\s*\{[^}]*flex:\s*0 1 auto/);
+});
+
+test("Work panel toolbar adapts for hosted projects, no-result works, Mac attachments, and live refresh", async () => {
+  // 1. Hosted project (no local docs root): 1-click Copy + Markdown source without split menu or copy-refs.
   const h = makeHarness({
     projectOverrides:{ vault:{ path:"", code:[] }, docsPath:"" },
     lineOverrides:{
@@ -191,6 +235,9 @@ test("Work panel toolbar hides copy-refs on hosted projects (no local docs root)
   h.c.panelInto(h.proj, h.line, h.work);
 
   assert.equal(h.$("#lpPanel [data-act='copy-refs']"), null, "no local path copy button without docs root");
+  assert.equal(h.$("#lpPanel #lppToolbar [data-act='copy-menu']"), null, "single Copy button without menu when only result text is available");
+  assert.ok(h.$("#lpPanel #lppToolbar [data-act='copy-step']"), "1-click Copy button renders in toolbar on hosted projects");
+  assert.ok(h.$("#lpPanel #lppToolbar [data-act='result-mode']"), "Markdown source toggle renders in toolbar on hosted projects");
   assert.ok(h.$("#lpPanel #lppToolbar [data-act='preview-work-file']"), "Work file button still renders in toolbar");
 
   const cmdBtn = h.$("#lpPanel #lppToolbar [data-act='copy-command']");
@@ -207,10 +254,40 @@ test("Work panel toolbar hides copy-refs on hosted projects (no local docs root)
   h.c.refreshLine();
 
   assert.equal(h.$("#lppFoot"), footBefore, "#lppFoot element is preserved across refreshLine()");
-  assert.ok(h.$("#lpPanel #lppToolbar [data-act='copy-refs']"), "copy-refs appears in toolbar after refreshLine()");
+  const refreshedPick = h.$("#lpPanel #lppToolbar [data-act='copy-menu']");
+  assert.ok(refreshedPick, "combined Copy split menu appears in toolbar once docs root is available");
+  assert.match(refreshedPick.dataset.refs, /Work file: \/Users\/test\/Docs\/works\/demo-line\/work-1\.md/);
   assert.match(h.$("#lppWhere").textContent, /feat\/redesign/);
   assert.match(h.$("#lppWhere").textContent, /gpt-6\.2-sol/);
   assert.match(h.$("#lppWhere").textContent, /high effort/);
+
+  // 2. Work with no result yet (active / empty out): 1-click Copy paths icon, no Markdown source toggle.
+  const active = makeHarness({ stepOverrides:{ state:"active", out:"" } });
+  active.c.panelInto(active.proj, active.line, active.work);
+  assert.ok(active.$("#lppToolbar [data-act='copy-refs']"), "1-click copy-refs icon shows when no result text exists yet");
+  assert.equal(active.$("#lppToolbar [data-act='copy-step']"), null);
+  assert.equal(active.$("#lppToolbar [data-act='result-mode']"), null);
+
+  // 3. Mac with attached picture: menu lists Copy text, Copy 1 picture, and Copy file paths; copying text switches primary button to Copy 1 picture.
+  const picPath = "files/demo-line/shot.png";
+  const withPic = makeHarness({
+    projectOverrides:{ files:[{ path:picPath, mtime:1 }] },
+    stepOverrides:{ pictures:[{ path:picPath, title:"Shot" }] },
+  });
+  withPic.c.panelInto(withPic.proj, withPic.line, withPic.work);
+  const picPick = withPic.$("#lppToolbar [data-act='copy-menu']");
+  assert.ok(picPick);
+  withPic.c.ACT["copy-menu"](picPick);
+  assert.deepEqual(
+    Array.from(withPic.menus[0].items.filter(x => x.label), x => x.label),
+    ["Copy text", "Copy 1 picture", "Copy file paths"],
+  );
+  await withPic.c.ACT["copy-step"](withPic.$("#lppToolbar [data-act='copy-step']"));
+  const followUpFilesBtn = withPic.$("#lppToolbar .lpp-tb-copy-main[data-act='copy-files']");
+  assert.ok(followUpFilesBtn, "primary Copy switches to Copy 1 picture right after copying text on Mac");
+  await withPic.c.ACT["copy-files"](followUpFilesBtn);
+  assert.deepEqual(Array.from(withPic.pasteboards[0].paths), [picPath]);
+  assert.ok(withPic.$("#lppToolbar .lpp-tb-copy-main[data-act='copy-step']"), "primary Copy resets to Copy text after copying files");
 });
 
 test("Focused Toolbar keeps Review button in toolbar AND below Work output, shows full review notes unfolded, and provides Difficulty dropdown + inline Canvas", () => {

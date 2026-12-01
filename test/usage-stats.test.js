@@ -254,10 +254,10 @@ test("a busy app still sends at five minutes", async t => {
   stats.close();
 });
 
-test("agent results: days from install/opt-in through today, unchanged days skipped, only valid rows, two projects summed", async t => {
+test("agent results: completed days from install/opt-in on, unchanged days skipped, only valid rows, two projects summed", async t => {
   const asked = [], good = { runner:"claude", model:"claude-opus-5-5", effort:"medium", kind:"code", works:2, finished:1, failed:0, stopped:1, followups:1, scoreSum:4.3, scoreCount:1, good:1, bad:0, minutes:7, tokens:1000, costUsd:0.5 };
   const each = (window, make) => { const out = []; for (let at = Date.parse(`${window.from}T00:00:00Z`); at <= Date.parse(`${window.to}T00:00:00Z`); at += DAY) out.push(...make(new Date(at).toISOString().slice(0, 10))); return out; };
-  // Fresh install on Nov 2 must never send pre-install Works (Oct 31, Nov 1); post-install Works on Nov 2 upload right away.
+  // Fresh install on Nov 2 must never send pre-install Works (Oct 31, Nov 1), and a day still running is never sent either.
   // A score is 1 to 5 to one decimal; impossible raw sums (-0.09, 0.91, 9) are dropped before rounding, and merged daily rows round up once.
   let rows = window => each(window, day => [
     { ...good, day },
@@ -271,24 +271,26 @@ test("agent results: days from install/opt-in through today, unchanged days skip
     { ...good, day, model:"claude-sonnet-5-5", scoreSum:4.21 },
   ]);
   const { stats, sent, advance, respond } = harness(t, { agentRows:window => { asked.push(window); return rows(window); } });
+  assert.equal(stats.report().agentDays, undefined, "a day that is still running is never uploaded");
+  advance(1); // Nov 3 09:00: Nov 2 is a completed UTC day.
   const preview = stats.status().report;
   const merged = { ...good, day:"2026-11-02", works:6, finished:3, stopped:3, followups:3, scoreSum:12.9, scoreCount:3, good:3, minutes:21, tokens:3000, costUsd:1.5, tokensIn:0, tokensOut:0, tokensCached:0 };
   const mergedSonnet = { ...good, day:"2026-11-02", model:"claude-sonnet-5-5", works:4, finished:2, stopped:2, followups:2, scoreSum:8.5, scoreCount:2, good:2, minutes:14, tokens:2000, costUsd:1, tokensIn:0, tokensOut:0, tokensCached:0 };
   assert.deepEqual(preview.agents, [merged, mergedSonnet], "Settings shows exactly the rows sent; invalid rows and extra fields never leave; two projects' rows merge before rounding up once");
   assert.deepEqual(preview.agentDays, ["2026-11-02"], "only days from install onward (never pre-install days)");
-  assert.equal(preview.agentRevision, 1);
   assert.deepEqual(asked.at(-1), { from:"2026-11-02", to:"2026-11-02" });
+  assert.equal(preview.agentRevision, Math.floor(Date.UTC(2026, 10, 3, 9) / 1000), "a revision is a clock-backed whole second");
   assert.equal(await stats.send(), true);
   assert.deepEqual(sent.at(-1).body.agents, preview.agents);
   assert.deepEqual(sent.at(-1).body.agentDays, preview.agentDays);
-  assert.equal(sent.at(-1).body.agentRevision, 1);
-  assert.equal(await stats.send(), false, "an unchanged day (including today) is not sent again");
+  assert.equal(sent.at(-1).body.agentRevision, preview.agentRevision);
+  assert.equal(await stats.send(), false, "an unchanged day is not sent again");
   assert.equal(sent.length, 1);
-  // New Works/ratings later on the same UTC day replace today atomically via a bumped revision.
+  // New Works/ratings for a day already sent replace that day atomically via a bumped revision.
   rows = window => each(window, day => [{ ...good, day, works:3, finished:2, scoreSum:5, scoreCount:1 }]);
-  assert.equal(await stats.send(), true, "same-day updates re-send today atomically");
+  assert.equal(await stats.send(), true, "a changed day re-sends that day atomically");
   assert.deepEqual(sent.at(-1).body.agentDays, ["2026-11-02"]);
-  assert.equal(sent.at(-1).body.agentRevision, 2);
+  assert.ok(sent.at(-1).body.agentRevision > preview.agentRevision, "a replacement day carries a higher revision");
   rows = window => each(window, day => [{ ...good, day }, { ...good, day, runner:"Not Valid" }, { ...good, day, scoreSum:9 }, { ...good, day, title:"secret" }]);
   assert.equal(await stats.send(), true);
   respond(500); advance(1);
@@ -305,16 +307,18 @@ test("agent results: days from install/opt-in through today, unchanged days skip
   advance(5);
   assert.deepEqual(stats.report().agents, [], "turning ratings off stops agent rows even while usage counts stay on");
   assert.equal(await stats.send(), false);
-  // Re-enabling on Nov 9 must never send days from the opt-out window (Nov 5-8); Nov 9 itself is eligible from re-enable onward.
+  // Re-enabling on Nov 10 must never send days from the opt-out window (Nov 5-9): only completed days from the re-enable day on.
   rows = window => each(window, day => [{ ...good, day }]);
   stats.setPreferences({ enabled:false, ratingsEnabled:true });
-  assert.deepEqual(stats.report().agentDays, ["2026-11-09"], "re-enabling ratings excludes opt-out days and starts at the re-enable day");
+  assert.equal(stats.report().agentDays, undefined, "the re-enable day itself is not complete yet");
+  advance(1); // Nov 11: Nov 10 is a completed day.
+  assert.deepEqual(stats.report().agentDays, ["2026-11-10"], "re-enabling ratings excludes opt-out days and starts at the re-enable day");
   assert.equal(await stats.send(), true, "model ratings send from the re-enable day onward");
   assert.deepEqual(sent.at(-1).body.days, []);
-  assert.deepEqual(sent.at(-1).body.agents.map(r => r.day), ["2026-11-09"]);
+  assert.deepEqual(sent.at(-1).body.agents.map(r => r.day), ["2026-11-10"]);
   advance(1);
   assert.equal(await stats.send(), true);
-  assert.deepEqual(sent.at(-1).body.agents.map(r => r.day), ["2026-11-10"]);
+  assert.deepEqual(sent.at(-1).body.agents.map(r => r.day), ["2026-11-11"]);
 });
 
 test("a late rating, a new kind or a deleted Work sends that day again whole, so Cloud replaces it instead of adding (PE-817)", async t => {
@@ -325,14 +329,15 @@ test("a late rating, a new kind or a deleted Work sends that day again whole, so
   advance(2); // Nov 4: Nov 2 and Nov 3 are completed.
   assert.equal(await stats.send(), true);
   assert.deepEqual(sent.at(-1).body.agentDays, ["2026-11-02", "2026-11-03"]);
-  assert.equal(sent.at(-1).body.agentRevision, 1);
+  assert.equal(sent.at(-1).body.agentRevision, Math.floor(Date.UTC(2026, 10, 4, 9) / 1000), "the revision is the sending instant in whole seconds");
+  const firstRevision = sent.at(-1).body.agentRevision;
   advance(1); // Nov 5.
   // Nov 3's Work got its kind and a rating; Nov 2's Work was deleted; Nov 4 had none.
   byDay["2026-11-03"] = [{ ...row, day:"2026-11-03", kind:"code", scoreSum:4, scoreCount:1 }]; delete byDay["2026-11-02"];
   assert.equal(await stats.send(), true);
   assert.deepEqual(sent.at(-1).body.agentDays, ["2026-11-02", "2026-11-03"], "both changed days go again in full; the unchanged empty day does not");
   assert.deepEqual(sent.at(-1).body.agents, [{ ...row, day:"2026-11-03", kind:"code", scoreSum:4, scoreCount:1 }], "the deleted day goes with no rows, so Cloud clears it");
-  assert.equal(sent.at(-1).body.agentRevision, 2);
+  assert.ok(sent.at(-1).body.agentRevision > firstRevision, "a later send always carries a higher revision");
   advance(1);
   assert.equal(await stats.send(), false, "nothing changed: no request");
   assert.equal(sent.length, 2);
@@ -344,7 +349,7 @@ test("30 days of many results go in several requests of whole days, none cut off
   const models = Array.from({ length:30 }, (_, i) => `model-${i}`);
   const rowsFor = ({ from, to }) => { const out = []; for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += DAY) for (const model of models) out.push({ ...row, model, day:new Date(at).toISOString().slice(0, 10) }); return out; };
   const stateDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "penecho-usage-"));
-  // Existing install opted in on Oct 4: all 29 completed days (Oct 4..Nov 1) are eligible.
+  // Existing install opted in on Oct 4: the 29 completed days since then (Oct 4..Nov 1) are eligible.
   fs.writeFileSync(path.join(stateDirectory, "usage-stats.json"), JSON.stringify({ enabled:false, ratingsEnabled:true, installation:"a".repeat(32), agentsThrough:"2026-10-29", agentsFrom:"2026-10-04" }));
   let failAt = 3, calls = 0;
   const { stats, sent } = harness(t, { stateDirectory, agentRows:rowsFor,
@@ -353,7 +358,7 @@ test("30 days of many results go in several requests of whole days, none cut off
   assert.equal(sent.length, 3);
   for (const { body, bytes } of sent) { assert.ok(body.agents.length <= 200); assert.ok(bytes <= 90_000); assert.deepEqual([...new Set(body.agents.map(r => r.day))], body.agentDays, "whole days only"); }
   const stored = new Set(sent.slice(0, 2).flatMap(({ body }) => body.agentDays));
-  assert.equal(sent[0].body.agentDays[0], "2026-10-04", "the window is the 30 days penecho.ai shows: today and 29 completed days before");
+  assert.equal(sent[0].body.agentDays[0], "2026-10-04", "the window is the last 30 days penecho.ai shows, floored at the opt-in day; today is never part of it");
   assert.notEqual(JSON.parse(fs.readFileSync(stats.file, "utf8")).agentsThrough, "2026-11-01", "an incomplete send is not complete");
   failAt = 0;
   const before = sent.length;
@@ -361,19 +366,22 @@ test("30 days of many results go in several requests of whole days, none cut off
   const resent = sent.slice(before).flatMap(({ body }) => body.agentDays);
   assert.equal(resent.some(day => stored.has(day)), false, "stored days are not sent again");
   const all = [...stored, ...resent].sort();
-  assert.equal(all.length, 30); assert.equal(all[0], "2026-10-04"); assert.equal(all.at(-1), "2026-11-02");
-  assert.equal(sent.slice(0, 2).concat(sent.slice(before)).reduce((n, { body }) => n + body.agents.length, 0), 900, "every row of every day (including today) arrived");
+  assert.equal(all.length, 29); assert.equal(all[0], "2026-10-04"); assert.equal(all.at(-1), "2026-11-01");
+  assert.equal(sent.slice(0, 2).concat(sent.slice(before)).reduce((n, { body }) => n + body.agents.length, 0), 870, "every row of every completed day arrived, and no row of today");
   assert.equal(JSON.parse(fs.readFileSync(stats.file, "utf8")).agentsThrough, "2026-11-01");
 });
 
 test("fresh and legacy state enforce opt-in floors and never retroactively upload earlier days (PE-817)", async t => {
   const row = { runner:"codex", model:"gpt-6.2-sol", effort:"xhigh", kind:"code", works:1, finished:1, failed:0, stopped:0, followups:0, scoreSum:5, scoreCount:1, good:1, bad:0, minutes:4, tokens:500, costUsd:0, tokensIn:400, tokensOut:100, tokensCached:0 };
-  // 1) Fresh install on 2026-11-02: pre-install Works (Oct 31, Nov 1) must never upload on send() or sendRecent(7); post-install Nov 2 is eligible.
+  // 1) Fresh install on 2026-11-02: pre-install Works (Oct 31, Nov 1) must never upload on send() or sendRecent(7);
+  //    the install day itself goes only once it is a completed UTC day (Nov 3 onward).
   const fresh = harness(t, { agentRows:({ from, to }) => ["2026-10-31", "2026-11-01", "2026-11-02"].filter(d => d >= from && d <= to).map(day => ({ ...row, day })) });
   fresh.stats.setPreferences({ enabled:false });
   const savedFresh = JSON.parse(fs.readFileSync(fresh.stats.file, "utf8"));
   assert.equal(savedFresh.agentsFrom, "2026-11-02");
   assert.equal(savedFresh.ranOnFrom, "2026-11-02");
+  assert.equal(await fresh.stats.send(), false, "the install day is still running");
+  fresh.advance(1); // Nov 3: Nov 2 is complete.
   assert.equal(await fresh.stats.send(), true);
   assert.deepEqual(fresh.sent[0].body.agentDays, ["2026-11-02"], "never uploads pre-install Oct 31 or Nov 1");
   const recentFresh = await fresh.stats.sendRecent(7);
@@ -496,8 +504,8 @@ test("scheduled send() and manual sendRecent() are serialized with strictly incr
   assert.equal((await second).sent, true);
   assert.equal(maxInFlight, 1);
   assert.equal(delivered.length, 2);
-  assert.equal(delivered[0].agents[0].works, 1); assert.equal(delivered[0].agentRevision, 1);
-  assert.equal(delivered[1].agents[0].works, 2); assert.equal(delivered[1].agentRevision, 2);
+  assert.equal(delivered[0].agents[0].works, 1); assert.equal(delivered[0].agentRevision, Math.floor(Date.UTC(2026, 10, 3, 9) / 1000));
+  assert.equal(delivered[1].agents[0].works, 2); assert.equal(delivered[1].agentRevision, delivered[0].agentRevision + 1, "a second request in the same second still steps up");
   // Next day: Local digest matches the 2-Work snapshot that committed last on Cloud.
   advance(1);
   assert.equal(await stats.send(), false);
@@ -536,8 +544,8 @@ test("the person can send their last 7 days of agent results now, as whole days"
   stats.setPreferences({ enabled:false });
   const result = await stats.sendRecent(7);
   assert.equal(result.sent, true); assert.equal(result.rows, 1);
-  assert.deepEqual(asked.at(-1), { from:"2026-10-26", to:"2026-11-02" }, "the last 7 completed days plus today");
-  assert.equal(sent.length, 1); assert.equal(sent[0].body.agents.length, 1); assert.deepEqual(sent[0].body.agentDays, ["2026-11-02"]);
+  assert.deepEqual(asked.at(-1), { from:"2026-10-26", to:"2026-11-01" }, "the last 7 days, ending with the last completed one");
+  assert.equal(sent.length, 1); assert.equal(sent[0].body.agents.length, 1); assert.deepEqual(sent[0].body.agentDays, ["2026-11-01"]);
   assert.deepEqual(sent[0].body.days, [], "days stay empty when usage counts are off");
   assert.equal(await stats.send(), false, "the daily send covers the 30-day window but has nothing new to send");
   assert.equal(sent.length, 1, "a day already stored is not sent again");
@@ -671,33 +679,33 @@ test("shared project across two installs uploads each Work only from the install
   const orchA = createOrchestrator({ service:svcA, directory:dirA });
   const orchB = createOrchestrator({ service:svcB, directory:dirB });
   fs.writeFileSync(path.join(docs, "lines", "shared-line.md"),
-    "---\nid: PE-1\nstatus: done\nwho: @codex\ncreated: 2026-11-02 10:00\n---\n\n# Shared\n\n## Ask · 2026-11-02 10:00\n\nDo it\n\n## [x] Work 1 · @codex · 2 min\n\nDone\n\n[Details](../works/shared-line/work-1.md)\n\n## [x] Work 2 · @codex · 2 min\n\nLegacy\n\n[Details](../works/shared-line/work-2.md)\n");
+    "---\nid: PE-1\nstatus: done\nwho: @codex\ncreated: 2026-11-24 10:00\n---\n\n# Shared\n\n## Ask · 2026-11-24 10:00\n\nDo it\n\n## [x] Work 1 · @codex · 2 min\n\nDone\n\n[Details](../works/shared-line/work-1.md)\n\n## [x] Work 2 · @codex · 2 min\n\nLegacy\n\n[Details](../works/shared-line/work-2.md)\n");
   fs.writeFileSync(path.join(docs, "works", "shared-line", "work-1.md"),
-    `---\nline: ../../lines/shared-line.md\nstep: Work 1\nwho: @codex\nstarted: 2026-11-02 10:00\nended: 2026-11-02 10:02\nran on: ${svcA.originId}\nmodel: gpt-6.2-sol\neffort: xhigh\nrating: good\n---\n\n# Work 1\n`);
+    `---\nline: ../../lines/shared-line.md\nstep: Work 1\nwho: @codex\nstarted: 2026-11-24 10:00\nended: 2026-11-24 10:02\nran on: ${svcA.originId}\nmodel: gpt-6.2-sol\neffort: xhigh\nrating: good\n---\n\n# Work 1\n`);
   fs.writeFileSync(path.join(docs, "works", "shared-line", "work-2.md"),
-    "---\nline: ../../lines/shared-line.md\nstep: Work 2\nwho: @codex\nstarted: 2026-11-02 10:05\nended: 2026-11-02 10:07\nmodel: gpt-6.2-sol\neffort: xhigh\nrating: good\n---\n\n# Work 2\n");
+    "---\nline: ../../lines/shared-line.md\nstep: Work 2\nwho: @codex\nstarted: 2026-11-24 10:05\nended: 2026-11-24 10:07\nmodel: gpt-6.2-sol\neffort: xhigh\nrating: good\n---\n\n# Work 2\n");
   // Record local step-level provenance ONLY on install A (as happens when install A actually ran Work 2 before upgrade).
   svcA.stepPresets.set(`${svcA.key(projA, "shared-line")}:work-2`, "preset-1");
   // Local Statistics on BOTH installs sees both Works (unfiltered).
   assert.equal(orchA.index().works, 2);
   assert.equal(orchB.index().works, 2);
   // Upgraded install A sees Work 1 (ran on A) + legacy Work 2 (step-level provenance on A).
-  const rowsA = orchA.agentDays(projA, { from:"2026-11-01", to:"2026-11-03", ranOn:svcA.originId, requireRanOnFrom:"2026-11-03", strict:true });
+  const rowsA = orchA.agentDays(projA, { from:"2026-11-23", to:"2026-11-25", ranOn:svcA.originId, requireRanOnFrom:"2026-11-25", strict:true });
   assert.equal(rowsA.reduce((n, r) => n + r.works, 0), 2);
   // Upgraded legacy install B (even BEFORE requireRanOnFrom!) has NO provenance for Work 2 and wrong ranOn for Work 1 -> 0!
-  const rowsBUpgraded = orchB.agentDays(projB, { from:"2026-11-01", to:"2026-11-03", ranOn:svcB.originId, requireRanOnFrom:"2026-11-03", strict:true });
+  const rowsBUpgraded = orchB.agentDays(projB, { from:"2026-11-23", to:"2026-11-25", ranOn:svcB.originId, requireRanOnFrom:"2026-11-25", strict:true });
   assert.equal(rowsBUpgraded.length, 0, "two upgraded legacy installs never double-count an unstamped shared Work");
   // Same-day opt-in timestamp excludes morning Works started before opt-in!
-  const work1Start = Date.parse("2026-11-02T10:00:00");
-  const afterMorning = orchA.agentDays(projA, { from:"2026-11-01", to:"2026-11-03", fromAt:work1Start + 3 * 60_000, ranOn:svcA.originId, requireRanOnFrom:"2026-11-03", strict:true });
+  const work1Start = Date.parse("2026-11-24T10:00:00");
+  const afterMorning = orchA.agentDays(projA, { from:"2026-11-23", to:"2026-11-25", fromAt:work1Start + 3 * 60_000, ranOn:svcA.originId, requireRanOnFrom:"2026-11-25", strict:true });
   assert.equal(afterMorning.reduce((n, r) => n + r.works, 0), 1, "Work started before opt-in timestamp is excluded even on the same UTC day");
   // Strict scan propagates transient EIO instead of swallowing and producing an empty replacement!
   const origRead = svcA.store.readText.bind(svcA.store);
   svcA.store.readText = (p, rel) => { if (rel.endsWith("shared-line.md")) throw Object.assign(new Error("EIO"), { code:"EIO" }); return origRead(p, rel); };
-  assert.throws(() => orchA.agentDays(projA, { from:"2026-11-01", to:"2026-11-03", ranOn:svcA.originId, strict:true }), /EIO/);
+  assert.throws(() => orchA.agentDays(projA, { from:"2026-11-23", to:"2026-11-25", ranOn:svcA.originId, strict:true }), /EIO/);
 });
 
-test("lost 204 followed by Work deletion reconciles via agentsPending, 409 syncs minRevision, 429 keeps counts, and mid-batch opt-out stops next POST (PE-817)", async t => {
+test("lost 204 followed by Work deletion reconciles via agentsPending, 429 and 5xx keep counts, and mid-batch opt-out stops next POST (PE-817)", async t => {
   const row = { day:"2026-11-02", runner:"codex", model:"gpt-6.2-sol", effort:"xhigh", kind:"code", works:1, finished:1, failed:0, stopped:0, followups:0, scoreSum:5, scoreCount:1, good:1, bad:0, minutes:5, tokens:500, costUsd:0, tokensIn:400, tokensOut:100, tokensCached:0 };
   // 1) Lost 204 followed by Work deletion before next scan still sends empty clearing report!
   let rows = [row], mode = "drop";
@@ -718,18 +726,20 @@ test("lost 204 followed by Work deletion reconciles via agentsPending, 409 syncs
   assert.equal(await del.stats.send(), true, "reconciles uncertain pending day even though now empty");
   assert.deepEqual(del.sent.at(-1).body.agentDays, ["2026-11-02"]);
   assert.deepEqual(del.sent.at(-1).body.agents, [], "sends empty clearing report so Cloud deletes the committed Work");
-  assert.equal(del.sent.at(-1).body.agentRevision, 2);
+  const secondOfSend = Math.floor(Date.UTC(2026, 10, 3, 9) / 1000);
+  assert.equal(del.sent[0].body.agentRevision, secondOfSend, "a revision is the sending second");
+  assert.equal(del.sent.at(-1).body.agentRevision, secondOfSend + 1, "a second send in the same second still steps up");
   assert.equal(JSON.parse(fs.readFileSync(del.stats.file, "utf8")).agentsPending, undefined);
 
-  // 2) 409 stale_revision does not mark day sent and syncs minRevision so next send succeeds; 429 retains feature counts.
-  let status = 429, conflictOnce = true;
+  // 2) A refused or broken upload (429, 5xx) never marks the day sent and never discards feature counts.
+  let status = 429;
   const retry = harness(t, {
     agentRows:({ from, to }) => from <= "2026-11-02" && to >= "2026-11-02" ? [row] : [],
     fetchImpl:async (_url, init) => {
       const body = JSON.parse(init.body);
       retry.sent.push({ body });
-      if (status === 429) { status = 409; return { status:429, ok:false }; }
-      if (conflictOnce) { conflictOnce = false; return { status:409, ok:false, json:async () => ({ error:"stale_revision", minRevision:5 }) }; }
+      if (status === 429) { status = 503; return { status:429, ok:false }; }
+      if (status === 503) { status = 204; return { status:503, ok:false }; }
       return { status:204, ok:true };
     },
   });
@@ -737,11 +747,10 @@ test("lost 204 followed by Work deletion reconciles via agentsPending, 409 syncs
   retry.advance(1);
   assert.equal(await retry.stats.send(), false, "429 fails without discarding counts");
   assert.equal(retry.stats.report().days.length, 1, "feature counts kept on 429");
-  assert.equal(await retry.stats.send(), false, "409 fails without acknowledging skipped revision");
-  assert.equal(retry.stats.report().days.length, 1, "feature counts kept on 409");
-  assert.equal(JSON.parse(fs.readFileSync(retry.stats.file, "utf8")).agentRevision, 5, "synced to Cloud minRevision");
-  assert.equal(await retry.stats.send(), true, "next send uses revision 6 and succeeds");
-  assert.equal(retry.sent.at(-1).body.agentRevision, 6);
+  assert.equal(await retry.stats.send(), false, "503 fails without acknowledging the day");
+  assert.equal(retry.stats.report().days.length, 1, "feature counts kept on 503");
+  assert.ok(retry.sent[1].body.agentRevision > retry.sent[0].body.agentRevision, "every attempt carries a higher revision");
+  assert.equal(await retry.stats.send(), true, "the next send succeeds");
   assert.equal(retry.stats.report().days.length, 0);
 
   // 3) Turning ratings off during batch 1 of a 2-batch send prevents batch 2 even if batch 1 resolves!
@@ -846,9 +855,9 @@ test("Round 3 regressions: strict Work-detail EIO, 201 attachments, rating-only 
   // B4: Day-30 manual upload with lost 204 survives restart AND day rollover, reconciling an empty deletion!
   const day30Dir = fs.mkdtempSync(path.join(os.tmpdir(), "penecho-day30-"));
   t.after(() => fs.rmSync(day30Dir, { recursive:true, force:true }));
-  let now30 = Date.UTC(2026, 11, 2, 12); // 2026-12-02 -> 30 days ago is 2026-11-02!
-  const day30 = "2026-11-02";
-  fs.writeFileSync(path.join(day30Dir, "usage-stats.json"), JSON.stringify({ enabled:false, ratingsEnabled:true, installation:"d".repeat(32), agentsThrough:"2026-12-01", agentsFrom:"2026-10-01", agentsSent:{} }));
+  let now30 = Date.UTC(2026, 11, 26, 12); // 2026-12-26 -> 30 days ago is 2026-11-26 (post PE-995 epoch)!
+  const day30 = "2026-11-26";
+  fs.writeFileSync(path.join(day30Dir, "usage-stats.json"), JSON.stringify({ enabled:false, ratingsEnabled:true, installation:"d".repeat(32), agentsThrough:"2026-12-25", agentsFrom:"2026-11-23", agentsSent:{} }));
   const row30 = { day:day30, runner:"codex", model:"gpt-6.2-sol", effort:"xhigh", kind:"code", works:1, finished:1, failed:0, stopped:0, followups:0, scoreSum:5, scoreCount:1, good:1, bad:0, minutes:5, tokens:500, costUsd:0, tokensIn:400, tokensOut:100, tokensCached:0 };
   let rows30 = [row30], sent30 = [];
   const firstRun = createUsageStats({
@@ -876,7 +885,7 @@ test("Round 3 regressions: strict Work-detail EIO, 201 attachments, rating-only 
 
   // Mixed counts+agents 400 must NOT discard valid feature counts!
   const mix = harness(t, {
-    agentRows:({ from, to }) => from <= "2026-11-02" && to >= "2026-11-02" ? [row30] : [],
+    agentRows:({ from, to }) => from <= "2026-11-02" && to >= "2026-11-02" ? [{ ...row30, day:"2026-11-02" }] : [],
     fetchImpl:async (_url, init) => { mix.sent.push(JSON.parse(init.body)); return { status:400, ok:false }; },
   });
   mix.stats.count("open");
@@ -926,4 +935,24 @@ test("Round 3 regressions: strict Work-detail EIO, 201 attachments, rating-only 
   assert.equal(bigSent.at(-1).agents.length, 2);
   assert.equal(JSON.parse(fs.readFileSync(big2.file, "utf8")).agentsPending, undefined);
   big2.close();
+});
+
+test("sources shipped with PenEcho never spell out how penecho.ai weighs, hashes or checks ratings", () => {
+  const root = path.join(__dirname, "..");
+  const files = [
+    "src/server/usage-stats.js",
+    "src/server/project-lines/orch-review.js",
+    "src/server/project-lines/agent-index.js",
+    "src/server/project-lines/orchestrator.js",
+    "src/server/project-lines/job-scope.js",
+    "public/lines/stats.js",
+  ];
+  const forbidden = ["count fully", "one-way hash", "stale_revision", "minRevision", "< 3 reporters", "reporters"];
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    for (const phrase of forbidden) assert.equal(text.includes(phrase), false, `${file} must not mention ${JSON.stringify(phrase)}`);
+  }
+  // The upload never reads anything back: only the status code is looked at, so a rejected revision says nothing to a client.
+  const deliverBody = fs.readFileSync(path.join(root, "src/server/usage-stats.js"), "utf8").split("async function deliver")[1]?.split("\n  function ")[0] || "";
+  assert.equal(/response\.(?:json|text)\(/.test(deliverBody), false, "deliver reads no response body");
 });

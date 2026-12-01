@@ -18,6 +18,7 @@ const { HELPER_PATH, expectedOrchProof } = require("./orch-call.js");
 const { createOrchReview, scoreOf, normalizeVerdict } = require("./orch-review.js");
 const { jobKind } = require("./job-kind.js");
 const {
+  RUBRIC_EPOCH_DAY, RUBRIC_EPOCH_MS, DEFAULT_PRIOR_WEIGHTS,
   SCOPES, SCOPE_LABELS, normalizeScope, resolveWorkScope, isTrivialAsk, inferLightScope,
   emptyTierBuckets, addScoreToBucket, tierRating, provenScopeOf, scoreAggregateDelta,
 } = require("./job-scope.js");
@@ -153,15 +154,13 @@ function handoffGuidance(reviewForYou = false) {
       : "The person reviews the Works themselves: do not mark them reviewed; say in your report what waits for their review.",
   ].join(" ");
 }
-// Requests that explicitly ask to orchestrate, delegate, split, or compare agents always get the full brief, never the Light/chat shortcut.
-const WANTS_ORCH_BRIEF = /\b(?:delegat\w*|split|hand[- ]?off|sub-?agents?|other agents?|another agent|two agents?|multiple agents?|compare\b[^.!?\n]{0,30}\bagents?|roundtable|orchestrat\w*|agents? in parallel|assign\b[^.!?\n]{0,20}\b(?:to|agent))\b|分工|拆分|交给|委托|子\s*agent|其他\s*agent|多个\s*agent|对比.*agent|并行.*agent/i;
 const PURE_GREETING = /^(?:hi|hey|hello|yo|gm|thanks?|thank you|thx|ok|okay|got it|sure|你好|您好|嗨|谢谢|好的|收到)[.!?,，。！？\s]*$/i;
 const TOOLS = [
   ["help", "", "This list."],
   ["overview", "status?", "Every open Line: ref, line (its slug), title, status, agent, Works, and who started it."],
   ["line", "line", "One Line: its Asks with their current step ids, unsent status and saved task kind, and each Work's kind, agent, state, time, tokens, cost, summary, review and scores."],
   ["work", "line, work", "One Work's kind, whole result and the files it changed."],
-  ["agents", "", "Runnable saved presets with Allow orchestrator assignments enabled. Use a returned id as agent when delegating."],
+  ["agents", "", "Runnable saved presets with Auto-assign enabled. Use a returned id as agent when delegating."],
   ["stats", "kind?, days?", "Per agent, model it ran, effort and kind of job: Works, median time, tokens, cost, your scores and the person's ratings."],
   ["plan", "kind?, scope?, all?, limit?", "Top eligible presets and you (default 8 + you; pass all:true for every preset): finished Works, scores, time, cost per Work and expected cost for this kind/scope (light, standard, heavy; default standard), handoff included, cheapest first, with cheaperThanYou and tryIt marked."],
   ["decide", "route, why, parts?, kind?, scope?, wait?", "Record who does each task when delegating or splitting (keeping a job yourself is the silent default, so decide is optional for route: self). route: self, delegate or split. why: one sentence. parts: [{task, kind, scope?, role?, agent?, brief?, title?}] where every task has its own kind from kinds (see kindRules), optional difficulty scope (light, standard, heavy; default standard), and agent is left out for PenEcho to pick, a preset id the person named, or \"self\" (top-level kind/scope is only for a single-task self route with no parts). role: execution (default: about as good as you at under half your cost) or decision (rated above you; changes no files). A part with brief (the goal, the context it needs and the reply you want) is started at once on a Line of its own, every such part side by side; the answer names them in started, and in kept the parts nobody fits, which are yours. wait: seconds to wait for those Lines in this same call; the answer then has waited, as wait gives it."],
@@ -228,7 +227,7 @@ const tookMin = took => { const m = /(\d+)\s*min/.exec(String(took || "")); retu
 const allLines = state => [...(state.lines || []), ...(state.backlog || []), ...(state.landed || [])];
 const isWork = s => s && !s.unsent && !["ask", "note", "canvas", "meeting", "merge", "deliver", "orch-review"].includes(s.kind);
 
-function createOrchestrator({ service, directory, onUsage = () => {}, dice = Math.random }) {
+function createOrchestrator({ service, directory, onUsage = () => {}, dice = Math.random, getBrowserWorkspace = () => service.browserWorkspace || null }) {
   const usage = key => { try { onUsage(key); } catch {} };
   const dir = path.join(directory, "orchestrator"), pricesFile = path.join(dir, "model-prices.json"), recordsFile = path.join(dir, "records.json");
   // One pass per orchestrator Line: the agent's env carries it, and it opens only that Line's project. Kept in the state folder
@@ -541,6 +540,26 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
 
   // ---------- Prices ----------
   function prices() { return (readJson(pricesFile, { models:[] }).models || []).filter(m => m && m.model); }
+  // The prices as the sidebar weighs each Line's cost with, read again only when the file changes (an agent may edit it too).
+  let pricesMemo = null;
+  function pricesKept() {
+    let key = "none"; try { const st = fs.statSync(pricesFile); key = `${st.mtimeMs}:${st.size}`; } catch {}
+    if (pricesMemo?.key !== key) pricesMemo = { key, list:prices() };
+    return pricesMemo;
+  }
+  // What all of a Line's Works cost, each at the saved price of the model it ran (the sidebar card). Works with no measured tokens are left out,
+  // those measured on a model with no price are counted apart. Null when nothing was measured.
+  function lineCost(project, slug, stations) {
+    const { list } = pricesKept();
+    let usd = 0, priced = 0, unpriced = 0;
+    for (const s of stations || []) {
+      if (!isWork(s) || s.tokens?.inputTokens == null || s.tokens.outputTokens == null || s.tokens.coverage === "unavailable") continue;
+      const model = priceModelOf(s) || (!s.selected ? loadRecords().findLast(r => r.project === project.id && r.line === slug && r.work === s.id)?.model : "");
+      const each = estimate(s.tokens, priceFor(model, list));
+      if (each == null) unpriced++; else { usd += each; priced++; }
+    }
+    return priced || unpriced ? { usd:Math.round(usd * 10000) / 10000, ...(unpriced ? { unpriced } : {}) } : null;
+  }
   const writePrices = list => writeAtomic(pricesFile, JSON.stringify({ models:list }, null, 2));
   function priceEntry(body) {
     const model = clip(String(body?.model || "").trim(), 120);
@@ -568,6 +587,8 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     // A model named twice keeps its last price.
     if (entries.length) list.push(...new Map(entries.map(m => [m.model.toLowerCase(), m])).values());
     writePrices(list.sort((a, b) => a.model.localeCompare(b.model)));
+    // Each Line's cost on the sidebar is worked out again at the new prices.
+    service.changedState?.();
     return { models:list };
   }
   // The model a saved agent runs: the one it names, else its app's own default, else the one its app last ran with nobody naming one.
@@ -730,8 +751,8 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     const offered = agents().agents;
     const preset = offered.find(p => p.id === id);
     if (!preset) throw failure("BAD_AGENT", offered.length
-      ? "Choose a preset returned by agents. It must allow orchestrator assignments and be runnable."
-      : "No saved preset can take an assignment. In Settings → Agents, enable Allow orchestrator assignments for a runnable preset.");
+      ? "Choose a preset returned by agents. It must have Auto-assign on and be runnable."
+      : "No saved preset can take an assignment. In Settings → Agents, turn on Auto-assign for a runnable preset.");
     return service.presets.get(preset.id);
   }
 
@@ -753,16 +774,28 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
   function history(project, { since = 0, state = null } = {}) {
     const list = prices(), assignments = new Map(recordsOf(project).map(r => [`${r.line}\0${r.work}`, r])), items = [];
     const lines = allLines(state || stateOf(project));
-    const childCounts = new Map();
+    const childrenByParent = new Map();
     for (const l of lines) {
-      if (l.orchestratedBySlug) childCounts.set(l.orchestratedBySlug, (childCounts.get(l.orchestratedBySlug) || 0) + 1);
-      if (l.orchestratedBy) childCounts.set(`ref:${l.orchestratedBy}`, (childCounts.get(`ref:${l.orchestratedBy}`) || 0) + 1);
+      const cAt = l.createdAt || labelMs(l.created) || 0;
+      if (l.orchestratedBySlug) {
+        if (!childrenByParent.has(l.orchestratedBySlug)) childrenByParent.set(l.orchestratedBySlug, []);
+        childrenByParent.get(l.orchestratedBySlug).push(cAt);
+      }
+      if (l.orchestratedBy) {
+        const k = `ref:${l.orchestratedBy}`;
+        if (!childrenByParent.has(k)) childrenByParent.set(k, []);
+        childrenByParent.get(k).push(cAt);
+      }
     }
     for (const l of lines) {
-      const childCount = Math.max(childCounts.get(l.id) || 0, l.orchestratorRef ? (childCounts.get(`ref:${l.orchestratorRef}`) || 0) : 0);
+      const bySlug = childrenByParent.get(l.id) || [];
+      const byRef = l.orchestratorRef ? (childrenByParent.get(`ref:${l.orchestratorRef}`) || []) : [];
+      const childTimes = bySlug.length >= byRef.length ? bySlug : byRef;
+      const lineChildCount = childTimes.length;
+      const workStations = l.stations.filter(s => isWork(s) && s.state !== "todo");
       let firstWorkId = "";
-      for (const s of l.stations) {
-        if (!isWork(s) || s.state === "todo") continue;
+      for (let idx = 0; idx < workStations.length; idx++) {
+        const s = workStations[idx];
         if (!firstWorkId) firstWorkId = s.id;
         let r = assignments.get(`${l.id}\0${s.id}`);
         if (s.review && (!r?.review || (s.review.at && (!r.review.at || s.review.at >= r.review.at)))) {
@@ -780,6 +813,31 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
             scoredBy:s.orchBy || s.review.by || r?.scoredBy || "",
             review:s.review,
           };
+        } else if (s.diskOrchRating) {
+          const d = s.diskOrchRating;
+          const diskNewer = !r
+            || (!r.review && (r.score == null && !r.ignored))
+            || (!r.review && d.scoredAt && (!r.scoredAt || String(d.scoredAt) >= String(r.scoredAt)));
+          if (diskNewer) {
+            const diskIgnored = Boolean(d.ignored);
+            const diskScore = !diskIgnored && d.verdict !== "unverified" ? scoreIn(d.score) : null;
+            r = {
+              ...(r || { line:l.id, work:s.id, agent:s.agent || "", preset:s.savedAgentId || "", presetName:s.savedAgent || "" }),
+              ...(diskScore != null || diskIgnored ? { score:diskScore, ignored:diskIgnored } : {}),
+              ...(d.source ? { source:d.source } : {}),
+              ...(d.verdict ? { verdict:d.verdict } : {}),
+              ...(d.outcome != null ? { outcome:d.outcome } : {}),
+              ...(d.verification != null ? { verification:d.verification } : {}),
+              ...(d.safety != null ? { safety:d.safety } : {}),
+              ...(d.note ? { note:d.note } : {}),
+              ...(d.scoredAt ? { scoredAt:d.scoredAt } : {}),
+              ...(d.by ? { scoredBy:d.by } : {}),
+              ...(d.kind && !r?.kind ? { kind:d.kind } : {}),
+              ...(d.scope && !r?.scope ? { scope:d.scope, ...(d.scopeSource ? { scopeSource:d.scopeSource } : {}) } : {}),
+            };
+          } else if (r && !r.kind && d.kind) {
+            r = { ...r, kind:d.kind };
+          }
         }
         const when = s.startedAt || labelMs(s.when) || Date.parse(r?.scoredAt || r?.at);
         if (since && !(when >= since)) continue;
@@ -789,13 +847,20 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
         const askText = ask?.text || (s.id === firstWorkId ? l.ask?.text || "" : "");
         const effScore = isReview ? null : effectiveScore(r);
         const safety = r?.safety ?? r?.review?.safety ?? s.review?.safety ?? null;
+        // Method 5.0 per-Work scope attribution: credit split/children only to the parent Work whose run window spawned them.
+        const sStart = s.startedAt || labelMs(s.when) || 0;
+        const nextStart = idx + 1 < workStations.length ? (workStations[idx + 1].startedAt || labelMs(workStations[idx + 1].when) || Infinity) : Infinity;
+        let workChildCount = 0;
+        if (workStations.length === 1) workChildCount = lineChildCount;
+        else if (childTimes.length > 0 && sStart > 0) workChildCount = childTimes.filter(t => t >= sStart - 60_000 && t < nextStart).length;
+        const workRoute = (workStations.length === 1 || idx === 0) ? (r?.route || l.route || "") : (r?.route || (workChildCount >= 2 ? "split" : ""));
         const resolved = isReview
           ? { scope:"standard", trivial:false, source:"review" }
           : resolveWorkScope({
               askText,
               kind,
-              route:l.route || "",
-              childCount,
+              route:workRoute,
+              childCount:workChildCount,
               diff:s.diff || null,
               hasOutputs:Boolean(s.outputs?.length),
               hasCanvas:Boolean(s.canvas || s.pictures?.length || ask?.canvas),
@@ -816,7 +881,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
   }
   // Anonymous agent results for the usage report (usage-stats.js): per UTC start day, agent app, model, effort, kind
   // and difficulty scope, the same Works, outcomes, scores, time and cost Statistics shows. Never a Line, project, prompt or id.
-  // Trivial test/ping messages are excluded (PE-1087). When `ranOn` is given (Cloud upload), only Works owned by this install
+  // Trivial test/ping messages are excluded (PE-1087). When `ranOn` is given (for a rating upload), only Works owned by this install
   // (matching `ran on`, or pre-upgrade Works with step-level local execution provenance in this install's private state folder)
   // are included so shared/synced projects are never counted twice across installs (PE-817). `strict: true` performs a fail-closed scan.
   function agentDays(project, { from, to, fromAt = 0, ranOn = "", requireRanOnFrom = "", strict = false }) {
@@ -828,7 +893,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
       const runner = String(w.s.agent || w.r?.agent || "").toLowerCase(), at = startMs(w), day = at ? new Date(at).toISOString().slice(0, 10) : "";
       // Built-in PenEcho Agent ratings are neither counted in the Agent index nor uploaded (PE-782).
       // Exclude by runner only so third-party agents with custom or UUID-shaped model IDs remain eligible.
-      if (!/^[a-z][a-z0-9]{1,23}$/.test(runner) || !day || day < from || day > to || AgentIndex.isExcludedRating({ runner })) return null;
+      if (!/^[a-z][a-z0-9]{1,23}$/.test(runner) || !day || day < from || day > to || AgentIndex.isExcludedRunner(runner)) return null;
       if (fromAt && at < fromAt) return null;
       if (ranOn) {
         const owner = String(w.s.ranOn || "").trim();
@@ -857,19 +922,26 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
       // Input, cached input and output apart, so penecho.ai can work out cost at its own prices (PE-742).
       if (w.tokens) { row.tokens += (w.tokens.inputTokens || 0) + (w.tokens.outputTokens || 0); row.tokensIn += w.tokens.inputTokens || 0; row.tokensOut += w.tokens.outputTokens || 0; row.tokensCached += w.tokens.cacheReadInputTokens || 0; }
       if (Number.isFinite(w.cost) && w.cost > 0) row.costUsd += w.cost;
+      // Method 5.0 (1 Work = 1 Rating): combine AI review + manual verdict per Work before bucketing so a single Work
+      // is never double-counted; keep `good`/`bad` exclusively for unreviewed manual-only Works.
       const score = effectiveScore(w.r);
+      const own = w.s.rating === "good" || w.s.rating === "bad" ? w.s.rating : "";
       if (score != null) {
-        row.scoreSum += score;
+        const combined = own ? Math.round(workRating(score, own) * 10) / 10 : score;
+        row.scoreSum += combined;
         row.scoreCount++;
-        const delta = scoreAggregateDelta(score);
+        const delta = scoreAggregateDelta(combined);
         if (delta) {
           row.passCount += delta.passCount;
           row.passSum += delta.passSum;
           row.negWeight += delta.negWeight;
           row.negWeightedSum += delta.negWeightedSum;
         }
+      } else if (own === "good") {
+        row.good++;
+      } else if (own === "bad") {
+        row.bad++;
       }
-      if (w.s.rating === "good") row.good++; else if (w.s.rating === "bad") row.bad++;
     }
     // A new Ask on a Line after a finished Work: that Work needed a correction or more.
     for (const l of allLines(state)) {
@@ -953,15 +1025,17 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     return { kinds:KINDS, rows, ratings:ratings.slice(0, 50), daily:[...daily.values()].sort((a, b) => a.day.localeCompare(b.day)), priced:list.length, recorded:mine.length, activePriceLookup:lookup };
   }
 
-  // The Statistics page's Agent index (PE-742): every project on this computer, cached for a minute.
+  // The Statistics page's Agent index (PE-742, Method 5.0): every non-demo project on this computer from PE-995 onward, cached for a minute.
   let indexCache = null;
   function index({ days = 0, scope = "all" } = {}) {
     const n = Number(days) > 0 ? Math.min(3650, Math.round(Number(days))) : 0, activeScope = normalizeScope(scope) || "all", key = `${n}:${activeScope}`;
     if (indexCache?.key === key && Date.now() - indexCache.at < 60000) return indexCache.value;
-    const today = new Date().toISOString().slice(0, 10), from = n ? new Date(Date.now() - (n - 1) * 86400000).toISOString().slice(0, 10) : "2000-01-01";
-    const projects = service.store.projects.filter(p => !p.myCanvases);
+    const today = new Date().toISOString().slice(0, 10);
+    const rawFrom = n ? new Date(Date.now() - (n - 1) * 86400000).toISOString().slice(0, 10) : (today >= RUBRIC_EPOCH_DAY ? RUBRIC_EPOCH_DAY : "2000-01-01");
+    const from = today >= RUBRIC_EPOCH_DAY && rawFrom < RUBRIC_EPOCH_DAY ? RUBRIC_EPOCH_DAY : rawFrom;
+    const projects = service.store.projects.filter(p => !p.myCanvases && !p.example);
     const rows = projects.flatMap(project => { try { return agentDays(project, { from, to:today }); } catch { return []; } });
-    const value = AgentIndex.agentIndex(rows, { from:n ? from : "", to:today, projects:projects.length, scope:activeScope });
+    const value = AgentIndex.agentIndex(rows, { from, to:today, projects:projects.length, scope:activeScope });
     indexCache = { key, at:Date.now(), value };
     return value;
   }
@@ -1040,10 +1114,14 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
   }
   const presetRow = p => p && { id:p.id, name:p.name || p.id, runner:p.agent || p.runner || "", model:p.model || "", effort:p.effort || "" };
   // A later Ask on the same job can run with another agent: the coordinator is the one running now, with the model and effort it runs with.
-  function selfPreset(project, session) {
+  function selfWork(project, session, stepId = "") {
+    const works = lineOf(project, session).stations.filter(isWork);
+    return (stepId && works.find(s => s.id === stepId)) || works.findLast(s => s.state === "active") || works.at(-1) || null;
+  }
+  function selfPreset(project, session, stepId = "") {
     if (!session) return null;
     try {
-      const works = lineOf(project, session).stations.filter(isWork), now = works.findLast(s => s.state === "active") || works.at(-1);
+      const now = selfWork(project, session, stepId);
       const preset = now?.savedAgentId ? presetRow(service.presets?.get(now.savedAgentId)) : null;
       return preset && { ...preset, model:priceModelOf(now) || preset.model, effort:effortOf(now, preset.effort) };
     } catch { return null; }
@@ -1116,9 +1194,10 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     const family = target ? ratedOf(mine.filter(w => w.model && fits(w) && otherEffort(w) && !use.includes(w))) : [];
     // When the person has synced, its rating on penecho.ai is where it starts (orch-review.js), counted as five ratings; else 4, as four.
     // That is only the start: its own ratings here are never replaced, and each one moves it. Only those go to penecho.ai (usageReport).
-    const base = reviews.cloudStart(preset.runner, resolvedTarget, effectiveEffort, kind), imagined = base == null ? 4 : 5;
+    const base = reviews.cloudStart(preset.runner, resolvedTarget, effectiveEffort, kind);
+    const priorWeights = base == null ? DEFAULT_PRIOR_WEIGHTS : { light:5, standard:5, heavy:4 };
     const start = Math.min(base ?? 4, family.length >= 3 ? mean(family) : 5);
-    const tiered = scores.length ? tierRating(buckets, targetScope, { prior:start, priorWeight:imagined }) : null;
+    const tiered = scores.length ? tierRating(buckets, targetScope, { prior:start, priorWeights }) : null;
     const quality = tiered ? tiered.rating / 5 : null;
     // An occasional poor rating is one; a pattern is two. Two ratings of 2.5 or less end its trials.
     const poor = scores.filter(n => n <= 2.5).length;
@@ -1159,7 +1238,8 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
   // What every judgement of a project shares: its settled Works by agent app, a typical Work's tokens, prices, each app's default model.
   function planContext(project, kind, scope = "standard") {
     const targetScope = normalizeScope(scope) || "standard";
-    const items = history(project, { since:Date.now() - ROUTE_DAYS * 86400000 }).filter(w => SETTLED.has(w.s.state) && !w.trivial), list = prices();
+    const epochFloor = Date.now() >= RUBRIC_EPOCH_MS ? RUBRIC_EPOCH_MS : 0;
+    const items = history(project, { since:Math.max(Date.now() - ROUTE_DAYS * 86400000, epochFloor) }).filter(w => SETTLED.has(w.s.state) && !w.trivial), list = prices();
     const byRunner = new Map();
     for (const w of items) {
       w.at = w.s.startedAt || labelMs(w.s.when) || 0;
@@ -1212,7 +1292,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     };
     const eligibleRating = w => !w.isReview && !w.trivial && !cutOff(w);
     const ratedOf = xs => xs.filter(eligibleRating).map(w => workRating(effectiveScore(w.r), w.s.rating)).filter(n => n != null);
-    const tierQualityOf = (xs, prior, imagined) => {
+    const tierQualityOf = (xs, prior, hasCloud) => {
       const buckets = emptyTierBuckets();
       let count = 0;
       for (const w of xs.filter(eligibleRating)) {
@@ -1221,11 +1301,13 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
         addScoreToBucket(buckets[normalizeScope(w.scope) || "standard"], val, 1, 1);
         count++;
       }
-      return count ? tierRating(buckets, "standard", { prior, priorWeight:imagined }).rating / 5 : null;
+      const priorWeights = hasCloud ? { light:5, standard:5, heavy:4 } : DEFAULT_PRIOR_WEIGHTS;
+      return count ? tierRating(buckets, "standard", { prior, priorWeights }).rating / 5 : null;
     };
-    let items = collect(Date.now() - ROUTE_DAYS * 86400000);
+    const epochFloor = Date.now() >= RUBRIC_EPOCH_MS ? RUBRIC_EPOCH_MS : 0;
+    let items = collect(Math.max(Date.now() - ROUTE_DAYS * 86400000, epochFloor));
     if (!ratedOf(items.filter(w => w.kind === "code")).length) {
-      const allTime = collect(0);
+      const allTime = collect(epochFloor);
       if (ratedOf(allTime.filter(w => w.kind === "code")).length || !ratedOf(items).length) items = allTime;
     }
     const list = prices();
@@ -1279,17 +1361,16 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
       const cloudCode = reviews.cloudCodeRating?.(preset.runner, target, wantEffort) || null;
       let codeQuality = null;
       if (codeScores.length) {
-        const imagined = cloudCode == null ? 4 : 5;
         const prior = cloudCode == null ? 4 : cloudCode.rating;
-        codeQuality = tierQualityOf(codeMatched, prior, imagined);
+        codeQuality = tierQualityOf(codeMatched, prior, cloudCode != null);
       } else if (cloudCode != null) {
         codeQuality = cloudCode.rating / 5;
       }
       const allScores = ratedOf(matched);
       const cloudAll = reviews.cloudStart(preset.runner, target, wantEffort, "");
-      const allPrior = cloudAll ?? 4, allImagined = cloudAll == null ? 4 : 5;
+      const allPrior = cloudAll ?? 4;
       const allQuality = allScores.length
-        ? tierQualityOf(matched, allPrior, allImagined)
+        ? tierQualityOf(matched, allPrior, cloudAll != null)
         : allPrior / 5;
       const row = judge(preset, byRunner, "code", typical, list, 0, configured(preset), "standard", defaultEffort);
       return [p.id, {
@@ -1360,10 +1441,16 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
         errors:trouble.length - limits.length, own:trouble.some(fits), said:limits.some(w => w.resetsAt), back:Math.max(0, ...limits.map(w => w.resetsAt || w.until)) };
     });
   }
+  // Saved agents eligible for PenEcho Auto: available, shown in pickers, and not excluded from orchestrator assignments
+  // (falling back to automatic runner entries only when no available saved presets exist on this computer yet).
+  function autoCandidates(presets = service.presets?.list()?.presets || []) {
+    const hasSaved = presets.some(p => !p.auto && p.available);
+    return presets.filter(p => p.available && p.showInPicker !== false && (!hasSaved || (!p.auto && p.allowDelegation !== false)));
+  }
   // → { id, name, kind, from, why }: the saved agent to start, what the job was taken to be and from which words, and why this agent.
   function autoPreset(project, { text = "", make = null } = {}) {
-    const saved = service.presets?.list() || {}, can = (saved.presets || []).filter(p => p.available && p.showInPicker !== false);
-    if (!can.length) throw failure("BAD_AGENT", "PenEcho Auto has no agent to start. Add one in Settings → Agents.");
+    const saved = service.presets?.list() || {}, can = autoCandidates(saved.presets || []);
+    if (!can.length) throw failure("BAD_AGENT", "PenEcho Auto has no agent to start. Turn on Auto-assign for a visible preset in Settings → Agents.");
     const guess = jobKind(text, { make, usual:usualKind(project) }), kind = guess.kind;
     const scopeInfo = resolveWorkScope({ askText:text, kind, hasCanvas:Boolean(make) });
     const targetScope = scopeInfo.trivial ? "light" : scopeInfo.scope;
@@ -1431,7 +1518,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
   const sameChoice = (a, b) => a.effort === b.effort && (a.model === b.model || sameModel(a.model, b.model));
   const choiceOf = (model, effort) => ({ model:AgentIndex.modelKey(model), effort:String(effort || "").trim().toLowerCase() });
   // → { self, groups }: the orchestrator's own score and cost for this kind of work, and each model at an effort that may be given a part.
-  function subAgents(project, session, kind, scope = "") {
+  function subAgents(project, session, kind, scope = "", selfHint = null) {
     const targetScope = normalizeScope(scope) || "standard", context = planContext(project, kind, targetScope), recent = autoRecent(project, Date.now());
     const { byRunner, typical, list, configured, configuredEffort } = context;
     const all = [...byRunner].flatMap(([runner, works]) => works.map(w => ({ w, runner, of:choiceOf(w.model, w.effort) }))).filter(x => x.of.model);
@@ -1456,34 +1543,44 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     for (const g of groups) {
       // The app that can take it now, the cheapest, then the one that runs fewest Works; with every app of it out, the choice is out.
       const by = n => n ?? Infinity, free = g.members.filter(r => !r.out).sort((a, b) => by(a.cost) - by(b.cost) || a.busy - b.busy)[0] || null, top = free || g.members[0];
-      Object.assign(g, { key:`${g.of.model || g.members[0].p.id}\0${g.of.effort}`, free, name:top.p.name, busy:top.busy, score:top.score, cost:top.cost, known:top.known, proven:top.proven, poor:top.row.poor,
-        jobs:all.filter(x => !x.w.isReview && x.w.s.state === "done" && sameChoice(x.of, g.of)).length,
+      Object.assign(g, { key:`${g.of.model || g.members[0].p.id}\0${g.of.effort}`, free, name:top.p.name, busy:top.busy, score:top.score, rating:top.rating, cost:top.cost, known:top.known, proven:top.proven, poor:top.row.poor,
+        // Count finished Works at the target tier or above so Light-only pings never lock a cheap model out of Standard trials.
+        jobs:all.filter(x => !x.w.isReview && x.w.s.state === "done" && sameChoice(x.of, g.of) && (targetScope === "light" || (normalizeScope(x.w.scope) || "standard") !== "light")).length,
         given:running.filter(x => g.members.some(r => r.p.id === x.preset) || sameChoice(x.of, g.of)).length });
     }
-    const mine = selfAgent(project, session), self = mine ? rowsOf([mine])[0] : null;
+    const mine = selfAgent(project, session, selfHint), self = mine ? rowsOf([mine])[0] : null;
     return { self, groups:groups.filter(g => !self || !self.of.model || !sameChoice(g.of, self.of)), presets:listed.length };
   }
-  // The coordinator running now, also when it runs on no saved agent.
-  function selfAgent(project, session) {
-    const saved = selfPreset(project, session);
+  // The coordinator running now, also when it runs on no saved agent or is launching before stateOf refreshes.
+  function selfAgent(project, session, hint = null) {
+    if (hint?.preset) {
+      const base = presetRow(hint.preset);
+      return base && { ...base, model:hint.model || base.model, effort:hint.effort || base.effort };
+    }
+    const saved = selfPreset(project, session, hint?.stepId || "");
     if (saved || !session) return saved;
     try {
-      const works = lineOf(project, session).stations.filter(isWork), now = works.findLast(s => s.state === "active") || works.at(-1);
-      return now?.agent ? { id:"", name:now.agent, runner:now.agent, model:priceModelOf(now), effort:effortOf(now) } : null;
-    } catch { return null; }
+      const now = selfWork(project, session, hint?.stepId || "");
+      if (now?.agent) return { id:"", name:now.savedAgent || now.agent, runner:now.agent, model:priceModelOf(now) || hint?.model || "", effort:effortOf(now, hint?.effort || "") };
+    } catch {}
+    const runner = String(hint?.agent || "").replace(/^@/, "").toLowerCase();
+    return runner ? { id:"", name:runner, runner, model:hint?.model || "", effort:hint?.effort || "" } : null;
   }
   const childrenOf = (project, session) => session ? allLines(stateOf(project)).filter(l => l.orchestratedBySlug === session) : [];
   // What the parts this orchestrator handed over are running on now.
   const runningChoices = (project, session) => childrenOf(project, session).flatMap(l => l.stations).filter(s => isWork(s) && s.state === "active").map(s => ({ preset:s.savedAgentId || "", of:choiceOf(modelOf(s), effortOf(s)) }));
   // Who may be given this part, best first, and who may be tried with it.
+  // Compare raw quality (0-100, without AUTO.unproven's 8-point primary-picker penalty) so a known cheaper model with <3 Works of a
+  // specific kind (e.g. research/design/docs) is not locked out of the 5-point execution window forever (PE-1320).
   function subChoices({ self, groups }, role) {
     const free = groups.filter(g => g.free), cheaper = g => self?.cost != null && g.cost != null && g.cost < SUB.cheaper * self.cost;
+    const pts = x => round(20 * x.rating, 1);
     if (!self) return { list:[], trials:[], why:"PenEcho does not know your own record, so it cannot tell who fits." };
     if (role === "decision") {
-      const list = free.filter(g => g.proven && g.score > self.score).sort((a, b) => b.score - a.score || (a.cost ?? Infinity) - (b.cost ?? Infinity) || a.busy - b.busy);
+      const list = free.filter(g => g.proven && pts(g) > pts(self)).sort((a, b) => pts(b) - pts(a) || (a.cost ?? Infinity) - (b.cost ?? Infinity) || a.busy - b.busy);
       return { list, trials:[], why:"No free agent is rated above you for this kind of work." };
     }
-    const list = free.filter(g => g.known && cheaper(g) && g.score >= self.score - SUB.near).sort((a, b) => a.cost - b.cost || b.score - a.score || a.busy - b.busy);
+    const list = free.filter(g => g.known && cheaper(g) && pts(g) >= pts(self) - SUB.near).sort((a, b) => a.cost - b.cost || pts(b) - pts(a) || a.busy - b.busy);
     return { list, trials:free.filter(g => g.jobs <= SUB.few && g.poor < 2 && cheaper(g) && !list.includes(g)),
       why:self.cost == null ? "Your own model has no price, so PenEcho cannot tell who is cheaper." : "No free agent is both as good as you, within 5 points, and under half your cost." };
   }
@@ -1506,13 +1603,20 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     });
   }
   // What the brief says of who could take a part of a job like this one now. Scores and prices stay out: PenEcho does the choosing.
-  function subNow(project, session, kind) {
-    const all = subAgents(project, session, kind), names = (role, most) => { const { list } = subChoices(all, role); return list.length ? `${list.slice(0, most).map(g => g.name).join(", ")}${list.length > most ? ` and ${list.length - most} more` : ""}` : ""; };
-    const up = names("decision", 1), down = names("execution", 2), presets = all.presets || 0;
+  function subNow(project, session, kind, selfHint = null) {
+    const all = subAgents(project, session, kind, "", selfHint);
+    const fmt = (list, most) => list.length ? `${list.slice(0, most).map(g => g.name).join(", ")}${list.length > most ? ` and ${list.length - most} more` : ""}` : "";
+    const up = fmt(subChoices(all, "decision").list, 1), exec = subChoices(all, "execution");
+    const down = fmt(exec.list, 2), trial = !down && exec.trials.length ? fmt(exec.trials, 2) : "", presets = all.presets || 0;
     const available = !down && presets
       ? ` ${presets} delegated ${presets === 1 ? "preset is" : "presets are"} available in agents when the person asks for specific, multiple, or all agents.`
       : "";
-    return `For ${kind || "general"} work now. Decision: ${up ? `${up} is rated above you` : "nobody free is rated above you"}. Execution: ${down || (presets ? "nobody free fits auto-pick, so it stays with you" : "nobody free fits, so it stays with you")}.${available}`;
+    const execText = down
+      ? `${down}. Delegate self-contained parts via decide when work splits or goes beyond a quick fix.`
+      : trial
+        ? `${trial} (trial; PenEcho occasionally tries them on non-heavy parts, otherwise kept with you).${available}`
+        : `${presets ? "nobody free fits auto-pick, so it stays with you" : "nobody free fits, so it stays with you"}.${available}`;
+    return `For ${kind || "general"} work now. Decision: ${up ? `${up} is rated above you` : "nobody free is rated above you"}. Execution: ${execText}`;
   }
   const PLAN_DEFAULT_LIMIT = 6;
   // Pick up to `cap` leading non-you candidates (prioritizing proven cheaper agents and at most `maxTrials` trial candidates)
@@ -1562,9 +1666,9 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     kind = storedKind(kind);
     const targetScope = optionalScope(scope) || "standard";
     const { byRunner, typical, list, configured, configuredEffort } = planContext(project, kind, targetScope);
-    const self = selfPreset(project, session), you = self ? judge(self, byRunner, kind, typical, list, 0, configured(self), targetScope, configuredEffort(self)) : null;
+    const self = selfAgent(project, session), you = self ? judge(self, byRunner, kind, typical, list, 0, configured(self), targetScope, configuredEffort(self)) : null;
     const handoff = !you ? 0 : you.price ? estimate(HANDOFF, you.price) : null;
-    const rows = agents().agents.map(a => a.id === self?.id ? you : judge(presetRow(a), byRunner, kind, typical, list, handoff, configured(a), targetScope, configuredEffort(a)));
+    const rows = agents().agents.map(a => self?.id && a.id === self.id ? you : judge(presetRow(a), byRunner, kind, typical, list, handoff, configured(a), targetScope, configuredEffort(a)));
     if (you && !rows.includes(you)) rows.push(you);
     for (const row of rows) {
       if (row === you) { row.you = true; continue; }
@@ -1632,7 +1736,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
       } catch {}
       if (now) {
         record({
-          project:project.id, line:session, work:now.id, kind:selfKind, kindSource:"decide",
+          project:project.id, line:session, work:now.id, kind:selfKind, kindSource:"decide", route,
           ...(selfScope ? { scope:selfScope, scopeSource:"self" } : {}),
           preset:now.savedAgentId || "", presetName:now.savedAgent || "", agent:now.agent || "",
           model:modelOf(now) || "", effort:now.picked?.effort || now.selected?.effort || "", by,
@@ -1856,6 +1960,20 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
         effort:s.picked?.effort || s.selected?.effort || "", by,
       }),
     });
+    try {
+      service.setWorkOrchRating?.(project, l.id, s.id, {
+        score:n,
+        source,
+        by:by || "",
+        scoredAt:rating.scoredAt,
+        note:rating.note,
+        kind:resolvedKind,
+        verdict:normVerdict || null,
+        ...(dims ? { outcome:dims.outcome, verification:dims.verification, safety:dims.safety } : {}),
+        ignored:false,
+        ...(validScope ? { scope:validScope, scopeSource:by ? "orchestrator" : "user" } : {}),
+      });
+    } catch { /* Best-effort markdown persistence when a caller mocks service. */ }
     service.changed(project);
     service.onChange(project.id);
     return recordedModelRow(rating);
@@ -1936,7 +2054,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     if (waitPending(l)) {
       const runs = service.heldWorks?.(project, l.id) || [];
       const now = runs.find(r => r.now)?.now || works.find(s => s.state === "active" && s.now)?.now || "";
-      const heard = Math.max(l.lastActivityAt || 0, service.activity?.load(project, l.id).rows.at(-1)?.at || 0, ...runs.map(r => r.heardAt || r.started || 0));
+      const heard = Math.max(l.lastActivityAt || 0, service.activity?.lastAtOf ? service.activity.lastAtOf(project, l.id) : service.activity?.load(project, l.id).rows.at(-1)?.at || 0, ...runs.map(r => r.heardAt || r.started || 0));
       return { ...(now && now !== "Working" ? { now:clip(now, 200) } : {}), ...(heard ? { quietSeconds:Math.max(0, Math.round((Date.now() - heard) / 1000)) } : {}) };
     }
     const newest = works.findLast(s => s.state !== "todo" && s.state !== "active");
@@ -2272,8 +2390,66 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
 
   // ---------- Orchestrator Lines ----------
   // An orchestrator is a Line of its own, marked so: its Ask is the person's job, word for word, and its agent gets the brief below.
+  function summarizeAttachedBrowser(win) {
+    if (!win) return "";
+    const url = String(win.url || "").trim();
+    const title = String(win.title || "").trim();
+    const tabCount = Array.isArray(win.tabs) ? win.tabs.length : 1;
+    const parts = [];
+    if (url && url !== "about:blank") {
+      parts.push(title && title !== url && title !== "New Tab" ? `${clip(title, 80)} (${clip(url, 300)})` : clip(url, 300));
+    } else {
+      parts.push("blank tab");
+    }
+    if (tabCount > 1) parts.push(`${tabCount} tabs`);
+    if (win.incognito) parts.push("incognito");
+    return parts.join(" · ");
+  }
+  async function ensureOrchestratorBrowserReady(project) {
+    const ws = typeof getBrowserWorkspace === "function" ? getBrowserWorkspace() : null;
+    if (!ws || !project?.id) {
+      throw failure("BROWSER_ATTACH_FAILED", "Could not attach the embedded browser because PenEcho's desktop browser is unavailable.", 503);
+    }
+    let state;
+    try {
+      state = await ws.dispatch({ action:"windows" }, { fromUi:true });
+    } catch (error) {
+      throw failure("BROWSER_ATTACH_FAILED", error?.message || "Could not reach PenEcho's embedded browser.", error?.status || 503);
+    }
+    const fromId = `${project.id}/orchestrator`;
+    const ready = Array.isArray(state?.windows) && state.windows.some(w => w?.conversationId === fromId);
+    if (!ready) {
+      throw failure("BROWSER_ATTACH_FAILED", "Could not attach the embedded browser because it is no longer open. Open the browser again and retry.", 409);
+    }
+  }
+  async function transferOrchestratorBrowser(project, slug) {
+    const ws = typeof getBrowserWorkspace === "function" ? getBrowserWorkspace() : null;
+    if (!ws || !project?.id || !slug) {
+      throw failure("BROWSER_ATTACH_FAILED", "Could not attach the embedded browser because PenEcho's desktop browser is unavailable.", 503);
+    }
+    let res;
+    try {
+      res = await ws.dispatch({
+        action:"transfer",
+        fromConversationId:`${project.id}/orchestrator`,
+        toConversationId:`${project.id}/${slug}`,
+      }, { fromUi:true });
+    } catch (error) {
+      throw failure("BROWSER_ATTACH_FAILED", error?.message || "Could not transfer the embedded browser to the new Line.", error?.status || 503);
+    }
+    if (!res?.transferred) {
+      throw failure("BROWSER_ATTACH_FAILED", "Could not attach the embedded browser because it is no longer open. Open the browser again and retry.", 409);
+    }
+    const summary = summarizeAttachedBrowser(res.window);
+    if (summary) {
+      try {
+        service.writeDoc(project, slug, F.setFront(service.readDoc(project, slug), { "attached browser":summary }));
+      } catch { /* Non-fatal if frontmatter write fails. */ }
+    }
+    return { transferred:true, window:res.window || null, summary };
+  }
   const starts = new Map(), priceStarts = new Map();
-  async function start(project, { goal, preset, reviewForYou = false, attachments = [], requestId = "", purpose = "", make = null } = {}, { deferred = false } = {}) {
+  async function start(project, { goal, preset, reviewForYou = false, attachments = [], requestId = "", purpose = "", make = null, attachBrowser = false } = {}, { deferred = false } = {}) {
     const words = clip(String(goal || ""), 100000).trim();
     if (!words) throw failure("EMPTY", "Say what the orchestrator should get done.");
     if (requestId && !/^[a-f0-9-]{32,36}$/i.test(requestId)) throw failure("BAD_REQUEST_ID", "Invalid Start request id.");
@@ -2282,7 +2458,8 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     if (files.length > 20) throw failure("TOO_MANY_FILES", "A job can include up to 20 files.");
     const lookup = !deferred && purpose === MODEL_PRICES;
     const output = lookup ? null : F.cleanMake(make);
-    const fingerprint = F.hashText(JSON.stringify([words, preset, reviewForYou === true, files, ...(lookup ? [MODEL_PRICES] : []), ...(output ? [output] : []), ...(deferred ? ["deferred"] : [])]));
+    const withBrowser = Boolean(attachBrowser) && !lookup;
+    const fingerprint = F.hashText(JSON.stringify([words, preset, reviewForYou === true, files, ...(lookup ? [MODEL_PRICES] : []), ...(output ? [output] : []), ...(deferred ? ["deferred"] : []), ...(withBrowser ? ["browser"] : [])]));
     const key = requestId && `${project.id}/${requestId}`;
     const conflict = () => failure("CONFLICT", "This Start request has already been used for a different job.", 409);
     if (key && starts.has(key)) {
@@ -2303,21 +2480,30 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
             return { line:existing.slug, status:existing.doc.status };
           }
           if (existing.doc.front["request fingerprint"] !== fingerprint) throw conflict();
-          if (deferred) return { line:existing.slug, status:existing.doc.status };
+          if (deferred) {
+            let attached = Boolean(existing.doc.front["attached browser"]);
+            if (withBrowser && !attached) {
+              await transferOrchestratorBrowser(project, existing.slug);
+              attached = true;
+            }
+            return { line:existing.slug, status:existing.doc.status, ...(attached ? { browserAttached:true } : {}) };
+          }
           slug = existing.slug; kept = existing.doc.front;
           const work = existing.doc.steps.find(F.AGENT_LIKE);
           if (existing.doc.status !== "not-started" || !work || work.done || service.heldWorks(project, slug).length ||
-              service.store.exists(project, F.detailPath(slug, work.id))) return { line:slug, status:existing.doc.status };
+              service.store.exists(project, F.detailPath(slug, work.id))) {
+            return { line:slug, status:existing.doc.status, ...(existing.doc.front["attached browser"] ? { browserAttached:true } : {}) };
+          }
         }
       }
-      // PenEcho Auto: only when the person picked it. A request sent again keeps the agent its first try chose, while it can still run.
+      // PenEcho Auto: only when the person picked it. A request sent again keeps the agent its first try chose, while it stays eligible.
       const runnable = id => service.presets?.list().presets.some(p => p.id === id && p.available && p.showInPicker !== false);
       if (deferred) {
         const isAuto = preset === AUTO_PRESET;
         let savedAgent = "", savedPreset = "";
         if (isAuto) {
-          if (!service.presets?.list().presets.some(p => p.available && p.showInPicker !== false)) {
-            throw failure("BAD_AGENT", "PenEcho Auto has no agent to start. Add one in Settings → Agents.");
+          if (!autoCandidates().length) {
+            throw failure("BAD_AGENT", "PenEcho Auto has no agent to start. Turn on Auto-assign for a visible preset in Settings → Agents.");
           }
           savedPreset = AUTO_PRESET;
         } else {
@@ -2327,12 +2513,14 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
           savedPreset = chosen.id;
         }
         for (const file of files) if (!/^files\/_incoming\/[^/\\]+$/.test(file.path)) throw failure("BAD_UPLOAD", "Choose an uploaded file from this project.");
+        if (withBrowser) await ensureOrchestratorBrowserReady(project);
         const front = { orchestrator:"yes", "review for you":reviewForYou === true ? "yes" : null, labels:ORCHESTRATOR,
           ...(requestId ? { "orchestrator request":requestId, "request fingerprint":fingerprint } : {}) };
         const made = await service.createTopic(project, { text:words, kinds:["ask"], unsent:true, agent:savedAgent, preset:savedPreset, start:false, attachments:files, make:output }, front);
-        return { line:made.slug, status:service.parsedDoc(project, made.slug).status };
+        if (withBrowser) await transferOrchestratorBrowser(project, made.slug);
+        return { line:made.slug, status:service.parsedDoc(project, made.slug).status, ...(withBrowser ? { browserAttached:true } : {}) };
       }
-      const first = kept && runnable(kept["auto agent"]) ? { id:kept["auto agent"], name:service.presets.get(kept["auto agent"])?.name || "", kind:normalizeKind(kept["auto kind"]), from:kept["auto from"] ? [kept["auto from"]] : [], why:kept["auto why"] || "" } : null;
+      const first = kept && autoCandidates().some(p => p.id === kept["auto agent"]) ? { id:kept["auto agent"], name:service.presets.get(kept["auto agent"])?.name || "", kind:normalizeKind(kept["auto kind"]), from:kept["auto from"] ? [kept["auto from"]] : [], why:kept["auto why"] || "" } : null;
       const auto = preset === AUTO_PRESET ? first || autoPreset(project, { text:words, make:output }) : null;
       const autoFront = auto ? { "auto agent":auto.id, "auto kind":auto.kind || null, "auto from":auto.from.join(", ") || null, "auto why":auto.why || null } : {};
       const chosen = service.presets?.get(String(auto ? auto.id : preset || ""));
@@ -2347,21 +2535,36 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
         }
       }
       async function launch() {
+        let browserAttached = false;
         if (!slug) {
           for (const file of files) if (!/^files\/_incoming\/[^/\\]+$/.test(file.path)) throw failure("BAD_UPLOAD", "Choose an uploaded file from this project.");
+          if (withBrowser) await ensureOrchestratorBrowserReady(project);
           const front = { orchestrator:"yes", "review for you":reviewForYou === true ? "yes" : null, labels:ORCHESTRATOR,
             ...(lookup ? { job:MODEL_PRICES } : {}), ...(requestId ? { "orchestrator request":requestId, "request fingerprint":fingerprint } : {}), ...autoFront };
           const made = await service.createTopic(project, { text:words, agent:chosen.agent, preset:chosen.id, start:false, attachments:files, make:output }, front);
           slug = made.slug;
-        } else if (auto && auto !== first) {
-          // The agent its first try chose cannot run any more: the job says the new one, and its Work goes to that agent's app.
-          service.writeDoc(project, slug, F.setFront(service.readDoc(project, slug), autoFront));
-          service.handTo(project, slug, chosen.agent);
+          if (withBrowser) {
+            await transferOrchestratorBrowser(project, slug);
+            browserAttached = true;
+          }
+        } else {
+          if (auto && auto !== first) {
+            // The agent its first try chose cannot run any more: the job says the new one, and its Work goes to that agent's app.
+            service.writeDoc(project, slug, F.setFront(service.readDoc(project, slug), autoFront));
+            service.handTo(project, slug, chosen.agent);
+          }
+          if (withBrowser) {
+            if (kept?.["attached browser"]) browserAttached = true;
+            else {
+              await transferOrchestratorBrowser(project, slug);
+              browserAttached = true;
+            }
+          }
         }
         service.pickPreset(project, slug, chosen.id, chosen.agent);
         await service.begin(project, slug);
         if (!lookup) usage("orchestrator-job");
-        return { line:slug, status:service.parsedDoc(project, slug).status, ...(auto ? { auto:{ agent:auto.name, kind:auto.kind, from:auto.from.join(", "), why:auto.why } } : {}) };
+        return { line:slug, status:service.parsedDoc(project, slug).status, ...(auto ? { auto:{ agent:auto.name, kind:auto.kind, from:auto.from.join(", "), why:auto.why } } : {}), ...(browserAttached ? { browserAttached:true } : {}) };
       }
       const result = launch();
       if (!lookup) return result;
@@ -2387,7 +2590,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
       const runs = held.get(service.key(project, l.id)) || [];
       const reviewing = LINE_STATUS.lineReviewing(l);
       const progress = runs.find(r => r.now)?.now || l.stations.find(s => s.state === "active" && s.now)?.now;
-      const lastActivityAt = Math.max(l.lastActivityAt || 0, service.activity.load(project, l.id).rows.at(-1)?.at || 0, ...runs.map(r => r.heardAt || r.started || 0));
+      const lastActivityAt = Math.max(l.lastActivityAt || 0, service.activity?.lastAtOf ? service.activity.lastAtOf(project, l.id) : service.activity.load(project, l.id).rows.at(-1)?.at || 0, ...runs.map(r => r.heardAt || r.started || 0));
       return { lastActivityAt, canStop:runs.some(r => !r.stopping) || reviewing, ...(reviewing ? { reviewing:true } : {}), ...(l.running && progress && progress !== "Working" ? { progress:clip(progress, 300) } : {}) };
     }
     const recordsByWork = new Map(recordsOf(project).map(r => [`${r.line}\0${r.work}`, r]));
@@ -2423,7 +2626,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
       // When the job was handed over, which is when one kept for later was started: the page keeps the jobs under way in this order.
       const made = madeBy([l, ...children]);
       const askedAt = F.labelTime(l.stations.find(s => s.kind === "ask" && !s.unsent)?.when) || l.createdAt || 0;
-      return { line:l.id, ref, title:l.title, status:l.status, askedAt, ...(front["orchestrator request"] ? { requestId:front["orchestrator request"] } : {}), ...ownReason, ...route, ...auto, ...(unsentAsk ? { unsent:true, unsentStep:unsentAsk.id, ...(unsentPreset ? { unsentPreset } : {}) } : {}), ...(reviewed ? { ...(reviewed.review.score ? { reviewScore:reviewed.review.score } : {}), ...(reviewed.review.verdict ? { reviewVerdict:reviewed.review.verdict } : {}) } : {}), ...activity(l), ...(waitingOn.size ? { waitingOn:[...waitingOn.values()] } : {}), running:Boolean(l.running), archived:Boolean(l.archived), agent:l.agent || unsentAgent || "", reviewForYou:yes(front["review for you"]), updatedAt:l.updatedAt || 0,
+      return { line:l.id, ref, title:l.title, status:l.status, askedAt, ...(front["orchestrator request"] ? { requestId:front["orchestrator request"] } : {}), ...(front["attached browser"] ? { browserAttached:true } : {}), ...ownReason, ...route, ...auto, ...(unsentAsk ? { unsent:true, unsentStep:unsentAsk.id, ...(unsentPreset ? { unsentPreset } : {}) } : {}), ...(reviewed ? { ...(reviewed.review.score ? { reviewScore:reviewed.review.score } : {}), ...(reviewed.review.verdict ? { reviewVerdict:reviewed.review.verdict } : {}) } : {}), ...activity(l), ...(waitingOn.size ? { waitingOn:[...waitingOn.values()] } : {}), running:Boolean(l.running), archived:Boolean(l.archived), agent:l.agent || unsentAgent || "", reviewForYou:yes(front["review for you"]), updatedAt:l.updatedAt || 0,
         ...(last ? { report:clip(String(last.out), 600), reportWork:last.id, ...earlier } : {}), ...cut, ...(l.questions?.length ? { questions:l.questions.map(q => q.text) } : {}),
         ...(made.length ? { made } : {}),
         lines:children.map(x => ({ line:x.id, ref:x.code || "", title:x.title, status:x.status, ...reason(x), ...activity(x), running:Boolean(x.running), archived:Boolean(x.archived), works:x.stations.filter(isWork).map(s => workOf(x, s)) })) };
@@ -2503,24 +2706,27 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     return yes(front.orchestrator) && !isPart(front) ? null : { line:front["orchestrated by slug"] || "" };
   }
   // Which tier of Orchestrator brief this Ask needs: "lookup" (model prices), "light" (trivial, simple chat, or narrow Light tweak),
-  // or "full" (standard/heavy work, follow-ups like "build it", or any request mentioning delegation/splitting/comparing agents).
+  // or "full" (standard/heavy work or short follow-ups like "build it"). Both "light" and "full" carry the PenEcho Sub-Lines rule.
   function briefMode(doc, { askText = "", make = null, hasCanvas = false, hasAttachments = false } = {}) {
     if (!yes(doc?.front?.orchestrator) || isPart(doc.front)) return "";
     if (doc.front.job === MODEL_PRICES) return "lookup";
     const text = String(askText || "").trim();
     if (!text || hasCanvas || make) return "full";
-    if (WANTS_ORCH_BRIEF.test(text)) return "full";
     if (PURE_GREETING.test(text) || isTrivialAsk(text, { hasCanvas, hasAttachments })) return "light";
     const guess = jobKind(text, { make });
     if (guess.kind === "chat" && text.length <= 400 && !/```/.test(text)) return "light";
     if (inferLightScope(text, { kind:guess.kind, hasCanvas, hasAttachments })) return "light";
     return "full";
   }
-  function brief(project, slug, doc, { agent = "", askText = "", make = null, hasCanvas = false, hasAttachments = false, resumedBrief = "", platform = process.platform } = {}) {
+  // Version tag stored on resumed sessions for the Light brief; bump whenever the Light brief adds rules older Light sessions lack.
+  const LIGHT_BRIEF_TAG = "light:v2";
+  const briefTag = mode => (mode === "light" ? LIGHT_BRIEF_TAG : String(mode || ""));
+  function brief(project, slug, doc, { agent = "", preset = null, stepId = "", model = "", effort = "", askText = "", make = null, hasCanvas = false, hasAttachments = false, resumedBrief = "", platform = process.platform } = {}) {
     const mode = briefMode(doc, { askText, make, hasCanvas, hasAttachments });
     if (!mode) return "";
-    // A resumed conversation already holds its brief in history unless it previously only received the 2-line Light brief and now needs full.
-    if (resumedBrief === "full" || (resumedBrief === "light" && mode === "light")) return "";
+    // A resumed conversation already holds its brief in history unless it previously only received a Light brief and now needs full,
+    // or only received a legacy Light brief (e.g. "light" without the PenEcho Sub-Lines rule).
+    if (resumedBrief === "full" || (resumedBrief === LIGHT_BRIEF_TAG && mode === "light")) return "";
     const runner = String(agent || doc?.front?.who || "").replace(/^@/, "").toLowerCase();
     const builtIn = runner === "penecho";
     const reviewForYou = yes(doc.front["review for you"]);
@@ -2530,12 +2736,8 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
       : win
         ? `\`'{"do":"<call>", ...}' | node "$env:PENECHO_ORCH_HELPER"\``
         : `\`node "$PENECHO_ORCH_HELPER" '{"do":"<call>", ...}'\``;
-    const planCall = builtIn
-      ? `\`orchestrate({ "payload": "{\\"do\\":\\"plan\\"}" })\``
-      : win
-        ? `\`'{"do":"plan"}' | node "$env:PENECHO_ORCH_HELPER"\``
-        : `\`node "$PENECHO_ORCH_HELPER" '{"do":"plan"}'\``;
     const helperRef = builtIn ? "`orchestrate`" : win ? "`$env:PENECHO_ORCH_HELPER`" : "`$PENECHO_ORCH_HELPER`";
+    const subAgentRule = `In PenEcho, "sub-agents" means PenEcho Sub-Lines via ${helperRef} (agents / decide / create-line): use them for any user-requested sub-agent/multi-agent task or delegated part (even short asks), never your built-in Agent/subagent tool (private read-only search only).`;
     if (mode === "lookup") {
       return [
         `You are this project's orchestrator. Call PenEcho with ${callSyntax}; it survives restarts, so check state before repeating a call.`,
@@ -2545,23 +2747,26 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     }
     if (mode === "light") {
       return [
-        `You are on an Orchestrator Line. For a quick or simple ask like this, answer or handle it directly — no decide call needed. If it turns out to need delegation or parallel agents, call ${planCall} (or \`help\`).`,
+        `You are on an Orchestrator Line. Call PenEcho with ${callSyntax} (calls: agents; decide; create-line; plan; help).`,
+        subAgentRule,
+        "Otherwise, for a quick or simple ask, answer or handle it directly — no decide call needed.",
         reviewForYou ? "The person asked you to review for them: mark delegated Works you accept reviewed." : "",
         "Never merge, push or delete; archive only if asked.",
       ].filter(Boolean).join("\n");
     }
     // Who could take a part now, for the kind of job the Ask reads as.
     let now = "";
-    try { now = subNow(project, slug, jobKind(askText, { make, usual:usualKind(project) }).kind); } catch { /* The brief still holds without it; decide says who fits. */ }
-    // Compact brief (PE-1097, PE-1190): when to keep the job and when to split it; PenEcho picks who does a part.
+    const selfHint = (preset || stepId || model || effort || agent) ? { agent:runner, preset, stepId, model, effort } : null;
+    try { now = subNow(project, slug, jobKind(askText, { make, usual:usualKind(project) }).kind, selfHint); } catch { /* The brief still holds without it; decide says who fits. */ }
+    // Compact brief (PE-1097, PE-1190, PE-1320): when to keep the job and when to split it; PenEcho picks who does a part.
     // The wait/check/rate rules arrive lazily on the first delegation reply, so solo Works never carry them.
     return [
       `You are this project's orchestrator. Call PenEcho with ${callSyntax}; it survives restarts, so check state before repeating a call. Calls: ${BRIEF_CALLS}; help lists the rest.`,
       [
-        `Delegating to sub-agents means creating PenEcho Lines via ${helperRef} (agents / decide / create-line), not using your built-in internal Agent/subagent tool.`,
-        "1. The person named agents or models, or asked for several agents (views, a comparison, a round table, parts side by side): do that, naming each part's agent (agents lists them).",
-        "2. A question, a simple fix, anything done in about 5 minutes: do it yourself, with no decide call.",
-        "3. Longer work: first decide, then do. Make the plan, architecture and hard trade-offs yourself, or ask one stronger model with a part of role:\"decision\". Then hand over the parts that stand on their own with decide {route:\"delegate\"|\"split\", why, parts:[{task, kind, scope?, role?, brief, title?}], wait?}, naming no agent: PenEcho picks one about as good as you at under half your cost, and you keep the parts nobody fits. Send independent parts together and do yours meanwhile; send ordered ones one after another. Keep a change with its tests, parts under 5 minutes, and work that hangs on what you hold.",
+        subAgentRule,
+        "1. The person asked for sub-agents, named agents/models, or several/all agents (views, comparison, round table, side by side): run PenEcho Sub-Lines, naming each part's agent (agents lists them).",
+        "2. Only a quick question, small localized tweak, or simple fix done in about 5 minutes: do it yourself, with no decide call.",
+        "3. Longer or multi-part work (features, multi-file/server+UI changes, refactors, broad audits): first decide, then do. Make the plan, architecture and hard trade-offs yourself — or consult a stronger model listed in Decision below with a part of role:\"decision\". When Execution below lists cheaper agents, hand over self-contained parts with decide {route:\"delegate\"|\"split\", why, parts:[{task, kind, scope?, role?, brief, title?}], wait?}, naming no agent: PenEcho picks one about as good as you at under half your cost, and you keep the parts nobody fits. Split independent deliverables (e.g. backend vs UI, separate modules/pages, research + implementation) to run side by side while you do yours; send ordered ones one after another. Keep one change together with its tests under the same owner (hand both to a sub-agent together); keep only tiny (<5 min) or tightly coupled work yourself.",
         "A brief is the goal, the context it needs (facts you checked, files, the person's limits) and the reply you want. How to do it and how much to test is theirs.",
         "Kinds: code, chat, design (UI/UX, visual, canvas/prototypes, 3D/Blender), research, docs. Scopes: light, standard [default], heavy.",
       ].join("\n"),
@@ -2658,7 +2863,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     models:() => [...(service.presets?.list().presets || []).flatMap(p => [p.model, service.agents?.configuredModel?.(p.agent)]), ...loadRecords().flatMap(r => [r.model, r.selectedModel])],
     // A price lookup is PenEcho's own errand, not the person's job.
     skipLine:(project, slug) => service.parsedDoc(project, slug).front.job === MODEL_PRICES });
-  return { settings:reviews.settings, setSettings:reviews.setSettings, sync:reviews.sync, lineFinished:reviews.lineFinished, requestReview:reviews.requestReview, stopReview:reviews.stopReview, stopReviewsForLine:reviews.stopReviewsForLine, continueReview:reviews.continueReview, resendReview:reviews.resendReview, ignoreReview:reviews.ignoreReview, close:reviews.close, reviews, TOOLS, KINDS, KIND_RULES, RATING_RULES, handoffGuidance, scoresByLine, scoresForLine, call, agentCall, start, autoPreset, sessions, stats, index, agentRecord, agentDays, prices, setPrice, modelPrices, env, briefMode, brief, workStarted, workFinished, isOrchestrator, assignedBy, isWaiting, isWaitGrace, announce, identity, invalidateSession, purgeLine, inheritAssignment, reload, records:project => recordsOf(project).map(recordedModelRow), setBase:url => { base = url; } };
+  return { settings:reviews.settings, setSettings:reviews.setSettings, sync:reviews.sync, lineFinished:reviews.lineFinished, requestReview:reviews.requestReview, stopReview:reviews.stopReview, stopReviewsForLine:reviews.stopReviewsForLine, continueReview:reviews.continueReview, resendReview:reviews.resendReview, ignoreReview:reviews.ignoreReview, close:reviews.close, reviews, TOOLS, KINDS, KIND_RULES, RATING_RULES, handoffGuidance, scoresByLine, scoresForLine, call, agentCall, start, autoPreset, sessions, stats, index, agentRecord, agentDays, prices, pricesKept, lineCost, setPrice, modelPrices, env, briefMode, briefTag, brief, workStarted, workFinished, isOrchestrator, assignedBy, isWaiting, isWaitGrace, announce, identity, invalidateSession, purgeLine, inheritAssignment, reload, records:project => recordsOf(project).map(recordedModelRow), setBase:url => { base = url; } };
 }
 
 module.exports = { createOrchestrator, TOOLS, KINDS, KIND_RULES, RATING_RULES, handoffGuidance };

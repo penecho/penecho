@@ -129,7 +129,7 @@ if (EMBED?.rail) {
     if (!rail) return;
     new MutationObserver(embedRailMark).observe(rail, { childList:true, subtree:true });
     // The Canvas makes room for the rail as wide as it is: all of it, or only its icons on a narrow window.
-    new ResizeObserver(() => embedTell({ width:Math.round(rail.getBoundingClientRect().width) })).observe(rail);
+    new ResizeObserver(() => embedTell({ width:pageRect(rail).width })).observe(rail);
     // A menu or a dialog opened from the rail needs the whole window for as long as it is open.
     let over = false;
     const overNow = () => {
@@ -157,7 +157,7 @@ if (EMBED && !EMBED.rail) {
       return;
     }
     const hash = location.hash;
-    const outside = hash === '#new' || (typeof outsidePage === 'function' && outsidePage(hash));
+    const outside = hash === '#new' || (typeof quickStartHash === 'function' && quickStartHash(hash)) || (typeof outsidePage === 'function' && outsidePage(hash));
     const route = !outside && typeof hashToRoute === 'function' ? hashToRoute(hash) : null;
     if (!outside && (!route || embedKeeps(route.route))) return;
     event.stopImmediatePropagation();

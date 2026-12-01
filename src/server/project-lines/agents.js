@@ -8,7 +8,7 @@ const { commonPosixCodexPaths, commonWindowsCodexPaths, resolveCodexLaunch, prep
 const { prepareAgentEnv } = require("../../providers/agent-env.js");
 const { managedCliPath } = require("../../providers/cli-installer.js");
 const { spawnSync:launchSync, runCommand } = require("./agent-process.js");
-const { resolveKimiLaunch } = require("../../providers/kimi-cli.js");
+const { resolveKimiLaunch, mapKimiEffort } = require("../../providers/kimi-cli.js");
 const { inDesktop } = require("./kimi-sessions.js");
 const { antigravityInDesktop } = require("./antigravity-sessions.js");
 const { findWindowsWorkBuddy } = require("./windows-workbuddy.js");
@@ -110,19 +110,20 @@ function dshSavedKeys(env) {
 // at the first with "unknown option", so those are left out for it. A version that cannot be read is taken as new enough.
 // Asked through the same launcher a run uses: Node will not run a Windows .cmd shim directly (EINVAL), and every Windows dsh
 // was taken as new enough and refused its run (PE-692).
-const askLaunch = (launch, args, env, timeout = 15000, cwd) => {
-  const result = launchSync(launch.command, [...launch.prefixArgs, ...args], { encoding:"utf8", timeout, cwd, env:prepareAgentEnv(env, launch.env, { platform:process.platform }), stdio:["ignore", "pipe", "ignore"], windowsHide:true });
-  return result.status === 0 ? String(result.stdout || "") : "";
+const askLaunch = (launch, args, env, timeout = 15000, cwd, { includeStderr = false } = {}) => {
+  const result = launchSync(launch.command, [...launch.prefixArgs, ...args], { encoding:"utf8", timeout, cwd, env:prepareAgentEnv(env, launch.env, { platform:process.platform }), stdio:["ignore", "pipe", includeStderr ? "pipe" : "ignore"], windowsHide:true });
+  if (result.status !== 0) return "";
+  return includeStderr ? `${result.stdout || ""}\n${result.stderr || ""}` : String(result.stdout || "");
 };
 const dshVersions = new Map(), versionIn = text => /\d+\.\d+\.\d+/.exec(text)?.[0] || "";
 // The same question asked ahead of a run and in the background, so its answer is there when the run starts: the desktop app's window waits for whatever its server waits for.
 const askingAhead = new Set();
-function askAhead(answers, launch, args, env, read, ask, key = [launch.command, ...launch.prefixArgs].join("\0")) {
+function askAhead(answers, launch, args, env, read, ask, key = [launch.command, ...launch.prefixArgs].join("\0"), { includeStderr = false } = {}) {
   if (answers.has(key) || askingAhead.has(key)) return;
   askingAhead.add(key);
   // No answer leaves it to be asked when the run starts, and it is not asked ahead again.
   Promise.resolve().then(() => ask(launch.command, [...launch.prefixArgs, ...args], { env:prepareAgentEnv(env, launch.env, { platform:process.platform }) }))
-    .then(result => { if (result?.status === 0 && !answers.has(key)) answers.set(key, read(String(result.stdout || ""))); }, () => {});
+    .then(result => { if (result?.status === 0 && !answers.has(key)) answers.set(key, read(includeStderr ? `${result.stdout || ""}\n${result.stderr || ""}` : String(result.stdout || ""))); }, () => {});
 }
 function dshVersion(launch, env) {
   const key = [launch.command, ...launch.prefixArgs].join("\0");
@@ -182,9 +183,21 @@ function claudeTakesAuto(launch, env) {
 // Its background service would also run a Work with the service's own environment, and go on with it after a stop, so a run has a private server.
 // An update replaces the program under the same name, so what it said holds only for that file. A version that cannot be read is asked again, and is taken as 1.
 const openCodeVersions = new Map();
+const acpSupport = new Map(), offersAcp = text => /\b(?:Agent Client Protocol|ACP)\b/i.test(String(text || ""));
 function openCodeKey(launch) {
   const at = [launch.command, ...launch.prefixArgs].map(file => { try { const { mtimeMs, size } = fs.statSync(file); return `${mtimeMs}:${size}`; } catch { return ""; } });
   return [launch.command, ...launch.prefixArgs, ...at].join("\0");
+}
+const acpKey = launch => `${openCodeKey(launch)}\0acp`;
+function supportsAcp(launch, env, { allowProbe = false } = {}) {
+  if (!allowProbe || env?.PENECHO_ACP === "0") return false;
+  const key = acpKey(launch);
+  if (!acpSupport.has(key)) {
+    let text = "";
+    try { text = askLaunch(launch, ["acp", "--help"], env, 5000, undefined, { includeStderr:true }); } catch { /* Older CLI without ACP. */ }
+    acpSupport.set(key, offersAcp(text));
+  }
+  return acpSupport.get(key);
 }
 function openCode2(launch, env, knownVersion = "") {
   const parsed = versionIn(knownVersion);
@@ -392,8 +405,27 @@ const ADAPTERS = {
       return { ...parsed, defaultModel };
     },
     levels(launch) { return { command:launch.command, args:[...launch.prefixArgs, "models", "--verbose"], parse:parseOpenCodeModels }; },
-    ahead(launch, env, ask) { askAhead(openCodeVersions, launch, ["--version"], env, versionIn, ask, openCodeKey(launch)); },
-    command(launch, { workdir, resume, model, effort, env = process.env, defaultModel = "" }) { return { command:launch.command, args:[...launch.prefixArgs, ...openCodeRun(launch, env, { model, effort, resume, older:["--auto", "--dir", workdir], defaultModel })], cwd:workdir, stdin:true, dialect:"opencode", steerMode:"interrupt-resume" }; },
+    ahead(launch, env, ask) {
+      askAhead(openCodeVersions, launch, ["--version"], env, versionIn, ask, openCodeKey(launch));
+      if (env?.PENECHO_ACP !== "0") askAhead(acpSupport, launch, ["acp", "--help"], env, offersAcp, ask, acpKey(launch), { includeStderr:true });
+    },
+    command(launch, { workdir, docs, gitDir, also = [], resume, plain, acp, allowAcpProbe = false, model, effort, env = process.env, defaultModel = "" }) {
+      const useAcp = !plain && (acp === true || supportsAcp(launch, env, { allowProbe:allowAcpProbe }));
+      if (useAcp) {
+        const folders = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean);
+        return {
+          command:launch.command,
+          args:[...launch.prefixArgs, "acp"],
+          cwd:workdir,
+          env:{ OPENCODE_DISABLE_AUTOUPDATE:"1" },
+          protocol:"acp",
+          acp:{ agent:"opencode", cwd:workdir, resume:resume || null, additionalDirectories:folders, model:model || "", effort:effort || "", mode:"", autoApprovePermissions:true },
+          dialect:"opencode",
+          steerMode:"live",
+        };
+      }
+      return { command:launch.command, args:[...launch.prefixArgs, ...openCodeRun(launch, env, { model, effort, resume, older:["--auto", "--dir", workdir], defaultModel })], cwd:workdir, stdin:true, dialect:"opencode", steerMode:"interrupt-resume" };
+    },
     // Its desktop app takes no link to a conversation or a folder: 2.2.5 and 2.2.6 pass `opencode://` to the window, and only the sign-in link is acted on. The terminal program inside it opens either, from the same store. An older `opencode` on the PATH may not: 1.19.5 says "Session not found" for what the app holds.
     macApp:{ names:["OpenCode"], bundle:"ai.opencode.desktop", from:"2.2.5" },
     appProgram:"Contents/Resources/opencode-cli",
@@ -484,9 +516,28 @@ const ADAPTERS = {
     cli:"kimi", envVar:"KIMI_CLI_PATH", install:process.platform === "win32" ? "irm https://code.kimi.com/kimi-code/install.ps1 | iex" : "curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash", installFrom:"Kimi Code",
     // Kimi Code on the command line: user's ~/.kimi-code/bin or PenEcho's managed tools/kimi/bin.
     resolve:(env, paths) => { const home = env.HOME || env.USERPROFILE; return firstLaunch(file => resolveKimiLaunch(file, env), [env.KIMI_CLI_PATH, "kimi", ...(home ? [path.join(home, ".kimi-code", "bin", process.platform === "win32" ? "kimi.exe" : "kimi")] : []), managed("kimi-cli", paths)].filter(Boolean)); },
-    // With --prompt Kimi approves its own tool calls and asks nothing. It reads no words from stdin, so they go last, after --prompt.
-    command(launch, { workdir, docs, gitDir, also = [], resume, model, effort }) {
-      const folders = [docs, ...(gitDir ? [gitDir] : []), ...also].flatMap(folder => ["--add-dir", folder]);
+    // With --prompt Kimi approves its own tool calls and asks nothing. When Kimi supports ACP (`kimi acp`), PenEcho uses ACP
+    // with `mode: "yolo"` for live same-process mid-turn steering (`session/cancel` + `session/prompt`), falling back to `--prompt` on older builds.
+    ahead(launch, env, ask) {
+      if (env?.PENECHO_ACP !== "0") askAhead(acpSupport, launch, ["acp", "--help"], env, offersAcp, ask, acpKey(launch), { includeStderr:true });
+    },
+    command(launch, { workdir, docs, gitDir, also = [], resume, plain, acp, allowAcpProbe = false, model, effort, env = process.env }) {
+      const extraDirs = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean);
+      const useAcp = !plain && (acp === true || supportsAcp(launch, env, { allowProbe:allowAcpProbe }));
+      if (useAcp) {
+        const mappedEffort = mapKimiEffort(effort) || "";
+        return {
+          command:launch.command,
+          args:[...launch.prefixArgs, "acp"],
+          cwd:workdir,
+          protocol:"acp",
+          acp:{ agent:"kimi", cwd:workdir, resume:resume || null, additionalDirectories:extraDirs, model:model || "", effort:mappedEffort, mode:"yolo", autoApprovePermissions:true },
+          env:{ KIMI_CODE_NO_AUTO_UPDATE:"1", ...(effort ? { KIMI_MODEL_THINKING_EFFORT:effort } : {}) },
+          dialect:"kimi",
+          steerMode:"live",
+        };
+      }
+      const folders = extraDirs.flatMap(folder => ["--add-dir", folder]);
       // Kimi Code takes its reasoning level from the environment, as PenEcho's Canvas connection to it does.
       return { command:launch.command, args:[...launch.prefixArgs, ...(resume ? ["--session", resume] : []), ...(model ? ["--model", model] : []), ...folders, "--output-format", "stream-json", "--prompt"], cwd:workdir, promptLast:true, env:{ KIMI_CODE_NO_AUTO_UPDATE:"1", ...(effort ? { KIMI_MODEL_THINKING_EFFORT:effort } : {}) }, dialect:"kimi", steerMode:"interrupt-resume" };
     },
@@ -514,13 +565,29 @@ const ADAPTERS = {
       // agy's updater (auto_updater.go) specifically requires the literal string "true" (not "1").
       return launch ? { ...launch, env:{ ...(launch.env || {}), AGY_CLI_DISABLE_AUTO_UPDATE:"true" } } : null;
     },
-    // Its headless mode turns down any tool that needs approval and carries on, so every tool is approved: nobody is there to answer.
-    // Words come in as JSON lines on stdin, which it keeps reading until stdin closes, so more can join a turn. `--effort` levels depend on the model.
-    command(launch, { workdir, docs, gitDir, also = [], resume, model, effort }) {
-      const folders = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean).flatMap(folder => ["--add-dir", folder]);
+    // When `agy acp` is supported (1.5.17+), PenEcho drives it over ACP stdio JSON-RPC for real mid-turn steering (`Lease.Steer`).
+    // Older `agy` binaries (or `plain: true` fallback) stay on `--input-format stream-json`.
+    ahead(launch, env, ask) {
+      if (env?.PENECHO_ACP !== "0") askAhead(acpSupport, launch, ["acp", "--help"], env, offersAcp, ask, acpKey(launch), { includeStderr:true });
+    },
+    command(launch, { workdir, docs, gitDir, also = [], resume, plain, acp, allowAcpProbe = false, model, effort, env = process.env }) {
+      const extraDirs = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean);
+      const folders = extraDirs.flatMap(folder => ["--add-dir", folder]);
       // `agy` fails if a tier-suffixed model (`gemini-4-hydrogen-xhigh`) is passed alongside `--effort`; split to its base model whenever an effort is supplied.
       const tier = effort && model?.match(/^(.*)-(low|medium|high|xhigh|max)$/i);
       const agyModel = tier ? tier[1] : model;
+      const useAcp = !plain && (acp === true || supportsAcp(launch, env, { allowProbe:allowAcpProbe }));
+      if (useAcp) {
+        return {
+          command:launch.command,
+          args:[...launch.prefixArgs, "acp", "--dangerously-skip-permissions", ...folders],
+          cwd:workdir,
+          protocol:"acp",
+          acp:{ agent:"antigravity", cwd:workdir, resume:resume || null, additionalDirectories:extraDirs, model:agyModel || "", effort:effort || "", mode:"", autoApprovePermissions:true },
+          dialect:"antigravity",
+          steerMode:"live",
+        };
+      }
       return { command:launch.command, args:[...launch.prefixArgs, "--input-format", "stream-json", "--output-format", "stream-json", "--dangerously-skip-permissions", ...(resume ? ["--conversation", resume] : []), ...(agyModel ? ["--model", agyModel] : []), ...(effort ? ["--effort", effort] : []), ...folders], cwd:workdir, stdin:true, input:"stream-json", dialect:"antigravity", steerMode:"live" };
     },
     // Its app's antigravity:// links only bring its window forward (read in 2.28), and it lists only its own conversations, not agy's. So the app holds its own conversations and new Asks,
@@ -621,6 +688,7 @@ function createAgents(options = {}) {
   };
   // An agent that resolves its own models and levels (`catalog` / `levels` above) is asked for its own list now and then, since asking starts it.
   // Only the real server asks: a test's agents are not real ones, unless the test brings its own way to run them.
+  const allowAcpProbe = typeof options.probeAcp === "boolean" ? options.probeAcp : (fromApps && env.NODE_ENV !== "test");
   const run = options.run || (fromApps && env.NODE_ENV !== "test" ? runCommand : null), listed = new Map();
   const runAhead = options.runAhead || (fromApps && env.NODE_ENV !== "test" ? runCommand : null);
   function listCatalog(id, { fresh = false, version = "", includeDefault = false } = {}) {
@@ -776,7 +844,7 @@ function createAgents(options = {}) {
     if (!adapter) return null;
     const launch = adapter.resolve(env, where);
     if (!launch) return null;
-    const given = { env, model:modelFor(id), effort:effortFor(id), ...(id === "opencode" ? { defaultModel:aboutOf(id)?.name || "" } : {}), ...options };
+    const given = { env, model:modelFor(id), effort:effortFor(id), allowAcpProbe, ...(id === "opencode" ? { defaultModel:aboutOf(id)?.name || "" } : {}), ...options };
     sure(id, given.model, given.effort);
     return withLaunchEnv(launch, adapter.command(launch, given), adapter, platform);
   }
@@ -904,7 +972,7 @@ function createAgents(options = {}) {
       };
     });
   }
-  return { available, setUpdating, whenUpdated, command, hasResumeSession, creditsRefusal, creditsRefused, clearCreditsRefusal, endRun, onModelRetry, desktop, desktopNew, openApp, appOnly, terminal, terminalLine, nameOf, launch:launchOf, classifier, canAnswer, canReviewWithTools, answerer, reviewer, openNow, describe, useModelFile, pickModel, modelFor, effortFor, configuredModel, configuredEffort, listCatalog, listLevels, refusal, env, reset() { cached = null; apps.clear(); found.clear(); listed.clear(); openCache = null; dshVersions.clear(); claudeModes.clear(); openCodeVersions.clear(); } };
+  return { available, setUpdating, whenUpdated, command, hasResumeSession, creditsRefusal, creditsRefused, clearCreditsRefusal, endRun, onModelRetry, desktop, desktopNew, openApp, appOnly, terminal, terminalLine, nameOf, launch:launchOf, classifier, canAnswer, canReviewWithTools, answerer, reviewer, openNow, describe, useModelFile, pickModel, modelFor, effortFor, configuredModel, configuredEffort, listCatalog, listLevels, refusal, env, reset() { cached = null; apps.clear(); found.clear(); listed.clear(); openCache = null; dshVersions.clear(); claudeModes.clear(); openCodeVersions.clear(); acpSupport.clear(); } };
 }
 
 module.exports = { createAgents, dshInApp, dshSavedKeys, dshTakesFolders, fromFolder, accessOf };

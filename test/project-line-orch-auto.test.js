@@ -576,3 +576,64 @@ test("default-effort presets match their configured CLI effort, untested efforts
   const dupPick = createOrchestrator({ service:dupSvc, directory:dupDir }).autoPreset(project, { text:CODE });
   assert.equal(dupPick.why, "Codex · gpt-6.2-astra · medium effort: rated 4.3/5 on 5 code Works here. Passed over: Claude Code · opus (it reached its usage limit).");
 });
+
+test("presets excluded from orchestrator are never picked by PenEcho Auto (Orchestrator box, deferred save, replay, or Run with) while still allowed manually", async t => {
+  const { service, orchestrator, project, ada, ben, doc, station, settled, seed, auto } = setup(t);
+  // Ada is higher rated for code, and is also set as the global default.
+  await seed(ada, "code", 4.9, 4);
+  await seed(ben, "code", 3.5, 4);
+  service.presets.setDefault(ada.id);
+  assert.equal(auto(CODE).id, ada.id);
+
+  // Exclude Ada from orchestrator assignments (still visible in pickers).
+  service.presets.update(ada.id, { allowDelegation:false });
+
+  // 1. Direct autoPreset + Orchestrator inputbox Start skip Ada and pick Ben (and do not list Ada as "Passed over").
+  const pick = auto(CODE);
+  assert.equal(pick.id, ben.id);
+  assert.doesNotMatch(pick.why, /Ada/);
+  const orchJob = await orchestrator.start(project, { goal:CODE, preset:"auto" });
+  assert.equal(orchJob.auto.agent, "Ben");
+  await settled(orchJob.line, "done");
+  assert.equal(station(orchJob.line).savedAgentId, ben.id);
+
+  // 2. Run with PenEcho Auto on an ordinary Line skips Ada and picks Ben.
+  const unsent = await service.saveUnsent(project, { topic:"new", text:CODE });
+  const runAuto = await service.act(project, unsent.slug, "run-unsent", { step:unsent.step, preset:"auto" });
+  assert.equal(runAuto.auto.agent, "Ben");
+  await settled(unsent.slug, "done");
+  assert.equal(station(unsent.slug).savedAgentId, ben.id);
+
+  // 3. Replaying an unfinished Auto Start request after its earlier auto choice is excluded re-picks an eligible agent.
+  service.presets.update(ada.id, { allowDelegation:true });
+  const reqId = "c".repeat(32);
+  service.begin = async () => { throw new Error("Disk busy"); };
+  await assert.rejects(orchestrator.start(project, { goal:CODE, preset:"auto", requestId:reqId }), /Disk busy/);
+  delete service.begin;
+  const replaySlug = service.store.scan(project).topics.find(x => x.doc.front["orchestrator request"] === reqId).slug;
+  assert.equal(doc(replaySlug).front["auto agent"], ada.id);
+  service.presets.update(ada.id, { allowDelegation:false });
+  const replayed = await orchestrator.start(project, { goal:CODE, preset:"auto", requestId:reqId });
+  assert.equal(replayed.auto.agent, "Ben");
+  await settled(replaySlug, "done");
+  assert.equal(station(replaySlug).savedAgentId, ben.id);
+
+  // 4. Removing Ada while Ben stays saved must NOT fall back to unpinned auto:other for PenEcho Auto.
+  service.presets.remove(ada.id);
+  assert.equal(auto(CODE).id, ben.id);
+  const adaBack = service.presets.add({ agent:"other", name:"Ada", model:"m-ada", allowDelegation:false });
+
+  // 5. Manual selection in Orchestrator box and Run with still allows an excluded preset.
+  const manualOrch = await orchestrator.start(project, { goal:CODE, preset:adaBack.id });
+  assert.equal(manualOrch.auto, undefined);
+  await settled(manualOrch.line, "done");
+  assert.equal(station(manualOrch.line).savedAgentId, adaBack.id);
+
+  // 6. When every saved preset is excluded from orchestrator, PenEcho Auto rejects Start, deferred Save, and Run with.
+  service.presets.update(ben.id, { allowDelegation:false });
+  assert.throws(() => auto(CODE), /PenEcho Auto has no agent to start/);
+  await assert.rejects(orchestrator.start(project, { goal:CODE, preset:"auto" }), /PenEcho Auto has no agent to start/);
+  await assert.rejects(orchestrator.start(project, { goal:CODE, preset:"auto" }, { deferred:true }), /PenEcho Auto has no agent to start/);
+  const unsent2 = await service.saveUnsent(project, { topic:"new", text:CODE });
+  await assert.rejects(service.act(project, unsent2.slug, "run-unsent", { step:unsent2.step, preset:"auto" }), /PenEcho Auto has no agent to start/);
+});

@@ -315,3 +315,68 @@ test("a part's agent is told it does one part, in few words; the person's own As
   assert.match(own, /Do it the way you normally would/);
   assert.doesNotMatch(own, /You do one part of a larger job/);
 });
+
+test("known cheaper sub-agents stay eligible across kinds without the 8-point unproven cliff, Light-only pings do not block Standard trials, and subNow surfaces trials & launch preset", async () => {
+  const directory = fs.mkdtempSync(path.join(temp, "pe1320-")), project = { id:"p" }, now = Date.now();
+  const stations = [], records = [];
+  const addWork = (id, app, model, effort, kind, score, { scope = "standard" } = {}) => {
+    const workId = `w-${stations.length + 1}`;
+    stations.push({ id:workId, label:workId, kind:"work", state:"done", took:"5 min", agent:app, savedAgentId:id,
+      picked:{ model, ...(effort ? { effort } : {}) }, scope, startedAt:now - 40 * HOUR, endedAt:now - 39 * HOUR,
+      tokens:{ inputTokens:200000, outputTokens:20000 } });
+    records.push({ id:workId, project:"p", line:"past", work:workId, kind, scope, ...(score == null ? {} : { score }), at:new Date(now - 39 * HOUR).toISOString() });
+  };
+  // Boss is proven on both code and research (4.5/5, expensive).
+  for (let i = 0; i < 4; i++) addWork("boss", "claude", "grand", "high", "code", 4.5);
+  for (let i = 0; i < 4; i++) addWork("boss", "claude", "grand", "high", "research", 4.5);
+  // Cheap is proven on code (4.5/5, 10x cheaper), with 0 research Works yet.
+  for (let i = 0; i < 4; i++) addWork("cheap", "opencode", "flash", "max", "code", 4.5);
+  // LightOnly has 7 Light-only chat pings (20x cheaper, 0 Standard Works): should still qualify for Standard trials.
+  for (let i = 0; i < 7; i++) addWork("light", "dsh", "micro", "high", "chat", i === 0 ? 5 : null, { scope:"light" });
+
+  fs.mkdirSync(path.join(directory, "orchestrator"));
+  fs.writeFileSync(path.join(directory, "orchestrator", "records.json"), JSON.stringify({ records }));
+  const presets = [
+    { id:"boss", name:"Boss", agent:"claude", model:"grand", effort:"high", available:true, allowDelegation:true },
+    { id:"cheap", name:"Cheap", agent:"opencode", model:"flash", effort:"max", available:true, allowDelegation:true },
+    { id:"light", name:"LightOnly", agent:"dsh", model:"micro", effort:"high", available:true, allowDelegation:true },
+  ];
+  const docs = new Map([["job", F.setFront(F.initialLine({ title:"Job", status:"working", steps:[F.askStep({ words:"Investigate why sync stalls" }), F.workStep({ who:"claude" })] }), { id:"PE-1", orchestrator:"yes" })]]);
+  const made = [];
+  // Simulate stale stateOf where job's Work 1 has no savedAgentId yet (deleted preset / pre-refresh launch).
+  const lines = [{ id:"past", stations }, { id:"job", status:"working", running:true, stations:[{ id:"work-1", kind:"work", state:"todo", agent:"claude", picked:{ model:"grand", effort:"high" } }] }];
+  const service = {
+    stateOf:() => ({ lines }),
+    readDoc:(_p, slug) => docs.get(slug) || "",
+    parsedDoc:(_p, slug) => F.parseLine(docs.get(slug) || ""),
+    writeDoc:(_p, slug, md) => docs.set(slug, md),
+    changed() {}, onChange() {}, isLine:(_p, slug) => docs.has(slug), sync() {}, key:(_p, slug) => slug, stepPresets:new Map(), begin:async () => {},
+    createTopic:async (_p, { text, preset }, fields) => { const slug = `part-${made.length}`; made.push({ slug, text, preset }); docs.set(slug, F.setFront(F.initialLine({ title:slug, status:"working", steps:[F.askStep({ words:text }), F.workStep({ who:presets.find(p => p.id === preset).agent })] }), fields)); return { slug }; },
+    presets:{ list:() => ({ presets, default:"boss" }), get:id => presets.find(p => p.id === id) },
+    localRunEntries:() => [], store:{ projects:[project] }, states:new Map(),
+  };
+  const orch = createOrchestrator({ service, directory, dice:() => 0.99 });
+  orch.setPrice({ model:"grand", input:10, output:50 });
+  orch.setPrice({ model:"flash", input:1, output:5 });
+  orch.setPrice({ model:"micro", input:0.2, output:1 });
+
+  // 1. On research, Cheap (known on code at 4.5, 0 research Works) is NOT knocked out by AUTO.unproven (-8 vs SUB.near=5).
+  const researchBrief = orch.brief(project, "job", F.parseLine(docs.get("job")), { agent:"claude", preset:presets[0], stepId:"work-1", askText:"Investigate why sync stalls across server and client" });
+  assert.match(researchBrief, /For research work now\. Decision: nobody free is rated above you\. Execution: Cheap\. Delegate self-contained parts via decide/);
+  const researchDecide = await orch.call(project, { do:"decide", route:"delegate", why:"Cheaper agent handles investigation.", parts:[{ task:"audit sync", kind:"research", brief:"Inspect sync loops." }] }, { session:"job" });
+  assert.deepEqual(picked(researchDecide), ["cheap"]);
+
+  // 2. plan() still identifies "you" and computes handoffCost when the Work has no matching savedAgentId in presets.
+  const planned = await orch.call(project, { do:"plan", kind:"code", all:true }, { session:"job" });
+  assert.equal(planned.handoffCost, 0.6);
+  assert.ok(planned.agents.some(a => a.you && a.model === "grand"));
+  assert.ok(planned.agents.some(a => a.agent === "cheap" && a.cheaperThanYou));
+
+  // 3. With Cheap excluded, LightOnly (7 Light works, 0 Standard works) qualifies as a Standard trial and subNow surfaces it instead of saying "nobody free fits".
+  presets[1].allowDelegation = false;
+  const trialBrief = orch.brief(project, "job", F.parseLine(docs.get("job")), { agent:"claude", preset:presets[0], stepId:"work-1", askText:"Refactor the sync pipeline" });
+  assert.match(trialBrief, /Execution: LightOnly \(trial; PenEcho occasionally tries them on non-heavy parts, otherwise kept with you\)\./);
+  const trialOrch = createOrchestrator({ service, directory, dice:() => 0.1 });
+  const trialDecide = await trialOrch.call(project, { do:"decide", route:"delegate", why:"Try cheaper model on independent module.", parts:[{ task:"sync helper", kind:"code", brief:"Update sync helper." }] }, { session:"job" });
+  assert.deepEqual(trialDecide.started.map(s => [s.agent, Boolean(s.trial)]), [["light", true]]);
+});

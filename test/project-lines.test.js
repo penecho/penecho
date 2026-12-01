@@ -743,6 +743,158 @@ process.exit(0);
   assert.match(detail, /Yes, it is built\.\n\nHere is everything about it\.\n\nNothing has changed since my last update\./, "what it said afterwards follows the answer");
   service.close();
 });
+test("a background task that reports in the middle of the turn leaves the report as the answer", async () => {
+  clearMode();
+  // Work 6 of PE-1299: the task finished while the report was being written, so Claude took it in, then started a turn of its own after the report.
+  const script = path.join(temp, `aside-mid-${++counter}.js`);
+  fs.writeFileSync(script, `
+const say = o => console.log(JSON.stringify(o));
+process.stdin.resume(); process.stdin.on("end", () => {});
+say({ type:"system", subtype:"init", session_id:"aside-2" });
+say({ type:"assistant", message:{ content:[{ type:"text", text:"Looking at the machine." }] } });
+say({ type:"system", subtype:"task_notification", task_id:"t1", status:"completed" });
+say({ type:"assistant", message:{ content:[{ type:"text", text:"It is slow because of the Mac.\\n\\nHere is everything I found." }] } });
+say({ type:"result", subtype:"success", is_error:false, result:"It is slow because of the Mac.", session_id:"aside-2" });
+say({ type:"system", subtype:"init", session_id:"aside-2" });
+say({ type:"assistant", message:{ content:[{ type:"text", text:"That late snapshot does not change my conclusion." }] } });
+say({ type:"result", subtype:"success", is_error:false, result:"late", session_id:"aside-2" });
+process.exit(0);
+`);
+  const adapter = { name:"Claude Code", mono:"Cl", color:"#000", role:"Build", resolve:() => ({ command:process.execPath, prefixArgs:[script] }), command:(launch, { workdir }) => ({ command:launch.command, args:launch.prefixArgs, cwd:workdir, stdin:true }) };
+  const { service, project } = setup({ noCode:true, agents:createAgents({ env:{ PATH:"" }, extra:{ midasider:adapter } }) });
+  project.defaultAgent = "midasider";
+  const { slug } = await service.createTopic(project, { text:"Check it.", kinds:["ask", "work"] });
+  const tasks = await settled(service, project, slug, "done");
+  assert.equal(tasks.steps[1].out, "It is slow because of the Mac.", "the Topic shows the report, not the later note");
+  const detail = fs.readFileSync(path.join(project.docsPath, `works/${slug}/work-1.md`), "utf8");
+  assert.match(detail, /It is slow because of the Mac\.\n\nHere is everything I found\.\n\nThat late snapshot does not change my conclusion\./, "the report comes first and the note follows it");
+  service.close();
+});
+test("a steered Claude answer takes precedence after reattaching during a background turn", async t => {
+  const script = path.join(temp, `reattach-claude-${++counter}.js`);
+  fs.writeFileSync(script, `
+const session_id = "reattach-claude", say = event => console.log(JSON.stringify({session_id, ...event}));
+const system = (subtype, fields = {}) => say({type:"system", subtype, ...fields});
+const assistant = text => say({type:"assistant", message:{content:[{type:"text", text}]}});
+const result = text => say({type:"result", subtype:"success", is_error:false, result:text});
+system("init");
+let turn = 0;
+require("node:readline").createInterface({input:process.stdin}).on("line", () => {
+  if (++turn === 1) {
+    system("background_tasks_changed", {tasks:[{task_id:"1"},{task_id:"2"}]});
+    assistant("First requested answer.");
+    result("First requested answer.");
+    system("task_notification", {task_id:"1"});
+    system("init");
+    assistant("A background note was starting.");
+    return;
+  }
+  result("The new answer to the user.");
+  system("task_notification", {task_id:"2"});
+  result("The new answer to the user.");
+  system("task_notification", {task_id:"3"});
+  system("background_tasks_changed", {tasks:[]});
+  result("");
+}).on("close", () => process.exit(0));
+`);
+  const adapter = { name:"Claude Code", mono:"Cl", color:"#000", role:"Build", resolve:() => ({ command:process.execPath, prefixArgs:[script] }), command:(launch, { workdir }) => ({ command:launch.command, args:launch.prefixArgs, cwd:workdir, stdin:true, input:"stream-json", ownInstructions:true }) };
+  const agents = createAgents({ env:{ PATH:"" }, extra:{ reattachclaude:adapter } });
+  const { service, project, home } = setup({ noCode:true, agents });
+  t.after(() => service.close());
+  project.defaultAgent = "reattachclaude";
+  const { slug } = await service.createTopic(project, { text:"Check this.", kinds:["ask", "work"] });
+  const key = service.key(project, slug);
+  const original = await until(() => service.runs.get(key)?.asideTurn && service.runs.get(key), "the autonomous turn to begin");
+  assert.equal(original.answer, "First requested answer.");
+  assert.equal(original.claudeTurnText, "A background note was starting.");
+  service.close();
+
+  const restarted = new Service({ directory:service.directory, agents, home, autoWatch:false, recoverOnStart:true });
+  t.after(() => restarted.close());
+  const copy = restarted.store.get(project.id), run = restarted.runs.get(key);
+  assert.equal(run?.answer, "First requested answer.", "the completed answer survives the keeper checkpoint");
+  assert.equal(run?.asideTurn, true, "the open turn is still identified as autonomous");
+  assert.equal(run?.claudeTurnText, "A background note was starting.");
+  await restarted.act(copy, slug, "feedback", { text:"Check this too." });
+  const line = await settled(restarted, copy, slug, "done");
+  const work = line.steps.find(step => step.id === "work-1");
+  assert.equal(work.out, "The new answer to the user.");
+  const detail = restarted.store.readText(copy, F.detailPath(slug, work.id)).text;
+  assert.equal(F.resultOf(F.sectionText(detail, "Result")).text, "The new answer to the user.");
+  assert.ok(restarted.activityOf(copy, slug, 0).rows.some(row => row.text === "A background note was starting."));
+});
+test("Claude result recovery opens an older Work with its original answer and leaves the source files intact", async t => {
+  const directory = path.join(temp, `state-${++counter}`), code = repo();
+  const lines = createProjectLines({
+    directory, agents:fakeAgents(), serviceOptions:{ autoWatch:false, home:path.join(temp, `home-${counter}`) },
+    authorizeRead:() => null, authorizeWrite:() => null, isThisComputer:() => true,
+    readJson:async () => ({}),
+    send:(res, status, body) => { res.writeHead(status, { "content-type":"application/json" }); res.end(JSON.stringify(body)); },
+  });
+  const { service } = lines;
+  const server = http.createServer(async (req, res) => {
+    if (!await lines.handle(req, res, new URL(req.url, "http://local"))) { res.writeHead(404); res.end(); }
+  });
+  t.after(() => { service.close(); return new Promise(resolve => server.close(resolve)); });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const project = service.store.create({ name:"Legacy results", docsPath:path.join(temp, `docs-${counter}`), codePath:code });
+  const slug = "sample", detail = F.detailPath(slug, "work-1"), launch = "original-launch", session_id = "original-session";
+  const stamp = "2026-11-29 16:04";
+  const first = "Both steps are slow. The [code](README.md) is ready.\n\nHere is the full report.";
+  const later = "The last background wait stopped. The targeted tests passed.";
+  const line = `---\nstatus: done\ncreated: ${stamp}\n---\n\n# Sample\n\n## Ask · ${stamp}\n\nCheck both steps.\n\n## [x] Work 1 · @claude · 1 min\n\n${later}\n\n[Details](../${detail})\n`;
+  const raw = F.setResult(F.setFront(F.initialDetail({ slug, title:"Sample", label:"Work 1", who:"claude", started:stamp }), { ended:stamp, "launch id":launch }), later);
+  const evidence = { workId:`${project.id}/${slug}/work-1`, attempts:[{ id:launch, agent:"claude", sessionId:session_id, endedAt:1, results:["original", "first-aside", "last-aside"] }] };
+  const tokenFile = detail.replace(/\.md$/, ".tokens.json");
+  const events = [
+    { type:"system", subtype:"task_notification", session_id },
+    { type:"assistant", session_id, message:{ content:[{ type:"text", text:`${first}\n\n<!-- penecho: title="Original title" -->` }] } },
+    { type:"result", subtype:"success", session_id, uuid:"original", result:"A short summary." },
+    { type:"system", subtype:"task_notification", session_id },
+    { type:"result", subtype:"success", session_id, uuid:"first-aside", result:"Another background wait stopped." },
+    { type:"system", subtype:"task_notification", session_id },
+    { type:"result", subtype:"success", session_id, uuid:"last-aside", result:later },
+  ];
+  service.writeDoc(project, slug, line);
+  const doc = service.store.writeText(project, detail, raw);
+  service.store.writeText(project, tokenFile, JSON.stringify(evidence));
+  const log = service.runLogOf(project, slug), section = `\n--- ${stamp} Work 1 (claude)\n`;
+  const writeLog = rows => fs.writeFileSync(log, section + rows.map(row => JSON.stringify(row)).join("\n") + "\n");
+  fs.mkdirSync(path.dirname(log), { recursive:true });
+  writeLog(events);
+  const base = `http://127.0.0.1:${server.address().port}/api/lines/projects/${project.id}`;
+  const get = async () => (await fetch(`${base}/doc?path=${encodeURIComponent(detail)}`)).json();
+  const opened = await get();
+  assert.deepEqual(opened.workResult, { text:`${first}\n\n${later}`, recovered:true });
+  assert.equal(opened.md, raw);
+  assert.equal(opened.hash, doc.hash);
+  assert.equal(opened.mtime, doc.mtime);
+  assert.equal(service.readDoc(project, slug), line);
+  assert.equal(service.store.readText(project, detail).text, raw);
+  assert.deepEqual(opened.codeLinks, ["README.md"]);
+  const linked = await fetch(`${base}/result-file?doc=${encodeURIComponent(detail)}&href=README.md`);
+  assert.equal(linked.status, 200);
+  assert.equal(await linked.text(), "hello\n");
+
+  for (const invalid of [events.slice(0, -1), events.filter((row, i) => i !== 3), events.map((row, i) => i === 4 ? { ...row, session_id:"other" } : row)]) {
+    writeLog(invalid);
+    assert.equal((await get()).workResult, undefined);
+  }
+  writeLog(events);
+  service.store.writeText(project, tokenFile, JSON.stringify({ ...evidence, attempts:[{ ...evidence.attempts[0], id:"other-launch" }] }));
+  assert.equal((await get()).workResult, undefined);
+  service.store.writeText(project, tokenFile, JSON.stringify({ ...evidence, attempts:[{ ...evidence.attempts[0], workResultSelected:true }] }));
+  assert.equal((await get()).workResult, undefined);
+  service.store.writeText(project, tokenFile, JSON.stringify(evidence));
+  service.writeDoc(project, slug, line.replace("## [x] Work", `## Ask · ${stamp}\n\nFollow up.\n\n## [x] Work`));
+  assert.equal((await get()).workResult, undefined);
+  service.writeDoc(project, slug, line);
+  service.store.writeText(project, detail, F.setResult(raw, "Edited by the user."));
+  assert.equal((await get()).workResult, undefined);
+  service.store.writeText(project, detail, raw);
+  service.activity.add(project, slug, { kind:"note", step:"work-1", text:"You steered: Check the other tab." });
+  assert.equal((await get()).workResult, undefined);
+});
 test("an Ask said while Codex works steers its running turn", async () => {
   clearMode();
   const script = path.join(temp, `steer-server-${++counter}.js`), calls = path.join(temp, `calls-${counter}.jsonl`);
@@ -856,6 +1008,54 @@ process.stdin.on("data", d => { buffer += d; const lines = buffer.split("\\n"); 
   doc = F.parseLine(service.readDoc(project, slug));
   assert.ok(F.isUnsent(doc.steps.at(-1)), "nothing ran it when the Work before it ended");
   assert.equal(fs.readFileSync(calls, "utf8").trim().split("\n").map(line => JSON.parse(line)).filter(m => m.method === "turn/start").length, 1);
+  service.close();
+});
+test("Start now runs a queued Work beside the running Work, which carries on", async () => {
+  clearMode();
+  const slow = path.join(temp, `slow-server-${++counter}.js`), quick = path.join(temp, `quick-server-${++counter}.js`);
+  const server = (file, thread, words, delay) => fs.writeFileSync(file, `
+const say = o => process.stdout.write(JSON.stringify(o) + "\\n");
+let buffer = "";
+process.stdin.on("data", d => { buffer += d; const lines = buffer.split("\\n"); buffer = lines.pop(); for (const line of lines) { if (!line.trim()) continue; const m = JSON.parse(line);
+  if (m.method === "initialize") say({ id:m.id, result:{} });
+  if (m.method === "thread/start" || m.method === "thread/resume") say({ id:m.id, result:{ thread:{ id:"${thread}" } } });
+  if (m.method === "turn/start") { const turn = "turn-" + Date.now(); say({ id:m.id, result:{ turn:{ id:turn, status:"inProgress" } } }); setTimeout(() => { say({ method:"item/completed", params:{ threadId:"${thread}", item:{ id:"m", type:"agentMessage", text:"${words}" } } }); say({ method:"turn/completed", params:{ threadId:"${thread}", turn:{ id:turn, status:"completed" } } }); }, ${delay}); }
+} });
+`);
+  server(slow, "th-slow", "Slow done", 2500);
+  server(quick, "th-quick", "Quick done", 60);
+  const adapter = file => ({ name:"Codex", mono:"Cx", color:"#000", role:"Build", resolve:() => ({ command:process.execPath, prefixArgs:[file] }), command:(launch, { workdir }) => ({ command:launch.command, args:launch.prefixArgs, cwd:workdir, protocol:"app-server", ownInstructions:true, thread:{ cwd:workdir }, turn:{} }) });
+  const agents = createAgents({ env:{ PATH:"" }, extra:{ slowish:adapter(slow), quickish:adapter(quick) } });
+  const { service, project } = setup({ noCode:true, agents });
+  service.presets = createAgentPresets({ file:path.join(temp, `presets-${counter}.json`), agents });
+  const mini = service.presets.add({ agent:"quickish", model:"mini", effort:"low" });
+  project.defaultAgent = "slowish";
+  const { slug } = await service.createTopic(project, { text:"Do the long job.", kinds:["ask", "work"] });
+  const key = service.key(project, slug);
+  await until(() => service.runs.get(key)?.turnId, "the primary turn to start");
+  const primary = service.runs.get(key);
+  service.writeDoc(project, slug, F.updateSteps(service.readDoc(project, slug), steps => steps.push(F.askStep({ words:"Do the quick job", via:F.NOT_SENT }))));
+  const queuedAsk = tasksOf(service, project, slug).steps.at(-1).id;
+  await service.act(project, slug, "run-unsent", { step:queuedAsk, agent:"quickish", preset:mini.id });
+  const line = () => service.stateOf(project).lines.find(l => l.id === slug);
+  const waiting = line().stations.filter(s => s.kind === "work").at(-1);
+  assert.equal(waiting.state, "todo", "the second Work waits its turn");
+  assert.equal(service.runs.get(key), primary, "only the first Work runs so far");
+
+  const started = await service.act(project, slug, "start", { step:waiting.id });
+  assert.equal(started.step, waiting.id);
+  assert.equal(started.parallel, true);
+  assert.ok(service.lanes.get(key)?.has(waiting.id), "the queued Work starts in a lane of its own");
+  assert.equal(service.runs.get(key), primary, "the Work already running carries on untouched");
+  assert.ok(!primary.stopping);
+
+  const final = await until(() => {
+    const doc = tasksOf(service, project, slug);
+    return !service.heldWorks(project, slug).length && doc.status === "done" ? doc : null;
+  }, "both Works to finish");
+  assert.deepEqual(final.steps.filter(s => s.kind === "work").map(s => [s.label, s.done]), [["Work 1", true], ["Work 2", true]]);
+  assert.match(fs.readFileSync(path.join(project.docsPath, `works/${slug}/work-1.md`), "utf8"), /Slow done/);
+  assert.match(fs.readFileSync(path.join(project.docsPath, `works/${slug}/work-2.md`), "utf8"), /Quick done/);
   service.close();
 });
 // PE-558 Work 9: Claude put `sleep 120` in the background and ended its turn, so its input was closed and "test steer in" could not steer in.
@@ -1203,13 +1403,13 @@ test("what a person types in Claude's app becomes a Topic, in their words, and i
   assert.equal(tasksOf(service, project, slug).status, "working");
   service.close();
 });
-test("folders named in Chinese are found under each agent's name for them", () => {
+test("folders named in Chinese are found under each agent's name for them", async () => {
   const home = claudeHome(), { service } = setup({ noCode:true, conversations:{ home, idleMs:30 } });
-  const files = dir => [{ id:path.basename(dir), full:dir }], found = (root, names) => [...service.conversations.filesIn({ root:"/r", files }, [root], names)].map(f => f.id);
+  const files = dir => [{ id:path.basename(dir), full:dir }], found = async (root, names) => { const ids = []; for await (const file of service.conversations.filesIn({ root:"/r", files }, [root], names)) ids.push(file.id); return ids; };
   const root = "/Users/me/Documents/PenEcho/线性代数";
   assert.equal(encodeFolder(root), "-Users-me-Documents-PenEcho-----", "Claude Code turns each character into a dash");
-  assert.deepEqual(found(root, ["-Users-me-Documents-PenEcho-----", "--Users-me-Documents-PenEcho-线性代数--", "-Users-me-Documents-PenEcho", "-Users-me-Documents-PenEcho-PenEcho"]), ["-Users-me-Documents-PenEcho-----", "--Users-me-Documents-PenEcho-线性代数--"], "Claude Code's folder and Pi's, and not the parent or a neighbour");
-  assert.deepEqual(found("/Users/me/code", ["--Users-me-code--", "-Users-me-code", "-Users-me-code--claude-worktrees-x", "-Users-me-codex"]), ["--Users-me-code--", "-Users-me-code", "-Users-me-code--claude-worktrees-x"]);
+  assert.deepEqual(await found(root, ["-Users-me-Documents-PenEcho-----", "--Users-me-Documents-PenEcho-线性代数--", "-Users-me-Documents-PenEcho", "-Users-me-Documents-PenEcho-PenEcho"]), ["-Users-me-Documents-PenEcho-----", "--Users-me-Documents-PenEcho-线性代数--"], "Claude Code's folder and Pi's, and not the parent or a neighbour");
+  assert.deepEqual(await found("/Users/me/code", ["--Users-me-code--", "-Users-me-code", "-Users-me-code--claude-worktrees-x", "-Users-me-codex"]), ["--Users-me-code--", "-Users-me-code", "-Users-me-code--claude-worktrees-x"]);
   service.close();
 });
 test("a conversation in a folder named in Chinese reaches its project, and one of the same length beside it stays apart", async () => {
@@ -3514,9 +3714,9 @@ test("The branch routes answer over HTTP", async () => {
   await new Promise(r => server.close(r));
   lines.close?.();
 });
-test("Edit takes an Ask not sent yet back off the line, and a line with nothing else goes with it", async () => {
+test("Edit takes an unsent Ask back, keeping its Line when requested", async () => {
   clearMode();
-  const { service, project, docs } = setup({ noRouter:true });
+  const { service, project, docs, code } = setup({ noRouter:true });
   const first = await service.saveUnsent(project, { topic:"new", text:"Only this Ask" });
   let taken = await service.act(project, first.slug, "take-unsent", { step:first.step });
   assert.deepEqual(taken, { text:"Only this Ask", alone:true, files:[] });
@@ -3544,11 +3744,25 @@ test("Edit takes an Ask not sent yet back off the line, and a line with nothing 
   assert.deepEqual(taken.files, [{ name:"shot.png", image:true, path:picture }]);
   assert.ok(fs.existsSync(path.join(docs, picture)));
   // Alone on its line, with an attachment.
+  gitIn(code, "branch", "edit-draft");
   fs.writeFileSync(path.join(docs, "files/_incoming/lone.png"), "png");
-  const lone = await service.saveUnsent(project, { topic:"new", text:"Lone with a picture", attachments:[{ path:"files/_incoming/lone.png", name:"lone.png", type:"image/png" }] });
-  taken = await service.act(project, lone.slug, "take-unsent", { step:lone.step });
-  assert.deepEqual(taken, { text:"Lone with a picture", alone:true, files:[{ name:"lone.png", image:true, path:"files/_incoming/lone.png" }] });
+  const lone = await service.saveUnsent(project, { topic:"new", text:"Lone with a picture", branch:"edit-draft", attachments:[{ path:"files/_incoming/lone.png", name:"lone.png", type:"image/png" }] });
+  const before = tasksOf(service, project, lone.slug);
+  taken = await service.act(project, lone.slug, "take-unsent", { step:lone.step, keepLine:true });
+  assert.deepEqual(taken, { text:"Lone with a picture", alone:false, files:[{ name:"lone.png", image:true, path:"files/_incoming/lone.png" }] });
   assert.ok(fs.existsSync(path.join(docs, "files/_incoming/lone.png")));
+  const empty = tasksOf(service, project, lone.slug);
+  assert.equal(empty.steps.length, 0);
+  assert.equal(empty.status, "notes");
+  assert.equal(empty.front.id, before.front.id);
+  assert.equal(empty.front.branch, "edit-draft");
+  const editing = service.stateOf(project).lines.find(l => l.id === lone.slug);
+  assert.ok(editing && !editing.closed, "the empty Line still has a composer");
+  const revised = await service.saveUnsent(project, { topic:lone.slug, text:"Revised first Ask", attachments:[{ path:taken.files[0].path, name:"lone.png", type:"image/png" }] });
+  assert.equal(revised.slug, lone.slug);
+  const draft = tasksOf(service, project, lone.slug).steps.find(F.isUnsent);
+  assert.equal(draft.text, "Revised first Ask");
+  assert.deepEqual(draft.pictures.map(link => link.href), [`../files/${lone.slug}/lone.png`]);
   await assert.rejects(service.act(project, slug, "take-unsent", { step:"ask-9" }), /already gone/);
   service.close();
 });
@@ -4387,7 +4601,7 @@ test("a sync brings at most fifty, the latest ones", async () => {
   assert.equal((await service.syncRecent(project)).added, 0, "nothing is imported twice");
   service.close();
 });
-test("a sync right after the code folder is linked looks in it, refuses a duplicate folder, and keeps legacy elsewhere detection", async () => {
+test("a sync right after the code folder is linked looks in it, even when another project has already synced it", async () => {
   clearMode();
   const home = claudeHome(), { service, project } = setup({ noCode:true, conversations:{ home, idleMs:30 } });
   const code = repo(), inFolder = fs.realpathSync(code);
@@ -4395,10 +4609,9 @@ test("a sync right after the code folder is linked looks in it, refuses a duplic
   await service.conversations.tick();
   service.store.update(project.id, { codePath:code });
   assert.equal((await service.syncRecent(project)).added, 1, "the folder linked a moment ago is looked in at once");
-  assert.throws(() => service.store.create({ name:"Other", docsPath:path.join(temp, `docs-${++counter}`), codePath:code }), { code:"CODE_FOLDER_IN_USE", status:409 });
-  const other = service.store.create({ name:"Other", docsPath:path.join(temp, `docs-${++counter}`) });
-  other.codePaths = [code]; service.store.save(); // A pre-existing shared entry keeps the old ownership warning.
-  assert.deepEqual(await service.syncRecent(other), { added:0, most:50, elsewhere:["Demo"] });
+  const other = service.store.create({ name:"Other", docsPath:path.join(temp, `docs-${++counter}`), codePath:code });
+  assert.deepEqual(await service.syncRecent(other), { added:1, most:50, elsewhere:[] });
+  assert.deepEqual(service.stateOf(other).lines.map(l => l.title), ["Asked before linking"]);
   service.close();
 });
 test("a copy of a repository does not take the conversations in the original's worktrees", async () => {
@@ -4672,6 +4885,18 @@ test("a note and a drawing are your own nodes: done, read by no agent, and they 
   assert.equal(F.stepWords(doc.steps[0]), "Vectors are arrows: $\\vec v = (2, 1)$");
   assert.equal(F.parseLine(F.renderSteps(doc.steps)).isLine, false, "without front matter it is not a line");
   assert.match(F.statusBlock(doc, "main"), /Notes and drawings/);
+});
+test("a stopped Orchestrator review is not reported as the line's current work", () => {
+  let md = F.initialLine({ title:"Why it happened", id:"PE-2", status:"working", who:"opencode", steps:[
+    F.askStep({ words:"Why?", when:"2026-12-01 05:30" }),
+    F.workStep({ who:"codex", done:true, summary:"It was the review.", when:"2026-12-01 05:33" }),
+  ] });
+  // A review that stopped keeps its open box, but it is over: the Work running after it is the line's current work.
+  md = F.upsertOrchReviewStep(md, { workId:"work-1", who:"claude", done:false, summary:"Stopped (usage limit): session limit", slug:"why-it-happened" });
+  md = F.updateSteps(md, steps => steps.push(F.askStep({ words:"Then carry on", when:"2026-12-01 06:57" }), F.workStep({ who:"opencode" })));
+  const doc = F.parseLine(md);
+  assert.equal(doc.steps.find(s => s.kind === "orch-review").done, false);
+  assert.match(F.statusBlock(doc, "main"), /Working on Work 2 · @opencode/, "the stopped review does not hide the Work that is running");
 });
 test("Save as note starts a line or adds to one, a note can be edited and removed, and nothing runs", async () => {
   clearMode();

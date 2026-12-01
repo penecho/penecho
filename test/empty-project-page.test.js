@@ -241,8 +241,10 @@ test("linking a code folder from the empty page starts a sync", async () => {
     // The server keeps the folder as path.resolve gives it, without a trailing slash.
     context.patchProject = async body => { const path = body.codePath ? require("node:path").resolve(body.codePath) : ""; p.code = path; p.vault.code = path ? [{ path }] : []; };
     context.ACT["sync-recent"] = () => { synced += 1; };
+    context.reloadProject = async () => {};
     context.ACT["edit-code"]();
-    await saved.onSave(value);
+    // The form closes once the folder is saved; what onSave hands back shows the change.
+    await (await saved.onSave(value))();
     return synced;
   };
   assert.equal(await run(), 1, "a newly linked folder syncs");
@@ -265,7 +267,8 @@ test("a code folder linked while a sync runs is synced when that one ends", asyn
   context.loadState = async () => {};
   context.loadProjects = async () => {};
   context.api = (url, opts) => { calls.push(url); return calls.length === 1 ? new Promise(r => { finish = r; }) : Promise.resolve({ added: 0 }); };
-  context.pathForm = opts => opts.onSave("/Users/test/code/new");
+  context.pathForm = opts => opts.onSave("/Users/test/code/new").then(show => show());
+  context.reloadProject = async () => {};
   context.patchProject = async body => { p.code = body.codePath; p.vault.code = [{ path: body.codePath }]; };
   const first = context.ACT["sync-recent"]();
   assert.equal(S.syncing, true);

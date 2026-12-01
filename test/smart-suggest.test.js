@@ -92,7 +92,8 @@ test("new writing units exclude old ink and dismissed actions recover after 45 s
   assert.equal(SMART.decide(answers,{cooldown:{snap_shapes:value},now:47000}).reason,"ok");assert.equal(SMART.dismissAction(value,48000).count,1);
 });
 
-function suggestionRuntime(fetchImpl, preferences = new Map(), statusFetch = null) {
+function suggestionRuntime(fetchImpl, preferences = new Map(), statusFetch = null, { enableByDefault = true } = {}) {
+  if (enableByDefault && !preferences.has("penecho-smart-suggestions")) preferences.set("penecho-smart-suggestions", "true");
   let now=1000,nextTimer=1,docId="first";const timers=new Map(),shown=[],events=[],snapped=[],state={history:[],widgets:[],images:[],textBoxes:[],dirtyImageIds:new Set(),dirtyTextBoxIds:new Set(),textEditors:new Map(),mode:"pen",scale:1,userRevision:0,touches:new Map()};
   const context={window:{PENECHO_SMART_SUGGEST:SMART,PENECHO_CONFIG:{smartSuggestions:true,smartSuggestionsTimeoutMs:2500}},document:{querySelector:selector=>selector==="#smartSuggestLayer"?{}:null,visibilityState:"visible"},
     localStorage:{getItem:key=>preferences.get(key) ?? null,setItem:(key,value)=>preferences.set(key,value)},performance:{now:()=>now},Date:class extends Date { static now(){return now;} },Math:Object.assign(Object.create(Math),{random:()=>0.5}),state,SIZE:20000,AbortController,

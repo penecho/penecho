@@ -807,10 +807,11 @@
   function liveCanvasRenderExpiry() {
     const host = document.getElementById("liveParticipants");
     if (!host?.parentNode) return;
-    const target = liveCanvas.target, unsaved = target?.share && (target.local || window.PENECHO_CONFIG?.liveShare && liveCanvas.expiresAt);
+    const ownedProjectCanvas = Boolean(window.PenEchoHostedProjectCanvas);
+    const target = liveCanvas.target, unsaved = !ownedProjectCanvas && target?.share && (target.local || window.PENECHO_CONFIG?.liveShare && liveCanvas.expiresAt);
     // A guest's folder project shows when Cloud clears it, until someone signs in and keeps it;
     // so does a free account's project beyond its 3 kept, until it is kept with Plus.
-    const folderUntil = !unsaved && window.PenEchoFolderProject?.expiresAt?.();
+    const folderUntil = !unsaved && !ownedProjectCanvas && window.PenEchoFolderProject?.expiresAt?.();
     let chip = document.getElementById("liveExpiry");
     if (!unsaved && !folderUntil) { if (chip) chip.hidden = true; return; }
     if (!chip) {
@@ -823,13 +824,13 @@
       chip.addEventListener("click", liveCanvasExpiryMenu);
       host.after(chip);
     }
-    // Every change keeps it 7 more days, so a local copy counts from now.
-    const until = new Date(folderUntil || (target.local ? Date.now() + 7 * 86400000 : Date.parse(liveCanvas.expiresAt)));
+    const parsedExpiry = liveCanvas.expiresAt ? Date.parse(liveCanvas.expiresAt) : NaN;
+    const until = new Date(folderUntil || (Number.isFinite(parsedExpiry) ? parsedExpiry : Date.now() + 86400000));
     const day = until.toLocaleDateString(state.language === "zh" ? "zh-CN" : undefined, { month:"short", day:"numeric" });
     chip.hidden = false;
     chip.dataset.expiry = folderUntil ? "folder" : "link";
     chip.textContent = liveCopy(`Until ${day}`, `保留至 ${day}`);
-    chip.title = !folderUntil ? liveCopy("Cloud clears this shared Canvas 7 days after its last change unless someone signs in and saves it.", "此共享画布在最后一次修改 7 天后会被云端清除，除非有人登录并保存。")
+    chip.title = !folderUntil ? liveCopy("Collaboration links expire after 1 day.", "协作链接有效期为 1 天。")
       : window.PenEchoFolderProject?.overFreeLimit?.() ? liveCopy("Free keeps 3 projects. This one moves to Trash 7 days after its last change unless you keep it with Plus.", "免费账户保留 3 个项目。此项目将在最后一次修改 7 天后移到回收站，除非你升级 Plus 以保留。")
       : liveCopy("Cloud clears this folder's Canvases 7 days after their last change unless you sign in and keep them.", "此文件夹的画布在最后一次修改 7 天后会被云端清除，除非你登录并保留。");
   }

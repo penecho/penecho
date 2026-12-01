@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.1
+
+- **Embedded Browser (Desktop):** interactive Chromium pane docked beside any Line so you and your agents can inspect pages, test localhost apps, and sign in together. Each Line keeps its own tabs while normal panes share one persistent session, with per-Line Incognito mode and one-click external Chrome/Edge private windows.
+- **Quick Start & Quick Lines:** start a new Line immediately from `#start` in your last project, another chosen project and branch, or standalone without a project (Quick Lines), saved directly as a draft or note and opened right away.
+- **Multi-folder projects & standing instructions:** link multiple code folders to one project—each with its own trunk, branches, merges, and per-folder sync—and add standing project instructions shared with agents and reviewers.
+- **Line & Work controls:** stop an individual running Work without halting sibling or queued Works, run queued Works in parallel with **Start now**, dismiss open agent questions without replying, and edit unsent Asks back in the composer.
+- **Sidebar & Work panel polish:** instant optimistic Archive with Undo, **Mark unread**, a unified **Pinned** group, hover Pin/Archive actions and status previews, a single-row Work toolbar, and an auto-folding Line detail left panel.
+- **Agent steering, Orchestrator & token accuracy:** mid-turn steering over ACP for Antigravity, more reliable Claude Code result recovery across background turns and restarts, Chinese folder-name support across agents, smarter reviewer highlights with reviewer token usage, and accurate ACP token tracking.
+- **Canvas, Settings & Window updates:** Canvas **View mode** (pan, zoom, select, and download without accidental edits), unified top-bar Back/Forward navigation and **Share** menu, **AI color** and **Keyboard shortcuts** in Settings, an explicit Manual/Auto Canvas AI switch, stray-dot filtering for Auto AI, hover read-ahead with live Canvas sync, off-screen AI widget auto-focus, non-overlapping diagram placement, and Desktop **Window → Move to display**.
+- **Performance & reliability:** incremental folder rescanning, much faster sync-scope and conversation matching on large repositories (20,000+ files), lower memory use by avoiding full activity-log loads, and safer concurrent Canvas saves.
+
 ## 1.5.0
 
 - **Collaborate:** one click starts a link anyone can draw on with you, live, with no account. A link stays 7 days after its last change unless you sign in and save; stopping it ends it for everyone.

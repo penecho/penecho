@@ -300,7 +300,7 @@ test("the 3 s watch asks Git for the trunk only when the repository's branches o
   assert.equal(service.hereOf(project), "penecho/new-line");
 });
 
-test("while the folder's watcher works, the list is taken every 30 s, not at each look, and at once after a reported change", async () => {
+test("while the folder's watcher works, the list is taken every 5 min, not at each look, and at once after a reported change", async () => {
   const folder = fs.mkdtempSync(path.join(temp, "watched-")), files = [{ path:"a.md", mtime:1, size:1 }];
   let fire = null, walks = 0, clock = 5000;
   const fake = (dir, options, listener) => { fire = listener; return { close() {}, on() {} }; };
@@ -308,8 +308,8 @@ test("while the folder's watcher works, the list is taken every 30 s, not at eac
   const k1 = watch.key(folder, walk, 1000);
   assert.equal(walks, 1);
   assert.equal(k1.files, files, "the list just taken goes to the caller");
-  for (let s = 0; s < 14; s++) { clock += 2000; assert.equal(watch.key(folder, walk, 1000).key, k1.key); }
-  assert.equal(walks, 1, "a page asking every 2 s for 28 s takes no list");
+  for (let s = 0; s < 149; s++) { clock += 2000; assert.equal(watch.key(folder, walk, 1000).key, k1.key); }
+  assert.equal(walks, 1, "a page asking every 2 s for 4 min 58 s takes no list");
   fire("change", "a.md");
   files[0].mtime = 2;
   const k2 = watch.key(folder, walk, 1000);
@@ -317,9 +317,9 @@ test("while the folder's watcher works, the list is taken every 30 s, not at eac
   assert.equal(k2.files, files);
   assert.notEqual(k2.key, k1.key);
   assert.equal(watch.key(folder, walk, 1000).files, null, "and only once");
-  // A change the watcher missed shows when the list is 30 s old.
+  // A change the watcher missed shows when the list is 5 min old.
   files[0].mtime = 3;
-  clock += 29000;
+  clock += 5 * 60000 - 1000;
   assert.equal(watch.key(folder, walk, 1000).key, k2.key);
   clock += 1000;
   assert.notEqual(watch.key(folder, walk, 1000).key, k2.key);

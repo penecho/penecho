@@ -162,7 +162,7 @@ test("an Ask with no Canvas is told nothing about one, and its drawing gets a Ca
   const prompt = fs.readFileSync(path.join(docsBase, `prompt-${asked.slug}.txt`), "utf8");
   assert.doesNotMatch(prompt, /sent from the Canvas|has open beside|-F canvas=/);
   // How to draw is read only when the work needs it (PE-916): every run gets one line that names the help file.
-  const help = path.join(p.docsPath, ".penecho", "agent-help.md");
+  const help = path.join(p.docsPath, ".penecho", require("../src/server/project-lines/agent-help.js").nameFor());
   assert.ok(prompt.includes(`For a picture, diagram, note card, slides or a prototype, or to see the Canvas the person has open, first read ${help}.`), "every run is told where the drawing words are");
   assert.match(fs.readFileSync(help, "utf8"), /name\.diagram\.json/, "the help file has them");
   assert.ok(fs.existsSync(path.join(p.docsPath, `files/${asked.slug}/login.penecho.json`)), "a Canvas of its own, as today");

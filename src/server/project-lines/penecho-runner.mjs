@@ -24,6 +24,7 @@ import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import * as FsObservationPolicy from '@deepseek-ai/dsh-fs-observation-policy'
 import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
+import PenEchoAttachmentStore, { PENECHO_ATTACHMENT_NORMALIZATION } from '../canvas-agent/image-attachments.mjs'
 import { HARNESS_RUNTIME_PLUGIN_ALLOWLIST, PenEchoCredentials, mountAgentLoop, mountLoopServices, mountPiAi, mountRuntimePlugin, publishPiProviders } from '../agent-core/loop.mjs'
 import { killProjectProcess, projectBashText, projectShellSupport, runProjectShell, runShellArgv } from '../agent-core/shell.mjs'
 import { boundedText, textOutput } from '../agent-core/text.mjs'
@@ -35,8 +36,8 @@ const { callOrchestrator } = require('./orch-call.js')
 const { callBrowser } = require('./browser-call.js')
 const { execFileSync } = require('node:child_process')
 
-// The Canvas engine's plugins, less the ones only a Canvas needs, plus the file tools and what they stand on.
-const RUNNER_PLUGINS = new Set([...HARNESS_RUNTIME_PLUGIN_ALLOWLIST.filter(id => !['attachment-local', 'penecho-cli-llm', 'project-fs'].includes(id)), 'run-fs', 'working-directory', 'tool-fs'])
+// The Canvas engine's plugins, less the ones only a Canvas needs, plus the file tools, image attachments, and what they stand on.
+const RUNNER_PLUGINS = new Set([...HARNESS_RUNTIME_PLUGIN_ALLOWLIST.filter(id => !['penecho-cli-llm', 'project-fs'].includes(id)), 'run-fs', 'working-directory', 'tool-fs'])
 const mount = (ctx, id, plugin, config) => mountRuntimePlugin(ctx, id, plugin, config, RUNNER_PLUGINS)
 
 const PERSONA = `You are PenEcho, an agent doing a piece of work in a person's project on their own computer. Nobody is watching while you work, and nobody can approve anything, so finish what was asked and say plainly what you did and what you could not do.
@@ -156,7 +157,7 @@ const textOfBlocks = content => (Array.isArray(content) ? content : []).filter(b
 const parsed = value => { if (typeof value !== 'string') return value && typeof value === 'object' ? value : {}; try { const o = JSON.parse(value); return o && typeof o === 'object' ? o : {} } catch { return {} } }
 
 // The names Claude Code gives the same tools, which is what PenEcho's thread knows how to show.
-const SHOWN_AS = { read:'Read', write:'Write', edit:'Edit', bash:'Bash', list:'List', orchestrate:'Orchestrate', browser:'Browser' }
+const SHOWN_AS = { read:'Read', read_image:'Read', write:'Write', edit:'Edit', bash:'Bash', list:'List', orchestrate:'Orchestrate', browser:'Browser' }
 
 // Files are read and written only inside the run's folders, wherever a path or a link in it leads.
 function runFileSystem(roots) {
@@ -260,20 +261,29 @@ function orchestrateTool({ url, pass, endpointFile, orchToken = '', instanceId =
   })
 }
 
-// PenEcho's own headless browser is a scoped native tool, so its discovery pass never enters bash
+// PenEcho's own browser is a scoped native tool, so its discovery pass never enters bash
 // and folder-restricted runs cannot read global ~/.penecho/browser.json or files outside their scope.
-// It is not a replacement for computer use or a browser the person explicitly asked the agent to drive.
-function browserTool({ url, pass, endpointFile = '', proofKey = '', instanceId = '' }) {
+// In PenEcho Desktop (embedded:true), supports both this conversation's interactive embedded browser
+// (open/navigate/snapshot/click/fill/screenshot/wait_for_user/close_window) and stateless headless checks.
+// In PenEcho CLI (embedded:false), exposes only stateless headless checks (html/file/dir/url).
+// It is not a replacement when the person asked you to drive their own open browser.
+export function browserTool({ url, pass, endpointFile = '', proofKey = '', instanceId = '', conversationId = '', embedded = false }) {
+  const description = embedded
+    ? 'Use PenEcho\'s per-conversation embedded browser (shared logins, optional incognito) or run a headless check (file/dir/html/url). Pass a JSON string; send {"action":"help"} first for all actions and parameters. Do not replace the user\'s open browser when they asked for it.'
+    : 'Use PenEcho\'s local headless Chromium for a screenshot, DOM text, console/page errors, layout checks, or interactions (file/dir/html/url). Pass a JSON string; send {"action":"help"} for options. Do not replace the user\'s open browser when they asked for it.'
+  const payloadDescription = embedded
+    ? 'JSON request, e.g. {"action":"help"}, {"action":"open","url":"http://127.0.0.1:3000"}, or {"file":"/abs/page.html"}.'
+    : 'JSON browser request, such as {"file":"/absolute/page.html"} or {"url":"http://127.0.0.1:3000","steps":[...]}.'
   return defineTool({
     name:'browser',
-    description:'Use PenEcho\'s local headless Chromium for a screenshot, DOM text, console/page errors, layout checks, or interactions with html, file, dir, localhost or a public URL. Pass a JSON string payload. Use action "status" or "help" to inspect capabilities. Local file and dir targets stay within this run\'s approved folders. Do not use this as a substitute when the person asked you to drive their open browser.',
+    description,
     parameters:{
-      payload:{ type:'string', required:true, description:'JSON browser request, such as {"file":"/absolute/page.html"} or {"url":"http://127.0.0.1:3000","steps":[...]}.' },
+      payload:{ type:'string', required:true, description:payloadDescription },
     },
     output:textOutput(),
     async execute(args, exec) {
       const raw = typeof args?.payload === 'string' ? args.payload : JSON.stringify(args?.payload ?? {})
-      const response = await callBrowser({ url, pass, endpointFile, proofKey, instanceId, allowGlobalDiscovery:false, body:raw, signal:exec.signal })
+      const response = await callBrowser({ url, pass, endpointFile, proofKey, instanceId, conversationId:embedded ? conversationId : '', allowGlobalDiscovery:false, body:raw, signal:exec.signal })
       if (response.status < 200 || response.status >= 300) {
         const msg = response.json?.error || response.text || `Browser call failed (${response.status}).`
         throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg))
@@ -927,6 +937,8 @@ async function main() {
   const browserEndpoint = String(process.env.PENECHO_BROWSER_ENDPOINT || '')
   const browserProofKey = String(process.env.PENECHO_BROWSER_PROOF_KEY || '')
   const browserInstance = String(process.env.PENECHO_BROWSER_INSTANCE || '')
+  const browserEmbedded = process.env.PENECHO_BROWSER_EMBEDDED === '1'
+  const browserConversation = browserEmbedded ? String(process.env.PENECHO_BROWSER_CONVERSATION || (process.env.PENECHO_PROJECT && process.env.PENECHO_LINE ? `${process.env.PENECHO_PROJECT}/${process.env.PENECHO_LINE}` : '')) : ''
   // Nothing that looks like a key or pass stays in this process's environment, including both local endpoint passes.
   for (const name of Object.keys(process.env)) if (SECRET_NAME.test(name)) delete process.env[name]
 
@@ -1013,9 +1025,10 @@ async function main() {
   const providers = await mountPiAi(ctx, { mount })
   publishPiProviders(ctx, providers, { [profile.provider]:{ ...profile.config, apiKeyEnv:profile.apiKeyEnv } })
   await mount(ctx, 'run-fs', runFileSystem([workdir, ...folders]), { cwd:workdir })
+  await mount(ctx, 'attachment-local', PenEchoAttachmentStore, { dshHome:join(shellRuntime, 'deepseek-harness'), ...PENECHO_ATTACHMENT_NORMALIZATION })
   await mount(ctx, 'fs-observation-policy', FsObservationPolicy)
   await mount(ctx, 'working-directory', WorkingDirectory, { defaultDirectory:workdir })
-  await mount(ctx, 'tool-fs', ToolFs, { readImage:false })
+  await mount(ctx, 'tool-fs', ToolFs, { readImage:true })
   await mountAgentLoop(ctx, { mount })
 
   const modelSelection = { current:{ provider:profile.provider, model:profile.model, ...(profile.reasoningEffort ? { reasoningEffort:profile.reasoningEffort } : {}) }, assembled:undefined }
@@ -1099,7 +1112,7 @@ async function main() {
         agentCtx.inject(['fs', 'tools'], toolCtx => { toolCtx.tools.register(listTool(toolCtx.fs)) })
         if (bash) agentCtx.tools.register(shellTool({ bash, workdir, folders, gitDirs:args.gitDirs.filter(Boolean).map(real), commands:args.commands, running, runtime:shellRuntime }))
         if (hasOrchestrator) agentCtx.tools.register(orchestrateTool({ url:orchUrl, pass:orchPass, endpointFile:orchEndpoint, orchToken, instanceId:orchInstance }))
-        if (hasBrowser) agentCtx.tools.register(browserTool({ url:browserUrl, pass:browserPass, endpointFile:browserEndpoint, proofKey:browserProofKey, instanceId:browserInstance }))
+        if (hasBrowser) agentCtx.tools.register(browserTool({ url:browserUrl, pass:browserPass, endpointFile:browserEndpoint, proofKey:browserProofKey, instanceId:browserInstance, conversationId:browserConversation, embedded:browserEmbedded }))
         agentCtx.on('session/event', (observed, event) => { if (String(observed.id) === String(handle?.agent?.id ?? observed.id)) onEvent(event) })
       },
     })

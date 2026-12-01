@@ -1,6 +1,5 @@
 /* My Canvases in the rail, and the Canvases page of a project. */
 #railMine { display: flex; flex-direction: column; flex: none; }
-.pglyph.mine { background: var(--c-canvas); }
 .rail-mine .rail-row { padding-right: 28px; }
 .rail-mine .rail-add { right: 6px; width: 24px; height: 24px; opacity: 1; }
 .rail-rule { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 6px 0; flex: none; }

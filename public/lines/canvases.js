@@ -2,7 +2,7 @@
 // open it, rename it, move it to another project, take it off its line, delete it and bring it back.
 // The server side is "Canvases in projects" in docs/project-lines.md.
 const myCanvases = () => S.projects.find(p => p.myCanvases);
-const onProject = id => id === S.cur && !S.newPage && !S.shelfPage;
+const onProject = id => id === S.cur && !S.newPage && !S.quickStart && !S.shelfPage;
 // Every Canvas of the project, newest first: anything with a Canvas file behind it, on a line or not.
 const projectCanvases = p => (p.pictures || []).filter(c => c.source).sort((a, b) => (b.mtime || 0) - (a.mtime || 0));
 const canvasLine = (p, c) => c.topic ? allLines(p).find(l => l.slug === c.topic || l.id === c.topic) : null;
@@ -61,16 +61,26 @@ ACT['canvas-library'] = async el => {
   } catch (error) { list.innerHTML = ''; say(error); }
 };
 
-// A new Canvas gets a folder of its own, so it can become a line later without moving.
-async function newCanvasIn(p, from) {
-  const title = `Canvas ${(p.pictures?.length || 0) + 1}`;
+// A new Canvas gets a folder of its own, so it can become a line later without moving. Beside the sidebar it shows at once and opens
+// when it is made (canvas-shell.js openNew).
+async function newCanvasIn(p, from, { replaceHistory = false, quickMcp = false } = {}) {
+  // The server names it the next free Canvas N: this page may not have read the project since the last one was made.
+  const count = Array.isArray(p.pictures) ? p.pictures.length : Number(summaryOf(p.id)?.pictures) || 0, title = `Canvas ${count + 1}`;
+  const make = async () => {
+    try {
+      const made = await api(`${pathFor(p.id)}/canvases`, { method:'POST', body:HOSTED ? { blank:true } : {} });
+      return { project:p.id, source:made.source, title:made.title, quickMcp, fresh:made.written === false };
+    } catch (error) {
+      if (HOSTED || error.status !== 404) throw error;
+      return { project:p.id, source:freeSource(p, 'files/canvases', `canvas-${count + 1}`), title, quickMcp };
+    }
+  };
   try {
-    const made = await api(`${pathFor(p.id)}/canvases`, { method:'POST', body:{ title, ...(HOSTED ? { blank:true } : {}) } });
+    const shell = window.PenEchoCanvasShell;
+    if (shell?.enabled?.()) { await shell.openNew(make, { replaceHistory }); return; }
+    const made = await make();
     openCanvasPage(canvasUrl(p, { source:made.source, title:made.title }), from);
-  } catch (error) {
-    if (HOSTED || error.status !== 404) { toast(error.message); return; }
-    openCanvasPage(canvasUrl(p, { source:freeSource(p, 'files/canvases', `canvas-${(p.pictures?.length || 0) + 1}`), title }), from);
-  }
+  } catch (error) { toast(error.message); }
 }
 function newCanvas() { return newCanvasIn(project()); }
 async function ensureMyCanvases() {
@@ -85,10 +95,10 @@ ACT['open-my-canvases'] = async el => {
     if (onProject(mine.id)) go({ view:'canvases' }); else switchProject(mine.id, { view:'canvases' });
   } catch (error) { toast(needsNewServer(error)); }
 };
-ACT['my-new-canvas'] = async () => {
+ACT['my-new-canvas'] = async (el, options = {}) => {
   try {
     const mine = await ensureMyCanvases(); if (!mine) return;
-    newCanvasIn(S.data[mine.id] || { id:mine.id, pictures:[], files:[] });
+    await newCanvasIn(S.data[mine.id] || { id:mine.id, myCanvases:true, files:[] }, el, options);
   } catch (error) { toast(needsNewServer(error)); }
 };
 ACT['open-canvas-card'] = el => {
@@ -206,9 +216,57 @@ async function restoreCanvas(p, removed) {
 }
 ACT['canvas-restore'] = el => restoreCanvas(project(), el.dataset.removed);
 
-// ---------- The rail: My Canvases, with MeetCue right below it, above the projects ----------
+// ---------- Read ahead ----------
+// Read a Canvas's kept copy while its card is under the pointer, so opening it does not wait for the folder.
+(() => {
+  if (typeof document === 'undefined') return;
+  const CARD = '.cv-card[data-source], .file-card[data-kind="canvas"][data-source]';
+  const asked = new Set();
+  let timer = 0, pending = null;
+  const cancel = key => {
+    if (key && pending?.key !== key) return;
+    clearTimeout(timer);
+    timer = 0;
+    pending = null;
+  };
+  const ask = (card, delay) => {
+    const source = card?.dataset?.source, p = typeof project === 'function' ? project() : null;
+    const shell = window.PenEchoCanvasShell;
+    if (!source || !p || !shell?.prefetch || (typeof navigator !== 'undefined' && navigator.connection?.saveData)) return;
+    const key = `${p.id}\u0000${source}`;
+    if (asked.has(key)) return;
+    if (delay > 0 && pending?.key === key) return;
+    const canvas = typeof canvasByPath === 'function' ? canvasByPath(p, source) : null;
+    clearTimeout(timer);
+    pending = { key, target:{ project:p.id, source, doc:canvas?.topic ? `lines/${canvas.topic}.md` : '' } };
+    timer = setTimeout(() => {
+      const one = pending; pending = null; timer = 0;
+      if (!one || asked.has(one.key)) return;
+      if (asked.size > 24) asked.clear();
+      asked.add(one.key);
+      shell.prefetch(one.target);
+    }, delay);
+  };
+  document.addEventListener('pointerover', event => {
+    const card = event.target?.closest?.(CARD);
+    if (card) ask(card, 140);
+  }, { passive:true });
+  document.addEventListener('pointerout', event => {
+    const card = event.target?.closest?.(CARD);
+    if (!card || (event.relatedTarget && card.contains?.(event.relatedTarget))) return;
+    const p = typeof project === 'function' ? project() : null;
+    if (p && card.dataset?.source) cancel(`${p.id}\u0000${card.dataset.source}`);
+    else cancel();
+  }, { passive:true });
+  document.addEventListener('focusin', event => {
+    const card = event.target?.closest?.(CARD);
+    if (card) ask(card, 0);
+  });
+})();
+
+// ---------- The rail: New line and My Canvases above the projects ----------
 function railMineHTML() {
   const mine = myCanvases(), on = Boolean(mine) && onProject(mine.id);
-  const mc = typeof railMeetcueHTML === 'function' ? railMeetcueHTML() : '';
-  return `<div class="rail-item rail-mine"><button type="button" class="rail-row ${on ? 'on' : ''}" data-act="open-my-canvases" ${on ? 'aria-current="page"' : ''} title="My Canvases"><span class="pglyph mine" style="--s:22px">${ic('pen', 13)}</span><span class="rail-name">My Canvases</span></button><button type="button" class="rail-add" data-act="my-new-canvas" aria-label="New canvas" title="New canvas">${ic('plus', 14)}</button></div>${mc}<hr class="rail-rule">`;
+  const quick = typeof railQuickNewHTML === 'function' ? railQuickNewHTML() : '';
+  return `${quick}<div class="rail-item rail-mine"><button type="button" class="rail-row ${on ? 'on' : ''}" data-act="open-my-canvases" ${on ? 'aria-current="page"' : ''} title="My Canvases"><span class="pglyph rail-mark" style="--s:22px">${ic('scribble', 17)}</span><span class="rail-name">My Canvases</span></button><button type="button" class="rail-add" data-act="my-new-canvas" aria-label="New canvas" title="New canvas">${ic('plus', 14)}</button></div><hr class="rail-rule">`;
 }

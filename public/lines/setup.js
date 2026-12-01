@@ -19,6 +19,7 @@ async function checkAgents({ fresh = false } = {}) {
   renderRail();
   refreshEmptyAgents();
   refreshRunLabels();
+  if (typeof refreshQuickStart === 'function') refreshQuickStart();
   if (S.shelfPage === 'agents' || S.shelfPage === 'setup' || S.shelfPage === 'settings' || S.shelfPage === 'providers' || S.route.view === 'settings') render();
 }
 // The agents installed here are on Settings → Local providers (#setup).

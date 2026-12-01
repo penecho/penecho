@@ -10,7 +10,7 @@
 <h3 align="center">또 하나의 AI 에이전트가 아닙니다. 내 에이전트와 일하는 더 나은 방식입니다.</h3>
 
 <p align="center">
-  뜻하는 바를 그리고, 모든 작업을 하나의 라인으로 추적하며, 한 에이전트가 다른 에이전트의 작업을 검토하게 하세요.<br>
+  여러 에이전트가 하나의 Line에서 매끄럽게 협업하고 원클릭으로 리뷰하며, 실제로 토큰을 줄이고, 비용 효율적인 Orchestrator와 인터랙티브 AI Canvas가 함께합니다.<br>
   이미 사용 중인 에이전트와 함께 동작합니다. 오픈소스, 내 컴퓨터에서 무료, 계정 불필요.
 </p>
 
@@ -39,12 +39,56 @@
 
 ---
 
+## PenEcho Lines를 선택하는 이유
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. 하나의 Line에서 여러 에이전트, 원클릭 리뷰</strong><br><br>
+      한 에이전트가 설계하고 다른 에이전트가 구현하며 또 다른 에이전트가 원클릭으로 리뷰합니다. <em>Send fixes</em>는 지적 사항을 같은 Line으로 바로 돌려보내므로 채팅 창 사이에서 맥락을 복사할 필요가 없습니다.
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. 근거가 있는 실제 토큰 절감</strong><br><br>
+      간결한 맥락으로 새로 시작할지 따뜻한 세션을 이어갈지 자동으로 판단해 긴 작업의 토큰 사용량을 약 절반으로 줄이고, 각 작업이 왜 토큰을 아꼈는지 보여줍니다.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. 비용 효율적인 Orchestrator</strong><br><br>
+      큰 작업을 나누고 실제 작업 평가와 모델 가격을 기준으로 각 부분을 가장 경제적인 에이전트에 배정하며, 완료된 실행마다 학습해 더 낮은 비용으로 품질을 유지합니다.
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. 인터랙티브 AI Canvas</strong><br><br>
+      클릭 가능한 프로토타입을 조작하고, 이미지에 직접 주석을 달거나 편집하며, Canvas에서 AI와 시각적으로 작업하세요. 에이전트가 프롬프트와 함께 당신의 표시를 보고 그 자리에서 업데이트합니다.
+    </td>
+  </tr>
+</table>
+
+Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp 및 PenEcho 내장 러너와 함께 동작합니다.
+
+---
+
+## 3분 만에 보기
+
+<p align="center">
+  <a href="https://penecho.ai/lines.html#film">
+    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="PenEcho Lines 영상: 하나의 Line에서 여러 에이전트, 원클릭 리뷰, 수정 요청 전달, 근거가 보이는 토큰 절감, 비용 효율적인 Orchestrator, 인터랙티브 AI Canvas" width="100%">
+  </a>
+</p>
+<p align="center"><a href="https://penecho.ai/lines.html#film">▶ 전체 영상 보기</a></p>
+
+<p align="center">
+  <img src="../assets/penecho-lines-architecture.svg" alt="작업이 에이전트에 전달되는 방식: 하나의 에이전트에 직접 보내거나, Orchestrator가 같은 프로젝트 기록을 공유하는 여러 에이전트에 작업을 나누어 배정합니다." width="880">
+</p>
+
+---
+
 <a name="quick-start"></a>
 <a name="install"></a>
 
 ## 설치
 
-<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.0-2563eb" alt="Release v1.5.0"></a>
+<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-2563eb" alt="Release v1.5.1"></a>
 <img src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-64748b" alt="macOS, Windows, Linux">
 <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-64748b" alt="AGPL-3.0"></a>
 
@@ -56,7 +100,7 @@
 
 액세스 코드를 정하고 프로젝트 폴더를 연 뒤, **설정 → Agents**에서 에이전트를 추가하세요. 이미 구독 중인 에이전트 플랜, 개인 API 키, 또는 PenEcho 모델을 사용할 수 있습니다.
 
-1.5.0 새 기능: Lines, 원클릭 리뷰, 실제 평점 기반 Orchestrator, 근거가 보이는 토큰 절감, 실시간 Canvas 공유. 자세한 내용은 [변경 로그](../../CHANGELOG.md#150)를 확인하세요.
+1.5.1 새 기능: Line별 데스크톱 내장 브라우저, 빠른 시작 및 다중 코드 폴더 프로젝트, Work별 중지 및 즉시 보관, Antigravity ACP 실시간 유도, Canvas 보기 모드, 대규모 프로젝트 로딩 속도 향상. 자세한 내용은 [변경 로그](../../CHANGELOG.md#151)를 확인하세요.
 
 ### 소스에서 실행하기
 
@@ -70,85 +114,6 @@ npm start        # PenEcho가 http://localhost:3888 에서 열립니다
 ```
 
 소스에서 데스크톱 앱을 실행하려면 `npm run desktop:deps`를 한 번 실행한 뒤 `npm run desktop`을 실행하세요. `npm run check`로 모든 검사와 테스트를 실행할 수 있습니다.
-
----
-
-## 3분 만에 보기
-
-실제 작업 하나를 처음부터 끝까지: 한 에이전트가 구현하고, 다른 에이전트가 리뷰하며, 수정 사항이 다시 전달되고, 마지막 결정은 당신이 내립니다.
-
-<p align="center">
-  <a href="https://penecho.ai/lines.html#film">
-    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="PenEcho Lines 영상: 스크린샷에 동그라미 표시, 에이전트 선택, 원클릭 리뷰, 수정 요청 전달, 5/5 완료, Orchestrator가 실제 기록으로 에이전트 선택" width="100%">
-  </a>
-</p>
-<p align="center"><a href="https://penecho.ai/lines.html#film">▶ 전체 영상 보기</a></p>
-
-<p align="center">
-  <img src="../assets/penecho-lines-architecture.svg" alt="작업이 에이전트에 전달되는 방식: PenEcho는 단일 에이전트에 직접 작업을 보내거나, Orchestrator가 작업을 여러 부분으로 나누어 여러 에이전트에 배정합니다. 모든 에이전트는 프로젝트 폴더에서 작업하며 동일한 Markdown 기록(MEMORY.md, lines, works)을 유지합니다." width="880">
-</p>
-
-작업을 하나의 에이전트에 바로 보내거나, Orchestrator에 맡겨 작업을 나누고 각 부분에 알맞은 에이전트를 고르게 할 수 있습니다. 모든 에이전트는 내 폴더에서 작업하며 동일한 일반 Markdown 기록을 유지합니다.
-
----
-
-## 주요 기능
-
-<table width="100%">
-  <tr>
-    <td width="50%" valign="top">
-      <strong>한 작업에서 협업하는 에이전트</strong><br>
-      한 에이전트가 만들고 다른 에이전트가 원클릭으로 리뷰합니다. <em>Send fixes</em>로 같은 Line에 수정 사항을 바로 넘기세요.
-    </td>
-    <td width="50%" valign="top">
-      <strong>근거가 보이는 토큰 절감</strong><br>
-      이어서 할지 새로 시작할지 더 저렴한 쪽을 선택하고, 모든 작업에서 절약된 양을 보여줍니다.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>학습하는 Orchestrator</strong><br>
-      큰 작업을 나누고 실제 기록으로 에이전트를 고르며, 모든 결과를 평가해 선택 정확도를 높입니다.
-    </td>
-    <td width="50%" valign="top">
-      <strong>모든 에이전트 동기화</strong><br>
-      Claude Code, Codex, Kimi, OpenCode 등의 세션이 동기화됩니다. 어떤 세션이든 원하는 에이전트로 이어서 진행하세요.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>수백 개의 작업을 한 화면에서</strong><br>
-      Ask, 진행 중, 확인 필요, 리뷰 대기, 완료. 지금 나를 기다리는 일을 한눈에 파악하세요.
-    </td>
-    <td width="50%" valign="top">
-      <strong>뜻하는 바를 그려서 전달</strong><br>
-      스크린샷에 표시하고 프로토타입, 다이어그램, 슬라이드를 그리세요. 에이전트가 말과 함께 그림도 봅니다.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>내가 소유하는 순수 Markdown</strong><br>
-      모든 Line은 폴더 안의 Markdown 파일이며, 프로젝트마다 하나의 <code>MEMORY.md</code>를 둡니다. 어디서든 읽을 수 있습니다.
-    </td>
-    <td width="50%" valign="top">
-      <strong>링크 하나로 공유</strong><br>
-      프로젝트나 Canvas를 링크로 공유하세요. 팀원이 브라우저에서 바로 리뷰하고 메모를 그릴 수 있습니다.
-    </td>
-  </tr>
-</table>
-
-Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp 및 PenEcho 내장 러너와 함께 동작합니다.
-
----
-
-## Canvas AI
-
-쓰고, 스케치하고, 동그라미를 그리면 답이 바로 그 자리에 나타납니다.
-
-<p align="center">
-  <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_full_demo.webp" alt="PenEcho Canvas에서 수식, 물리 문제, 스케치, 미로를 푸는 데모" width="720">
-</p>
-<p align="center"><sub><strong>그리며 묻기</strong> — 손글씨, 수식, 드로잉, 미로.</sub></p>
 
 ---
 

@@ -1,0 +1,288 @@
+/* Codex-style Quick Start page (#start) and Quick Lines sidebar entry. */
+
+/* Sidebar: prominent New line action at top of #railMine, and foldable Quick Lines section above Projects. */
+/* New line, My Canvases and MeetCue: a plain mark in the text colour, no tile. */
+.pglyph.rail-mark { background: none; color: var(--ink2); }
+.rail-row:hover .pglyph.rail-mark, .rail-row.on .pglyph.rail-mark { color: var(--ink); }
+.rail-quick-orch {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: grid-template-rows .16s ease, opacity .12s ease, visibility 0s linear .16s;
+}
+.rail-quick-orch-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+#railMine.is-orch-open .rail-quick-orch,
+.rail-quick-new.is-orch-open .rail-quick-orch {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: grid-template-rows .16s ease, opacity .14s ease .02s, visibility 0s linear 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-quick-orch,
+  #railMine.is-orch-open .rail-quick-orch,
+  .rail-quick-new.is-orch-open .rail-quick-orch {
+    transition: none;
+  }
+}
+.pglyph.quick-lines { background: var(--soft); color: var(--ink2); border: 1px solid var(--line); }
+.rail-quick-group { flex: none; min-width: 0; margin-bottom: 4px; }
+.rail-quick-group .rail-item { position: relative; }
+.rail-quick-group .rail-add { right: 4px; }
+@media (min-width: 1101px) {
+  .rail-quick-group .rail-row > .pglyph { display: none; }
+}
+
+/* Full-height centered Codex-style canvas inside #view. */
+.qs-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 5vh, 56px) clamp(16px, 4vw, 32px) clamp(28px, 6vh, 64px);
+}
+.qs-stage {
+  width: min(760px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(26px, 5vh, 48px);
+}
+
+/* Centered hero mark & heading. */
+.qs-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  max-width: 580px;
+}
+.qs-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+}
+.qs-mark img {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+.qs-title {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 31px);
+  font-weight: 620;
+  letter-spacing: -.022em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.qs-subtitle {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink3);
+  line-height: 1.4;
+}
+.qs-sub-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 560;
+}
+.qs-sub-proj { color: var(--ink2); font-weight: 580; }
+.qs-sub-path {
+  font-size: 12.5px;
+  color: var(--ink3);
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qs-sub-sep { opacity: .6; }
+
+/* Attached context strip + main composer card (Codex pic1 layout). */
+.qs-dock {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.qs-context-bar {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 14px -12px;
+  padding: 6px 12px 18px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.qs-ctx-local {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  color: var(--ink2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.qs-ctx-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--line2);
+  flex: none;
+}
+.qs-project-slot,
+.qs-branch-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.qs-proj-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.qs-ctx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 260px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 540;
+  transition: background .12s, color .12s;
+}
+.qs-ctx-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.qs-ctx-btn.is-picked {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.qs-ctx-btn.is-picked:hover { background: var(--raised); }
+.qs-ctx-btn .qs-proj-name,
+.qs-ctx-btn .qs-branch-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qs-proj-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--ink3);
+}
+.qs-proj-clear:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* Main composer card (matches Line composer style, both local and hosted).
+   Omit --float-halo here: nothing scrolls under the Quick Start card, and the
+   halo bleeds upward over .qs-context-bar, creating an unwanted fade effect. */
+.qs-composer,
+.qs-dock > .composer {
+  position: relative;
+  z-index: 1;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--float-shadow);
+  padding: 10px 10px 8px 16px;
+}
+.qs-composer:focus-within,
+.qs-dock > .composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--float-shadow);
+}
+.qs-composer .qs-input,
+.qs-dock > .composer .cmp-input {
+  min-height: 54px;
+  padding: 6px 4px 6px 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.qs-cmp-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  margin-left: -6px;
+}
+.qs-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+}
+.qs-send-slot {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.qs-send-btn .spin {
+  width: 13px;
+  height: 13px;
+}
+
+.qs-foot-hint {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.qs-foot-hint code {
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--soft);
+  color: var(--ink2);
+}
+
+/* Searchable project menu */
+.qs-project-menu { min-width: 280px; max-width: 380px; }
+.menu.qs-project-menu button > .pglyph { flex: 0 0 20px; width: 20px; height: 20px; font-size: 11px; border-radius: 5px; }
+.qs-proj-list { max-height: 260px; overflow-y: auto; }
+.qs-menu-empty { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--ink3); }
+
+@media (max-width: 640px) {
+  .qs-context-bar { margin: 0 6px; padding: 6px 8px 8px; }
+  .qs-ctx-btn { max-width: 180px; }
+}

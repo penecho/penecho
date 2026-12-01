@@ -2616,6 +2616,22 @@ body:not([data-theme="studio"]) .canvas-workspace {top:12px;}
 .canvas-settings-form[data-editor-hidden="true"] .settings-api-group, .canvas-settings-form[data-editor-hidden="true"] .settings-form-footer { display: none; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font: 500 .82rem/1.3 system-ui, sans-serif; }
 .settings-row select { max-width: 168px; height: 36px; padding: 5px 7px; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 500 .78rem/1.2 system-ui, sans-serif; }
+.settings-ai-color { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+.settings-ai-color-swatch { width: 24px; height: 24px; min-height: 24px; padding: 0; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 50%; background: var(--swatch); cursor: pointer; transition: box-shadow .14s ease, transform .14s ease; }
+.settings-ai-color-swatch:hover { transform: scale(1.08); }
+.settings-ai-color-swatch.active, .settings-ai-color-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--panel-raised, #fff), 0 0 0 4px var(--gold, #4f46e5); }
+.settings-ai-color-swatch:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.settings-ai-color-custom { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444); cursor: pointer; }
+.settings-ai-color-custom input[type="color"] { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.settings-ai-color-custom input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.settings-ai-color-custom input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.settings-ai-color-custom input[type="color"]::-moz-color-swatch { border: 0; border-radius: 50%; }
+.settings-ai-color-custom:focus-within { box-shadow: 0 0 0 2px var(--gold, #4f46e5); }
+@media (pointer: coarse) {
+  .settings-ai-color-swatch { width: 32px; height: 32px; min-height: 32px; }
+  .settings-ai-color-custom { width: 34px; height: 34px; }
+  .settings-ai-color-custom input[type="color"] { width: 26px; height: 26px; }
+}
 .settings-switch { position: relative; width: 42px; min-width: 42px; height: 23px; min-height: 23px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--panel) 88%, #000); cursor: pointer; transition: background .16s ease, border-color .16s ease; }
 .settings-switch-thumb { position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #cbbf9f; transition: transform .16s ease, background .16s ease; }
 .settings-switch.on { border-color: color-mix(in srgb, var(--gold) 75%, transparent); background: color-mix(in srgb, var(--gold) 42%, var(--panel)); }
@@ -3915,6 +3931,29 @@ body[data-theme="studio"] {
 :is(#pe-button-contract, .color-orb-trigger)[data-pe-button] > span { display: grid; width: 18px; height: 18px; place-items: center; color: #fff; border-radius: 50%; background: var(--selected-color); font: 500 9px/1 var(--pe-font-ui); text-shadow: none; }
 :is(#pe-button-contract, .orbit-swatch)[data-pe-button] { margin: 0; transform: none; }
 :is(#pe-button-contract, .orbit-swatch)[data-pe-button]::before { width: 16px; height: 16px; border: 1px solid color-mix(in srgb, var(--swatch) 72%, var(--pe-line)); border-radius: 50%; background: var(--swatch); content: ""; }
+:is(#pe-button-contract, .settings-ai-color-swatch)[data-pe-button] {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  flex: 0 0 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: none;
+}
+:is(#pe-button-contract, .settings-ai-color-swatch)[data-pe-button]:not(:disabled):not([aria-disabled="true"]):is(:hover, :active) {
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  background: var(--swatch);
+}
+:is(#pe-button-contract, .settings-ai-color-swatch)[data-pe-button][aria-checked="true"] {
+  color: var(--pe-ink);
+  border-color: transparent;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px var(--panel-raised, #fff), 0 0 0 4px var(--gold, #4f46e5);
+}
 :is(#pe-button-contract, .canvas-navigation-lock)[data-pe-button] { position: absolute; z-index: 7; top: calc(var(--studio-toolbar-height) + 10px); left: 10px; margin: 0; }
 :is(#pe-button-contract, .settings-combobox-toggle)[data-pe-button] { position: absolute; z-index: 2; top: 4px; right: 4px; margin: 0; }
 

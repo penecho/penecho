@@ -1329,6 +1329,10 @@
     if (edit) recordWidgetsBefore();
     return true;
   }
+  function raiseHandWidgetFromPress(widget) {
+    if (!widget || state.viewMode || state.mode !== "hand" || state.spacePan) return false;
+    return commitWidgetToolbarFront(widget);
+  }
   function capturableWidgets(region = null) {
     const widgets = visibleWidgets(region),
       pending = state.pendingWidget;
@@ -2207,6 +2211,10 @@
     if (message.type === "penecho-widget-capture-ready") {
       if (widget.autoContentHeight) widget.autoContentHeight.documentReady = true;
       requestWidgetAutomaticContentFit(widget);
+      return;
+    }
+    if (message.type === "penecho-widget-press") {
+      raiseHandWidgetFromPress(widget);
       return;
     }
     if (validWidgetHostActivate(message)) {

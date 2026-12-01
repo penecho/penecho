@@ -291,7 +291,11 @@
     if (commandId === "canvas-library") { openHistoryPanel(); return true; }
     if (commandId === "notes-library") { if (typeof openNoteLibrary === "function") { if (noteCards.panel) closeNoteLibrary({ library:true }); else void openNoteLibrary(); } return true; }
     if (commandId === "toggle-fullscreen") { document.querySelector("#fullscreenBtn")?.click(); return true; }
-    if (commandId === "open-settings") { if (settings.open) closeSettings(); else openSettings(); return true; }
+    if (commandId === "open-settings") {
+      if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings("canvas")) return true;
+      if (settings.open) closeSettings(); else openSettings();
+      return true;
+    }
     return false;
   }
   function handleKeyboardShortcutKeydown(event) {
@@ -345,5 +349,9 @@
   window.PenEchoKeyboardShortcuts = Object.freeze({
     bindings:() => ({ ...keyboardShortcutBindings }),
     reset:keyboardShortcutResetAll,
-    open:() => { selectSettingsPage("shortcuts"); return openSettings(); },
+    open:() => {
+      if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings("shortcuts")) return true;
+      selectSettingsPage("shortcuts");
+      return openSettings();
+    },
   });

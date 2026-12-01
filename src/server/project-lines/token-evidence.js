@@ -11,7 +11,10 @@ const FIELDS = ["inputTokens", "outputTokens", "cacheReadInputTokens", "cacheWri
 // shell command reads after its start ("cd …; sed -n … file"), as most of them are. Versions 1 and 2 still count as recorded.
 const READS_VERSION = 3, READS_V1 = new Set(["claude", "codex", "penecho"]);
 const readsRecorded = e => (e?.readsVersion === READS_VERSION || e?.readsVersion === 2 || e?.readsVersion === 1 && e.attempts.every(a => READS_V1.has(a.agent))) && e.attempts.every(a => Array.isArray(a.reads));
-const hasUsage = e => Boolean(e?.attempts?.some(a => a.requests?.length));
+const isAggregateRequest = r => typeof r?.id === "string" && r.id.startsWith("acp:");
+const isAggregateRef = ref => typeof ref?.requestId === "string" && ref.requestId.startsWith("acp:");
+const perRequests = a => (a?.requests || []).filter(r => known(r?.inputTokens) && !isAggregateRequest(r));
+const hasUsage = e => Boolean(e?.attempts?.some(a => a.requests?.some(r => !isAggregateRequest(r))));
 // Tool results measured on PenEcho Works: about 2.2 characters per token. A low figure counts re-reads high, so a saving is never overstated.
 const CHARS_PER_TOKEN = 2.2, IMAGE_CHARS = 1600 * CHARS_PER_TOKEN;
 // List prices as multiples of new input. Claude Code writes its cache for one hour, at 2x (Opus 5.5: $4 in, $0.20 hit, $8 write, $20 out per million).
@@ -72,9 +75,12 @@ const add = rows => Object.fromEntries(FIELDS.map(k => [k, rows.some(r => known(
 const maximum = (a, b) => Object.fromEntries(FIELDS.map(k => [k, known(b?.[k]) ? Math.max(a?.[k] ?? 0, b[k]) : a?.[k] ?? null]));
 const requestModel = row => row?.model == null ? row : { ...row, model:concreteModel(row.model) };
 
+// An Orchestrator review is neither a fresh start nor a continuation: it is never compared with resuming.
+const REVIEW_STARTUP = { status:"review", reason:"An Orchestrator review; no startup comparison" };
 function create({ workId, taskId, taskMode, continuedFromWork, baseline = null, manifest, at = Date.now() }) {
+  const startup = taskMode === "new" ? { status:"pending", reason:"Waiting for the first model request" } : taskMode === "review" ? REVIEW_STARTUP : { status:"continuation", reason:"Same task; no new startup comparison" };
   return { schemaVersion:1, comparisonVersion:"previous-input-v1", readsVersion:READS_VERSION, workId, taskId, taskMode, continuedFromWork, manifest, createdAt:at, attempts:[],
-    startup:{ status:taskMode === "new" ? "pending" : "continuation", reason:taskMode === "new" ? "Waiting for the first model request" : "Same task; no new startup comparison", baseline:requestModel(baseline), first:null, difference:null } };
+    startup:{ ...startup, baseline:requestModel(baseline), first:null, difference:null } };
 }
 // `cwd` is where its commands start, to know the files they name. Like the tools under way, it is kept only while the attempt runs.
 function startAttempt(evidence, { id = randomUUID(), agent, config, sessionId = "", resumed = false, cumulative = null, cwd = "", at = Date.now() }) {
@@ -97,10 +103,10 @@ function compare(e, a) {
   if (e.taskMode !== "new" || e.attempts[0]?.id !== a.id) return;
   e.startup.difference = null;
   if (e.historyIncomplete) { e.startup.status = "unavailable"; e.startup.reason = "Earlier attempt telemetry is unavailable"; return; }
-  const first = a.requests[0];
+  const first = perRequests(a)[0];
   if (!first || a.firstMissing || !known(first.inputTokens)) {
     e.startup.status = a.endedAt || a.firstMissing ? "unavailable" : "pending";
-    e.startup.reason = a.firstMissing ? "The first request was not fully measured" : "Waiting for the first model request";
+    e.startup.reason = a.firstMissing ? "The first request was not fully measured" : a.endedAt && known(a.totals?.inputTokens) ? "Per-request usage was not recorded" : "Waiting for the first model request";
     return;
   }
   e.startup.first = { requestId:first.id, input:first.inputTokens, model:concreteModel(first.model), agent:a.agent, sessionId:a.sessionId, at:first.at, config:a.config };
@@ -110,7 +116,8 @@ function compare(e, a) {
 // before task-scoped context, PenEcho resumed each agent's own conversation for every new Ask.
 // Model and effort may differ, because a resumed conversation carries its context to the new model too; its cache it does not (otherModel).
 function startupAgainst(first, b) {
-  if (!b || !known(b.input)) return { status:"unavailable", reason:"No earlier conversation by this agent on this Line", difference:null, baseline:b || null };
+  if (!first || !known(first.input) || isAggregateRef(first)) return { status:"unavailable", reason:"Per-request usage was not recorded", difference:null, baseline:isAggregateRef(b) ? null : (b || null) };
+  if (!b || !known(b.input) || isAggregateRef(b)) return { status:"unavailable", reason:isAggregateRef(b) ? "Earlier conversation lacks per-request usage" : "No earlier conversation by this agent on this Line", difference:null, baseline:isAggregateRef(b) ? null : (b || null) };
   if (b.agent && first.agent && b.agent !== first.agent) return { status:"unavailable", reason:"A different agent had the earlier conversation", difference:null, baseline:b };
   return { status:"compared", reason:"Last measured input of the conversation this agent would have resumed, minus this task's first measured input", difference:b.input - first.input, baseline:b };
 }
@@ -212,9 +219,14 @@ function observeReads(a, o, threadId) {
   // dsh: the call, then its result.
   if (o.type === "tool_call" && o.callId) (a.pendingTools ||= {})[o.callId] = readKeys(o.tool, typeof o.input === "string" ? (() => { try { return JSON.parse(o.input); } catch { return {}; } })() : o.input, a);
   if (o.type === "tool_result" && o.callId && a.pendingTools?.[o.callId]) { noteRead(a, a.pendingTools[o.callId], textChars(o.result), true); delete a.pendingTools[o.callId]; }
-  // Antigravity: a tool step, once it is done.
+  // Antigravity: a tool step, once it is done, or a matched tool result from Antigravity's transcript.
   const step = o.event === "step_update" ? o.step_update : null;
   if (step?.step_type === "tool" && step.state === "DONE") { const info = step.tool_info || {}; noteRead(a, readKeys(step.tool_name || info.name, info.parameters, a), textChars(info.error?.message || info.output)); }
+  if (o.type === "antigravity_transcript_read") {
+    const keys = readKeys(o.name, o.args, a), { k, n } = Array.isArray(keys) ? { k:keys } : keys;
+    const idx = o.requestId ? a.requests.findIndex(r => r.id === o.requestId) : -1;
+    (a.reads ||= []).push({ q:idx >= 0 ? idx : Math.max(0, a.requests.length - 1), k, c:Math.round(o.chars || 0), ...(n > 1 ? { n } : {}) });
+  }
   // Pi and omp: a tool starts after the message that asked for it, and ends with its result.
   if (o.type === "tool_execution_start" && o.toolCallId) (a.pendingTools ||= {})[o.toolCallId] = readKeys(o.toolName, o.args, a);
   if (o.type === "tool_execution_end" && a.pendingTools?.[o.toolCallId]) { noteRead(a, a.pendingTools[o.toolCallId], resultChars(o.result?.content)); delete a.pendingTools[o.toolCallId]; }
@@ -237,6 +249,26 @@ function observeReads(a, o, threadId) {
       const acts = (item.commandActions || []).map(x => x.type === "read" && x.path ? { files:[x.path], parts:1 } : x.type === "unknown" ? commandReads(x.command, item.cwd) : { files:[], parts:1 });
       noteRead(a, { k:[keyOf(`c:${item.command || ""}`), ...acts.flatMap(x => x.files).map(readKeyOfFile)], n:acts.reduce((n, x) => n + x.parts, 0) }, String(item.aggregatedOutput || "").length);
     } else if (item.type === "fileChange" || item.type === "mcpToolCall" || item.type === "webSearch") noteRead(a, [], 0);
+  }
+  // ACP (Antigravity, OpenCode, Kimi): tool_call records the invocation, terminal tool_call_update records its result size.
+  if (o.method === "session/update" && o.params?.update) {
+    const u = o.params.update;
+    const id = String(u.toolCallId || u.tool_call_id || "");
+    if (id && (u.sessionUpdate === "tool_call" || u.sessionUpdate === "tool_call_update")) {
+      const input = u.rawInput || u.args;
+      const toolName = u.name || u.toolName || u.tool_name || (u.kind === "read" ? "read" : u.kind === "execute" ? "bash" : u.kind === "search" ? "grep" : u.title || "");
+      if (u.sessionUpdate === "tool_call" || (input && !a.pendingTools?.[id])) {
+        const loc = Array.isArray(u.locations) ? u.locations.find(l => l?.path)?.path : "";
+        const merged = input && typeof input === "object" ? input : (loc ? { path:loc } : {});
+        (a.pendingTools ||= {})[id] = readKeys(toolName, merged, a);
+      }
+      if (u.sessionUpdate === "tool_call_update" && ["completed", "failed", "error", "cancelled"].includes(String(u.status || "").toLowerCase())) {
+        const pending = a.pendingTools?.[id] || { k:[] };
+        const chars = Array.isArray(u.content) ? u.content.reduce((n, x) => n + textChars(x?.content?.text ?? x?.text ?? x), 0) : textChars(u.rawOutput ?? u.content);
+        noteRead(a, pending, chars);
+        if (a.pendingTools) delete a.pendingTools[id];
+      }
+    }
   }
 }
 
@@ -298,7 +330,7 @@ function observe(e, a, o, { threadId = "", turnId = "", at = Date.now() } = {}) 
     if (id) { request(a, String(id), normalize(mapped,"harness"), m.model, at); a.totals = add(a.requests); a.source = "Pi assistant usage"; touched = true; }
   }
   // One model request each, as the agent reports it. All but Antigravity give input apart from cache reads; OpenCode gives reasoning apart from output.
-  const each = (id, usage, model, source) => { if (!a.firstSeen) { a.firstSeen = true; a.firstMissing = false; } request(a, id, usage, model, at); a.totals = add(a.requests); a.source = source; touched = true; };
+  const each = (id, usage, model, source) => { if (!a.firstSeen) { a.firstSeen = true; a.firstMissing = false; } request(a, id, usage, model, at); const reqs = perRequests(a); a.totals = a.reported ? maximum(add(reqs), a.reported) : add(reqs); a.source = source; touched = true; };
   if (o.type === "status" && o.phase === "step_end" && o.usage) each(`dsh:${o.turn ?? ""}:${o.step ?? a.requests.length}`, normalize(o.usage, "harness"), "", "dsh step usage");
   if (o.type === "step_finish" && o.part?.tokens) {
     const t = o.part.tokens, out = known(t.output) ? t.output + (known(t.reasoning) ? t.reasoning : 0) : null;
@@ -309,9 +341,43 @@ function observe(e, a, o, { threadId = "", turnId = "", at = Date.now() } = {}) 
     // Its input leaves out the cache reads, and its output holds the thinking.
     each(`${s.conversation_id || ""}:${s.step_index}`, normalize({ inputTokens:known(u.input_tokens) ? u.input_tokens + (read || 0) : null, outputTokens:u.output_tokens, cachedInputTokens:read }), "", "Antigravity step usage");
   }
+  if (o.type === "PLANNER_RESPONSE" && o.status === "DONE" && known(o.input_tokens)) {
+    const read = known(o.cache_read_tokens) ? o.cache_read_tokens : null;
+    const model = String(o.model || "").replace(/-(?:minimal|low|medium|high|xhigh|max)$/i, "");
+    const sid = o.conversation_id || a.sessionId || "";
+    const id = Number.isInteger(o.step_index) ? `${sid}:${o.step_index}` : `${sid}:${at}:${a.requests.length}`;
+    each(id, normalize({ inputTokens:o.input_tokens + (read || 0), outputTokens:o.output_tokens, cachedInputTokens:read }), model, "Antigravity transcript usage");
+  }
   if (o.type === "usage.record" && o.usage) {
     const u = o.usage;
     each(`kimi:${o.time ?? a.requests.length}`, normalize({ inputTokens:u.inputOther, outputTokens:u.output, cacheReadTokens:u.inputCacheRead, cacheWriteTokens:u.inputCacheCreation ?? 0 }, "harness"), o.model, "Kimi usage record");
+  }
+  // ACP session/prompt usage is an aggregate across the whole turn, never a single model request.
+  // Keep it as reported turn totals so it never distorts per-request cost comparisons or autoMode thresholds.
+  if (o.type === "acp_prompt_usage" && o.usage) {
+    const u = o.usage;
+    const read = u.cachedReadTokens ?? u.cacheReadTokens ?? u.cache_read_tokens;
+    const write = u.cachedWriteTokens ?? u.cacheWriteTokens ?? u.cache_write_tokens;
+    const inSum = known(u.inputTokens) ? u.inputTokens + (known(read) ? read : 0) + (known(write) ? write : 0) : null;
+    // Antigravity ACP outputTokens already includes thoughtTokens (input + cachedRead + output === totalTokens);
+    // other ACP servers (e.g. OpenCode) report thoughtTokens apart from outputTokens.
+    const thoughtSeparate = known(u.thoughtTokens) && u.thoughtTokens > 0
+      && (inSum != null && known(u.outputTokens) && known(u.totalTokens)
+        ? inSum + u.outputTokens + u.thoughtTokens === u.totalTokens
+        : (o.agent || a.agent) !== "antigravity");
+    const out = known(u.outputTokens) ? u.outputTokens + (thoughtSeparate ? u.thoughtTokens : 0) : null;
+    const turn = normalize({ inputTokens:u.inputTokens, outputTokens:out, cacheReadTokens:read, cacheWriteTokens:write, totalTokens:u.totalTokens }, "harness");
+    const id = String(o.id || JSON.stringify([o.agent || a.agent, u]));
+    if (concreteModel(o.model) && !concreteModel(a.model || "")) a.model = concreteModel(o.model);
+    if (known(turn.inputTokens) && !(a.results ||= []).includes(id)) {
+      a.results.push(id);
+      a.reported = add([a.reported, turn]);
+      const reqs = perRequests(a);
+      a.totals = reqs.length ? maximum(add(reqs), a.reported) : a.reported;
+      if (!reqs.length) a.source = `${o.agent || a.agent || "ACP"} prompt usage`;
+      a.complete = true;
+      touched = true;
+    }
   }
   if (!touched) return false;
   compare(e,a);
@@ -368,19 +434,21 @@ function summary(e, { events = true } = {}) {
   if (!e || e.schemaVersion !== 1 || !e.startup || !Array.isArray(e.attempts) || e.attempts.some(a=>!a || !Array.isArray(a.requests) || !Array.isArray(a.events) || !a.totals)) return null;
   // A Claude attempt never counts less than its own requests: evidence saved while each turn's result replaced its totals can hold less.
   const totals = add(e.attempts.map(a=>a.agent === "claude" && a.requests.length ? maximum(add(a.requests), a.totals) : a.totals)), measured = e.attempts.filter(a=>known(a.totals.inputTokens));
-  const lastAttempt = [...e.attempts].reverse().find(a=>a.requests.some(r=>known(r.inputTokens)));
-  const last = lastAttempt && [...lastAttempt.requests].reverse().find(r=>known(r.inputTokens));
+  const lastAttempt = [...e.attempts].reverse().find(a=>perRequests(a).length > 0);
+  const last = lastAttempt && perRequests(lastAttempt).at(-1);
   // The models its conversation ran on, when its last request does not say them all: what is in each one's cache (otherModel).
   const inConversation = lastAttempt ? e.attempts.filter(a=>a === lastAttempt || a.sessionId && a.sessionId === lastAttempt.sessionId) : [];
-  const lastModels = [...new Set(inConversation.flatMap(a=>a.requests.map(r=>concreteModel(r.model) || concreteModel(a.model || ""))))];
-  const requestModelId = e.attempts.at(-1)?.requests.findLast(r => concreteModel(r.model))?.model || "";
-  const requests = e.attempts.reduce((n,a)=>n+a.requests.filter(r=>known(r.inputTokens)).length,0);
+  const lastModels = [...new Set(inConversation.flatMap(a=>perRequests(a).map(r=>concreteModel(r.model) || concreteModel(a.model || ""))))];
+  const requestModelId = perRequests(e.attempts.at(-1)).findLast(r => concreteModel(r.model))?.model || "";
+  const requests = e.attempts.reduce((n,a)=>n+perRequests(a).length,0);
   // Every measured request in order, as [input, cache reads, cache writes, output], and what each one's tool results read.
   // They are for the comparison on the server; the service drops them before a page gets the summary.
   const series = [], reads = [];
   for (const a of e.attempts) {
+    const reqs = perRequests(a);
+    if (!reqs.length) continue;
     const offset = series.length;
-    for (const r of a.requests) if (known(r.inputTokens)) series.push([r.inputTokens, r.cacheReadInputTokens || 0, r.cacheWriteInputTokens || 0, r.outputTokens || 0]);
+    for (const r of reqs) series.push([r.inputTokens, r.cacheReadInputTokens || 0, r.cacheWriteInputTokens || 0, r.outputTokens || 0]);
     for (const x of a.reads || []) reads.push([offset + x.q, x.k, x.c, x.n]);
   }
   const readsKnown = readsRecorded(e);
@@ -388,11 +456,18 @@ function summary(e, { events = true } = {}) {
     ...totals, attempts:e.attempts.length, measuredAttempts:measured.length, requests, series, reads, readsKnown, readsVersion:e.readsVersion,
     coverage:measured.length ? !e.historyIncomplete && e.attempts.every(a=>a.complete) ? "reported totals" : "partial" : "unavailable" };
   // Meant to continue, but no conversation of its own could be resumed (settings changed, open elsewhere, another agent's): it started a new one.
-  const startup = e.startup.status === "continuation" && e.attempts[0]?.resumed === false
+  const startup = e.taskMode === "review" ? { ...e.startup, ...REVIEW_STARTUP }
+    : e.startup.status === "continuation" && e.attempts[0]?.resumed === false
     ? { ...e.startup, status:"recovered", reason:"Meant to continue, but no earlier conversation could be resumed, so it started a new one" } : e.startup;
   const ranModel = concreteModel(e.attempts[0]?.model || "") || concreteModel(e.attempts.findLast(a => concreteModel(a.model || ""))?.model || "");
-  const firstStart = requestModel(startup.first);
-  const normalizedStartup = { ...startup, first:firstStart && !firstStart.model && ranModel ? { ...firstStart, model:ranModel } : firstStart, baseline:requestModel(startup.baseline) };
+  const rawFirst = requestModel(startup.first), rawBaseline = requestModel(startup.baseline);
+  const firstAgg = isAggregateRef(rawFirst) || (startup.status === "compared" && !series.length);
+  const baseAgg = isAggregateRef(rawBaseline);
+  const firstStart = firstAgg ? null : rawFirst;
+  const baseStart = baseAgg ? null : rawBaseline;
+  const normalizedStartup = (firstAgg || baseAgg) && (startup.status === "compared" || startup.status === "unavailable")
+    ? { ...startup, status:"unavailable", reason:baseAgg && !firstAgg ? "Earlier conversation lacks per-request usage" : "Per-request usage was not recorded", first:firstStart && !firstStart.model && ranModel ? { ...firstStart, model:ranModel } : firstStart, baseline:baseStart, difference:null }
+    : { ...startup, first:firstStart && !firstStart.model && ranModel ? { ...firstStart, model:ranModel } : firstStart, baseline:baseStart };
   return { ...row, startup:withEstimate({ ...row, startup:normalizedStartup }).startup, manifest:e.manifest,
     ...(e.backfilled ? { backfilled:e.backfilled } : {}), ...(e.decision ? { decision:e.decision } : {}),
     lastRequest:last ? { requestId:last.id, input:last.inputTokens, model:concreteModel(last.model), ...(lastModels.length > 1 || lastModels[0] !== concreteModel(last.model) ? { models:lastModels } : {}), agent:lastAttempt.agent, config:lastAttempt.config, sessionId:lastAttempt.sessionId, at:last.at, workId:e.workId, taskId:e.taskId } : null,
@@ -450,7 +525,7 @@ const share = (part, whole) => whole > 0 ? Math.round(1000 * part / whole) / 10 
 //   It does not carry the earlier conversation, so it is the same request, at the same cost, on both sides.
 function compareCost(row, c, prior) {
   const series = row.series || [];
-  if (!series.length) return null;
+  if (!series.length || isAggregateRef(c?.first) || isAggregateRef(c?.baseline)) return null;
   const w = pricesFor(c.first.agent, c.first.model), F0 = series[0][0], P = c.baseline.input;
   const idle = c.first.at && c.baseline.at ? Math.max(0, c.first.at - c.baseline.at) / 60000 : null;
   const cache = otherModel(c.first, c.baseline) ? "model" : idle == null ? "unknown" : idle < w.cacheMinutes ? "warm" : idle >= w.cacheMost ? "expired" : "unknown", warm = cache === "warm" || cache === "unknown";
@@ -573,4 +648,4 @@ function projectSummary(entries) {
       cacheReadInputTokens:r.cacheReadInputTokens,cacheWriteInputTokens:r.cacheWriteInputTokens,attempts:r.attempts,requests:r.requests,coverage:r.coverage,manifest:r.manifest,
       ...(r.decision ? { decision:r.decision } : {}),...(r.backfilled ? { backfilled:r.backfilled } : {}),...(r.lastRequest ? { lastRequest:r.lastRequest } : {})})) };
 }
-module.exports = { cacheModel, READS_VERSION, readsRecorded, hasUsage, recompare, startupAgainst, withBaseline, withEstimate, weightsFor, pricesFor, usePrices, readKeysOf, readKeyOfFile, commandReads, forPage, create, startAttempt, observe, settleOutput, finish, recordModel, recordRequestModels, summary, aggregate, projectSummary, normalize };
+module.exports = { cacheModel, READS_VERSION, IMAGE_CHARS, isAggregateRequest, isAggregateRef, readsRecorded, hasUsage, recompare, startupAgainst, withBaseline, withEstimate, weightsFor, pricesFor, usePrices, readKeysOf, readKeyOfFile, commandReads, forPage, create, startAttempt, observe, settleOutput, finish, recordModel, recordRequestModels, summary, aggregate, projectSummary, normalize };

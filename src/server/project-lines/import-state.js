@@ -16,11 +16,19 @@ function atomic(file, value) {
   try { fs.writeFileSync(tmp, JSON.stringify(value)); fs.renameSync(tmp, file); }
   finally { try { fs.unlinkSync(tmp); } catch {} }
 }
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code !== "ESRCH"; }
+}
 function alive(owner) {
   if (!owner || owner.host !== os.hostname()) return true;
-  if (!Number.isInteger(owner.pid) || owner.pid <= 0) return false;
-  if (owner.pid === process.pid && owner.instance) return instances.has(owner.instance);
-  try { process.kill(owner.pid, 0); return true; } catch (e) { return e.code !== "ESRCH"; }
+  if (Number(owner.at) > 0 && owner.at < Date.now() - os.uptime() * 1000 - 60000) return false;
+  const procAlive = Number.isInteger(owner.pid) && owner.pid > 0
+    && (owner.pid === process.pid && owner.instance ? instances.has(owner.instance) : pidAlive(owner.pid));
+  if (procAlive) return true;
+  if (Number.isInteger(owner.keeperPid) && owner.keeperPid > 0 && owner.keeperPid !== process.pid && pidAlive(owner.keeperPid)) return true;
+  if (Number.isInteger(owner.agentPid) && owner.agentPid > 0 && owner.agentPid !== process.pid && pidAlive(owner.agentPid)) return true;
+  return false;
 }
 function lock(file, instance = "", depth = 0) {
   if (depth > 8) return null;
@@ -56,19 +64,28 @@ function claimSlug(project, base, available, owner = "") {
     catch (e) { if (e.code !== "EEXIST") throw e; }
   }
 }
+// The number in each Line file's id, by file as it was (time and size): a file not changed since is not opened again. Without this each
+// new Line opened every Line of the project (1,300 files, 70 ms warm), because the folder had changed by the Line before.
+const idsSeen = new Map(), MOST_SEEN = 200000;
 function highest(project) {
   let max = Math.max(0, Number(project.seq || 1) - 1);
-  // Once per process/project, and only Line headers. Never walk Works or files.
+  // Only Line headers. Never walk Works or files.
   for (const dir of [L.LINES, `${L.ARCHIVE}/${L.LINES}`, "topics"]) {
     let names; try { names = fs.readdirSync(path.join(project.docsPath, dir)); } catch { continue; }
     for (const name of names) {
       if (!name.endsWith(".md")) continue;
+      const file = path.join(project.docsPath, dir, name), key = `${project.prefix}\0${file}`;
       let fd;
       try {
-        fd = fs.openSync(path.join(project.docsPath, dir, name), "r");
+        const stat = fs.statSync(file), seen = idsSeen.get(key);
+        if (seen && seen.mtime === stat.mtimeMs && seen.size === stat.size && seen.ino === stat.ino) { max = Math.max(max, seen.number); continue; }
+        fd = fs.openSync(file, "r");
         const b = Buffer.alloc(4096), size = fs.readSync(fd, b, 0, b.length, 0);
         const id = /^id:\s*(.+)$/m.exec(b.subarray(0, size).toString())?.[1];
-        if (id?.startsWith(`${project.prefix}-`) && /^\d+$/.test(id.slice(project.prefix.length + 1))) max = Math.max(max, Number(id.slice(project.prefix.length + 1)));
+        const number = id?.startsWith(`${project.prefix}-`) && /^\d+$/.test(id.slice(project.prefix.length + 1)) ? Number(id.slice(project.prefix.length + 1)) : 0;
+        if (idsSeen.size >= MOST_SEEN) idsSeen.clear();
+        idsSeen.set(key, { mtime:stat.mtimeMs, size:stat.size, ino:stat.ino, number });
+        max = Math.max(max, number);
       } catch (e) { if (e.code !== "ENOENT") throw e; } finally { if (fd !== undefined) fs.closeSync(fd); }
     }
   }
@@ -104,6 +121,8 @@ class ImportState {
     const owner = this.service.store.projects.find(p => p.id === copy.projectId);
     const reader = this.service.store.projects.find(p => p.id === copy.readBy);
     delete copy.projectId; delete copy.readBy; delete copy.here; delete copy.importEvent; delete copy.resync; delete copy.previousEvent;
+    // A manual sync's retry flag belongs to this app's queue, not to the shared transcript cursor.
+    delete copy.syncIncomplete;
     return { version:1, writer:this.instance, owner:owner?.docsPath || project.docsPath, reader:reader?.docsPath || "", record:copy };
   }
   restore(project, rec, state) {
@@ -111,8 +130,10 @@ class ImportState {
     const projects = this.service.store.projects;
     const find = folder => projects.find(p => p.docsPath === folder || (() => { try { return fs.realpathSync(p.docsPath) === fs.realpathSync(folder); } catch { return false; } })());
     const owner = find(state.owner) || project, reader = state.reader && find(state.reader);
+    const syncIncomplete = rec.syncIncomplete;
     for (const key of Object.keys(rec)) delete rec[key];
     Object.assign(rec, state.record, { projectId:owner.id });
+    if (syncIncomplete) rec.syncIncomplete = true;
     if (reader && reader.id !== owner.id) rec.readBy = reader.id;
   }
   save(project, rec) { const state = this.snapshot(project, rec); atomic(this.file(project, rec), state); return state; }
@@ -215,7 +236,15 @@ class ImportState {
           const skipUntil = Math.max(rec.skipUntil || 0, saved.record.skipUntil || 0);
           this.restore(project, rec, saved); Object.assign(rec, binding, { skipUntil });
         }
-        if (running) { delete rec.runEndedAt; rec.runOwner = { pid:process.pid, host:os.hostname(), instance:this.instance }; }
+        if (running) {
+          delete rec.runEndedAt;
+          const extra = this.service.sessionRunPids?.(rec.agent, rec.id) || {};
+          rec.runOwner = {
+            pid:process.pid, host:os.hostname(), instance:this.instance, at:Date.now(),
+            ...(Number.isInteger(extra.keeperPid) && extra.keeperPid > 0 ? { keeperPid:extra.keeperPid } : {}),
+            ...(Number.isInteger(extra.agentPid) && extra.agentPid > 0 ? { agentPid:extra.agentPid } : {}),
+          };
+        }
         this.save(project, rec);
         return true;
       } finally { release(); }
@@ -263,6 +292,60 @@ class ImportState {
       this.pendingEnds.set(file, timer);
     };
     retry(50);
+  }
+  lineRunFile(project, slug) { return path.join(rootOf(project), "running", `${hash(slug)}.json`); }
+  claimLineRun(project, slug, stepId, { keeperPid = 0, agentPid = 0 } = {}) {
+    if (this.closed || !project?.docsPath || !slug || !stepId) return false;
+    const file = this.lineRunFile(project, slug);
+    const release = lock(`${file}.lock`, this.instance);
+    if (!release) return false;
+    try {
+      const saved = read(file), runs = { ...(saved?.runs || {}) };
+      for (const [k, v] of Object.entries(runs)) if (!alive(v)) delete runs[k];
+      runs[stepId] = {
+        pid:process.pid, host:os.hostname(), instance:this.instance, at:Date.now(),
+        ...(Number.isInteger(keeperPid) && keeperPid > 0 ? { keeperPid } : {}),
+        ...(Number.isInteger(agentPid) && agentPid > 0 ? { agentPid } : {}),
+      };
+      atomic(file, { version:1, slug, runs });
+      return true;
+    } catch { return false; }
+    finally { release(); }
+  }
+  releaseLineRun(project, slug, stepId) {
+    if (!project?.docsPath || !slug || !stepId) return false;
+    const file = this.lineRunFile(project, slug);
+    if (!fs.existsSync(file)) return true;
+    const release = lock(`${file}.lock`, this.instance);
+    if (!release) return false;
+    try {
+      const saved = read(file), runs = { ...(saved?.runs || {}) };
+      let changed = false;
+      for (const [k, v] of Object.entries(runs)) {
+        if (k === stepId && v?.instance === this.instance) { delete runs[k]; changed = true; }
+        else if (!alive(v)) { delete runs[k]; changed = true; }
+      }
+      if (!Object.keys(runs).length) { try { fs.unlinkSync(file); } catch {} return true; }
+      if (changed) atomic(file, { version:1, slug, runs });
+      return true;
+    } catch { return false; }
+    finally { release(); }
+  }
+  hasLiveLineOwner(project, slug) {
+    if (!project?.docsPath || !slug) return false;
+    try {
+      const saved = read(this.lineRunFile(project, slug));
+      if (!saved?.runs || typeof saved.runs !== "object") return false;
+      return Object.values(saved.runs).some(owner => owner && owner.instance !== this.instance && alive(owner));
+    } catch { return false; }
+  }
+  hasLiveSessionOwner(project, rec) {
+    if (!project?.docsPath || !rec?.agent || !rec?.id) return false;
+    try {
+      const saved = read(this.file(project, rec));
+      const owner = saved?.record?.runOwner;
+      return Boolean(owner && owner.instance !== this.instance && alive(owner));
+    } catch { return false; }
   }
   holdRecords(project, records) {
     const files = new Set();

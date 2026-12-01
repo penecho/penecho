@@ -48,6 +48,7 @@ function rowFacts(l) {
 function rowMark(p, l) {
   const state = lineState(l);
   if (state === 'error') return 'bad';
+  if (workRunning(l)) return 'run';
   if (lineNeedsYou(l)) return 'you';
   if (state === 'working') return 'run';
   if (l.stations.some(s => s.unsent)) return 'unsent';
@@ -63,7 +64,7 @@ const hasWork = l => l.stations.some(s => s.kind === 'ask' || isWork(s));
 // ---------- Which lines show ----------
 // Each count selects only that kind of line. All, or pressing the selected count again, clears the status filter.
 const MAP_FILTERS = {
-  working: (p, l) => lineState(l) === 'working' || (typeof isReviewPending === 'function' ? isReviewPending(l) : typeof LINE_STATUS !== 'undefined' && Boolean(LINE_STATUS.isReviewPending?.(l))),
+  working: (p, l) => lineState(l) === 'working' || workRunning(l) || (typeof isReviewPending === 'function' ? isReviewPending(l) : typeof LINE_STATUS !== 'undefined' && Boolean(LINE_STATUS.isReviewPending?.(l))),
   stopped: (p, l) => lineState(l) === 'error',
   you: (p, l) => lineNeedsYou(l),
   todo: (p, l) => isTodo(l),
@@ -97,6 +98,29 @@ function setHomeChoice(p, change) {
   try { localStorage.setItem(HOME_KEY, JSON.stringify(HOME_CHOICE)); } catch { /* It still holds for this visit. */ }
 }
 const mapFilter = p => { const f = homeChoice(p).f; return Object.hasOwn(MAP_FILTERS, f) ? f : ''; };
+// ---------- More than one code folder ----------
+// Each code folder has its own tree: its trunk, its branches, its lines. All shows every folder's tree, one under another; a folder's tab shows that one alone.
+const projectFolders = p => (Array.isArray(p?.folders) && p.folders.length > 1 ? p.folders : null);
+const lineFolder = (p, l) => l.codeFolder || p.folders?.[0]?.path || '';
+// A line whose Works wrote in another folder's code shows in that folder's tree too, on its trunk: it visits. Its branch, its merge and
+// everything its lane does stay those of its own folder. A folder taken off the project has no tree, so nothing shows there.
+const visits = (p, l, folder) => Boolean(l.touched?.includes(folder)) && (l.offMain || lineFolder(p, l) !== folder);
+const inFolderTree = (p, l, folder) => (!l.offMain && lineFolder(p, l) === folder) || visits(p, l, folder);
+// The project a visiting line's lane is drawn for: its own folder's, or the whole project for a line off main.
+const homeProject = (p, l) => (l.offMain ? p : folderProject(p, lineFolder(p, l)));
+// One folder seen as a project of its own, so everything that draws a project's tree draws it.
+function folderProject(p, folder) {
+  const all = projectFolders(p); if (!all || p.folder) return p;
+  const f = all.find(x => x.path === folder) || all[0];
+  return { ...p, trunk:f.trunk, here:f.here || '', git:f.git, branches:f.branches || {}, code:true, lines:p.lines.filter(l => !l.offMain && lineFolder(p, l) === f.path), folder:f.path, folderName:f.name };
+}
+const homeFolder = p => { const all = projectFolders(p), f = homeChoice(p).folder; return all && all.some(x => x.path === f) ? f : ''; };
+const trackKey = (p, folder = '') => (folder ? `${p.id}\u0000${folder}` : p.id);
+// A folder's head: its name, which opens its tab, the branch it is on, how many lines are open, and the ways to begin one there.
+function folderHeadHTML(fp, lines) {
+  const open = lines.filter(l => !MAP_FILTERS.done(fp, l)).length;
+  return `<button type="button" class="trunk-label folder-label" data-act="home-folder" data-folder="${esc(fp.folder)}" title="${esc(fp.folder)}">${ic('code', 14)}${esc(fp.folderName)}</button>${fp.git ? `<span class="trunk-label bh-pill" title="${esc(fp.trunk)}">${ic('branch', 14)}<span>${esc(fp.trunk)}</span></span>` : ''}<span class="hl-count">${open} ${open === 1 ? 'line' : 'lines'} open</span>${newLineOn(fp, fp.trunk)}${drawLineOn(fp, fp.trunk)}${trackHTML(fp)}`;
+}
 // Finished and read: nothing in it is news, so it is out of the way.
 const restsDone = (p, l) => MAP_FILTERS.done(p, l) && lineHint(p, l) !== 'unread';
 // By time is newest first. Any saved My order or By topic reads as By time.
@@ -105,9 +129,9 @@ function sortLines(_p, list) {
 }
 // What you type in the filter box looks through every line of the project, the finished ones too.
 // Finished lines you have read are listed too, folded under their day.
-function shownLines(p) {
+function shownLines(p, lines = p.lines) {
   const f = mapFilter(p), q = (Pano.words[p.id] || '').trim().toLowerCase();
-  return sortLines(p, p.lines.filter(l => (!f || MAP_FILTERS[f](p, l)) && (!q || rowFacts(l).text.includes(q)) && inTopic(p, l)));
+  return sortLines(p, lines.filter(l => (!f || MAP_FILTERS[f](p, l)) && (!q || rowFacts(l).text.includes(q)) && inTopic(p, l)));
 }
 
 // A Topic tile on the Home shows only the lines of that Topic (desk.js topicFilter).
@@ -152,10 +176,10 @@ ACT['day-open'] = el => { const p = project(); (Pano.dayOpen[p.id] ||= new Set()
 // By time, the lines of one day that work on the same branch hang together under that branch, which forks off the trunk.
 // A group stands where its newest line would; lines on the trunk stay one by one, newest first.
 // Lines on the trunk that a knowledge Topic names hang together under that Topic the same way; a branch comes first.
-function branchGroups(p, lines, locationOf = l => l) {
+function branchGroups(p, lines, locationOf = l => l, away = () => false) {
   const out = [], by = new Map(), topics = new Map(), groupByTopic = p?.projectTopics !== false;
   for (const l of lines) {
-    const location = locationOf(l), name = location?.branch && location.branch !== p.trunk ? location.branch : '';
+    const location = locationOf(l), name = location?.branch && location.branch !== p.trunk && !away(location) ? location.branch : '';
     if (!name && groupByTopic && location?.knowledgeTopic) {
       const t = location.knowledgeTopic;
       if (!topics.has(t.path)) { const g = { branch:'', topic:t, lines:[] }; topics.set(t.path, g); out.push(g); }
@@ -195,33 +219,40 @@ function offHeadHTML(p, rootOf) {
 // ---------- Starting a line ----------
 // The chip beside Send says which branch the box is set to.
 function newLineOn(p, name, off = false) {
-  if (!boxTarget(homeBox(p), p)) return `<button type="button" class="new-line-on" data-act="new-line-here" aria-label="New line" title="Write the first thing of a new line in the box">${ic('plus', 13)}New line</button>`;
-  const on = off ? 'off main' : `on ${name}`;
-  return `<button type="button" class="new-line-on" data-act="new-line-on" ${off ? 'data-off="1"' : `data-branch="${esc(name)}"`} aria-label="New line ${esc(on)}" title="New line ${esc(on)}">${ic('plus', 13)}New line</button>`;
+  const t = boxTarget(homeBox(p), p), at = !off && p.folder ? ` data-folder="${esc(p.folder)}"` : '';
+  if (!t) return `<button type="button" class="new-line-on" data-act="new-line-here" aria-label="New line" title="Start a new line">${ic('plus', 13)}New line</button>`;
+  const on = off ? 'off main' : t.noGit ? `in ${p.folderName}` : `on ${name}`;
+  return `<button type="button" class="new-line-on" data-act="new-line-on" ${off ? 'data-off="1"' : t.noGit ? '' : `data-branch="${esc(name)}"`}${at} aria-label="New line ${esc(on)}" title="New line ${esc(on)}">${ic('plus', 13)}New line</button>`;
 }
 // A new line whose first node is a drawing: the real Canvas opens, and Done brings the drawing back as that line.
 function drawLineOn(p, where, off = false) {
-  const on = !boxTarget(homeBox(p), p) ? '' : off ? ' off main' : ` on ${where}`;
-  return `<button type="button" class="new-line-on draw-line-on" data-act="draw-line-on" ${off ? 'data-off="1"' : `data-where="${esc(where)}"`} aria-label="Start a line with a drawing${esc(on)}" title="Opens the Canvas. What you draw starts a new line${esc(on)}.">${ic('pen', 13)}Start with a drawing</button>`;
+  const t = boxTarget(homeBox(p), p), on = !t ? '' : off ? ' off main' : t.noGit ? ` in ${p.folderName}` : ` on ${where}`;
+  return `<button type="button" class="new-line-on draw-line-on" data-act="draw-line-on" ${off ? 'data-off="1"' : `data-where="${esc(where)}"`}${!off && p.folder ? ` data-folder="${esc(p.folder)}"` : ''}${t?.noGit ? ' data-nogit="1"' : ''} aria-label="Start a line with a drawing${esc(on)}" title="Opens the Canvas. What you draw starts a new line${esc(on)}.">${ic('pen', 13)}Start with a drawing</button>`;
 }
-// The latest 50 conversations in this project's folders, as lines; once synced, up to 50 more not yet here.
+// The latest 50 conversations in this project's folders, as lines; once synced, up to 50 more not yet here. A folder's own tab syncs that folder alone.
 function syncOn(p) {
   if (!p.code) return '';
   const more = Boolean(p.synced);
-  const tip = more && typeof SYNC_MORE_WHY === 'string' ? SYNC_MORE_WHY : SYNC_WHY;
-  return `<button type="button" class="new-line-on" data-act="sync-recent" ${S.syncing ? 'disabled' : ''} title="${esc(tip)}">${ic('retry', 13)}${S.syncing ? 'Syncing…' : more ? 'Sync more' : 'Sync conversations'}</button>`;
+  const tip = p.folder ? SYNC_FOLDER_WHY : more && typeof SYNC_MORE_WHY === 'string' ? SYNC_MORE_WHY : SYNC_WHY;
+  return `<button type="button" class="new-line-on" data-act="sync-recent"${p.folder ? ` data-folder="${esc(p.folder)}"` : ''} ${S.syncing ? 'disabled' : ''} title="${esc(tip)}">${ic('retry', 13)}${S.syncing ? 'Syncing…' : more ? 'Sync more' : 'Sync conversations'}</button>`;
 }
-ACT['new-line-here'] = () => { const p = project(), form = $(`.composer[data-comp="home-${p.id}"]`), ta = form && $('.cmp-input', form); if (ta) { ta.focus(); form.classList.remove('pulse'); void form.offsetWidth; form.classList.add('pulse'); } };
+ACT['new-line-here'] = () => {
+  const p = project(), form = p && $(`.composer[data-comp="home-${p.id}"]`), ta = form && $('.cmp-input', form);
+  if (ta) { ta.focus(); form.classList.remove('pulse'); void form.offsetWidth; form.classList.add('pulse'); return; }
+  if (!HOSTED && !EMBED && typeof openQuickStart === 'function') { void openQuickStart({ projectId:p?.id || '' }); return; }
+  if (p) go({ view:'newline' });
+};
 ACT['draw-line-on'] = el => {
-  const p = project(), where = el.dataset.where;
-  if (boxTarget(homeBox(p), p)) chooseTarget(el.dataset.off ? { off:true } : where === folderBranch(p) ? { main:true } : { branch:where });
+  const whole = project(), where = el.dataset.where, folder = el.dataset.folder || '', p = folder ? folderProject(whole, folder) : whole, at = folder ? { folder } : {};
+  if (boxTarget(homeBox(whole), p)) homeBox(whole).flags.target = el.dataset.off ? { off:true } : el.dataset.nogit || where === folderBranch(p) ? { main:true, ...at } : { branch:where, ...at };
   ACT['draw-line'](el);
 };
 // Only a code folder is offered this, and nothing happens until you say yes twice.
 function trackHTML(p) {
   if (p.git !== false || !p.code) return '';
-  if (S.trackAsk !== p.id) return '<button type="button" class="new-line-on" data-act="track-ask" title="Keep a history, so work can go on branches">Track changes</button>';
-  return '<span class="track-ask">Run git init and commit this folder\'s files? Nothing leaves this computer.</span><button type="button" class="track-yes" data-act="track-yes">Track changes</button><button type="button" class="new-line-on" data-act="track-no">Not now</button>';
+  const at = p.folder ? ` data-folder="${esc(p.folder)}"` : '';
+  if (S.trackAsk !== trackKey(p, p.folder)) return `<button type="button" class="new-line-on" data-act="track-ask"${at} title="Keep a history, so work can go on branches">Track changes</button>`;
+  return `<span class="track-ask">Run git init and commit this folder's files? Nothing leaves this computer.</span><button type="button" class="track-yes" data-act="track-yes"${at}>Track changes</button><button type="button" class="new-line-on" data-act="track-no">Not now</button>`;
 }
 
 // ---------- A line as a lane ----------
@@ -452,17 +483,18 @@ const dayStart = ms => { const d = new Date(ms); return new Date(d.getFullYear()
 const ROWS_FIRST = 40;
 // One family occupies one place in the day, even when it crosses the initial row limit.
 // A family folds with the day's finished work only when every matching member can rest.
-function homeDayParts(p, matches, { now, W, split, shownDone, opened, all, collapsedIds, rootOf }) {
+function homeDayParts(p, matches, { now, W, split, shownDone, opened, all, collapsedIds, rootOf, away = () => false }) {
   const sessions = homeSessions(matches, rootOf), parts = [];
   // A family can span branches or Topics. Give it an outer heading only when that heading
   // describes every matching Line, including when search only matched the children.
   const groupByTopic = p?.projectTopics !== false;
-  const locationKey = l => l.branch && l.branch !== p.trunk ? 'branch:' + l.branch : (groupByTopic ? l.knowledgeTopic?.path || '' : '');
+  // A visiting line's branch is another folder's, so here it stands on the trunk.
+  const locationKey = l => l.branch && l.branch !== p.trunk && !away(l) ? 'branch:' + l.branch : (groupByTopic ? l.knowledgeTopic?.path || '' : '');
   const locationOf = root => {
     const { members } = sessions.get(root), first = members[0], key = locationKey(first);
     return members.every(l => locationKey(l) === key) ? first : null;
   };
-  let placed = 0, foldedCount = 0, collapsedCount = 0;
+  let placed = 0, foldedCount = 0, collapsedCount = 0, foldedAway = 0;
   const lay = roots => {
     const days = new Map();
     let rows = 0;
@@ -478,14 +510,14 @@ function homeDayParts(p, matches, { now, W, split, shownDone, opened, all, colla
       let folded = 0;
       for (const root of day.roots) {
         const { members } = sessions.get(root);
-        if (!shownDone && !opened?.has(key) && members.every(l => restsDone(p, l))) folded += members.length;
+        if (!shownDone && !opened?.has(key) && members.every(l => restsDone(p, l))) { folded += members.length; foldedAway += members.filter(away).length; }
         else if (rows < all) { take.push(root); rows += members.length; placed += members.length; }
       }
       foldedCount += folded;
       if (!take.length && (!folded || rows >= all)) continue;
       const clock = dayClock(key, day.lines, now, W);
       parts.push({ head:key, clock, html:dayHeadHTML(key, day.at ? lineDayName(day.at) : '', day.lines.length, clock) });
-      for (const g of branchGroups(p, take, locationOf)) {
+      for (const g of branchGroups(p, take, locationOf, away)) {
         const head = g.branch || g.topic?.path;
         const count = g.lines.reduce((n, root) => n + sessions.get(root).members.length, 0);
         if (g.branch) parts.push({ bhead:g.branch, html:branchHeadHTML(p, g.branch, count) });
@@ -493,7 +525,7 @@ function homeDayParts(p, matches, { now, W, split, shownDone, opened, all, colla
         g.lines.forEach((root, i) => {
           const { members, children } = sessions.get(root), last = Boolean(head) && i === g.lines.length - 1;
           const collapsed = children.length > 0 && collapsedIds.has(root.id);
-          const row = l => ({ l, day:key, clock, earlierDay:rowFacts(l).at && dayKeyOf(rowFacts(l).at) !== key });
+          const row = l => ({ l, day:key, clock, earlierDay:rowFacts(l).at && dayKeyOf(rowFacts(l).at) !== key, ...(away(l) ? { visit:p.folder } : {}) });
           parts.push({ ...row(root), branch:head, last, context:!members.includes(root), children:children.length, collapsed });
           if (!children.length) return;
           parts.push({ subs:root, collapsed, branch:head, last });
@@ -509,7 +541,7 @@ function homeDayParts(p, matches, { now, W, split, shownDone, opened, all, colla
   const roots = [...sessions.keys()];
   lay(split ? roots.filter(l => !l.offMain) : roots);
   if (split) { parts.push({ off:true, html:offHeadHTML(p, rootOf) }); lay(roots.filter(l => l.offMain)); }
-  return { parts, rest:matches.length - placed, foldedCount, collapsedCount };
+  return { parts, rest:matches.length - placed, foldedCount, collapsedCount, foldedAway };
 }
 const Pano = {
   el:null, sheet:null, rowsEl:null, tray:null, owner:null, sig:{}, order:null, known:{}, kept:{}, words:{}, topic:{}, opened:{}, whole:{}, dayOpen:{}, sessionFolds:{}, trackW:0, rowsW:0, sizes:null, tick:0, relay:0,
@@ -572,20 +604,24 @@ const Pano = {
     if (typeof EMBED !== 'undefined' && EMBED) return;
     this.tick = setTimeout(() => { if (!this.sheet?.isConnected) return; if (!document.hidden) this.update(); this.clockTick(); }, LANE_MIN - Date.now() % LANE_MIN + 250);
   },
-  rowEl(id) { return $(`.hl-row[data-row="${CSS.escape(id)}"]`, this.rowsEl); },
-  // One lane is open at a time.
-  isOpen(p, l) { return this.opened[p.id] === l.id; },
+  // A line can have a second lane, in a folder it visits: that one is told apart by the folder.
+  rowKey(x) { return x.visit ? `${x.l.id}\u0000${x.visit}` : x.l.id; },
+  rowEl(id, visit = '') { return $(`.hl-row[data-row="${CSS.escape(id)}"]${visit ? `[data-visit="${CSS.escape(visit)}"]` : ':not([data-visit])'}`, this.rowsEl); },
+  // One lane is open at a time: a line's own lane, or its lane in a folder it visits.
+  isOpen(p, l, visit = '') { return this.opened[p.id] === this.rowKey({ l, visit }); },
   rowHTML(p, l, clock = null, layout = {}) {
-    const open = this.isOpen(p, l), pinned = isPinned(p, l), line = esc(l.id), title = esc(l.title), words = rowFacts(l).words;
+    const open = this.isOpen(p, l, layout.visit), pinned = isPinned(p, l), line = esc(l.id), title = esc(l.title), words = rowFacts(l).words;
     const toggle = layout.children ? `<button type="button" class="hl-session-toggle" data-act="session-fold" data-line="${line}" aria-expanded="${!layout.collapsed}" aria-controls="subs-${line}" aria-label="${layout.collapsed ? 'Show' : 'Hide'} ${plural(layout.children, 'sub-session', 'sub-sessions')} for ${title}" title="${plural(layout.children, 'sub-session', 'sub-sessions')}">${ic(layout.collapsed ? 'right' : 'down', 12)}${ic('branch', 14)}${layout.children}</button>` : '';
     const root = layout.sub;
     const ownBranch = root && p.code && (Boolean(l.offMain) !== Boolean(root.offMain) || l.branch !== root.branch)
       ? (l.offMain ? 'Off main' : l.branch || p.trunk) : '';
-    const preview = [ownBranch, words].filter(Boolean).map(esc).join(' · ');
+    // A visiting lane says which folder it is from: here p is that folder.
+    const from = layout.visit ? (l.offMain ? 'Off main' : p.folderName || '') : '';
+    const preview = [from, ownBranch, words].filter(Boolean).map(esc).join(' · ');
     const name = `<button type="button" class="hl-main" data-act="open-line" data-line="${line}"><span class="hl-title" title="${title}">${layout.context ? '' : lineHintTag(p, l)}<span class="row-title-text">${title}</span></span></button>${toggle}`;
     if (layout.context) return `<div class="hl-lane"><div class="hl-name"><div class="hl-tline">${name}</div></div></div>`;
     // The whole lane opens its details; its title and its buttons stand above that and do their own thing.
-    return `<div class="hl-lane"><button type="button" class="hl-hit" data-act="row-open" data-line="${line}" aria-expanded="${open}" aria-controls="hd-${line}" aria-label="${title}: last steps"></button>
+    return `<div class="hl-lane"><button type="button" class="hl-hit" data-act="row-open" data-line="${line}"${layout.visit ? ` data-visit="${esc(layout.visit)}"` : ''} aria-expanded="${open}" aria-controls="hd-${line}" aria-label="${title}: last steps"></button>
       <div class="hl-name"><div class="hl-tline">${name}${lineHint(p, l) === 'unread' ? '<i class="hl-new" title="Unread" aria-label="Unread"></i>' : ''}<span class="hl-tools">${l.archived ? '' : `<button type="button" class="icon-btn hl-pin" data-act="line-pin" data-line="${line}" aria-pressed="${pinned}" aria-label="${pinned ? 'Unpin' : 'Pin'} ${title}" title="${pinned ? 'Unpin' : 'Pin'} this line">${ic('star', 15)}</button>`}<button type="button" class="icon-btn more-btn" data-act="line-menu" data-line="${line}" aria-label="More for ${title}">${ic('more', 17)}</button></span></div>${preview ? `<div class="hl-words">${preview}</div>` : ''}</div>
       ${layout.earlierDay ? `<time class="hl-session-date" title="${esc(new Date(rowFacts(l).at).toLocaleString())}">${esc(shortWhen(rowFacts(l).at))}</time>` : laneTrackHTML(p, l, clock)}
       <div class="hl-state">${laneStateHTML(p, l)}</div></div>
@@ -594,40 +630,62 @@ const Pano = {
   // Nothing is written unless it differs from what is shown: a lane whose line changed is written alone, and the whole list only when its lines,
   // their order or a day's clock changed (today's moves on once a minute).
   update(force) {
-    const p = project();
+    const whole = project();
     if (!this.sheet?.isConnected) return;
+    // More than one code folder: a tab for each, and All, where each folder's tree stands on its own, never mixed with another's.
+    const folders = projectFolders(whole), tab = homeFolder(whole), p = tab ? folderProject(whole, tab) : whole, multi = Boolean(folders && !tab);
+    this.tabs(whole, folders, tab);
     this.keepNewInView(p);
-    this.summary(p);
-    const rootOf = sessionRootOf(p), split = Boolean(p.code && p.lines.some(l => rootOf(l).offMain));
-    this.start(p, split, rootOf);
-    const every = shownLines(p), q = (this.words[p.id] || '').trim(), picked = Boolean(topicFilter(p));
-    this.rowsEl.classList.toggle('is-split', split);
+    // A folder's tab counts and lists the lines visiting it with its own.
+    const guests = tab ? whole.lines.filter(l => visits(whole, l, tab)) : [], seen = guests.length ? { ...p, lines:[...p.lines, ...guests] } : p;
+    this.summary(seen);
+    const familyOf = sessionRootOf(p), away = l => guests.includes(l), rootOf = guests.length ? l => (away(l) ? l : familyOf(l)) : familyOf;
+    const split = !multi && Boolean(p.code && p.lines.some(l => rootOf(l).offMain));
+    this.start(seen, split, rootOf, multi);
+    const every = shownLines(seen), q = (this.words[p.id] || '').trim(), picked = Boolean(topicFilter(p));
+    this.rowsEl.classList.toggle('is-split', split || multi);
     // By time, one clock for each day, newest first. Finished lines you have read fold under their day, unless finished is pressed,
     // you are looking for something, or you opened that day. The first lines only, until you ask for the rest.
     // Off main comes after the whole of main, with days and clocks of its own and the same number of first lines.
     const shownDone = q || picked || mapFilter(p) === 'done', opened = this.dayOpen[p.id], all = !q && !this.whole[p.id] ? ROWS_FIRST : Infinity;
     const filterKey = JSON.stringify([q, topicFilter(p), mapFilter(p)]);
     if (this.sessionFolds[p.id]?.filter !== filterKey) this.sessionFolds[p.id] = { filter:filterKey, ids:new Set() };
-    const { parts, rest, foldedCount, collapsedCount } = homeDayParts(p, every, {
-      now:Math.floor(Date.now() / LANE_MIN) * LANE_MIN, W:this.trackWidth(), split, shownDone, opened, all, rootOf, collapsedIds:this.sessionFolds[p.id].ids,
-    });
+    const laid = { now:Math.floor(Date.now() / LANE_MIN) * LANE_MIN, W:this.trackWidth(), split, shownDone, opened, all, rootOf, away, collapsedIds:this.sessionFolds[p.id].ids };
+    let { parts, rest, foldedCount, collapsedCount } = multi ? { parts:[], rest:0, foldedCount:0, collapsedCount:0 } : homeDayParts(p, every, laid);
+    if (multi) {
+      // One card for each folder, in the project's order, then Off main for lines with no Git. A family stays where its first line is.
+      for (const fp of [...folders.map(f => folderProject(whole, f.path)), null]) {
+        // A line visiting this folder stands here on its own, apart from its family, which stays in its own folder's card.
+        const family = l => !rootOf(l).offMain && lineFolder(whole, rootOf(l)) === fp.folder, guest = l => Boolean(fp) && visits(whole, l, fp.folder) && !family(l);
+        const mine = every.filter(l => (fp ? family(l) || guest(l) : rootOf(l).offMain));
+        if (!fp && !mine.length) continue;
+        parts.push(fp ? { fhead:fp.folder, html:folderHeadHTML(fp, mine) } : { off:true, html:offHeadHTML(whole, rootOf) });
+        const got = homeDayParts(fp || whole, mine, { ...laid, split:false, away:guest, rootOf:l => (guest(l) ? l : rootOf(l)) });
+        for (const x of got.parts) parts.push(fp ? { ...x, fp } : x);
+        // Each line is counted once, where its own lane is.
+        rest += got.rest; foldedCount += got.foldedCount - got.foldedAway; collapsedCount += got.collapsedCount;
+      }
+    }
+    // A visiting lane does all its own folder's lane does, so it is drawn for that folder.
+    for (const x of parts) if (x.l && x.visit) x.fp = homeProject(whole, x.l);
     const lanes = parts.filter(x => x.l);
-    const shown = lanes.filter(x => !x.context).length;
+    const shown = lanes.filter(x => !x.context && !(multi && x.visit)).length;
     this.results(p, every, shown, foldedCount, every.length - shown - foldedCount - collapsedCount, collapsedCount);
     const noneWords = q ? `Nothing matches “${q}”.` : picked ? 'No lines about this.' : mapFilter(p) ? 'None right now.' : 'No open lines.';
     const none = lanes.length || parts.some(x => x.fold) ? '' : noneWords;
-    const order = (split ? 'split\n' : '') + parts.map(x => (x.l ? `r\t${x.l.id}\t${x.day}\t${x.branch || ''}\t${x.last ? 1 : 0}` : x.subs ? `s\t${x.subs.id}\t${x.subs.title}\t${x.collapsed}\t${x.last}` : x.head !== undefined ? `d\t${x.head}\t${x.html}` : x.off ? `o\t${x.html}` : x.bhead ? `b\t${x.bhead}\t${x.html}` : x.bend ? 'e' : `f\t${x.fold}\t${x.n}`)).join('\n') + none + rest;
-    const cls = x => `hl-row m-${rowMark(p, x.l)}${lineHintClass(p, x.l)}${this.isOpen(p, x.l) ? ' is-open' : ''}${x.branch ? ' on-branch' : ''}${x.last ? ' is-last-b' : ''}${x.children ? ' hl-session-parent' : ''}${x.sub ? ' hl-sub-row' : ''}${x.context ? ' hl-session-context' : ''}`;
-    const active = document.activeElement, held = this.rowsEl.contains(active) ? { row:active.closest('.hl-row')?.dataset.row, step:active.dataset.step, act:active.dataset.act } : null;
-    const refocus = () => { const row = held?.row && this.rowEl(held.row); if (row && !row.contains(document.activeElement)) (held.step && $(`[data-act="${held.act}"][data-step="${CSS.escape(held.step)}"]`, row) || $(`[data-act="${held.act}"]`, row))?.focus(); };
+    const order = (split ? 'split\n' : multi ? 'multi\n' : '') + parts.map(x => (x.l ? `r\t${this.rowKey(x)}\t${x.day}\t${x.branch || ''}\t${x.last ? 1 : 0}` : x.subs ? `s\t${x.subs.id}\t${x.subs.title}\t${x.collapsed}\t${x.last}` : x.head !== undefined ? `d\t${x.head}\t${x.html}` : x.off ? `o\t${x.html}` : x.fhead ? `F\t${x.fhead}\t${x.html}` : x.bhead ? `b\t${x.bhead}\t${x.html}` : x.bend ? 'e' : `f\t${x.fold}\t${x.n}`)).join('\n') + none + rest;
+    const cls = x => `hl-row m-${rowMark(x.fp || p, x.l)}${lineHintClass(p, x.l)}${this.isOpen(p, x.l, x.visit) ? ' is-open' : ''}${x.branch ? ' on-branch' : ''}${x.last ? ' is-last-b' : ''}${x.children ? ' hl-session-parent' : ''}${x.sub ? ' hl-sub-row' : ''}${x.context ? ' hl-session-context' : ''}`;
+    const active = document.activeElement, held = this.rowsEl.contains(active) ? { row:active.closest('.hl-row')?.dataset.row, visit:active.closest('.hl-row')?.dataset.visit || '', step:active.dataset.step, act:active.dataset.act } : null;
+    const refocus = () => { const row = held?.row && this.rowEl(held.row, held.visit); if (row && !row.contains(document.activeElement)) (held.step && $(`[data-act="${held.act}"][data-step="${CSS.escape(held.step)}"]`, row) || $(`[data-act="${held.act}"]`, row))?.focus(); };
     if (force || order !== this.order) {
       this.sig = {};
       // Each day is a section, so its head sticks only while its own lanes pass under it, and the next day's head pushes it away.
       // Split, main and Off main are each a card; one with nothing to show says so.
-      let html = split ? '<div class="hl-card">' : '', inDay = false, filled = false;
-      const endCard = () => { const end = `${inDay ? '</section>' : ''}${filled ? '' : `<p class="hl-none">${esc(noneWords)}</p>`}</div>`; inDay = false; filled = false; return end; };
+      // With more than one code folder, each folder is a card under its own head, as Off main is.
+      let html = split ? '<div class="hl-card">' : '', inDay = false, filled = false, carded = split;
+      const endCard = () => { if (!carded) return ''; const end = `${inDay ? '</section>' : ''}${filled ? '' : `<p class="hl-none">${esc(noneWords)}</p>`}</div>`; inDay = false; filled = false; return end; };
       for (const x of parts) {
-        if (x.off) { html += `${endCard()}<div class="hl-start hl-off-head">${x.html}</div><div class="hl-card hl-off">`; continue; }
+        if (x.off || x.fhead) { html += `${endCard()}<div class="hl-start ${x.off ? 'hl-off-head' : 'hl-folder-head'}">${x.html}</div><div class="hl-card${x.off ? ' hl-off' : ' hl-folder'}"${x.fhead ? ` data-folder="${esc(x.fhead)}"` : ''}>`; carded = true; continue; }
         filled = true;
         if (x.head !== undefined) { html += `${inDay ? '</section>' : ''}<section class="hl-dayset" data-day="${esc(x.head)}"${dayGridStyle(x.clock)}>${x.html}`; inDay = true; continue; }
         if (x.fold) { html += `<div class="hl-folded" data-day="${esc(x.fold)}"><button type="button" class="hl-fold-day" data-act="day-open" data-day="${esc(x.fold)}">+ ${x.n} finished</button></div>`; continue; }
@@ -637,20 +695,21 @@ const Pano = {
           continue;
         }
         if (x.bend) { html += '</div>'; continue; }
-        const row = this.rowHTML(p, x.l, x.clock, x), c = cls(x); this.sig[x.l.id] = c + row;
-        html += `<div class="${c}" data-row="${esc(x.l.id)}" data-day="${esc(x.day)}">${row}</div>`;
+        const row = this.rowHTML(x.fp || p, x.l, x.clock, x), c = cls(x); this.sig[this.rowKey(x)] = c + row;
+        html += `<div class="${c}" data-row="${esc(x.l.id)}"${x.visit ? ` data-visit="${esc(x.visit)}"` : ''} data-day="${esc(x.day)}">${row}</div>`;
       }
-      this.rowsEl.innerHTML = (split ? html + endCard() : html ? html + (inDay ? '</section>' : '') : `<p class="hl-none">${esc(none)}</p>`)
+      this.rowsEl.innerHTML = (split || multi ? html + endCard() : html ? html + (inDay ? '</section>' : '') : `<p class="hl-none">${esc(none)}</p>`)
         + (rest ? `<div class="hl-foot"><button type="button" class="btn sm" data-act="rows-more">${rest} earlier ${rest === 1 ? 'line' : 'lines'}</button></div>` : '');
       this.order = order;
       // With no track measured yet, the width was guessed: once the page is laid out, and before it is painted, the size watcher measures it and draws again if it differs.
       if (!this.trackW && this.sizes) { this.sizes.unobserve(this.rowsEl); this.sizes.observe(this.rowsEl); }
       refocus();
     } else for (const x of lanes) {
-      const { l, clock } = x, html = this.rowHTML(p, l, clock, x), c = cls(x);
-      if (this.sig[l.id] === c + html) continue;
-      const el = this.rowEl(l.id);
-      el.innerHTML = html; el.className = c; this.sig[l.id] = c + html;
+      const { l, clock } = x, html = this.rowHTML(x.fp || p, l, clock, x), c = cls(x);
+      const key = this.rowKey(x);
+      if (this.sig[key] === c + html) continue;
+      const el = this.rowEl(l.id, x.visit);
+      el.innerHTML = html; el.className = c; this.sig[key] = c + html;
       if (held?.row === l.id) refocus();
     }
     // Agents at work can change which branch is the latest.
@@ -680,12 +739,28 @@ const Pano = {
     if (held?.f !== undefined) $(`[data-f="${held.f}"]`, el)?.focus();
   },
   // The head of the trunk: the branch the code is on, or the project's name; how many lines are open; and the ways to begin one.
-  start(p, split, rootOf) {
+  start(p, split, rootOf, multi = false) {
     const el = $('#panoStart', this.el); if (!el) return;
-    // Off main lines are counted under Off main.
+    // Off main lines are counted under Off main. With every code folder shown, each folder's head has its own count and buttons.
+    if (el.hidden !== multi) el.hidden = multi;
+    if (multi) return;
     const open = p.lines.filter(l => !(split && rootOf(l).offMain) && !MAP_FILTERS.done(p, l)).length;
-    const html = `<span class="trunk-label">${p.code && p.git !== false ? `${ic('branch', 14)}${esc(p.trunk)}` : esc(p.name)}</span><span class="hl-count">${open} ${open === 1 ? 'line' : 'lines'} open</span>${newLineOn(p, p.trunk)}${drawLineOn(p, p.trunk)}${syncOn(p)}${trackHTML(p)}`;
+    const label = p.folder ? `${ic('code', 14)}${esc(p.folderName)}${p.git ? `</span><span class="trunk-label bh-pill">${ic('branch', 14)}<span>${esc(p.trunk)}</span>` : ''}` : p.code && p.git !== false ? `${ic('branch', 14)}${esc(p.trunk)}` : esc(p.name);
+    const html = `<span class="trunk-label${p.folder ? ' folder-label' : ''}">${label}</span><span class="hl-count">${open} ${open === 1 ? 'line' : 'lines'} open</span>${newLineOn(p, p.trunk)}${drawLineOn(p, p.trunk)}${syncOn(p)}${trackHTML(p)}`;
     if (el.dataset.h !== html) el.innerHTML = el.dataset.h = html;
+  },
+  // All, then one tab for each code folder, with how many of its lines are open. Hidden with a single folder.
+  tabs(p, folders, tab) {
+    const el = $('#panoFolders', this.el); if (!el) return;
+    if (el.hidden !== !folders) el.hidden = !folders;
+    if (!folders) { if (el.dataset.h) el.innerHTML = el.dataset.h = ''; return; }
+    const open = path => p.lines.filter(l => inFolderTree(p, l, path) && !MAP_FILTERS.done(p, l)).length;
+    const one = (folder, name, n, title = '') => `<button type="button" role="tab" class="pf-tab" data-act="home-folder" data-folder="${esc(folder)}" aria-selected="${tab === folder}"${title ? ` title="${esc(title)}"` : ''}>${folder ? ic('code', 14) : ''}<span>${esc(name)}</span>${n ? `<b>${n}</b>` : ''}</button>`;
+    const html = one('', 'All', 0) + folders.map(f => one(f.path, f.name, open(f.path), f.path)).join('');
+    if (el.dataset.h === html) return;
+    const held = el.contains(document.activeElement) ? document.activeElement.dataset.folder : null;
+    el.innerHTML = el.dataset.h = html;
+    if (held != null) $(`[data-folder="${CSS.escape(held)}"]`, el)?.focus();
   },
   // Keep track of new lines without bypassing the selected status predicate in shownLines.
   keepNewInView(p) {
@@ -695,13 +770,13 @@ const Pano = {
   },
   // Each planned merge starts a line whose Ask says how to merge, and the agent merges. PenEcho never merges. The first refusal stops the rest and says why, and what is left stays planned.
   async runPlan() {
-    const p = project(), trunk = p.trunk;
-    const plan = [...S.plan].sort((a, b) => (a.to === trunk) - (b.to === trunk));
+    const p = project();
+    const plan = [...S.plan].sort((a, b) => toTrunk(p, a) - toTrunk(p, b));
     S.plan = []; renderTray();
     const made = [];
     for (const it of plan) {
       try {
-        const { slug, step } = await act(lineById(project(), it.from), 'merge', { to:it.to === trunk ? null : it.to, scope:'branch' });
+        const { slug, step } = await act(lineById(project(), it.from), 'merge', { to:toTrunk(p, it) ? null : it.to, scope:'branch' });
         made.push({ slug, step, into:arrowGoal(p, it) });
       } catch (error) {
         S.plan = plan.slice(plan.indexOf(it));
@@ -731,6 +806,16 @@ function nodeIcon(s, isPort) {
   if (s.state === 'off') return ic('minus', 11);
   return '';
 }
+ACT['home-folder'] = el => {
+  const p = project(), folder = el.dataset.folder || '';
+  setHomeChoice(p, { folder });
+  // A new line from here goes to the folder you are looking at.
+  const c = homeBox(p);
+  if (!c.flags.target?.off) delete c.flags.target;
+  Pano.update(true);
+  const box = $(`.composer[data-comp="home-${p.id}"]`);
+  if (box) renderPathPreview(box, c);
+};
 // All statuses take turns, including Finished. Pressing All or the selected status returns to All.
 ACT['map-filter'] = el => {
   const p = project(), key = el.dataset.f;
@@ -760,12 +845,12 @@ ACT['rows-more'] = () => { const p = project(); Pano.whole[p.id] = true; Pano.up
 // A lane opens its details under it, and closes the same way. One is open at a time.
 // What it says is read as it opens, when it is not read yet, and stays read while it is open.
 ACT['row-open'] = el => {
-  const p = project(), id = el.dataset.line, open = Pano.opened[p.id] = Pano.opened[p.id] === id ? '' : id;
+  const p = project(), id = el.dataset.line, key = Pano.rowKey({ l:{ id }, visit:el.dataset.visit }), open = (Pano.opened[p.id] = Pano.opened[p.id] === key ? '' : key) && id;
   if (open) keepWants(p.id, { lines:[open] });
   const show = () => { if (project()?.id === p.id && S.route.view === 'home') Pano.update(); };
   if (!open || !lineById(p, open)?.light) return show();
   const hold = setTimeout(show, HOLD_MS);
-  readLines(p, [open]).then(() => { clearTimeout(hold); if (Pano.opened[p.id] === open) show(); }, error => { clearTimeout(hold); show(); toast(error.message); });
+  readLines(p, [open]).then(() => { clearTimeout(hold); if (Pano.opened[p.id] === key) show(); }, error => { clearTimeout(hold); show(); toast(error.message); });
 };
 // Mark reviewed ticks every finished Work on the line (line.js all-reviewed). The lane follows at once, and again once it is saved.
 ACT['lane-reviewed'] = async el => { const saved = ACT['all-reviewed'](el); Pano.update(); await saved; Pano.update(); };
@@ -773,7 +858,8 @@ function stateChip(state, l) {
   if (state === 'notes') return '';
   // Outdated (PE-425): in the Archive, and greyed, as what it says no longer holds.
   if (l?.outdated) return '<span class="chip c-outdated">Outdated</span>';
-  if (l && lineNeedsYou(l)) state = 'wait';
+  if (l && workRunning(l)) state = 'working';
+  else if (l && lineNeedsYou(l)) state = 'wait';
   else if (l && isTodo(l)) state = 'todo';
   else if (l && toReview(l)) state = 'review';
   else if (l && (typeof isReviewPending === 'function' ? isReviewPending(l) : typeof LINE_STATUS !== 'undefined' && Boolean(LINE_STATUS.isReviewPending?.(l)))) state = 'working';
@@ -803,7 +889,7 @@ function rowActions(p, l) {
   const review = todoMark(l, p) + (!lineWorking(l) && (mark === 'review' || (mark === 'todo' && nextToReview(l)) || canMarkReviewed(l)) ? `<button type="button" class="hd-go" data-act="lane-reviewed" data-line="${line}"${S.lineMarkSaving?.has(`${p.id}:${l.id}`) ? ' disabled aria-busy="true"' : ''}><i aria-hidden="true"></i>Mark reviewed</button>` : '');
   if (state !== 'ready' || !canMerge(p, l)) return review;
   // A merge takes the whole branch, so every line on it says so, and none offers a second one.
-  const planned = S.plan.find(x => lineById(p, x.from)?.branch === l.branch);
+  const planned = S.plan.find(x => { const m = lineById(p, x.from); return m?.branch === l.branch && sameFolder(p, m, l); });
   return review + (planned ? `<button type="button" class="btn sm in-plan row-merge" data-act="plan-remove" data-line="${esc(planned.from)}">In plan ${ic('x', 13)}</button>`
     : `<button type="button" class="btn sm row-merge" data-act="merge-line" data-line="${line}" title="Merge ${esc(l.branch)} into ${esc(mergeTarget(p, l).name)}" aria-label="Merge ${esc(l.branch)} into ${esc(mergeTarget(p, l).name)}">${ic('merge', 14)}Merge</button>`);
 }
@@ -812,9 +898,11 @@ function laneSendHTML(p, l, s) {
   if (!s) return '';
   return unsentSendHTML(p, l, s, 'Send');
 }
+// A planned merge goes to the trunk of the folder its line is in, or to the line it was made from.
+const toTrunk = (p, it) => { const l = lineById(p, it.from); return Boolean(l) && it.to === trunkOfLine(p, l); };
 // Where a planned merge goes, in the words of the branch it goes to.
 function arrowGoal(p, it) {
-  if (it.to === p.trunk) return lineById(p, it.from)?.base || p.trunk;
+  if (toTrunk(p, it)) return lineById(p, it.from)?.base || trunkOfLine(p, lineById(p, it.from));
   const to = lineById(p, it.to);
   return to?.branch || to?.title || it.to;
 }
@@ -824,8 +912,8 @@ function renderTray() {
   if (S.plan.length) {
     tray.hidden = false; tray.className = 'plan-tray';
     const goals = [...new Set(S.plan.map(it => arrowGoal(p, it)))];
-    const toTrunk = [...new Map(S.plan.filter(it => it.to === p.trunk).map(it => lineById(p, it.from)).filter(l => l?.branch).map(l => [l.branch, l])).values()];
-    tray.innerHTML = `<div class="tray-list">${S.plan.map(it => `<div class="tray-item"><strong>${esc(lineById(p, it.from).title)}</strong>${ic('right', 15)}<span>${esc(arrowGoal(p, it))}</span><button type="button" class="icon-btn tiny" data-act="plan-remove" data-line="${it.from}" aria-label="Remove from plan">${ic('x', 14)}</button></div>`).join('')}</div>${toTrunk.map(l => mergeOutcomeHTML(p, l)).join('')}
+    const trunked = [...new Map(S.plan.filter(it => toTrunk(p, it)).map(it => lineById(p, it.from)).filter(l => l?.branch).map(l => [l.branch, l])).values()];
+    tray.innerHTML = `<div class="tray-list">${S.plan.map(it => `<div class="tray-item"><strong>${esc(lineById(p, it.from).title)}</strong>${ic('right', 15)}<span>${esc(arrowGoal(p, it))}</span><button type="button" class="icon-btn tiny" data-act="plan-remove" data-line="${it.from}" aria-label="Remove from plan">${ic('x', 14)}</button></div>`).join('')}</div>${trunked.map(l => mergeOutcomeHTML(p, l)).join('')}
       <div class="tray-foot"><button type="button" class="btn" data-act="plan-clear">Clear</button>
       <button type="button" class="btn primary" data-act="plan-run" id="planRun">${ic('merge', 16)}Merge ${S.plan.length} ${S.plan.length === 1 ? 'Topic' : 'Topics'}${goals.length === 1 ? ` into ${esc(goals[0])}` : ''}</button></div>`;
     return;
@@ -865,14 +953,15 @@ function branchLines(p, name) {
 function archiveBranchOn(p, name) {
   if (!name || name === p.trunk) return '';
   const lines = branchLines(p, name), n = lines.length; if (!n) return '';
-  if (S.archiveAsk !== `${p.id}\t${name}`) return `<button type="button" class="new-line-on bh-archive" data-act="archive-branch-ask" data-branch="${esc(name)}" aria-label="Archive all on ${esc(name)}" title="Archive all on ${esc(name)}">${ic('archive', 13)}Archive all</button>`;
+  const at = p.folder ? ` data-folder="${esc(p.folder)}"` : '';
+  if (S.archiveAsk !== `${p.id}\t${p.folder || ''}\t${name}`) return `<button type="button" class="new-line-on bh-archive" data-act="archive-branch-ask" data-branch="${esc(name)}"${at} aria-label="Archive all on ${esc(name)}" title="Archive all on ${esc(name)}">${ic('archive', 13)}Archive all</button>`;
   const extra = archiveScope(p, lines).moving.length - n;
-  return `<span class="bh-ask"><span>Archive ${esc(plural(n, 'line', 'lines'))} on <b>${esc(name)}</b>${extra ? ` and ${extra} ${extra === 1 ? 'sub-session' : 'sub-sessions'} elsewhere` : ''}?</span><button type="button" class="track-yes" data-act="archive-branch" data-branch="${esc(name)}">Archive all</button><button type="button" class="new-line-on" data-act="archive-branch-no">Cancel</button></span>`;
+  return `<span class="bh-ask"><span>Archive ${esc(plural(n, 'line', 'lines'))} on <b>${esc(name)}</b>${extra ? ` and ${extra} ${extra === 1 ? 'sub-session' : 'sub-sessions'} elsewhere` : ''}?</span><button type="button" class="track-yes" data-act="archive-branch" data-branch="${esc(name)}"${at}>Archive all</button><button type="button" class="new-line-on" data-act="archive-branch-no">Cancel</button></span>`;
 }
-ACT['archive-branch-ask'] = el => { S.archiveAsk = `${project().id}\t${el.dataset.branch}`; Pano.update(true); $(`.bh-ask [data-act="archive-branch-no"]`)?.focus(); };
+ACT['archive-branch-ask'] = el => { S.archiveAsk = `${project().id}\t${el.dataset.folder || ''}\t${el.dataset.branch}`; Pano.update(true); $(`.bh-ask [data-act="archive-branch-no"]`)?.focus(); };
 ACT['archive-branch-no'] = () => { S.archiveAsk = null; Pano.update(true); };
 ACT['archive-branch'] = async el => {
-  const p = project(), name = el.dataset.branch, lines = branchLines(p, name);
+  const whole = project(), p = el.dataset.folder ? folderProject(whole, el.dataset.folder) : whole, name = el.dataset.branch, lines = branchLines(p, name);
   S.archiveAsk = null; Pano.update(true);
   if (!lines.length) return;
   const { roots, moving } = archiveScope(p, lines);
@@ -903,7 +992,7 @@ ACT['archive-branch'] = async el => {
 };
 // Merge puts the line's branch in the plan under the list. Nothing merges until you press Merge there.
 ACT['merge-line'] = el => {
-  const p = project(), line = el.dataset.line, to = mergeTarget(p, lineById(p, line)).to || p.trunk;
+  const p = project(), line = el.dataset.line, l = lineById(p, line), to = mergeTarget(p, l).to || trunkOfLine(p, l);
   S.plan = S.plan.filter(x => x.from !== line); S.plan.push({ from:line, to });
   Pano.update(); renderTray();
 };

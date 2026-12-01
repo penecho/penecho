@@ -52,6 +52,22 @@ contextBridge.exposeInMainWorld("penechoDesktop", Object.freeze({
   openProjectFile:projectId => ipcRenderer.invoke("penecho:open-project-file", projectId),
   setMcpKeepAwake:enabled => ipcRenderer.invoke("penecho:mcp-keep-awake", enabled === true),
   setPageScale:scale => ipcRenderer.invoke("penecho:set-page-scale", scale),
+  embeddedBrowser:Object.freeze({
+    syncHost:params => ipcRenderer.invoke("penecho:embedded-browser-sync", params),
+    getState:() => ipcRenderer.invoke("penecho:embedded-browser-state"),
+    onState:listener => {
+      if (typeof listener !== "function") return () => {};
+      const handler = (_event, state) => listener(state);
+      ipcRenderer.on("penecho:embedded-browser-state", handler);
+      return () => ipcRenderer.removeListener("penecho:embedded-browser-state", handler);
+    },
+    onFocus:listener => {
+      if (typeof listener !== "function") return () => {};
+      const handler = (_event, info) => listener(info);
+      ipcRenderer.on("penecho:embedded-browser-focus", handler);
+      return () => ipcRenderer.removeListener("penecho:embedded-browser-focus", handler);
+    },
+  }),
 }));
 
 function element(tag, className, value) {

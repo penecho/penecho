@@ -176,9 +176,9 @@ test("agents keep their own computer-use and Playwright routes, with PenEcho hea
     const told = buildInstructions({ ...ctx, agent }, { kind:"work" });
     assert.doesNotMatch(told, /one command per call|no &&/, agent);
     assert.match(told, /quote separator text such as "====="/, agent);
-    // The whole routing is in .penecho/agent-help.md, which the one line points to (PE-916).
+    // The whole routing is in .penecho/agent-help-cli.md (or agent-help.md in Desktop), which the one line points to (PE-916).
     assert.match(told, /Browser: use your own tools as the person asks/, agent);
-    assert.match(told, /\/docs\/\.penecho\/agent-help\.md/, agent);
+    assert.match(told, /\/docs\/\.penecho\/agent-help-cli\.md/, agent);
     const help = require("../src/server/project-lines/agent-help.js").text();
     assert.match(help, /opened Chrome, Edge or another browser for you/, agent);
     assert.match(help, /PenEcho does not block it/, agent);

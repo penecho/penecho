@@ -484,7 +484,7 @@ test('z-index layering and Escape stacking keep child menus, lightboxes, file pr
   assert.equal(h.S.panelPopped, true);
 
   // 1. Dropdown menu opened from inside popped panel: Escape closes ONLY the menu.
-  const copyBtn = h.$('#lppResultTools .lpp-src') || h.$('#lpPanel [data-act="panel-pop"]');
+  const copyBtn = h.$('#lppToolbar .lpp-src') || h.$('#lpPanel [data-act="panel-pop"]');
   h.c.openMenu(copyBtn, [{ label:'Copy text', fn() {} }]);
   assert.ok(h.$('#menu'));
   // Clicking backdrop while #menu is open closes only #menu first on pointerdown.
@@ -585,6 +585,25 @@ test('navigation, project switching, Refer, narrow viewports, and embed mode cle
   hEmbed.openLine('alpha', 'work-1');
   hEmbed.c.ACT['panel-pop']();
   assert.equal(hEmbed.S.panelPopped, false, 'embed mode does not pop out');
+
+  // Embedded browser pane (.has-browser) hides and disables pop-out, and collapses an already-popped panel cleanly.
+  const hBrowser = createHarness({ width:1600 });
+  hBrowser.openLine('alpha', 'work-1');
+  hBrowser.c.ACT['panel-pop']();
+  assert.equal(hBrowser.S.panelPopped, true);
+  assert.ok(hBrowser.$('#lpPanel').classList.contains('is-popped'));
+  hBrowser.$('#linePage').classList.add('has-browser');
+  hBrowser.c.refreshLine();
+  assert.equal(hBrowser.S.panelPopped, false, 'opening embedded browser collapses an already-popped panel');
+  assert.equal(hBrowser.$('#lpPanel').classList.contains('is-popped'), false);
+  assert.equal(hBrowser.$('#lpPanelBackdrop').hidden, true);
+  assert.equal(hBrowser.$('#lpPanel').dataset.step, 'work-1', 'collapsing keeps the selected Work open');
+  hBrowser.c.ACT['panel-pop']();
+  assert.equal(hBrowser.S.panelPopped, false, 'panel-pop is disabled while embedded browser pane is open');
+  assert.equal(hBrowser.$('#lpPanel').classList.contains('is-popped'), false);
+  hBrowser.$('#linePage').classList.remove('has-browser');
+  hBrowser.c.ACT['panel-pop']();
+  assert.equal(hBrowser.S.panelPopped, true, 'closing embedded browser re-enables pop-out');
 });
 
 test('an unfiled Line opens its default Work on desktop and waits for a selection in compact views', () => {
@@ -610,4 +629,73 @@ test('Refer focuses the composer and keeps the narrow browser panel open', () =>
     assert.equal(h.$('#lpPanel').hidden, desktop);
     assert.ok(h.document.activeElement === h.$('.cmp-input'));
   }
+});
+
+test('Line detail left panel folds automatically on open and switching Lines, while manual expand still works', () => {
+  const h = createHarness();
+  assert.equal(h.S.lineFolded, true, 'starts folded by default');
+  h.openLine('alpha', 'work-1');
+  assert.equal(h.S.lineFolded, true);
+  assert.ok(h.$('#linePage').classList.contains('folded'), 'Line detail page opens with left panel folded');
+  assert.equal(h.$('.lp-fold').getAttribute('aria-pressed'), 'true');
+
+  // Manual toggle expands the left panel on this Line.
+  h.c.ACT['line-fold'](h.$('.lp-fold'));
+  assert.equal(h.S.lineFolded, false);
+  assert.equal(h.$('#linePage').classList.contains('folded'), false);
+
+  // Navigating to another Line automatically folds the left panel again.
+  h.openLine('beta', 'work-1');
+  assert.equal(h.S.lineFolded, true);
+  assert.ok(h.$('#linePage').classList.contains('folded'), 'switching Lines auto-folds the left panel');
+});
+
+test('clicking outside a floating job detail panel (browser open or overlay) closes it while clicks inside or menus keep it open', () => {
+  const h = createHarness();
+  h.openLine('alpha', 'work-2');
+  const page = h.$('#linePage');
+  const panel = h.$('#lpPanel');
+  const head = h.$('#lpHead');
+  assert.equal(panel.hidden, false);
+
+  // In normal docked mode (no browser open), clicking outside leaves the side-by-side detail panel open.
+  head.dispatchEvent(new h.window.Event('pointerdown', { bubbles:true }));
+  head.dispatchEvent(new h.window.Event('click', { bubbles:true }));
+  assert.equal(panel.hidden, false, 'docked side panel stays open on outside click');
+
+  // When embedded browser pane is open (.has-browser), #lpPanel floats over the thread as a popup window.
+  page.classList.add('has-browser');
+
+  // Clicking inside #lpPanel keeps it open.
+  const inside = h.$('#lppHead');
+  inside.dispatchEvent(new h.window.Event('pointerdown', { bubbles:true }));
+  inside.dispatchEvent(new h.window.Event('click', { bubbles:true }));
+  assert.equal(panel.hidden, false, 'clicking inside the popup keeps it open');
+
+  // Starting a drag inside #lpPanel and releasing outside does NOT close the popup.
+  inside.dispatchEvent(new h.window.Event('pointerdown', { bubbles:true }));
+  head.dispatchEvent(new h.window.Event('click', { bubbles:true }));
+  assert.equal(panel.hidden, false, 'text-drag releasing outside does not close the popup');
+
+  // Clicking outside while #menu is open closes only #menu first.
+  h.c.openMenu(h.$('#lpPanel [data-act="panel-pop"]'), [{ label:'Item', fn() {} }]);
+  assert.ok(h.$('#menu'));
+  head.dispatchEvent(new h.window.Event('pointerdown', { bubbles:true }));
+  h.c.menuOutside({ target:head });
+  head.dispatchEvent(new h.window.Event('click', { bubbles:true }));
+  assert.equal(h.$('#menu'), null);
+  assert.equal(panel.hidden, false, 'first outside click dismisses #menu before closing popup');
+
+  // Clicking outside #lpPanel now closes the floating job detail popup.
+  head.dispatchEvent(new h.window.Event('pointerdown', { bubbles:true }));
+  head.dispatchEvent(new h.window.Event('click', { bubbles:true }));
+  assert.equal(h.S.lineSel, null);
+  assert.equal(panel.hidden, true, 'clicking outside the floating job detail popup closes it');
+
+  // Re-open Work 1 while browser is open: focusing the native embedded browser view also closes the popup.
+  h.c.ACT['line-work']({ dataset:{ line:'alpha', step:'work-1' } });
+  assert.equal(panel.hidden, false);
+  h.window.dispatchEvent(new h.window.Event('penecho:browser-focus'));
+  assert.equal(h.S.lineSel, null);
+  assert.equal(panel.hidden, true, 'focusing embedded browser view closes the floating job detail popup');
 });

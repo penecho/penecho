@@ -307,6 +307,7 @@ test('project bar keeps its DOM and skips layout until displayed inputs or width
 
   context.HOSTED = { onComputer:true, shared:false, key:'p', list:[{ key:'p', computerSyncedAt:time.Date.now() }] };
   render();
+  assert.equal(tab('stats'), null, 'hosted projects omit Statistics from the project bar');
   assert.match(bar.querySelector('.bar-synced').textContent, /just now/);
   stable();
   time.advance(60000); render();
@@ -314,6 +315,7 @@ test('project bar keeps its DOM and skips layout until displayed inputs or width
   context.HOSTED.shared = true; render();
   assert.equal(bar.querySelector('.bar-synced'), null);
 
+  context.HOSTED = false;
   dimensions.available = 150;
   events.get('resize')(); time.advance(150);
   assert.equal(tab('stats'), null);

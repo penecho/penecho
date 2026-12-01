@@ -4,7 +4,7 @@
 :root[data-mode="dark"] {
   --bg: #0e131a; --paper: #161c25; --raised: #1a212b; --soft: #222a35; --pressed: #2b3441;
   --ink: #e6e9ef; --ink2: #a9b2c0; --ink3: #8a94a4;
-  --line: rgba(226, 232, 240, .12); --line2: rgba(226, 232, 240, .22); --hover: rgba(226, 232, 240, .06); --selected: rgba(59, 130, 246, .17);
+  --line: rgba(226, 232, 240, .12); --line2: rgba(226, 232, 240, .22); --hover: rgba(226, 232, 240, .06); --selected: rgba(59, 130, 246, .17); --line-active: rgba(226, 232, 240, .12);
   --accent: #3b82f6; --accent2: #2563eb; --accent-label: #93c5fd; --accent-soft: rgba(59, 130, 246, .18); --focus: rgba(96, 165, 250, .5);
   --l-main: #e2e8f0; --l-branch: #a3b1c4; --l-line: #7b8798; --l-todo: #364152; --l-topic: #2dd4bf;
   --c-ask: #60a5fa; --c-ask-fill: #16253d; --c-ask-line: #2c4772; --c-ask-text: #bfdbfe; --c-work: #14b8a6; --c-end: #22c55e; --c-end-text: #4ade80; --c-run: #14b8a6; --c-run-label: #2dd4bf; --c-run-soft: rgba(20, 184, 166, .16);
@@ -98,9 +98,20 @@
 
 /* The New project panel and the folder picker. */
 :root[data-mode="dark"] :is(.pls, .pls-gains, .pld-back, .pls-zoom) { --pl-paper: var(--paper); --pl-raised: var(--raised); --pl-ink: var(--ink); --pl-ink2: var(--ink2); --pl-ink3: var(--ink3); --pl-line: var(--line); --pl-line2: var(--line2); --pl-accent: var(--accent); --pl-accent2: var(--accent2); --pl-label: var(--accent-label); --pl-accent-soft: var(--accent-soft); --pl-focus: var(--focus); --pl-red: var(--red);
-  /* The pictures: the rest already follow the Lines tokens. */
+  /* Quiet Ink & Single Blue in dark mode: neutral slate ink with PenEcho Blue focus. */
+  --pl-point-line: var(--line); --pl-point-shadow: none; --pl-btn-line: var(--line2); --pl-btn-hover: var(--soft);
+  --pl-avatar-bg: var(--soft); --pl-avatar-ink: var(--ink2); --pl-avatar-line: var(--line); --pl-check: var(--ink3);
   --pl-art: var(--soft); --pl-wire: var(--l-line); --pl-bar2: var(--pressed); --pl-canvas: #fb8f63; --pl-mark: var(--red); --pl-hit: rgba(250, 204, 21, .5); --pl-note-ink: #fde68a; --pl-file: var(--soft); --pl-cx: #475569;
-  --pl-wash: #1e3a5f; --pl-wash-op: .75; --pl-tc-stroke: #60a5fa; --pl-tc-accent: #2dd4bf; --pl-tc-muted: #64748b; --pl-tc-blue: #3b82f6; --pl-tc-blue-txt: #93c5fd; --pl-tc-coral: #fb923c; --pl-tc-amber: #fbbf24; }
+  --pl-wash: rgba(59, 130, 246, .16); --pl-wash-op: .9; --pl-tc-stroke: #cbd5e1; --pl-tc-accent: #60a5fa; --pl-tc-muted: #475569; --pl-tc-blue: #3b82f6; --pl-tc-blue-txt: #93c5fd; --pl-tc-teal: #64748b; --pl-tc-green: #64748b; --pl-tc-green-txt: #93c5fd; --pl-tc-coral: #64748b; --pl-tc-coral-stroke: #94a3b8; --pl-tc-amber: #64748b;
+  --pl-stage-bg: var(--paper); --pl-stage-dot: rgba(226, 232, 240, .09); --pl-stage-border: var(--line); --pl-stage-shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 18px 36px -24px rgba(0, 0, 0, .55);
+  --pl-stage-chip: var(--raised); --pl-stage-chip-line: var(--line2); --pl-stage-chip-ink: var(--ink);
+  --pl-stage-trunk: #334155; --pl-stage-branch: #475569; --pl-stage-title: var(--ink); --pl-stage-label: var(--ink3);
+  --pl-stage-file: var(--soft); --pl-stage-file-line: var(--line); --pl-stage-file-ink: var(--ink2);
+  --pl-stage-paper: var(--paper); --pl-stage-note-bg: var(--raised); --pl-stage-note-edge: #94a3b8; --pl-stage-note-tick: #94a3b8;
+  --pl-stage-ask: #60a5fa; --pl-stage-work-bg: var(--soft); --pl-stage-work-line: #475569; --pl-stage-work-ink: #cbd5e1;
+  --pl-stage-run: #60a5fa; --pl-stage-canvas-bg: rgba(59, 130, 246, .16); --pl-stage-canvas-line: #60a5fa;
+  --pl-stage-done-bg: var(--soft); --pl-stage-done-line: #64748b; --pl-stage-done-ink: #cbd5e1;
+  --pl-stage-meet-bg: var(--raised); --pl-stage-meet-line: #64748b; --pl-stage-meet-ink: #cbd5e1; }
 :root[data-mode="dark"] .pls-ex-ic { background: var(--accent-soft); }
 :root[data-mode="dark"] .pls-ex.k-class .pls-ex-ic { color: #4ade80; background: rgba(34, 197, 94, .14); }
 :root[data-mode="dark"] .pls-ex.k-deck .pls-ex-ic, :root[data-mode="dark"] .ex-card.k-deck .ex-ic { color: #fb8f63; background: rgba(234, 88, 12, .16); }
@@ -142,3 +153,8 @@
   --lv-wave: rgba(96, 165, 250, .22); --lv-bubble: rgba(112, 175, 255, .52);
   --lv-sonar: rgba(96, 165, 250, .26); --lv-say-bg: var(--raised); --lv-label-halo: var(--paper);
 }
+
+/* Quick Start page: crisp contrast between the attached top context strip and the composer card in dark mode. */
+:root[data-mode="dark"] .qs-context-bar { background: var(--raised); border-color: var(--line); }
+:root[data-mode="dark"] .qs-ctx-btn.is-picked { background: var(--soft); }
+:root[data-mode="dark"] .qs-composer { background: var(--paper); border-color: var(--line2); }

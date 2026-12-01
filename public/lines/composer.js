@@ -19,7 +19,7 @@ function composerHTML(name, { placeholder = 'Ask for anything', preview = false,
     <div class="cmp-bar">
       ${sharedNote ? hostedGuestBar() : `
       <button type="button" class="icon-btn cmp-plus" data-act="cmp-plus" aria-haspopup="menu" aria-label="Add" title="Add">${ic('plus', 19)}</button>
-      ${on === 'step' && preview && (typeof can !== 'function' || can('canvas')) ? `<button type="button" class="cmp-canvas-btn" data-act="line-draw" title="Add a new drawing canvas">${ic('pen', 14)}<span>Canvas</span></button>` : ''}
+      ${(on === 'step' || on === 'newline') && preview && (typeof can !== 'function' || can('canvas')) ? `<button type="button" class="cmp-canvas-btn" data-act="${on === 'step' ? 'line-draw' : 'draw-line'}" title="Add a new drawing canvas">${ic('scribble', 14)}<span>Canvas</span></button>` : ''}
       ${preview ? `<div class="cmp-chips" id="chips-${key}" role="group" aria-label="What to make"></div>` : ''}
       <div class="cmp-path" id="path-${key}"></div>
       ${preview ? `<div class="cmp-end"><div class="cmp-branch" id="branch-${key}"></div><div class="cmp-send" id="send-${key}"></div></div>` : `<button type="submit" class="send-btn" aria-label="Send" title="Send (Enter)">${ic('send', 18)}</button>`}
@@ -45,6 +45,11 @@ function syncComposer(form) {
   const html = refers.map(referChip).join('') + (extra ? `<div class="cmp-marks">${ic('pen', 15)}${extra} new ${extra === 1 ? 'mark' : 'marks'}</div>` : '') + c.files.map(f => boxFile(form, f)).join('');
   if (files.dataset) { if (files.dataset.h !== html) files.innerHTML = files.dataset.h = html; } else files.innerHTML = html;
   syncAttachmentImages(files);
+  if (form.dataset.on === 'quick-start') {
+    if (typeof renderMake === 'function') renderMake(form, c);
+    if (typeof refreshQuickStart === 'function') refreshQuickStart();
+    return;
+  }
   if (form.dataset.sharedNote === '1') return;
   if (form.dataset.preview === '1') renderPathPreview(form, c);
   if (typeof renderMake === 'function') renderMake(form, c);   // What to make (make.js)
@@ -366,8 +371,11 @@ function whenSaved(el, run) {
 }
 // A drawing that starts a line of its own: the Canvas opens, and what you draw comes back as that line's first node.
 ACT['draw-line'] = el => {
-  const p = project(), form = $(`.composer[data-comp="home-${p.id}"]`) || $('.composer');
-  if (form) openDrawing(p, form, { from:el, asLine:true }).catch(error => toast(error.message));
+  const p = project(); if (!p) return;
+  const form = el?.closest?.('.composer') || $(`.composer[data-comp="home-${p.id}"]`) || $('.composer') || { dataset:{ comp:'home-' + p.id, on:'home' } };
+  const c = form.dataset?.comp ? comp(form.dataset.comp) : null;
+  const hasDraft = form.dataset?.on === 'newline' && Boolean(c && (c.text.trim() || c.files.length));
+  openDrawing(p, form, { from:el, asLine:!hasDraft }).catch(error => toast(error.message));
 };
 // ---------- Which branch a new line goes on ----------
 // The latest branch with a line on it that is not merged yet. A question asked on the trunk does not change it.
@@ -377,31 +385,59 @@ function latestBranch(p) {
 }
 const homeBox = p => comp(`home-${p.id}`);
 // What you chose, or else your folder on the branch it is on, as a new conversation in an agent app works. A branch of its own only when you pick one. No answer means this project has no branches, or the server does not know about them yet.
+// With more than one code folder the target also names its folder, and the branches offered are that folder's. A folder with no Git
+// still has a target, so the box can say which folder a new line goes to.
 function boxTarget(c, p) {
-  if (p.git !== true) return null;
-  const merged = t => t?.branch && p.branches?.[t.branch]?.merged;
+  const fp = boxFolderProject(c, p);
+  if (fp.git !== true) return fp.folder ? { main:true, folder:fp.folder, noGit:true } : null;
+  const merged = t => t?.branch && fp.branches?.[t.branch]?.merged;
   if (merged(c.flags.target)) delete c.flags.target;
-  return c.flags.target || { main:true };
+  const t = c.flags.target && (!fp.folder || c.flags.target.off || (c.flags.target.folder || fp.folder) === fp.folder) ? c.flags.target : { main:true };
+  return fp.folder && !t.off ? { ...t, folder:fp.folder } : t;
 }
+// The code folders of a project that has more than one. Defined here too, because the box also runs where the home's page does not.
+const codeFolders = p => (Array.isArray(p?.folders) && p.folders.length > 1 ? p.folders : null);
+// The folder the box is set to: the one chosen in it, or else the folder tab open on the home, or else the first.
+const boxFolderProject = (c, p) => (p.folder || !codeFolders(p) ? p : folderProject(p, (!c.flags.target?.off && c.flags.target?.folder) || homeFolder(p)));
+const targetProject = (p, t) => (p.folder || !codeFolders(p) ? p : folderProject(p, t?.folder || homeFolder(p)));
 // The branch your code folder has checked out. The trunk is the project's main branch whatever that is (PE-520).
 const folderBranch = p => p.here || p.trunk;
-const targetName = (p, t) => t.off ? 'Off main' : t.branch || (t.main ? folderBranch(p) : t.new === p.trunk ? 'New branch' : `New branch from ${t.new}`);
-// Your folder sends no branch: the server takes the one checked out there as the line starts.
-const targetBody = (p, t) => (t?.off ? { offMain:true } : t?.branch ? { branch:t.branch } : t?.new ? { newFrom:t.new } : {});
+const targetName = (p, t) => {
+  if (t.off) return 'Off main';
+  const fp = targetProject(p, t), name = t.noGit ? '' : t.branch || (t.main ? folderBranch(fp) : t.new === fp.trunk ? 'New branch' : `New branch from ${t.new}`);
+  return fp.folder ? [fp.folderName, name].filter(Boolean).join(' · ') : name;
+};
+// Your folder sends no branch: the server takes the one checked out there as the line starts. Another code folder is named.
+const targetBody = (p, t) => {
+  const place = t?.off ? { offMain:true } : t?.branch ? { branch:t.branch } : t?.new ? { newFrom:t.new } : {}, folder = !t?.off && codeFolders(p) ? targetProject(p, t).folder : '';
+  return folder ? { ...place, folder } : place;
+};
 // A long name is its start and its end. In a narrow box (make.js fitBar) the start gives up letters, the end never does,
 // so claude/one-row-ask-box-design reads claude/one-ro…design. Short names, such as main, never shorten.
 const nameParts = name => (name.length > 16 ? `<span class="bb-head">${esc(name.slice(0, -7))}</span><span class="bb-tail">${esc(name.slice(-7))}</span>` : esc(name));
 const branchPicker = (p, t) => {
-  const name = targetName(p, t), say = t.off ? 'A line with no Git: no branch and no merge' : t.new ? 'Starts when you paste this' : t.main ? `Works in your folder, on ${folderBranch(p)}` : `This new line works on ${name}`;
-  return `<button type="button" class="box-branch ${t.off ? 'is-off' : t.new ? 'is-new' : t.main ? 'is-main' : ''}" data-act="box-branch" aria-haspopup="menu" aria-label="Branch: ${esc(name)}" title="${esc(`${name} · ${say}`)}">${ic(t.off ? 'note' : 'branch', 14)}<span class="bb-name">${nameParts(name)}</span>${ic('down', 13)}</button>`;
+  const fp = targetProject(p, t), name = targetName(p, t), say = t.off ? 'A line with no Git: no branch and no merge' : t.noGit ? `Works in ${fp.folder}` : t.new ? 'Starts when you paste this' : t.main ? `Works in your folder, on ${folderBranch(fp)}` : `This new line works on ${name}`;
+  return `<button type="button" class="box-branch ${t.off ? 'is-off' : t.new ? 'is-new' : t.main ? 'is-main' : ''}" data-act="box-branch" aria-haspopup="menu" aria-label="${fp.folder ? 'Where' : 'Branch'}: ${esc(name)}" title="${esc(`${name} · ${say}`)}">${ic(t.off ? 'note' : t.noGit ? 'code' : 'branch', 14)}<span class="bb-name">${nameParts(name)}</span>${ic('down', 13)}</button>`;
 };
+// The code folders a new line can go to, at the top of the branch menu of a project with more than one.
+function folderChoicesHTML(p, now) {
+  const all = codeFolders(p); if (!all) return '';
+  const at = now?.off ? '' : targetProject(p, now).folder;
+  return `<div class="branch-folders" role="group" aria-label="Code folder">${all.map(f => `<button type="button" role="menuitemradio" aria-checked="${f.path === at}" class="${f.path === at ? 'on' : ''}" data-folder="${esc(f.path)}" title="${esc(f.path)}">${ic('code', 15)}<span>${esc(f.name)}</span>${f.git ? `<small>${esc(f.trunk)}</small>` : ''}</button>`).join('')}</div><hr>`;
+}
 // From a branch on the map or from the menu: the box says so, and the cursor goes there.
 function chooseTarget(target) {
   const p = project(), form = $(`.composer[data-comp="home-${p.id}"]`);
+  // In a project with more than one code folder a branch is always one of a folder's: the box's folder unless another is named.
+  if (codeFolders(p) && !target.off && !target.folder) target = { ...target, folder:boxFolderProject(homeBox(p), p).folder };
   homeBox(p).flags.target = target;
   closeMenu();
   if ($('#pano')) Pano.update(true);
-  if (!form) return;
+  if (!form) {
+    if (!HOSTED && !EMBED && typeof openQuickStart === 'function') { void openQuickStart({ projectId:p.id, branchTarget:target }); return; }
+    if (HOSTED) { go({ view:'newline' }); return; }
+    return;
+  }
   syncComposer(form);
   const chip = $('.box-branch', form);
   if (chip) { chip.classList.remove('pulse'); void chip.offsetWidth; chip.classList.add('pulse'); }
@@ -409,15 +445,16 @@ function chooseTarget(target) {
 }
 const ageWords = at => { const days = (Date.now() - at) / 864e5; return days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 14 ? `${Math.floor(days)} days ago` : days < 60 ? `${Math.floor(days / 7)} weeks ago` : `${Math.floor(days / 30)} months ago`; };
 async function openBranchMenu(anchor) {
-  const p = project(), c = homeBox(p), form = anchor.closest('.composer'), now = boxTarget(c, p); if (!now) return;
+  const whole = project(), c = homeBox(whole), form = anchor.closest('.composer'), now = boxTarget(c, whole); if (!now) return;
+  const p = targetProject(whole, now), at = p.folder ? `?folder=${encodeURIComponent(p.folder)}` : '';
   // The menu opens at once if Git is slow, with the branches on the map.
-  const listed = await Promise.race([api(`${pathFor(p.id)}/branches`).then(r => r.branches || []).catch(() => []), new Promise(resolve => { setTimeout(() => resolve([]), 1200); })]);
+  const listed = p.git !== true ? [] : await Promise.race([api(`${pathFor(p.id)}/branches${at}`).then(r => r.branches || []).catch(() => []), new Promise(resolve => { setTimeout(() => resolve([]), 1200); })]);
   if (!anchor.isConnected) return;
   closeMenu();
   const folder = folderBranch(p), trunkRow = folder !== p.trunk ? [p.trunk] : [];
   const onMap = [...new Set([...trunkRow, ...p.lines.filter(l => l.branch && l.branch !== p.trunk && l.branch !== folder && !p.branches?.[l.branch]?.merged).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map(l => l.branch)])];
   const others = listed.filter(b => !onMap.includes(b.name) && b.name !== folder), count = onMap.length + others.length, here = now.branch || (now.new && now.new !== p.trunk ? now.new : '') || latestBranch(p);
-  const same = t => JSON.stringify(t) === JSON.stringify(now), mark = (t, extra = '') => `role="menuitemradio" aria-checked="${same(t)}" class="${same(t) ? 'on' : ''} ${extra}"`;
+  const key = t => JSON.stringify({ off:t.off, main:t.main && !t.noGit, branch:t.branch, new:t.new }), same = t => key(t) === key(now), mark = (t, extra = '') => `role="menuitemradio" aria-checked="${same(t)}" class="${same(t) ? 'on' : ''} ${extra}"`;
   const row = (name, right, dot) => `<button type="button" ${mark({ branch:name })} data-branch="${esc(name)}">${ic('branch', 15)}<span><code title="${esc(name)}">${esc(name)}</code></span>${dot ? '<i class="branch-dot" title="Working"></i>' : ''}${right ? `<small>${esc(right)}</small>` : ''}</button>`;
   const rows = q => {
     const hit = name => !q || name.toLowerCase().includes(q), lines = name => p.lines.filter(l => l.branch === name);
@@ -428,10 +465,10 @@ async function openBranchMenu(anchor) {
   m.className = 'menu branch-menu'; m.id = 'menu'; m.setAttribute('role', 'menu');
   const fresh = from => `<button type="button" ${mark({ new:from })} data-new="${esc(from)}">${ic('plus', 15)}<span>New branch from <code>${esc(from)}</code></span></button>`;
   // The search box comes first, and the trunk is the first row under it, like every other branch.
-  m.innerHTML = `${count > 6 ? '<input class="branch-find" type="text" aria-label="Find a branch" placeholder="Find a branch" autocomplete="off">' : ''}
+  m.innerHTML = `${folderChoicesHTML(whole, now)}${p.git !== true ? '' : `${count > 6 ? '<input class="branch-find" type="text" aria-label="Find a branch" placeholder="Find a branch" autocomplete="off">' : ''}
     <button type="button" ${mark({ main:true }, 'branch-trunk')} data-main="1">${ic('branch', 15)}<span><code>${esc(folder)}</code></span><small>In your folder</small></button>
     <div class="branch-new">${fresh(p.trunk)}${here ? fresh(here) : ''}</div>
-    ${count ? `<hr><div class="branch-list">${rows('')}</div>` : ''}
+    ${count ? `<hr><div class="branch-list">${rows('')}</div>` : ''}`}
     <hr><button type="button" ${mark({ off:true }, 'branch-off')} data-off="1">${ic('note', 15)}<span>Off main</span><small>No Git: notes, plans, drawings</small></button>`;
   document.body.append(m);
   const vp = typeof pageViewport === 'function' ? pageViewport() : { width:innerWidth, height:innerHeight };
@@ -442,7 +479,8 @@ async function openBranchMenu(anchor) {
   m.style.maxHeight = `${Math.min(Math.max(220, box.top - 14), Math.max(120, vp.height - 16))}px`;
   m.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    chooseTarget(b.dataset.off ? { off:true } : b.dataset.branch ? { branch:b.dataset.branch } : b.dataset.new ? { new:b.dataset.new } : { main:true });
+    const folder = p.folder ? { folder:p.folder } : {};
+    chooseTarget(b.dataset.folder ? { main:true, folder:b.dataset.folder } : b.dataset.off ? { off:true } : b.dataset.branch ? { branch:b.dataset.branch, ...folder } : b.dataset.new ? { new:b.dataset.new, ...folder } : { main:true, ...folder });
   });
   const find = $('.branch-find', m);
   find?.addEventListener('input', () => { $('.branch-list', m).innerHTML = rows(find.value.trim().toLowerCase()); });
@@ -457,15 +495,18 @@ async function openBranchMenu(anchor) {
   setTimeout(() => document.addEventListener('pointerdown', menuOutside, { once:false }), 0);
 }
 ACT['box-branch'] = el => { if ($('#menu.branch-menu')) closeMenu(); else openBranchMenu(el).catch(error => toast(error.message)); };
-ACT['new-line-on'] = el => chooseTarget(el.dataset.off ? { off:true } : el.dataset.branch === folderBranch(project()) ? { main:true } : { branch:el.dataset.branch });
+ACT['new-line-on'] = el => {
+  const p = project(), folder = el.dataset.folder || '', fp = folder ? folderProject(p, folder) : p, at = folder ? { folder } : {};
+  chooseTarget(el.dataset.off ? { off:true } : !el.dataset.branch || el.dataset.branch === folderBranch(fp) ? { main:true, ...at } : { branch:el.dataset.branch, ...at });
+};
 // ---------- A folder with no Git yet ----------
-ACT['track-ask'] = () => { S.trackAsk = project().id; Pano.update(true); };
+ACT['track-ask'] = el => { S.trackAsk = trackKey(project(), el.dataset.folder); Pano.update(true); };
 ACT['track-no'] = () => { S.trackAsk = null; Pano.update(true); };
 ACT['track-yes'] = async el => {
   const p = project();
   el.disabled = true; el.textContent = 'Tracking…';
   try {
-    const saved = await api(`${pathFor(p.id)}/track`, { method:'POST', body:{} });
+    const saved = await api(`${pathFor(p.id)}/track`, { method:'POST', body:el.dataset.folder ? { folder:el.dataset.folder } : {} });
     S.trackAsk = null;
     await loadState(p.id, { force:true });
     refreshAfterChange();
@@ -603,7 +644,7 @@ function renderSlash(form) {
   const key = form.dataset.comp, c = comp(key), menu = $(`#slash-${key}`, form);
   const q = c.text.startsWith('/') ? c.text.slice(1).toLowerCase() : null;
   if (form.dataset.preview !== '1' || (q === null && !form.dataset.slash) || (q !== null && q.includes(' '))) { menu.hidden = true; form.dataset.slash = ''; return; }
-  const list = COMMANDS.filter(k => (form.dataset.on !== 'orchestrator' || k.make || k.meetcue) && (!q || k.cmd.slice(1).startsWith(q) || k.title.toLowerCase().includes(q)));
+  const list = COMMANDS.filter(k => (form.dataset.on !== 'orchestrator' || k.make || k.meetcue) && (form.dataset.on !== 'quick-start' || !k.instant) && (!q || k.cmd.slice(1).startsWith(q) || k.title.toLowerCase().includes(q)));
   menu.hidden = !list.length;
   form.dataset.sel = clamp(+form.dataset.sel || 0, 0, Math.max(0, list.length - 1));
   menu.innerHTML = list.map((k, i) => `<button type="button" role="option" aria-selected="${i === +form.dataset.sel}" data-act="cmp-command" data-cmd="${k.cmd}">${ic(k.icon, 17)}<span class="sl-cmd">${k.cmd}</span><span>${esc(k.title)}</span></button>`).join('');
@@ -687,6 +728,10 @@ function wireComposers(root = document) {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); orchSubmit(Boolean(e.metaKey || e.ctrlKey)); }
         return;
       }
+      if (form.dataset.on === 'quick-start') {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); quickStartSubmit(form, { alt:Boolean(e.metaKey || e.ctrlKey) }); }
+        return;
+      }
       // Enter does what the button says. With Command or Ctrl it does the other one, when the button has two.
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); const other = (e.metaKey || e.ctrlKey) && $('.send-pick', form); if ((form.dataset.noteFirst === '1') !== Boolean(other)) saveNote(form); else sendComposer(form); }
     });
@@ -697,7 +742,7 @@ function wireComposers(root = document) {
       if (!sharedNote && typeof makePaste === 'function') makePaste(form, e);   // A table from Excel is one file (make.js)
     });
     form.addEventListener('click', e => { if (c.sending && e.target.closest('button')) { e.preventDefault(); e.stopPropagation(); } }, true);
-    form.addEventListener('submit', e => { e.preventDefault(); if (form.dataset.on === 'orchestrator') orchSubmit(); else if (form.dataset.noteFirst === '1') saveNote(form); else sendComposer(form); });
+    form.addEventListener('submit', e => { e.preventDefault(); if (form.dataset.on === 'orchestrator') orchSubmit(); else if (form.dataset.on === 'quick-start') quickStartSubmit(form); else if (form.dataset.noteFirst === '1') saveNote(form); else sendComposer(form); });
     syncComposer(form);
   });
 }
@@ -732,12 +777,12 @@ let boxesGoing = null;
 const boxFilesGoing = new WeakMap();
 function uploadBoxes(p) {
   const going = (boxesGoing || Promise.resolve()).catch(() => {}).then(async () => {
-    for (const c of Object.values(S.comp)) if (!c.project || c.project === p.id) for (const f of c.files) if (f.blob && !f.path) {
+    for (const [key, c] of Object.entries(S.comp)) if (key === 'quick-start' ? c.project === p.id : (!c.project || c.project === p.id)) for (const f of c.files) if (f.blob && !f.path) {
       const saving = f.uploaded ? Promise.resolve(f.uploaded) : uploadFiles(p, [f]).then(saved => saved[0]);
       boxFilesGoing.set(f, saving);
       const saved = await saving;
       // Drawn on meanwhile, it is the drawing now.
-      if (f.blob && !f.path) { f.path = saved.path; f.name = saved.name; }
+      if (f.blob && !f.path) { f.path = saved.path; f.name = saved.name; f.projectId = p.id; }
     }
   });
   const done = going.finally(() => { if (boxesGoing === done) boxesGoing = null; });
@@ -777,7 +822,12 @@ async function restoreBoxes() {
 }
 // A file that has gone from the folder in the meantime can no longer be sent.
 function boxUrls(p) {
-  for (const c of Object.values(S.comp)) {
+  for (const [key, c] of Object.entries(S.comp)) {
+    if (key === 'quick-start') {
+      if (listsFiles(p)) c.files = c.files.filter(f => f.blob || (!f.path && f.draftKey) || (f.projectId && f.projectId !== p.id) || fileEntry(p, f.path));
+      for (const f of c.files) if (f.path && !f.blob && (!f.projectId || f.projectId === p.id) && fileEntry(p, f.path)) { f.projectId ||= p.id; f.url = assetUrl(p, f.path); }
+      continue;
+    }
     if (c.project && c.project !== p.id) continue;
     if (listsFiles(p)) c.files = c.files.filter(f => f.blob || (!f.path && f.draftKey) || fileEntry(p, f.path));
     for (const f of c.files) if (f.path && !f.blob && fileEntry(p, f.path)) f.url = assetUrl(p, f.path);
@@ -794,7 +844,7 @@ function sourceBeside(p, path, { keepOriginal = false } = {}) {
   while (fileEntry(p, `${dir}/${name}.penecho.json`) || (`${dir}/${name}.png` !== path && fileEntry(p, `${dir}/${name}.png`))) name = `${base}-${n++}`;
   return `${dir}/${name}.penecho.json`;
 }
-async function openDrawing(p, form, { seed = '', file = null, ask = null, from = null, asLine = false, toLine = '', beforeOpen = null } = {}) {
+async function openDrawing(p, form, { seed = '', file = null, ask = null, from = null, asLine = false, toLine = '', place:customPlace = null, beforeOpen = null } = {}) {
   if (form.dataset.on === 'orchestrator' && comp(form.dataset.comp).starting) return;
   // In the shell this page stays under the Canvas with the boxes as they are: the Canvas opens now, and their files go to the folder behind it.
   const stays = !EMBED && typeof window !== 'undefined' && Boolean(window.PenEchoCanvasShell?.enabled?.()), uploads = uploadBoxes(p);
@@ -807,7 +857,7 @@ async function openDrawing(p, form, { seed = '', file = null, ask = null, from =
     return openCanvasPage(canvasUrl(p, { source:noteCanvas.source, title:noteCanvas.title, doc:noteCanvas.topic ? `lines/${noteCanvas.topic}.md` : '' }), from);
   }
   const key = form.dataset.comp, source = ask ? sourceBeside(p, ask.path) : file?.source || freeSource(p, 'files/_incoming', `drawing-${Date.now().toString(36)}`), picture = source.replace(/\.penecho\.json$/, '.png');
-  const place = asLine ? targetBody(p, boxTarget(comp(key), p)) : null;
+  const place = asLine ? (customPlace || targetBody(p, boxTarget(comp(key), p))) : null;
   const handoff = { project:p.id, comp:key, source, picture, before:fileEntry(p, picture)?.mtime || 0, file:file?.id || '', ask, asLine, toLine, place };
   const keepHandoff = () => { try { sessionStorage.setItem(DRAWING_KEY, JSON.stringify({ ...handoff, box:storedBox(comp(key)) })); } catch { /* Without this the drawing is still saved in the folder. */ } };
   keepHandoff();
@@ -850,7 +900,10 @@ async function reconcileDrawing(p) {
   if (d.asLine || d.toLine) {
     const saved = await api(`${pathFor(p.id)}/yours`, { method:'POST', body:{ kind:'canvas', picture:d.picture, topic:d.toLine || 'new', ...(d.asLine ? d.place || {} : {}) } });
     consumed();
-    await loadState(p.id, { force:true }); await loadProjects(); go({ view:'line', line:saved.slug }); if (d.toLine) setTimeout(() => scrollToItem(saved.step), 400);
+    await loadState(p.id, { force:true }); await loadProjects();
+    if (S.cur !== p.id || S.quickStart) { S.quickStart = false; await switchProject(p.id, { route:{ view:'line', line:saved.slug }, fresh:true }); }
+    else go({ view:'line', line:saved.slug });
+    if (d.toLine) setTimeout(() => scrollToItem(saved.step), 400);
     return;
   }
   const asked = d.ask && lineById(p, d.ask.line), waiting = asked && stationById(asked, d.ask.step);
@@ -860,22 +913,31 @@ async function reconcileDrawing(p) {
     return;
   }
   // What you drew takes the place of the picture you drew on.
-  const c = comp(d.comp), known = c.files.find(f => f.source === d.source || (d.file && f.id === d.file)), drawing = { name:'Drawing', type:'image/png', size:entry.size, path:d.picture, source:d.source, url:assetUrl(p, d.picture) };
+  const c = comp(d.comp), known = c.files.find(f => f.source === d.source || (d.file && f.id === d.file)), drawing = { name:'Drawing', type:'image/png', size:entry.size, path:d.picture, source:d.source, projectId:p.id, url:assetUrl(p, d.picture) };
   if (known) { Object.assign(known, drawing, { editedAt:entry.mtime }); delete known.blob; delete known.uploaded; }
   else c.files.push({ id:uid('a'), ...drawing });
   consumed();
 }
-ACT['cmp-draw'] = el => openDrawing(project(), el.closest('.composer')).catch(error => toast(error.message));
+ACT['cmp-draw'] = el => {
+  const form = el.closest('.composer');
+  if (form?.dataset.on === 'quick-start' && typeof ACT['qs-draw'] === 'function') { void ACT['qs-draw'](el, { attach:true }); return; }
+  openDrawing(project(), form).catch(error => toast(error.message));
+};
 function previewBoxImage(el) {
-  const form = el.closest('.composer'), p = project(), key = form.dataset.comp;
+  const form = el.closest('.composer'), isQuick = form.dataset.on === 'quick-start', key = form.dataset.comp;
   const files = comp(key).files, file = files.find(x => x.id === el.dataset.file);
   if (!file) return;
+  const p = isQuick
+    ? ((file.projectId && typeof project === 'function' && project(file.projectId)) || (typeof qsProjectState === 'function' && qsProjectState()) || (typeof qsSelectedProject === 'function' && qsSelectedProject()) || { id:'' })
+    : project();
   const item = x => ({ id:x.id, path:x.path, url:x.url, name:x.name });
   const editImage = target => {
     const current = comp(key).files.find(x => x.id === target.id);
     const live = form.isConnected === false ? $(`.composer[data-comp="${CSS.escape(key)}"]`) : form;
     if (!current || !live || !drawableBoxFile(live, current) || isPendingDrawingFile(key, current)) return null;
     const from = $(`:is(.cmp-file-pic, .orch-file-pic)[data-file="${CSS.escape(target.id)}"]`, live) || el;
+    if (isQuick && typeof qsOpenFileDrawing === 'function') return beforeOpen => qsOpenFileDrawing(live, current, from, beforeOpen);
+    if (isQuick) return null;
     return beforeOpen => openDrawing(p, live, { file:current, from, beforeOpen });
   };
   openLightbox(p, item(file), { list:files.filter(x => x.url && x.type?.startsWith('image/')).map(item), from:el, editImage });
@@ -884,7 +946,9 @@ ACT['cmp-preview'] = previewBoxImage;
 ACT['cmp-edit-draw'] = el => {
   const f = el.closest('.composer'), file = comp(f.dataset.comp).files.find(x => x.id === el.dataset.file);
   const from = $('.cmp-file-pic, .orch-file-pic', el.closest('.cmp-file, .orch-file') || el) || el;
-  if (file) openDrawing(project(), f, { file, from }).catch(error => toast(error.message));
+  if (!file) return;
+  if (f?.dataset.on === 'quick-start' && typeof qsOpenFileDrawing === 'function') { qsOpenFileDrawing(f, file, from).catch(error => toast(error.message)); return; }
+  openDrawing(project(), f, { file, from }).catch(error => toast(error.message));
 };
 ACT['cmp-attach'] = el => { const f = el.closest('.composer'); S.pickFor = f.dataset.comp; $('#filePick').click(); };
 ACT['cmp-unrefer'] = el => { const f = el.closest('.composer'), c = comp(f.dataset.comp); c.refers = (c.refers || []).filter(r => r.step !== el.dataset.step); syncComposer(f); };
