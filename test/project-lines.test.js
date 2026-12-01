@@ -4817,6 +4817,33 @@ test("DeepSeek Harness counts as installed from its own app, but never in tests,
   assert.equal(dshInApp({ HOME:home, DSH_CLI_PATH:"/x/dsh" }), null);
   assert.equal(createAgents({ env:{ PATH:"", HOME:home } }).available().find(a => a.id === "dsh").available, false, "a list made for a test does not look in apps");
 });
+
+test("dsh is found in DeepSeek Harness's Windows install folder even when the PATH component was skipped", () => {
+  const { dshInApp } = require("../src/server/project-lines/agents.js");
+  const home = path.join(temp, "home-dsh-win"), bin = path.join(home, "AppData", "Local", "Programs", "DeepSeek Harness", "bin");
+  fs.mkdirSync(bin, { recursive:true });
+  fs.writeFileSync(path.join(bin, "dsh.cmd"), "@echo off\r\n");
+  const found = dshInApp({ USERPROFILE:home, LOCALAPPDATA:path.join(home, "AppData", "Local") }, "win32");
+  assert.match(found.command, /DeepSeek Harness[\\/]bin[\\/]dsh\.cmd$/);
+  assert.equal(dshInApp({ USERPROFILE:home, DSH_CLI_PATH:"C:\\x\\dsh.cmd" }, "win32"), null);
+});
+
+test("dsh is found in the official DeepSeek Harness resources/runtime/cli/bin layout", () => {
+  const { dshInApp } = require("../src/server/project-lines/agents.js");
+  const home = path.join(temp, "home-dsh-official"), bin = path.join(home, "AppData", "Local", "Programs", "DeepSeek Harness", "resources", "runtime", "cli", "bin");
+  fs.mkdirSync(bin, { recursive:true });
+  fs.writeFileSync(path.join(bin, "dsh.cmd"), "@echo off\r\n");
+  const found = dshInApp({ USERPROFILE:home, LOCALAPPDATA:path.join(home, "AppData", "Local") }, "win32");
+  assert.match(found.command, /resources[\\/]runtime[\\/]cli[\\/]bin[\\/]dsh\.cmd$/);
+});
+
+test("dsh is found in npm's global folder on Windows when PenEcho's PATH is short", () => {
+  const home = path.join(temp, "home-dsh-npm"), npm = path.join(home, "AppData", "Roaming", "npm");
+  fs.mkdirSync(npm, { recursive:true });
+  fs.writeFileSync(path.join(npm, "dsh.cmd"), "@echo off\r\n");
+  const agents = createAgents({ platform:"win32", env:{ PATH:"", USERPROFILE:home, APPDATA:path.join(home, "AppData", "Roaming") } });
+  assert.equal(agents.available().find(a => a.id === "dsh").available, true);
+});
 test("dsh started by PenEcho gets the keys DeepSeek Harness's Models page saved, since its headless mode reads only the environment", () => {
   const { dshSavedKeys } = require("../src/server/project-lines/agents.js");
   const home = path.join(temp, "home-dsh-keys"), bin = path.join(home, "path-bin");
