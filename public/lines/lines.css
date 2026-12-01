@@ -1227,7 +1227,7 @@ button.file-ref:hover { background: var(--soft); }
 .at-start time { margin-left: auto; color: var(--ink3); font-size: 12px; font-weight: 400; }
 .at-say { padding: 2px 0 2px 2px; font-size: 15px; line-height: 1.54; color: var(--ink); overflow-wrap: anywhere; }
 .at-say p { margin: 0 0 8px; }
-.at-say p:last-child, .at-say ul:last-child, .at-say ol:last-child { margin-bottom: 0; }
+.at-say p:last-child, .at-say ul:last-child, .at-say ol:last-child, .at-say .md-math:last-child { margin-bottom: 0; }
 .at-say .say-h { margin-top: 10px; font-weight: 650; }
 .at-say hr { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
 .at-say a { color: var(--accent-label); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }

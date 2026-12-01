@@ -2929,34 +2929,41 @@ async function loadActivity(p, l) {
   a.seq = data.seq; a.running = data.running; a.started = data.started; a.now = data.now; a.reviews = data.reviews || {}; a.loaded = true;
   return changed;
 }
-// Enough Markdown for what agents say: paragraphs, lists, code and tables stay readable, and nothing from it can run.
+// Enough Markdown for what agents say: paragraphs, lists, code, math and tables stay readable, and nothing from it can run.
 function inlineSay(text) {
-  return esc(text).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1');
+  const held = [], hold = html => { held.push(html); return `\u0000${held.length - 1}\u0000`; };
+  const codeHeld = String(text ?? '').replace(/\u0000/g, '').replace(/`([^`\n]+)`/g, (_, code) => hold(`<code>${esc(code)}</code>`));
+  const mathHeld = typeof holdMath === 'function' ? holdMath(codeHeld, hold, false) : codeHeld;
+  return esc(mathHeld)
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1')
+    .replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]);
 }
 // The whole reply can link to a web page or a file referenced by its Work. On the map and in lists the words sit inside a button, and a link cannot, so inlineSay keeps only its label.
-function sayInline(text, fileLink) {
+function sayInline(text, fileLink, { breaks = false } = {}) {
   const held = [], hold = html => { held.push(html); return `\u0000${held.length - 1}\u0000`; };
   const webLink = (label, url) => hold(`<a href="${url}" target="_blank" rel="noopener">${label}</a>`);
   // Protect code before parsing links. Escape the label and destination exactly once.
   const codeHeld = String(text ?? '').replace(/\u0000/g, '').replace(/`([^`\n]+)`/g, (_, code) => hold(`<code>${esc(code)}</code>`));
   const restore = words => words.replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n] || '');
-  const linked = replaceMarkdownLinks(holdMath(codeHeld, hold, false), ({ image, name, href }) => {
+  const linked = replaceMarkdownLinks(holdMath(codeHeld, hold), ({ image, name, href }) => {
     if (/^https?:\/\//i.test(href)) return (image ? '!' : '') + webLink(restore(esc(name)), esc(href));
     const anchor = !image && fileLink?.(name, href);
     return anchor ? hold(restore(anchor)) : (image ? '!' : '') + name;
   });
-  return esc(linked)
+  let out = esc(linked)
     .replace(/(^|[\s(（])(https?:\/\/[^\s<\u0000]+)/g, (_, before, found) => {
       const url = found.replace(/(?:[.,;:!?。，；：！？）」》]|&#39;|&quot;)+$/, ''), rest = found.slice(url.length);
       return `${before}${webLink(url, url)}${rest}`;
     })
-    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]);
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  if (breaks) out = out.replace(/\n/g, '<br>');
+  return out.replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]);
 }
 function sayHTML(text, fileLink) {
   const inline = words => sayInline(words, fileLink);
   const out = []; let list = null, para = [], table = null;
-  const flush = () => { if (para.length) { out.push(`<p>${para.map(line => inline(line)).join('<br>')}</p>`); para = []; } if (list) { const start = list.tag === 'ol' && list.start !== 1 ? ` start="${list.start}"` : ''; out.push(`<${list.tag}${start}>${list.items.map(x => `<li>${inline(x)}</li>`).join('')}</${list.tag}>`); list = null; } if (table) { const [head, ...body] = table.filter(r => !r.every(c => /^:?-{2,}:?$/.test(c))); out.push(`<div class="say-table"><table><thead><tr>${(head || []).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); table = null; } };
+  const flush = () => { if (para.length) { out.push(`<p>${sayInline(para.join('\n'), fileLink, { breaks:true })}</p>`); para = []; } if (list) { const start = list.tag === 'ol' && list.start !== 1 ? ` start="${list.start}"` : ''; out.push(`<${list.tag}${start}>${list.items.map(x => `<li>${inline(x)}</li>`).join('')}</${list.tag}>`); list = null; } if (table) { const [head, ...body] = table.filter(r => !r.every(c => /^:?-{2,}:?$/.test(c))); out.push(`<div class="say-table"><table><thead><tr>${(head || []).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); table = null; } };
   const lines = String(text).split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -2973,7 +2980,15 @@ function sayHTML(text, fileLink) {
       out.push(`<pre>${esc(code.join('\n'))}</pre>`);
       continue;
     }
-    if (/^\s*\|.*\|\s*$/.test(line)) { if (para.length || list) flush(); (table ||= []).push(line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())); continue; }
+    const math = typeof consumeMathBlock === 'function' ? consumeMathBlock(lines, i) : null;
+    if (math) {
+      flush();
+      out.push(`<div class="md-math">${mathSpan(math.tex, true)}</div>`);
+      if (math.tail) para.push(math.tail);
+      i = math.end;
+      continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(line)) { if (para.length || list) flush(); (table ||= []).push(typeof splitTableCells === 'function' ? splitTableCells(line) : line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())); continue; }
     if (table) flush();
     if (!para.length && /^ {0,3}(?:---+|\*\*\*+|___+)\s*$/.test(line)) { flush(); out.push('<hr>'); continue; }
     const bullet = line.match(/^\s*[-*]\s+(.*)$/), number = line.match(/^\s*(\d+)[.)]\s+(.*)$/), heading = line.match(/^#{1,6}\s+(.*)$/);
