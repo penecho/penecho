@@ -3640,6 +3640,22 @@ class Service {
     this.skillKept.set(project.id, Date.now());
     UserSkill.installUserSkill(this.home, { force:false });
   }
+  drawingSkillInstalled() {
+    if (!this.home) return false;
+    const stamp = UserSkill.userSkillPlaces(this.home).map(file => {
+      try {
+        const stat = fs.statSync(file, { throwIfNoEntry:false });
+        return stat ? `${stat.ino}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}` : "";
+      } catch { return "err"; }
+    }).join("|");
+    if (this._userSkillCache?.home === this.home && this._userSkillCache.stamp === stamp) return this._userSkillCache.installed;
+    const installed = UserSkill.userSkillStatus(this.home).installed;
+    this._userSkillCache = { home:this.home, stamp, installed };
+    return installed;
+  }
+  offerSkillFor(project) {
+    return Boolean(project.offerSkill) && !this.drawingSkillInstalled();
+  }
   async keepMemorySkill(project, { now = false } = {}) {
     if (!this.home || project.memorySkill === false || project.projectMemory === false) return [];
     if (!now && Date.now() - (this.memoryKept.get(project.id) || 0) < SKILL_KEEP_MS) return [];
@@ -12072,7 +12088,7 @@ class Service {
   // What a project's state is made from, besides its folder: what runs, what Git said, sessions, the project's own settings.
   // Cheap to work out: it is all in memory. A change to any of it gives a new key.
   memoryKey(project) {
-    const prefix = `${project.id}/`, parts = [this.stateVersion - this.scopedVersions, this.projectVersions.get(project.id) || 0, this.store.deletedVersion || 0, recordOf(project, STATE_BLIND), this.trunkKey(project), this.branchCache.get(this.gitId(project))?.sig || ""];
+    const prefix = `${project.id}/`, parts = [this.stateVersion - this.scopedVersions, this.projectVersions.get(project.id) || 0, this.store.deletedVersion || 0, recordOf(project, STATE_BLIND), this.offerSkillFor(project), this.trunkKey(project), this.branchCache.get(this.gitId(project))?.sig || ""];
     for (const [key, run] of this.localRunEntries()) if (key.startsWith(prefix)) parts.push(key, run.stepId, run.now, run.agent, run.started, run.workdir, run.sessionId || "", run.threadId || "", Boolean(run.stopping), Boolean(run.reserved), Boolean(run.inputClosed), Boolean(run.turnOver), Boolean(run.steer), run.asking ? JSON.stringify(run.asking) : "");
     if (this.leftRunning?.length) {
       for (const entry of this.leftRunning) {
@@ -12445,13 +12461,14 @@ class Service {
     (this.shelfMemo ||= new Map()).set(shelfId, { key:shelfKey, shelf, files:scan.files, classified:classifiedFiles, items });
     // The Lines' part of the state is the one kept: only the files, and what is made from them, are this state's own.
     if (lined) return { state:{ ...lined.state, rev:F.hashText(`${lined.state.rev}\u0001${listSig(scan.files)}`), lines, landed, backlog, pictures, files:classifiedFiles, artifacts:shelf.artifacts, latestFiles:latestFilesOf(classifiedFiles, pictures) }, topics:scan.topics, nextReviewDeadline:kept.meta.nextReviewDeadline, resumeChecks:lined.resumeChecks || [] };
-    const sig = F.hashText(JSON.stringify([[...ratings], scan.files.map(f => [f.path, f.mtime, f.size, f.gen || ""]), this.localRunEntries().map(([key, r]) => [key, r.stepId, r.now, Boolean(r.stopping), Boolean(r.reserved)]), [...this.live.values()].flatMap(all => [...all.values()].map(r => r.now)), kept.meta.nextReviewDeadline === Infinity ? 0 : kept.meta.nextReviewDeadline, lines.map(l => [l.diff, l.activitySeq, l.conversations, l.running, Boolean(l.canContinue), l.stations.filter(s => s.state === "active" || s.reviewing || s.reviewStopped || s.canContinue).map(s => [s.id, s.state, Boolean(s.reviewing), s.reviewStopped?.stoppedAt || "", Boolean(s.canContinue)])]), project.name, project.autoWake, project.follow, project.projectMemory, project.projectTopics, project.prompt || "", project.pinned, project.favoriteFiles, project.codePaths, project.docsPath, project.roles, this.trunkKey(project), project.trunkCache?.git, this.branchCache.get(this.gitId(project))?.tree || {}]));
+    const offerSkill = this.offerSkillFor(project);
+    const sig = F.hashText(JSON.stringify([[...ratings], scan.files.map(f => [f.path, f.mtime, f.size, f.gen || ""]), this.localRunEntries().map(([key, r]) => [key, r.stepId, r.now, Boolean(r.stopping), Boolean(r.reserved)]), [...this.live.values()].flatMap(all => [...all.values()].map(r => r.now)), kept.meta.nextReviewDeadline === Infinity ? 0 : kept.meta.nextReviewDeadline, lines.map(l => [l.diff, l.activitySeq, l.conversations, l.running, Boolean(l.canContinue), l.stations.filter(s => s.state === "active" || s.reviewing || s.reviewStopped || s.canContinue).map(s => [s.id, s.state, Boolean(s.reviewing), s.reviewStopped?.stoppedAt || "", Boolean(s.canContinue)])]), project.name, project.autoWake, project.follow, project.projectMemory, project.projectTopics, project.prompt || "", project.pinned, project.favoriteFiles, project.codePaths, project.docsPath, project.roles, offerSkill, this.trunkKey(project), project.trunkCache?.git, this.branchCache.get(this.gitId(project))?.tree || {}]));
     const state = {
       format:2,
       deleted:this.deletedOf(project, removed, new Map(scan.topics.map(t => [t.slug, t.title]))),
       deletionWarnings:Object.values(this.store.deleted).filter(d => d.projectId === project.id && d.phase === "blocked").map(d => ({ slug:d.slug, message:d.error, original:d.original, recovery:d.trash })),
       rev:sig,
-      project:{ id:project.id, name:project.name, color:project.color, pinned:project.pinned, example:project.example || "", trunk:this.trunkOf(project), here:this.hereOf(project), git:project.trunkCache?.git, code:project.codePaths.length > 0, ...this.foldersOf(project), autoWake:project.autoWake !== false, follow:project.follow !== false, defaultAgent:project.defaultAgent, roles:project.roles || {}, archived:Boolean(project.archived), archivedAt:project.archivedAt || 0, myCanvases:Boolean(project.myCanvases), quickLines:Boolean(project.quickLines), createdAt:project.createdAt || 0, lineOrder:project.lineOrder || [], lineSort:project.lineSort || "time", favoriteFiles:project.favoriteFiles || [], canvasSkill:Boolean(project.canvasSkill), offerSkill:Boolean(project.offerSkill), synced:Boolean(project.synced), skillFolders:(project.canvasSkillFolders || []).length, projectMemory:project.projectMemory !== false, projectTopics:Knowledge.topicsOn(project), ...(Knowledge.TOPICS.hidden ? { topicsHidden:true } : {}), memorySkill:project.memorySkill !== false, memoryFolders:(project.memorySkillFolders || []).length, memoryCommand:Memory.commandFor(project.docsPath), prompt:project.prompt || "", vault:{ path:project.docsPath, code:project.codePaths.map(p => ({ path:p })) } },
+      project:{ id:project.id, name:project.name, color:project.color, pinned:project.pinned, example:project.example || "", trunk:this.trunkOf(project), here:this.hereOf(project), git:project.trunkCache?.git, code:project.codePaths.length > 0, ...this.foldersOf(project), autoWake:project.autoWake !== false, follow:project.follow !== false, defaultAgent:project.defaultAgent, roles:project.roles || {}, archived:Boolean(project.archived), archivedAt:project.archivedAt || 0, myCanvases:Boolean(project.myCanvases), quickLines:Boolean(project.quickLines), createdAt:project.createdAt || 0, lineOrder:project.lineOrder || [], lineSort:project.lineSort || "time", favoriteFiles:project.favoriteFiles || [], canvasSkill:Boolean(project.canvasSkill), offerSkill, synced:Boolean(project.synced), skillFolders:(project.canvasSkillFolders || []).length, projectMemory:project.projectMemory !== false, projectTopics:Knowledge.topicsOn(project), ...(Knowledge.TOPICS.hidden ? { topicsHidden:true } : {}), memorySkill:project.memorySkill !== false, memoryFolders:(project.memorySkillFolders || []).length, memoryCommand:Memory.commandFor(project.docsPath), prompt:project.prompt || "", vault:{ path:project.docsPath, code:project.codePaths.map(p => ({ path:p })) } },
       tokens:this.projectTokens(project, [...lines, ...landed, ...backlog], { pinned:fresh, freshLines:kept.fresh }),
       // The knowledge Topics agents keep (knowledge.js), each with the Lines its Lines table names.
       knowledge:this.store.layoutOf(project) === 2 && Knowledge.topicsOn(project) ? Knowledge.topicsOf(project.docsPath).map(t => ({ path:t.path, id:t.id, area:t.area, title:t.title, goal:t.goal, left:t.left, parent:t.parent, lines:t.lines, status:t.status, by:t.by, sig:t.sig })) : [],

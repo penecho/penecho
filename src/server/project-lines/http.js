@@ -304,7 +304,9 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       const body = await readJson(req, 4096);
       if (typeof body?.install !== "boolean") throw failure("BAD_REQUEST", "Send { install: true } or { install: false }.");
       if (!home) throw failure("NO_HOME", "No user home folder is configured for user-level skills.", 400);
-      return send(res, 200, body.install ? UserSkill.installUserSkill(home, { force:true }) : UserSkill.removeUserSkill(home));
+      const status = body.install ? UserSkill.installUserSkill(home, { force:true }) : UserSkill.removeUserSkill(home);
+      service.changedState();
+      return send(res, 200, status);
     }
     if (parts[0] === "agents" && method === "GET") return send(res, 200, { agents:agentList.available(), thisComputer:isThisComputer(req), openFolderLabel:isThisComputer(req) ? folderOpener.label : "", revealFileLabel:isThisComputer(req) ? (folderOpener.revealLabel || "") : "" });
     if (parts[0] === "pick-folder" && method === "POST") {

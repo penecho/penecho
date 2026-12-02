@@ -324,14 +324,18 @@ test("ambiguous sibling worktree draws are refused with 409 while explicit proje
   assert.equal((await t.send({ folder:mainRepo }, { file:diagram("A direct"), name:"a.diagram.json" })).project, a.id);
   assert.equal((await t.send({ folder:workB }, { file:diagram("B direct"), name:"b.diagram.json" })).project, b.id);
   assert.equal((await t.send({ project:b.id }, { file:diagram("Explicit B"), name:"exp.diagram.json" })).project, b.id);
-  // Global uninstall via /agents/skill persists across background keepSkill() until explicitly re-enabled.
+  // Global uninstall via /agents/skill persists across background keepSkill() until explicitly re-enabled, and toggles offerSkill in project state.
+  assert.equal(t.service.stateOf(b).project.offerSkill, true, "fresh project offers drawing skill before install");
   await t.service.addSkill(a);
   assert.equal((await t.lineApi("GET", "/agents/skill")).installed, true);
+  assert.equal(t.service.stateOf(b).project.offerSkill, false, "sibling project hides banner once user skill is installed");
   assert.equal((await t.lineApi("POST", "/agents/skill", { install:false })).installed, false);
+  assert.equal(t.service.stateOf(b).project.offerSkill, true, "global uninstall restores banner on sibling project");
   t.service.skillKept.clear();
   await t.service.keepSkill(a);
   assert.equal((await t.lineApi("GET", "/agents/skill")).installed, false, "keepSkill must not silently undo global uninstall");
   assert.equal((await t.lineApi("POST", "/agents/skill", { install:true })).installed, true, "explicit install re-enables it");
+  assert.equal(t.service.stateOf(b).project.offerSkill, false, "global install hides banner again");
 });
 
 test("MCP drawing tools with no page connected return a link and a picture instead of an error", async () => {

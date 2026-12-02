@@ -4033,6 +4033,49 @@ test("the drawing skill installs once for the user and writes nothing into curre
   assert.ok(fs.existsSync(path.join(home, ".claude/skills", F.LOCAL_SKILL_NAME, "SKILL.md")), "other projects can still use the shared skill");
   service.close();
 });
+test("the drawing skill banner hides automatically across projects once the user skill is installed", async () => {
+  clearMode();
+  const { installUserSkill, removeUserSkill } = require("../src/server/draw.js");
+  const { service, project:first, home } = setup({ noCode:true });
+  const second = service.store.create({ name:"Second", docsPath:path.join(temp, `docs-offer-${++counter}`) });
+  assert.equal(service.stateOf(first).project.offerSkill, true, "new user sees the banner on the first project");
+  assert.equal(service.stateOf(second).project.offerSkill, true, "new user sees the banner on other projects before installing");
+
+  // A user's own unmarked skill file does not suppress PenEcho's offer.
+  const ownFile = path.join(home, ".claude", "skills", F.LOCAL_SKILL_NAME, "SKILL.md");
+  fs.mkdirSync(path.dirname(ownFile), { recursive:true });
+  fs.writeFileSync(ownFile, "# My own skill without marker\n");
+  assert.equal(service.stateOf(second).project.offerSkill, true, "unmarked skill does not count as installed");
+  fs.rmSync(path.dirname(ownFile), { recursive:true, force:true });
+
+  // Installing via one project hides the banner on existing and later projects too.
+  const revBefore = service.stateOf(second).rev;
+  await service.addSkill(first);
+  assert.equal(service.stateOf(first).project.offerSkill, false);
+  assert.equal(service.stateOf(second).project.offerSkill, false, "existing project hides the banner once installed");
+  assert.notEqual(service.stateOf(second).rev, revBefore, "state rev updates when offerSkill hides");
+  const third = service.store.create({ name:"Third", docsPath:path.join(temp, `docs-offer-${++counter}`) });
+  assert.equal(third.offerSkill, true, "store keeps default offerSkill on new projects");
+  assert.equal(service.stateOf(third).project.offerSkill, false, "new project hides the banner automatically once installed");
+
+  // Removing the skill from one project leaves the shared user skill installed, so other projects keep it hidden.
+  await service.removeSkill(first);
+  assert.equal(service.stateOf(second).project.offerSkill, false);
+  assert.equal(service.stateOf(third).project.offerSkill, false);
+
+  // Removing the user-level skill makes the offer appear again for projects that did not dismiss it, and reinstalling hides it again.
+  removeUserSkill(home);
+  assert.equal(service.stateOf(first).project.offerSkill, false, "dismissed/configured project stays hidden");
+  assert.equal(service.stateOf(third).project.offerSkill, true, "uninstalled user skill restores the offer");
+  installUserSkill(home, { force:true });
+  assert.equal(service.stateOf(third).project.offerSkill, false, "reinstalling user skill hides the offer immediately");
+
+  // An outdated PenEcho-marked skill still counts as installed.
+  fs.writeFileSync(ownFile, `${F.SKILL_MARK}\nold version\n`);
+  fs.rmSync(path.join(home, ".agents", "skills", F.LOCAL_SKILL_NAME), { recursive:true, force:true });
+  assert.equal(service.stateOf(third).project.offerSkill, false, "outdated marked skill still hides the banner");
+  service.close();
+});
 test("keeping the user-level skills never enumerates worktrees or polls legacy drops", async () => {
   clearMode();
   const { service, project, home } = setup();
