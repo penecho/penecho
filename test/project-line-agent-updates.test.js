@@ -128,10 +128,11 @@ test("the agents page carries a newer version beside a working agent, and never 
   assert.ok(agents.every(a => a.state === "ready" && !a.problems.length));
   assert.deepEqual({ latest:by.pi.update.latest, auto:by.pi.update.auto }, { latest:"0.90.0", auto:true });
   assert.deepEqual({ latest:by.opencode.update.latest, auto:by.opencode.update.auto }, { latest:"2.4.1", auto:false }, "a new major version goes through an agent");
-  assert.match(by.opencode.update.prompt, /Newest: 2\.4\.1 \(a new major version/);
+  assert.match(by.opencode.update.prompt, /2\.4\.1/);
+  assert.match(by.opencode.update.prompt, /This is a new major version/);
   assert.deepEqual({ latest:by.claude.update.latest, auto:by.claude.update.auto }, { latest:"2.1.326", auto:true });
-  assert.match(by.claude.update.prompt, /Installed: 2\.1\.300, run as \/opt\/homebrew\/bin\/claude/);
-  assert.match(by.claude.update.prompt, /prints 2\.1\.326/);
+  assert.match(by.claude.update.prompt, /2\.1\.300, at \/opt\/homebrew\/bin\/claude/);
+  assert.match(by.claude.update.prompt, /should print 2\.1\.326/);
   assert.equal(by.codex.update, undefined, "a command inside an app is updated with the app");
   assert.equal(by.omp.update, undefined, "an agent already on the newest version says nothing");
 });
@@ -220,7 +221,7 @@ test("a click updates the agent, and one that fails gives the prompt with what w
   const row = (await bad.check.update("omp")).agents.find(a => a.id === "omp");
   assert.equal(row.state, "ready", "a failed update is no problem of the agent");
   assert.equal(row.update.failed, true);
-  assert.match(row.update.prompt, /What it said: EACCES: permission denied/);
+  assert.match(row.update.prompt, /updater failed: EACCES: permission denied/);
   const busy = await page("busy", () => ({ ok:false, busy:true, said:"" })), held = await busy.check.update("omp");
   assert.equal(held.updateBusy, true);
   assert.equal(held.agents.find(a => a.id === "omp").update.failed, false);

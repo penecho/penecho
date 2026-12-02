@@ -53,22 +53,23 @@ function launchForFile(file) {
   return { command:file, prefixArgs:[] };
 }
 // Agents with their own installers put themselves in folders that a PenEcho started from a desktop app may not have on its PATH.
-function findAllClis(env, variable, name, folders = []) {
+function findAllClis(env, variable, name, folders = [], platform = process.platform) {
   const home = env.HOME || env.USERPROFILE;
   const wanted = String(env[variable] || "").trim();
   if (wanted) {
     const file = path.resolve(wanted);
     return isFile(file) ? [launchForFile(file)] : [];
   }
-  const dirs = [...String(env.PATH || env.Path || "").split(path.delimiter).filter(Boolean), ...(home ? folders.map(folder => path.join(home, folder)) : [])];
-  const names = process.platform === "win32" ? [".exe", ".cmd", ".bat"].map(ext => `${name}${ext}`) : [name];
+  const delimiter = platform === "win32" ? ";" : ":";
+  const dirs = [...String(env.PATH || env.Path || "").split(delimiter).filter(Boolean), ...(home ? folders.map(folder => path.join(home, folder)) : [])];
+  const names = platform === "win32" ? [".exe", ".cmd", ".bat"].map(ext => `${name}${ext}`) : [name];
   const seen = new Set(), out = [];
   for (const dir of dirs) {
     const cleanDir = dir.replace(/^"|"$/g, "");
     for (const n of names) {
       const file = path.join(cleanDir, n);
       if (!isFile(file)) continue;
-      const resolved = physical(file), key = process.platform === "win32" ? resolved.toLowerCase() : resolved;
+      const resolved = physical(file), key = platform === "win32" ? resolved.toLowerCase() : resolved;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push(launchForFile(file));
@@ -79,12 +80,60 @@ function findAllClis(env, variable, name, folders = []) {
 function findCli(env, variable, name, folders = []) {
   return findAllClis(env, variable, name, folders)[0] || null;
 }
-// The dsh command inside DeepSeek Harness's desktop app. Tests and an explicit DSH_CLI_PATH never fall back to it.
-function dshInApp(env) {
-  if (process.platform !== "darwin" || env.DSH_CLI_PATH || env.NODE_ENV === "test") return null;
-  const apps = ["/Applications", ...(env.HOME ? [path.join(env.HOME, "Applications")] : [])];
-  const file = apps.map(dir => path.join(dir, "DeepSeek Harness.app", "Contents", "Resources", "runtime", "cli", "bin", "dsh")).find(isFile);
-  return file ? { command:file, prefixArgs:[] } : null;
+// The dsh command inside DeepSeek Harness's desktop app. The official app keeps it under resources\runtime\cli\bin, the
+// community packaging under bin; the install directory can be anywhere, so the Windows uninstall registry is asked when the
+// usual folders do not have it. Tests and an explicit DSH_CLI_PATH never fall back to it.
+let windowsDshRoot = { at: 0, root: "" };
+function windowsDshInstallRoot(env) {
+  if (process.platform !== "win32") return "";
+  if (Date.now() - windowsDshRoot.at < 10 * 60 * 1000) return windowsDshRoot.root;
+  const shell = env.SystemRoot ? path.join(env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : "powershell.exe";
+  const script = String.raw`
+$ErrorActionPreference='SilentlyContinue'
+$paths=@('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')
+$record=Get-ItemProperty $paths | Where-Object { $_.DisplayName -match '^DeepSeek Harness' -and $_.DisplayName -notmatch 'Updater' } | Select-Object -First 1
+if(-not $record){ exit 1 }
+$root=$record.InstallLocation
+if(-not $root -and $record.DisplayIcon){
+  $icon=($record.DisplayIcon -split ',')[0].Trim('"')
+  $root=Split-Path -Parent $icon
+}
+if($root){ $root.TrimEnd('\') }
+`;
+  try {
+    const out = execFileSync(shell, ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { encoding:"utf8", timeout:8000, windowsHide:true, env });
+    const root = String(out || "").trim();
+    let directory = false;
+    try { directory = Boolean(root) && fs.statSync(root).isDirectory(); } catch {}
+    windowsDshRoot = { at: Date.now(), root: directory ? root : "" };
+  } catch { windowsDshRoot = { at: Date.now(), root: "" }; }
+  return windowsDshRoot.root;
+}
+function dshInApp(env, platform = process.platform) {
+  if (env.DSH_CLI_PATH || env.NODE_ENV === "test") return null;
+  if (platform === "darwin") {
+    const apps = ["/Applications", ...(env.HOME ? [path.join(env.HOME, "Applications")] : [])];
+    const file = apps.map(dir => path.join(dir, "DeepSeek Harness.app", "Contents", "Resources", "runtime", "cli", "bin", "dsh")).find(isFile);
+    return file ? { command:file, prefixArgs:[] } : null;
+  }
+  if (platform !== "win32") return null;
+  const home = env.HOME || env.USERPROFILE, local = env.LOCALAPPDATA || (home ? path.join(home, "AppData", "Local") : ""),
+    programFiles = env.ProgramFiles || env.PROGRAMFILES, programFilesX86 = env["ProgramFiles(x86)"] || env.PROGRAMFILES_X86;
+  const roots = [
+    local && path.join(local, "DeepSeek Harness"),
+    local && path.join(local, "Programs", "DeepSeek Harness"),
+    local && path.join(local, "deepseek-harness"),
+    programFiles && path.join(programFiles, "DeepSeek Harness"),
+    programFilesX86 && path.join(programFilesX86, "DeepSeek Harness"),
+  ].filter(Boolean);
+  const findIn = root => [path.join(root, "resources", "runtime", "cli", "bin"), path.join(root, "bin")]
+    .flatMap(dir => ["dsh.cmd", "dsh.exe", "dsh.bat"].map(name => path.join(dir, name))).find(isFile);
+  let file = roots.map(findIn).find(Boolean);
+  if (!file) {
+    const custom = windowsDshInstallRoot(env);
+    if (custom) file = findIn(custom);
+  }
+  return file ? launchForFile(file) : null;
 }
 // The keys DeepSeek Harness's Models page saved, which its desktop app uses. dsh's headless mode turns that store off and reads keys
 // only from the environment it starts in (read in 0.2.2), so PenEcho passes along each saved key the environment does not already have.
@@ -466,14 +515,14 @@ const ADAPTERS = {
   },
   dsh:{
     name:"dsh", mono:"Ds", color:"#3457c9", role:"Build",
-    cli:"dsh", envVar:"DSH_CLI_PATH", install:"npm install -g @deepseek-ai/dsh@latest", extraFolders:[".local/bin", "AppData/Roaming/npm", "AppData/Local/deepseek-harness/bin"], installFrom:"the DeepSeek Harness app",
+    cli:"dsh", envVar:"DSH_CLI_PATH", install:"npm install -g @deepseek-ai/dsh@latest", extraFolders:[".local/bin", "AppData/Roaming/npm", "AppData/Local/DeepSeek Harness/resources/runtime/cli/bin", "AppData/Local/DeepSeek Harness/bin", "AppData/Local/Programs/DeepSeek Harness/resources/runtime/cli/bin", "AppData/Local/Programs/DeepSeek Harness/bin", "AppData/Local/deepseek-harness/resources/runtime/cli/bin", "AppData/Local/deepseek-harness/bin"], installFrom:"the DeepSeek Harness app",
     // DeepSeek Harness's own app carries the command, so dsh counts as here even with nothing on the PATH.
     // When multiple dsh binaries exist (for example an older 0.2.1 from DeepSeek Harness on PATH plus a newly updated 0.2.2+ from npm),
     // prefer the first one supporting 0.2.2+ headless flags unless DSH_CLI_PATH pins a specific binary.
     resolve(env, paths = {}) {
-      const candidates = findAllClis(env, this.envVar, this.cli, this.extraFolders);
+      const candidates = findAllClis(env, this.envVar, this.cli, this.extraFolders, paths.platform);
       if (!env[this.envVar] && paths.fromApps) {
-        const app = dshInApp(env);
+        const app = dshInApp(env, paths.platform);
         if (app && !candidates.some(c => physical(c.command) === physical(app.command))) candidates.push(app);
       }
       if (candidates.length <= 1) return candidates[0] || null;
@@ -972,7 +1021,7 @@ function createAgents(options = {}) {
       };
     });
   }
-  return { available, setUpdating, whenUpdated, command, hasResumeSession, creditsRefusal, creditsRefused, clearCreditsRefusal, endRun, onModelRetry, desktop, desktopNew, openApp, appOnly, terminal, terminalLine, nameOf, launch:launchOf, classifier, canAnswer, canReviewWithTools, answerer, reviewer, openNow, describe, useModelFile, pickModel, modelFor, effortFor, configuredModel, configuredEffort, listCatalog, listLevels, refusal, env, reset() { cached = null; apps.clear(); found.clear(); listed.clear(); openCache = null; dshVersions.clear(); claudeModes.clear(); openCodeVersions.clear(); acpSupport.clear(); } };
+  return { available, setUpdating, whenUpdated, command, hasResumeSession, creditsRefusal, creditsRefused, clearCreditsRefusal, endRun, onModelRetry, desktop, desktopNew, openApp, appOnly, terminal, terminalLine, nameOf, launch:launchOf, classifier, canAnswer, canReviewWithTools, answerer, reviewer, openNow, describe, useModelFile, pickModel, modelFor, effortFor, configuredModel, configuredEffort, listCatalog, listLevels, refusal, env, reset() { cached = null; apps.clear(); found.clear(); listed.clear(); openCache = null; dshVersions.clear(); claudeModes.clear(); openCodeVersions.clear(); acpSupport.clear(); windowsDshRoot = { at: 0, root: "" }; } };
 }
 
 module.exports = { createAgents, dshInApp, dshSavedKeys, dshTakesFolders, fromFolder, accessOf };
