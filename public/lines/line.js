@@ -2936,27 +2936,30 @@ function inlineSay(text) {
   const mathHeld = typeof holdMath === 'function' ? holdMath(codeHeld, hold, false) : codeHeld;
   return esc(mathHeld)
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(（])\*([^*\s\n](?:[^*\n]*[^*\s\n])?)\*(?=$|[\s.,;:!?)\]）】])/g, '$1<em>$2</em>')
     .replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1')
     .replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]);
 }
 // The whole reply can link to a web page or a file referenced by its Work. On the map and in lists the words sit inside a button, and a link cannot, so inlineSay keeps only its label.
 function sayInline(text, fileLink, { breaks = false } = {}) {
   const held = [], hold = html => { held.push(html); return `\u0000${held.length - 1}\u0000`; };
+  const emphasize = escaped => escaped
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(（])\*([^*\s\n](?:[^*\n]*[^*\s\n])?)\*(?=$|[\s.,;:!?)\]）】])/g, '$1<em>$2</em>');
   const webLink = (label, url) => hold(`<a href="${url}" target="_blank" rel="noopener">${label}</a>`);
   // Protect code before parsing links. Escape the label and destination exactly once.
   const codeHeld = String(text ?? '').replace(/\u0000/g, '').replace(/`([^`\n]+)`/g, (_, code) => hold(`<code>${esc(code)}</code>`));
   const restore = words => words.replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n] || '');
   const linked = replaceMarkdownLinks(holdMath(codeHeld, hold), ({ image, name, href }) => {
-    if (/^https?:\/\//i.test(href)) return (image ? '!' : '') + webLink(restore(esc(name)), esc(href));
+    if (/^https?:\/\//i.test(href)) return (image ? '!' : '') + webLink(restore(emphasize(esc(name))), esc(href));
     const anchor = !image && fileLink?.(name, href);
     return anchor ? hold(restore(anchor)) : (image ? '!' : '') + name;
   });
-  let out = esc(linked)
+  let out = emphasize(esc(linked)
     .replace(/(^|[\s(（])(https?:\/\/[^\s<\u0000]+)/g, (_, before, found) => {
       const url = found.replace(/(?:[.,;:!?。，；：！？）」》]|&#39;|&quot;)+$/, ''), rest = found.slice(url.length);
       return `${before}${webLink(url, url)}${rest}`;
-    })
-    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    }));
   if (breaks) out = out.replace(/\n/g, '<br>');
   return out.replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]);
 }

@@ -93,30 +93,49 @@ function texInline(text) {
 }
 const MathTex = {
   loading: null,
+  queue: Promise.resolve(),
   load() {
-    if (window.MathJax?.tex2svg) return Promise.resolve();
+    if (window.MathJax?.tex2svgPromise || window.MathJax?.tex2svg) return Promise.resolve();
     if (this.loading) return this.loading;
-    window.MathJax = { startup:{ typeset:false }, svg:{ fontCache:'none' } };
+    window.MathJax = {
+      tex: { macros: { bm: ['\\boldsymbol{#1}', 1] } },
+      startup: { typeset: false },
+      svg: { fontCache: 'none' },
+    };
     this.loading = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = 'vendor/mathjax-3.2.2/es5/tex-svg.js'; s.async = true;
+      s.src = 'vendor/mathjax-3.2.2/es5/tex-svg-full.js'; s.async = true;
       s.onload = () => Promise.resolve(window.MathJax?.startup?.promise).then(resolve, reject);
       s.onerror = reject;
       document.head.append(s);
     });
     return this.loading;
   },
+  async renderOne(el) {
+    if (el.dataset.done || !el.isConnected) return;
+    el.dataset.done = '1';
+    const tex = el.dataset.tex ?? '';
+    const opts = { display: el.classList.contains('mx-d') };
+    try {
+      const mj = window.MathJax;
+      const svg = typeof mj?.tex2svgPromise === 'function'
+        ? await mj.tex2svgPromise(tex, opts)
+        : mj.tex2svg(tex, opts);
+      if (!el.isConnected) return;
+      el.textContent = '';
+      el.append(svg);
+      el.title = tex;
+    } catch {
+      if (el.isConnected) el.classList.add('mx-bad');
+    }
+  },
   run(root = document) {
     const list = [...root.querySelectorAll('.mx:not([data-done])')];
-    if (!list.length) return;
-    this.load().then(() => {
-      for (const el of list) {
-        if (el.dataset.done || !el.isConnected) continue;
-        el.dataset.done = '1';
-        try { const svg = window.MathJax.tex2svg(el.dataset.tex, { display:el.classList.contains('mx-d') }); el.textContent = ''; el.append(svg); el.title = el.dataset.tex; }
-        catch { el.classList.add('mx-bad'); }
-      }
+    if (!list.length) return Promise.resolve();
+    this.queue = this.queue.then(() => this.load()).then(async () => {
+      for (const el of list) await this.renderOne(el);
     }).catch(() => { this.loading = null; });
+    return this.queue;
   },
 };
 // Whatever draws a page, the formulas on it are drawn once it is there.
@@ -307,6 +326,9 @@ ACT['preview-work-file'] = async el => {
 function inlineMd(text, p, { breaks = false } = {}) {
   const slots = [];
   const hold = html => { slots.push(html); return `\u0000${slots.length - 1}\u0000`; };
+  const emphasize = escaped => escaped
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(（])\*([^*\s\n](?:[^*\n]*[^*\s\n])?)\*(?=$|[\s.,;:!?)\]）】])/g, '$1<em>$2</em>');
   let s = String(text);
   s = s.replace(/`([^`]+)`/g, (_, c) => hold(`<code>${esc(c)}</code>`));
   s = holdMath(s, hold);
@@ -314,20 +336,19 @@ function inlineMd(text, p, { breaks = false } = {}) {
     s = replaceMarkdownLinks(s, link => {
       if (link.image) return s.slice(link.start, link.end);
       const html = /^https?:\/\//i.test(link.href)
-        ? `<a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.name)}</a>`
+        ? `<a href="${esc(link.href)}" target="_blank" rel="noopener">${emphasize(esc(link.name))}</a>`
         : workFileAnchor(link.name, link.href, p, MDC.doc) || esc(link.name);
       return hold(html.replace(/\u0000(\d+)\u0000/g, (_, n) => slots[+n] || ''));
     });
   }
   s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => hold(`<img class="md-inline-img" alt="${esc(alt)}" src="${esc(assetUrl(p, mdPath(src)))}">`));
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
-    if (/^https?:/.test(href)) return hold(`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`);
+    if (/^https?:/.test(href)) return hold(`<a href="${esc(href)}" target="_blank" rel="noopener">${emphasize(esc(label))}</a>`);
     const path = mdPath(href), d = p && docByPath(p, path);
     if (d) return hold(`<button type="button" class="doc-ref" data-act="open-doc" data-doc="${esc(d.path)}">${ic('doc', 14)}<span>${esc(label)}</span></button>`);
     return hold(`<button type="button" class="file-ref" data-act="open-asset" data-path="${esc(path)}">${ic(FILE_ICON(path), 15)}<span>${esc(label)}</span></button>`);
   });
-  s = esc(s);
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  s = emphasize(esc(s));
   s = s.replace(/(^|[\s(])@([a-z][\w-]{1,30})\b/gi, (_, a, id) => `${a}<span class="mention">${av(id.toLowerCase(), 18)}${esc(agentInfo(id.toLowerCase()).name)}</span>`);
   s = s.replace(/\b([A-Z]{2}-\d{1,5})\b/g, (m, code) => {
     const line = p && allLines(p).find(x => x.code === code);

@@ -10,9 +10,9 @@ const LINE_STATUS = require('../public/lines/line-status.js');
 const readPublic = name => fs.readFileSync(path.join(__dirname, '../public/lines', name + '.js'), 'utf8');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
-function loadLatexHarness() {
+function loadLatexHarness(extra = {}) {
   const c = vm.createContext({
-    console, Map, Set, Number, Object, String, Boolean, Array, RegExp, Math,
+    console, Map, Set, Number, Object, String, Boolean, Array, RegExp, Math, Promise,
     esc,
     ic: name => `<svg data-icon="${name}"></svg>`,
     av: () => '',
@@ -31,6 +31,7 @@ function loadLatexHarness() {
     EMBED: null,
     LINE_STATUS,
     project: () => ({ id:'p', vault:{ path:'/docs' }, lines:[], landed:[], backlog:[], files:[] }),
+    ...extra,
   });
 
   const mdSrc = readPublic('markdown');
@@ -41,6 +42,18 @@ function loadLatexHarness() {
   vm.runInContext(lineSrc.slice(lineSrc.indexOf('function inlineSay('), lineSrc.indexOf('function toolRow(')), c);
 
   return c;
+}
+
+let sharedMathJaxPromise = null;
+function loadBundledMathJax() {
+  if (!sharedMathJaxPromise) {
+    sharedMathJaxPromise = require('../public/vendor/mathjax-3.2.2/es5/node-main.js').init({
+      loader: { load: ['input/tex-full', 'output/svg'], paths: { mathjax: path.resolve(__dirname, '../public/vendor/mathjax-3.2.2/es5') } },
+      tex: { macros: { bm: ['\\boldsymbol{#1}', 1] } },
+      svg: { fontCache: 'none' },
+    });
+  }
+  return sharedMathJaxPromise;
 }
 
 test('sayHTML parses multiline \\[...\\] display math and inline math from physics derivation (image-135 regression)', async () => {
@@ -97,14 +110,11 @@ test('sayHTML parses multiline \\[...\\] display math and inline math from physi
   }
 
   // Verify every extracted formula renders cleanly in bundled MathJax 3.2.2.
-  const MathJax = await require('../public/vendor/mathjax-3.2.2/es5/node-main.js').init({
-    loader: { load: ['input/tex', 'output/svg'], paths: { mathjax: path.resolve(__dirname, '../public/vendor/mathjax-3.2.2/es5') } },
-    svg: { fontCache: 'none' },
-  });
+  const MathJax = await loadBundledMathJax();
   for (const el of allMath) {
-    const svg = MathJax.tex2svg(el.dataset.tex, { display: el.classList.contains('mx-d') });
+    const svg = await MathJax.tex2svgPromise(el.dataset.tex, { display: el.classList.contains('mx-d') });
     const rendered = MathJax.startup.adaptor.outerHTML(svg);
-    assert.ok(!rendered.includes('merror') && !rendered.includes('mjx-error'), `MathJax error for ${el.dataset.tex}: ${rendered}`);
+    assert.ok(!rendered.includes('merror') && !rendered.includes('mjx-error') && !rendered.includes('fill="red"'), `MathJax error for ${el.dataset.tex}: ${rendered}`);
   }
 });
 
@@ -237,4 +247,78 @@ test('inlineSay renders inline LaTeX while keeping code, bold, and link labels i
   assert.deepEqual(formulas, ['c = \\hbar = 1', 'Y_{AB}', 'x^2']);
   assert.equal(document.querySelector('code')?.textContent, '$raw$');
   assert.ok(document.querySelector('strong .mx'), 'bold math stays inside <strong>');
+});
+
+test('MathTex loads tex-svg-full with \\bm macro and renders \\boldsymbol + extension commands asynchronously (image-135-2 regression)', async () => {
+  const sample = [
+    'Every allowed directional derivative has the form',
+    '\\[',
+    '\\dot{\\mathbf c}_{\\rm ray} = \\boldsymbol\\Omega\\times\\mathbf c_{\\rm ray},\\qquad',
+    '\\boldsymbol\\Omega = \\frac{\\mathbf c_{\\rm ray}\\times\\dot{\\mathbf c}_{\\rm ray}}{c^2} + \\Omega_\\parallel\\hat{\\mathbf n}.',
+    '\\]',
+    '**Riemann–Silberstein vector.** In SI units set \\(\\boldsymbol{\\mathcal F}=\\mathbf E+ic\\mathbf B\\), so the two terms have the same units. Vacuum Maxwell equations become',
+    '\\[',
+    'i\\partial_t\\boldsymbol{\\mathcal F}=c\\nabla\\times\\boldsymbol{\\mathcal F},',
+    '\\qquad \\nabla\\cdot\\boldsymbol{\\mathcal F}=0 .',
+    '\\]',
+    'The bilinear square \\(\\boldsymbol{\\mathcal F}\\cdot\\boldsymbol{\\mathcal F}=\\mathbf E^2-c^2\\mathbf B^2+2ic\\,\\mathbf E\\cdot\\mathbf B\\) vanishes for a null field.',
+    'Meanwhile, \\(\\boldsymbol{\\mathcal F}^{*}\\times\\boldsymbol{\\mathcal F}=2ic\\,\\mathbf E\\times\\mathbf B\\) encodes its propagation direction.',
+    'Also test \\(\\bm{\\Omega}\\), \\(\\coloneqq\\), \\(\\uppi\\), \\(\\cancel{x}\\), \\(\\bra{\\psi}\\ket{\\phi}\\), \\(\\ce{H2O}\\), and \\(45\\degree\\).',
+    '[Hestenes, *Spacetime Physics with Geometric Algebra*](https://example.com/hestenes) and where its *predicted observables* fit, not `a * b * c` or foo*bar*baz.',
+  ].join('\n');
+
+  // Verify MathTex.load() configures tex-svg-full.js and the \bm macro.
+  const appended = [];
+  const win = {};
+  const fakeDoc = {
+    head: { append(el) { appended.push(el); } },
+    createElement(tag) { return { tag }; },
+  };
+  const loaderCtx = loadLatexHarness({ window: win, document: fakeDoc });
+  const loaderMathTex = vm.runInContext('MathTex', loaderCtx);
+  const loadPromise = loaderMathTex.load();
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].src, 'vendor/mathjax-3.2.2/es5/tex-svg-full.js');
+  assert.deepEqual([...win.MathJax.tex.macros.bm], ['\\boldsymbol{#1}', 1]);
+  assert.equal(win.MathJax.startup.typeset, false);
+  assert.equal(win.MathJax.svg.fontCache, 'none');
+  win.MathJax.startup.promise = Promise.resolve();
+  appended[0].onload();
+  await loadPromise;
+
+  // Verify sayHTML and renderMd parse all formulas and italics inside links & prose.
+  const c = loadLatexHarness();
+  const sayHtml = c.sayHTML(sample);
+  const { document: doc } = parseHTML(`<div class="at-say">${sayHtml}</div>`);
+  const linkEm = doc.querySelector('a[href="https://example.com/hestenes"] em');
+  assert.equal(linkEm?.textContent, 'Spacetime Physics with Geometric Algebra');
+  assert.ok([...doc.querySelectorAll('em')].some(el => el.textContent === 'predicted observables'));
+  assert.match(sayHtml, /foo\*bar\*baz/);
+
+  const spans = [...doc.querySelectorAll('.mx')];
+  assert.ok(spans.length >= 12, 'all inline and display formulas extracted');
+
+  // Verify MathTex.run() uses tex2svgPromise sequentially so async autoload extensions never fail or turn red.
+  const { document: runDoc } = parseHTML(`<div class="at-say">${sayHtml}</div>`);
+  const MathJaxFull = await loadBundledMathJax();
+  let promiseCalls = 0;
+  const runWin = {
+    MathJax: {
+      tex2svg() { throw new Error('MathTex.run must prefer tex2svgPromise over sync tex2svg'); },
+      async tex2svgPromise(tex, opts) {
+        promiseCalls++;
+        const node = await MathJaxFull.tex2svgPromise(tex, opts);
+        const outer = MathJaxFull.startup.adaptor.outerHTML(node);
+        assert.ok(!outer.includes('merror') && !outer.includes('mjx-error') && !outer.includes('fill="red"'), `MathJax error for ${tex}: ${outer}`);
+        const box = runDoc.createElement('div');
+        box.innerHTML = outer;
+        return box.firstElementChild;
+      },
+    },
+  };
+  const runCtx = loadLatexHarness({ window: runWin, document: runDoc });
+  await vm.runInContext('MathTex', runCtx).run(runDoc);
+  assert.equal(promiseCalls, spans.length, 'every formula rendered via tex2svgPromise');
+  assert.equal(runDoc.querySelectorAll('.mx.mx-bad').length, 0, 'no formula marked mx-bad');
+  assert.equal(runDoc.querySelectorAll('.mx[data-done="1"] mjx-container').length, spans.length);
 });
