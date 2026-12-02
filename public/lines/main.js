@@ -415,7 +415,7 @@ async function poll() {
     if (changed && known && !S.syncing) for (const l of allLines(project())) if (!known.has(l.id) && l.source) toast(`New in ${l.source}: ${l.title}`, { label:'Open', fn:() => go({ view:'line', line:l.id }) });
     if (Date.now() - listed > LIST_MS) {
       listed = Date.now();
-      await Promise.all([loadProjects(), loadAgents()]);
+      await Promise.all([loadProjects(), loadAgents(), syncReads()]);
       renderRail();
       if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
       if (!$('#switcher').hidden) renderSwitcher();
@@ -783,6 +783,7 @@ async function boot() {
   // Made by the Canvas page's New project, which comes here (start.js).
   try { const made = !EMBED && sessionStorage.getItem('penecho-lines-made'); if (made) { sessionStorage.removeItem('penecho-lines-made'); syncIfNew(made); } } catch { /* Sync conversations is still a click. */ }
   readOpenedLine();
+  syncReads();
   if (typeof recordOpenedLine === 'function') recordOpenedLine();
   syncHash(true);
   checkAgents();

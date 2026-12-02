@@ -31,6 +31,7 @@ const { createMeetCue } = require("./meetcue.js");
 const { summaryOf } = require("./summary.js");
 const { createComputer, ROUND_MS } = require("./computer.js");
 const { fitPicture } = require("./picture-size.js");
+const { createLineReads } = require("./line-reads.js");
 const { annotateUsage } = require("../usage-stats.js");
 
 // The local API for project folders. Every read and write goes through the same origin and access
@@ -127,6 +128,7 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     service = new Service({ ...options, autoWatch:false, recoverOnStart:false });
     waitToTakeOver(error);
   }
+  const lineReads = createLineReads();
   const assertOwner = () => {
     if (service.closed || service.closing) throw failure("CLOSING", "PenEcho is shutting down.", 503);
     if (service.foldersHeld) throw failure("FOLDERS_HELD", "PenEcho has not opened the projects' folders yet.", 503);
@@ -370,6 +372,20 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     }
     // Every Canvas of the old Library that this server can reach, and whether it is already in a project.
     if (parts[0] === "library" && parts.length === 1 && method === "GET") return send(res, 200, await service.libraryList());
+    // What has been read, for every project on this computer (line-reads.js). ?stamp= answers { same:true } while no file changed.
+    if (parts[0] === "reads" && parts.length === 1 && method === "GET") {
+      // Before the desktop app has opened the folders nothing in them is looked at; the page keeps its own marks until then.
+      if (service.foldersHeld) return send(res, 200, { stamp:"held", projects:{} });
+      const projects = {}, stamps = [];
+      for (const p of store.projects) {
+        if (!p.docsPath || p.missing) continue;
+        const kept = lineReads.read(p);
+        projects[p.id] = kept;
+        stamps.push(`${p.id}=${kept.stamp}`);
+      }
+      const stamp = stamps.join(",");
+      return send(res, 200, url.searchParams.get("stamp") === stamp ? { same:true, stamp } : { stamp, projects });
+    }
     if (parts[0] !== "projects") return false;
     if (parts.length === 1) {
       if (method === "GET") return send(res, 200, projectList());
@@ -433,6 +449,10 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       if (url.searchParams.get("rev") === state.rev) return send(res, 200, { same:true, rev:state.rev });
       // A line's page names the list of files it has (?files=, ?since=) and is sent only what changed in it.
       return send(res, 200, view === "line" ? service.filesSince(state, url.searchParams.get("files") || "", Number(url.searchParams.get("since"))) : state);
+    }
+    if (action === "reads" && method === "POST" && !parts[3]) {
+      const body = await readJson(req, 512 * 1024);
+      return send(res, 200, lineReads.write(project, { set:body?.set, seed:body?.seed }, slug => service.readVersionsOf(project, slug)));
     }
     if (action === "doc") {
       if (method === "GET") {

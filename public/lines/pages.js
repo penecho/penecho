@@ -138,7 +138,7 @@ function railFacts(p, live, l, pins, told, deletedIds) {
   if (railLineHidden(l, state, deletedIds)) return null;
   const need = live ? Boolean(l.asking || needsLook(live, l)) : Boolean(l.asking || l.unsent || l.questions || state === 'wait' || state === 'error');
   const markedUnread = lineReads[`${p.id}:${l.id}`] === (typeof LINE_UNREAD_MARK === 'string' ? LINE_UNREAD_MARK : '__unread__');
-  const unread = markedUnread || (live ? lineUnread(live, l) : !told && l.readRevision && lineReads[`${p.id}:${l.id}`] !== l.readRevision);
+  const unread = markedUnread || (live ? lineUnread(live, l) : !told && l.readRevision && !readCounts(l, lineReads[`${p.id}:${l.id}`]));
   const key = railLineKey(p.id, l.id), position = railLinePositions[key];
   // Older servers supplied only a start label on the page and an activity date in project summaries.
   const createdAt = l.createdAt || Date.parse(l.started || '') || l.at || 0;

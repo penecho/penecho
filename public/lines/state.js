@@ -91,7 +91,7 @@ function adoptState(state) {
       stations:l.stations.map(s => ({ kind:s.kind, state:s.state, ...(s.off ? { off:s.off } : {}), ...(s.reviewing ? { reviewing:true } : {}), unsent:Boolean(s.unsent) })),
       questions:(l.questions || []).length, createdAt:l.createdAt, at:l.lastActivityAt || l.statusAt || 0,
       shown:shownState(l), canReviewLine:canMarkReviewed(l), asking:Boolean(l.asking), unsent:l.stations.some(s => s.unsent),
-      running:Boolean(l.running), pinned:Boolean(l.pinned), readRevision:l.readRevision || '',
+      running:Boolean(l.running), pinned:Boolean(l.pinned), readRevision:l.readRevision || '', ...(l.readAlso ? { readAlso:l.readAlso } : {}),
     });
     if (summary) Object.assign(summary, { lines:p.lines.map(compact), backlog:p.backlog.map(compact) });
   }
@@ -904,81 +904,145 @@ function freeSource(p, dir, name) {
   return candidate;
 }
 
-// Reading is personal to this browser. The server's seen.json is for agent ingestion.
+// Reading is kept for each docs folder on this computer (.penecho/reads.json), so every window, the desktop app and a second PenEcho
+// server on the same folder agree (PE-1494). This browser keeps a copy to draw from at once, and hands over what it read before the
+// folder kept them, once. On penecho.ai reading stays in this browser. The server's seen.json is for agent ingestion.
 const READ_KEY = 'penecho-line-reads-v1';
+const READ_GIVEN_KEY = 'penecho-line-reads-given-v1';
 const LINE_UNREAD_MARK = '__unread__';
 let lineReads = {};
 try { lineReads = JSON.parse(localStorage.getItem(READ_KEY) || '{}') || {}; } catch { /* Private browsing still works for this visit. */ }
+let readsStamp = '', readsAt = 0;
+const readsSending = {}, readsSeq = {};
+const readsShared = () => typeof HOSTED === 'undefined' || !HOSTED;
 const receiptKey = (p, l) => `${p.id}:${l.id}`;
 const lineMarkedUnread = (pid, id) => Boolean(pid && id && lineReads[`${pid}:${id}`] === LINE_UNREAD_MARK);
+// A Line with a review, read before reviews stopped counting, was read at the version it had then (readAlso) until it next changes.
+const readCounts = (l, kept) => Boolean(kept) && (kept === l.readRevision || (Boolean(l.readAlso) && kept === l.readAlso));
 const lineUnread = (p, l) => {
   const key = receiptKey(p, l), kept = lineReads[key];
   if (kept === LINE_UNREAD_MARK) return true;
-  return Boolean(l.readRevision && kept !== l.readRevision);
+  return Boolean(l.readRevision && !readCounts(l, kept));
 };
 // One label in one place, before the title, so they line up down the page. A question waiting for you beats Unread, and opening the line does not clear it.
 const lineHint = (p, l) => l.asking ? 'asking' : lineUnread(p, l) ? 'unread' : '';
 const lineHintClass = (p, l) => { const hint = lineHint(p, l); return hint ? ` is-${hint}` : ''; };
 // Unread shows only as a bold title; a question still says Answer.
 const lineHintTag = (p, l) => lineHint(p, l) === 'asking' ? '<span class="line-hint line-answer">Answer</span>' : '';
+const keepReads = () => { try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ } };
+const takeKeptReads = () => { try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ } };
+const projectReads = pid => Object.fromEntries(Object.entries(lineReads).filter(([k, v]) => k.startsWith(`${pid}:`) && typeof v === 'string').map(([k, v]) => [k.slice(pid.length + 1), v]));
+// The folder's marks for one project take the place of this browser's. True when that changes anything.
+function adoptReads(pid, marks) {
+  const prefix = `${pid}:`, had = projectReads(pid), next = Object.fromEntries(Object.entries(lineReads).filter(([k]) => !k.startsWith(prefix)));
+  for (const [slug, mark] of Object.entries(marks || {})) if (typeof mark === 'string') next[prefix + slug] = mark;
+  lineReads = next;
+  const now = projectReads(pid);
+  return Object.keys(had).length !== Object.keys(now).length || Object.entries(now).some(([slug, mark]) => had[slug] !== mark);
+}
+function readsShown() {
+  keepReads();
+  if (typeof renderRail === 'function') renderRail();
+  if (typeof project === 'function' && project() && S.route.view === 'home' && typeof refreshAfterChange === 'function') refreshAfterChange();
+}
+// Which projects this browser has handed its own marks to: the first word to a project's folder brings them, whatever it says.
+const readsGiven = () => { try { const v = JSON.parse(localStorage.getItem(READ_GIVEN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const giveReads = pid => { try { localStorage.setItem(READ_GIVEN_KEY, JSON.stringify([...new Set([...readsGiven(), pid])])); } catch { /* Handed over again: the folder keeps the newer mark. */ } };
+// set: { slug: mark | null }; seed: marks this browser had before the folder kept them. The answer is the folder's marks for the project.
+function sendReads(p, set, seed) {
+  if (!readsShared() || !p?.id) return Promise.resolve(false);
+  const pid = p.id, seq = (readsSeq[pid] = (readsSeq[pid] || 0) + 1), first = !readsGiven().includes(pid);
+  const handed = first ? { ...projectReads(pid), ...(seed || {}) } : seed;
+  readsSending[pid] = (readsSending[pid] || 0) + 1;
+  return api(`${pathFor(pid)}/reads`, { method:'POST', body:{ ...(set ? { set } : {}), ...(handed && Object.keys(handed).length ? { seed:handed } : {}) } })
+    .then(kept => {
+      if (first) giveReads(pid);
+      if (kept?.marks && readsSeq[pid] === seq && adoptReads(pid, kept.marks)) readsShown();
+      return true;
+    })
+    .catch(() => false)   // Kept in this browser; the folder is asked again on the next look.
+    .finally(() => { readsSending[pid] -= 1; });
+}
+// Ask the folders what has been read: when the page opens, every LIST_MS while it is on screen, and when its window comes back.
+async function syncReads() {
+  if (!readsShared() || Date.now() - readsAt < 1000) return false;
+  readsAt = Date.now();
+  let got;
+  try { got = await api(`/reads?stamp=${encodeURIComponent(readsStamp)}`); } catch { return false; }
+  if (!got || got.same) return false;
+  readsStamp = got.stamp || '';
+  const given = readsGiven();
+  let changed = false;
+  for (const [pid, kept] of Object.entries(got.projects || {})) {
+    if (readsSending[pid]) continue;
+    if (!given.includes(pid)) {
+      if (Object.keys(projectReads(pid)).length) { sendReads({ id:pid }); continue; }
+      giveReads(pid);
+    }
+    if (adoptReads(pid, kept?.marks)) changed = true;
+  }
+  if (changed) readsShown();
+  return changed;
+}
 // An example comes with its story already told, so nothing in it is news until it changes on this computer.
 function readExample(p) {
   if (Object.keys(lineReads).some(k => k.startsWith(`${p.id}:`))) return;
-  for (const l of allLines(p)) if (l.readRevision) lineReads[receiptKey(p, l)] = l.readRevision;
-  try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
+  const seed = {};
+  for (const l of allLines(p)) if (l.readRevision) { lineReads[receiptKey(p, l)] = l.readRevision; seed[l.id] = l.readRevision; }
+  keepReads();
+  if (Object.keys(seed).length) sendReads(p, null, seed);
 }
 // Capture only the version deliberately opened. A refresh or an incoming reply does not read it.
 function readOpenedLine() {
   const p = project(), l = p && S.route.view === 'line' && lineById(p, S.route.line);
   if (!l || document.hidden || !$('#linePage')) return;
   const key = receiptKey(p, l);
-  try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ }
+  takeKeptReads();
   if (!l.readRevision && lineReads[key] !== LINE_UNREAD_MARK) return;
   const changed = l.readRevision ? lineReads[key] !== l.readRevision : lineReads[key] === LINE_UNREAD_MARK;
   if (!changed) return;
   if (l.readRevision) lineReads[key] = l.readRevision;
   else delete lineReads[key];
-  try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
+  keepReads();
+  sendReads(p, { [l.id]:l.readRevision || null });
   if (typeof renderRail === 'function') renderRail();
 }
-// Mark one or more Lines read in this browser (e.g. after bulk Mark reviewed) so unread dots clear immediately.
+// Mark one or more Lines read (e.g. after bulk Mark reviewed) so unread dots clear immediately.
 function markLinesRead(p, slugs) {
   if (!p || !Array.isArray(slugs) || !slugs.length) return false;
-  try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ }
+  takeKeptReads();
   const list = Array.isArray(p.landed) && Array.isArray(p.backlog) && typeof allLines === 'function' ? allLines(p) : (p.lines || []);
-  let changed = false;
+  const set = {};
   for (const id of slugs) {
     const l = list.find(x => x?.id === id);
     const key = `${p.id}:${id}`;
     if (l?.readRevision) {
-      if (lineReads[key] !== l.readRevision) { lineReads[key] = l.readRevision; changed = true; }
+      if (lineReads[key] !== l.readRevision) { lineReads[key] = l.readRevision; set[id] = l.readRevision; }
     } else if (lineReads[key] === LINE_UNREAD_MARK) {
       delete lineReads[key];
-      changed = true;
+      set[id] = null;
     }
   }
-  if (changed) {
-    try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
-  }
+  const changed = Object.keys(set).length > 0;
+  if (changed) { keepReads(); sendReads(p, set); }
   return changed;
 }
-// Mark one or more Lines unread in this browser so their unread indicator shows until opened again.
+// Mark one or more Lines unread so their unread indicator shows until opened again.
 function markLinesUnread(p, slugs) {
   if (!p || !Array.isArray(slugs) || !slugs.length) return false;
-  try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ }
+  takeKeptReads();
+  const seed = {}, set = {};
   if (p.example && !Object.keys(lineReads).some(k => k.startsWith(`${p.id}:`))) {
     const list = Array.isArray(p.landed) && Array.isArray(p.backlog) && typeof allLines === 'function' ? allLines(p) : (p.lines || []);
-    for (const x of list) if (x?.id && x.readRevision) lineReads[`${p.id}:${x.id}`] = x.readRevision;
+    for (const x of list) if (x?.id && x.readRevision) { lineReads[`${p.id}:${x.id}`] = x.readRevision; seed[x.id] = x.readRevision; }
   }
-  let changed = false;
   for (const id of slugs) {
     if (!id) continue;
     const key = `${p.id}:${id}`;
-    if (lineReads[key] !== LINE_UNREAD_MARK) { lineReads[key] = LINE_UNREAD_MARK; changed = true; }
+    if (lineReads[key] !== LINE_UNREAD_MARK) { lineReads[key] = LINE_UNREAD_MARK; set[id] = LINE_UNREAD_MARK; }
   }
-  if (changed) {
-    try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
-  }
+  const changed = Object.keys(set).length > 0;
+  if (changed) { keepReads(); sendReads(p, set, Object.keys(seed).length ? seed : null); }
   return changed;
 }
 // ---------- Lines kept to hand in the sidebar ----------
@@ -1086,6 +1150,9 @@ function setNeedHidden(key, marks) {
 }
 // `still` is every mark that place could show now, so a message that has gone is not remembered for ever.
 const hideNeedMark = (key, mark, still) => setNeedHidden(key, [...new Set([...(needHidden[key] || []).filter(m => still.includes(m)), mark])]);
+// A window coming back asks the folders what was read meanwhile in another one.
+addEventListener('visibilitychange', () => { if (!document.hidden) syncReads(); });   // Fired at the document, it bubbles to the window.
+addEventListener('focus', () => syncReads());
 addEventListener('storage', e => {
   if (e.key !== READ_KEY && e.key !== REPLY_KEY && e.key !== NEED_HIDE_KEY && e.key !== LINE_VISITS_KEY) return;
   try {

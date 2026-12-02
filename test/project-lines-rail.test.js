@@ -29,7 +29,7 @@ function rail({ lines = [], others = [], route = { view:'home' }, embed = null, 
     S:{ cur:'mine', route, projects, newPage:false, shelfPage:false }, EMBED:embed, HOSTED:hosted, project:() => full, Date, Object, Set, Array, Boolean, String,
     linePins:p => [...p.lines, ...p.backlog, ...p.landed].filter(l => l.pinned).map(l => l.id), rowFacts:l => ({ at:l.at }), lineUnread:(_p, l) => Boolean(l.unread),
     needsLook:(_p, l) => l.status === 'waiting', shownState:shown || (l => ({ notes:'notes', working:'working', waiting:'wait', ready:'review', done:'landed', closed:'landed', landed:'landed' }[l.status] || l.status)),
-    lineReads:reads, STATE_TEXT:{ notes:'Notes', working:'Working', wait:'Needs you', review:'To review', todo:'Todo', error:'Stopped' },
+    lineReads:reads, readCounts:(l, kept) => Boolean(kept) && (kept === l.readRevision || (Boolean(l.readAlso) && kept === l.readAlso)), STATE_TEXT:{ notes:'Notes', working:'Working', wait:'Needs you', review:'To review', todo:'Todo', error:'Stopped' },
     railChoice:choice, RAIL_KEY:'penecho-rail-open-v1',
     readLists:key => key.includes('line-positions') ? positions : JSON.parse(storage.get(key) || '{}'),
     writeLists:(key, value) => { writes.push([key, value]); storage.set(key, JSON.stringify(value)); },
@@ -600,10 +600,10 @@ test('sidebar redesign: right-side chevron fold, 12px line indent, neutral activ
 test('Mark unread is available in Line ... and right-click menus, persists unread state, and clears when reopened', () => {
   const stateJs = read('state.js');
   const lineJs = read('line.js');
-  const readChunk = stateJs.slice(stateJs.indexOf('// Reading is personal'), stateJs.indexOf('// ---------- Lines kept to hand'));
+  const readChunk = stateJs.slice(stateJs.indexOf('// Reading is kept for each docs folder'), stateJs.indexOf('// ---------- Lines kept to hand'));
   const menuChunk = lineJs.slice(lineJs.indexOf('function setLineUnreadState'), lineJs.indexOf('// Carry on with'));
   const storage = new Map([['penecho-line-reads-v1', JSON.stringify({ 'mine:a':'r1', 'other:bg':'r9' })]]);
-  const menus = [], toasts = [];
+  const menus = [], toasts = [], sent = [];
   const full = {
     id:'mine', name:'Mine',
     lines:[
@@ -641,6 +641,7 @@ test('Mark unread is available in Line ... and right-click menus, persists unrea
     document:{ hidden:false }, openMenu:(_anchor, items) => menus.push(items), toast:msg => toasts.push(msg),
     Pano:{ update:() => { ctx.panoUpdated = true; } }, refreshLine:() => { ctx.lineRefreshed = true; },
     railLineRun:() => () => {}, OUTDATED_SAY:'',
+    pathFor:id => `/projects/${id}`, api:(path, opts) => { sent.push([path, opts?.body]); return new Promise(() => {}); },
   });
   vm.runInContext(`${readChunk}\n${railSource}\n${menuChunk}\nthis.__api = { lineUnread, readOpenedLine, railLines };`, ctx);
   const { lineUnread, readOpenedLine, railLines } = ctx.__api;

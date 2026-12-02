@@ -246,7 +246,9 @@ const firstWords = text => { const t = String(text ?? ""); return t.length > WOR
 // A result keeps its last paragraph: the page looks there for a question the agent ended on.
 const lastParagraph = text => { const t = String(text ?? "").trim(), last = t.split(/\n\s*\n/).pop() || ""; return last.length > WORDS_KEPT * 2 ? `…${last.slice(-WORDS_KEPT * 2)}` : last === t ? t : `…\n\n${last}`; };
 const shortWords = text => { const t = String(text ?? ""); return t.length > WORDS_KEPT ? { text:firstWords(t), clipped:true } : { text:t }; };
-const RAIL_LINE = ["id", "slug", "code", "title", "parent", "parts", "orchestratorRef", "orchestratedBy", "status", "landed", "closed", "archived", "archivedAt", "outdated", "todo", "queued", "running", "elsewhere", "branch", "codeFolder", "touched", "mergeOf", "commit", "readRevision", "createdAt", "updatedAt", "statusAt", "landedAt", "topicPath", "lastActivityAt", "pinned", "size"];
+// An Orchestrator review's node in a Line's file: its heading and what follows it, up to the next step (format.js orchReviewStep).
+const REVIEW_NODE = /^## \[[ xX]\] Orchestrator review\b[^\n]*(?:\n(?!## )[^\n]*)*\n?/gm;
+const RAIL_LINE = ["id", "slug", "code", "title", "parent", "parts", "orchestratorRef", "orchestratedBy", "status", "landed", "closed", "archived", "archivedAt", "outdated", "todo", "queued", "running", "elsewhere", "branch", "codeFolder", "touched", "mergeOf", "commit", "readRevision", "readAlso", "createdAt", "updatedAt", "statusAt", "landedAt", "topicPath", "lastActivityAt", "pinned", "size"];
 // How long the line's conversation is: the input of the last request its latest measured Work made. Null until a Work was measured.
 // What the line's Works cost by the saved prices, for the sidebar card.
 const lineCostOf = (service, project, slug, stations) => { const cost = service.orchestrator?.lineCost?.(project, slug, stations); return cost ? { cost } : {}; };
@@ -2008,6 +2010,8 @@ class Service {
     return jobs;
   }
   key(project, slug) { return `${project.id}/${slug}`; }
+  // The versions a read mark of this Line counts for: the one it has now and, until it next changes, the one read before reviews were left out.
+  readVersionsOf(project, slug) { const kept = this.updates[this.key(project, slug)]; return kept ? [kept.revision, kept.readAlso].filter(Boolean) : []; }
   // A Work owns its slot from launch through saving its result (and while Stop awaits full process-tree exit), regardless of which lane it uses.
   localRunEntries() {
     const held = [...this.startingWorks, ...this.finishing].map(([id, run]) => [id.slice(0, id.lastIndexOf(":")), run]);
@@ -11747,7 +11751,13 @@ class Service {
       const hit = statOf(relative);
       return hit ? [relative, hit.mtime, hit.size] : [relative, null];
     });
-    const revision = F.hashText(JSON.stringify([content, status, doc.front.why || "", details.map(d => d.result.text), artifacts]));
+    // An Orchestrator review is about a Work, not news on the Line: its node and its report are left out, so a review starting or ending
+    // does not make a Line read at its Work unread again (PE-1494). A Line with no review keeps the version it always had.
+    const reviewed = stations.some(s => s.kind === "orch-review");
+    const versionOf = (body, texts) => F.hashText(JSON.stringify([body, status, doc.front.why || "", texts, artifacts]));
+    const revision = reviewed
+      ? versionOf(content.replace(REVIEW_NODE, "").trim(), stations.filter(s => s.detail && s.kind !== "orch-review").map(s => readDetail(s.detail).result.text))
+      : versionOf(content, details.map(d => d.result.text));
     const linked = [...artifacts.filter(a => a[1] !== null).map(([relative, mtime, size]) => ({ path:relative, size, mtime })),
       ...[...new Set([...stations.map(s => s.detail), ...doc.steps.flatMap(s => (s.canvas?.path ? [s.canvas.path, pictureOf(s.canvas.path)] : [])), ...drawn.flatMap(d => [d.path, d.source])].filter(Boolean))].map(statOf).filter(Boolean)];
     const key = this.key(project, slug), previous = this.updates[key];
@@ -11755,7 +11765,11 @@ class Service {
     const recordedAt = labelTime(doc.front.created);
     const createdAt = recordedAt || previous?.addedAt || stations.map(s => labelTime(s.when) || s.startedAt).find(Boolean) || previous?.updatedAt || t.mtime;
     if (previous?.revision !== revision || (!recordedAt && !previous?.addedAt)) {
-      this.updates[key] = { revision, ...(!recordedAt && { addedAt:createdAt }), updatedAt:Math.max(t.mtime, ...details.map(d => d.mtime), ...artifacts.map(a => a[1] || 0)) };
+      // A Line with a review read before reviews were left out was read at the version that counted them: that one still reads it,
+      // until the Line next changes. Worked out only when the version moves, so once a Line.
+      const was = previous?.revision === revision ? previous.readAlso || ""
+        : reviewed && previous?.revision && !previous.readAlso && versionOf(content, details.map(d => d.result.text)) === previous.revision ? previous.revision : "";
+      this.updates[key] = { revision, ...(!recordedAt && { addedAt:createdAt }), ...(was ? { readAlso:was } : {}), updatedAt:was && previous.updatedAt ? previous.updatedAt : Math.max(t.mtime, ...details.map(d => d.mtime), ...artifacts.map(a => a[1] || 0)) };
       writeAtomic(this.updatesFile, JSON.stringify(this.updates));
     }
     // A new task is compared with the conversation its agent would otherwise have resumed: that agent's latest measured Work here.
@@ -11819,7 +11833,7 @@ class Service {
       ...(doc.front["orchestrated by slug"] ? { orchestratedBySlug:doc.front["orchestrated by slug"] } : {}),
       ...(ARCHIVED.has(status) && doc.front["archive operation"] ? { archiveOperation:doc.front["archive operation"], ...(doc.front["archived with"] ? { archivedWith:doc.front["archived with"] } : {}) } : {}),
       ...(ARCHIVED.has(status) ? { archivedAt:F.archiveTime(doc.front, t.mtime) } : {}),
-      readRevision:revision, createdAt, updatedAt:this.updates[key].updatedAt, lastActivityAt, pinned:/^(?:yes|true)$/i.test(String(doc.front.pinned || "")),
+      readRevision:revision, ...(this.updates[key].readAlso ? { readAlso:this.updates[key].readAlso } : {}), createdAt, updatedAt:this.updates[key].updatedAt, lastActivityAt, pinned:/^(?:yes|true)$/i.test(String(doc.front.pinned || "")),
       id:slug, slug, code:doc.front.id || slug, title:F.shownTitle(doc) || t.title, parent:doc.parent || "", parts:doc.parts.map(p => p.slug).filter(Boolean), partList:doc.parts, mergedInto:doc.front["merged into"] || "", mergedFrom:String(doc.front["merged from"] || "").split(",").map(x => x.trim()).filter(Boolean), titleBy:doc.front["title by"] || "", topicHash:F.hashText(t.text), topicAbsolutePath:this.store.full(project, t.path, { trust:!strict }), job:doc.front.job || "", area:doc.front.area || "General", priority:Number(doc.front.priority) || 1,
       labels:String(doc.front.labels || "").split(",").map(x => x.trim()).filter(Boolean), agent:(doc.front.who || "").replace(/^@/, ""), branch:this.lineBranch(project, doc), ...((project.codePaths || []).length > 1 ? { codeFolder:this.folderOfDoc(project, doc), ...this.touchedFolders(project, doc, qsState.detailByStep) } : {}), noBranch:!doc.front.branch, offMain:Boolean(this.codePath(project)) && offMainDoc(doc), base:doc.front.branch ? doc.front.base || "" : "", newBranchFrom:doc.front["new branch from"] || "",
       commit:doc.front.commit || "", combined:doc.front["combined into"] || "", mergeInto:doc.front["merge into"] || "", mergeOf:doc.front["merge of"] || "", landed:finished, closed:status === "closed", archived:ARCHIVED.has(status), outdated:F.isOutdated(doc), todo:/^(?:yes|true)$/i.test(String(doc.front.todo || "")), queued:status === "not-started", status:asking?.kind === "tool" && asking.isBlocking !== false && status === "working" ? "waiting" : status, why:doc.front.why || "", waitingForReply, statusAt:t.mtime, asking,
@@ -12608,7 +12622,7 @@ class Service {
   summaryFrom(project, state) {
     // What the sidebar lists under a project that is not on screen: when a line was created and last busy, where it stands, whether it is pinned, and what the browser needs to tell if it is new.
     const compact = l => ({ id:l.id, code:l.code, ...(l.codeFolder ? { codeFolder:l.codeFolder } : {}), title:l.title, landed:l.landed, status:l.status, stations:l.stations.map(s => ({ kind:s.kind, state:s.state, ...(s.off ? { off:s.off } : {}), ...(s.reviewing ? { reviewing:true } : {}) })), questions:l.questions.length,
-      createdAt:l.createdAt, at:l.lastActivityAt || l.statusAt || 0, shown:LINE_STATUS.shownState(l), canReviewLine:LINE_STATUS.canMarkReviewed(l), asking:Boolean(l.asking), unsent:l.stations.some(s => s.unsent), running:Boolean(l.running), pinned:Boolean(l.pinned), readRevision:l.readRevision || "", ...(l.size ? { size:l.size } : {}), ...(l.cost ? { cost:l.cost } : {}),
+      createdAt:l.createdAt, at:l.lastActivityAt || l.statusAt || 0, shown:LINE_STATUS.shownState(l), canReviewLine:LINE_STATUS.canMarkReviewed(l), asking:Boolean(l.asking), unsent:l.stations.some(s => s.unsent), running:Boolean(l.running), pinned:Boolean(l.pinned), readRevision:l.readRevision || "", ...(l.readAlso ? { readAlso:l.readAlso } : {}), ...(l.size ? { size:l.size } : {}), ...(l.cost ? { cost:l.cost } : {}),
       ...(l.orchestratorRef ? { orchestratorRef:l.orchestratorRef } : {}), ...(l.orchestratedBy ? { orchestratedBy:l.orchestratedBy } : {}) });
     // Detect duplicate orchestratorRef across ALL lines (including landed beyond the 6-item cap) so background sidebars match full-project ambiguity.
     let ambiguousOrchestratorRefs = null;
