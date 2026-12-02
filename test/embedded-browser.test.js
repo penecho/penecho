@@ -2690,7 +2690,7 @@ test("Real Chrome two-phase auth_handoff end-to-end carries persistent, session 
       ...opts,
       pollIntervalMs:250,
       autoCompleteSettleMs:500,
-      extraArgs:["--window-position=-2400,-2400"],
+      extraArgs:["--headless=new"],
     }),
   });
   closers.push(() => workspace.close());

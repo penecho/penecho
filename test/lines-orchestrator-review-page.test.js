@@ -372,7 +372,7 @@ test('PenEcho Auto is not the default, and Start sends preset "auto"', async () 
     ORCH:{ draft:{ text:'Fix it', files:[], flags:{} } }, project:() => ({ id:'p1' }), orchChosen:() => h.c.get('ORCH_AUTO'),
     pathFor:id => `/projects/${id}`, HOSTED:false, orchRequestId:() => 'r1', orchPaint() {}, orchBoxHTML:() => '', makeWords:() => '',
     api:async (url, opts) => { bodies.push({ url, body:opts.body }); return { line:'l1' }; },
-    rememberBoxes() {}, loadOrchestrator:async () => {}, toast() {}, $:() => null, JSON,
+    rememberBoxes() {}, loadOrchestrator:async () => {}, toast() {}, $:() => null, JSON, window:{},
     S:{ route:{ view:'home' } }, ACT:{}, guessTitle:String, takeBox() {}, orchBoxKey:() => 'orch-p1', orchSessionView:{}, defaultOrchSessionView:{}, localStorage:{ length:0, setItem() {}, removeItem() {} },
   });
   vm.runInContext(start, c);

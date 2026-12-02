@@ -740,7 +740,7 @@ test("R9: an Ask from a Canvas tells the agent each Widget's file, and never to 
   const said = followUpPrompt({ said:["make it colourful"], files:[], canvas, docs:"/docs", slug:"clock-line" }, { kind:"work" });
   assert.match(said, /- widget-1 "Clock": \/docs\/files\/clock\/canvas\+widget-1\.explorer\.html/);
   assert.match(said, /edit its file where it is/);
-  assert.match(said, /Never edit canvas\.penecho\.json by hand/);
+  assert.match(said, /Never read, parse, decode, or edit \*\.penecho\.json files/);
 });
 
 test("PE-539: a new picture lands beside the person's drawing, or where x, y and w say, and GET gives the ink box", async () => {
@@ -763,7 +763,7 @@ test("PE-539: a new picture lands beside the person's drawing, or where x, y and
   const beside = await t.send({ project:project.id, canvas:"ink" }, { file:"<!doctype html><title>A</title><p>a</p>", name:"a.explorer.html" });
   assert.equal(beside.status, 200, beside.error);
   let a = widgetsOf(readJson(canvas)).find(w => w.title === "A");
-  assert.ok(a.x >= 18 * 512 && a.x < 18 * 512 + 600 && a.y === 17 * 512, `beside the drawing, not at 2000,2000: ${a.x},${a.y}`);
+  assert.ok(a.x >= seen.ink.x + seen.ink.w && a.x < seen.ink.x + seen.ink.w + 600 && a.y === seen.ink.y, `beside the drawing, not at 2000,2000: ${a.x},${a.y}`);
 
   const onIt = await t.send({ project:project.id, canvas:"ink", x:"8800", y:"8900", w:"400" }, { file:"<!doctype html><title>B</title><p>b</p>", name:"b.explorer.html" });
   assert.equal(onIt.status, 200, onIt.error);

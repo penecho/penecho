@@ -3691,5 +3691,5 @@ test("F5: the folder list starts with Desktop, Documents, Downloads and the last
     const link=await sign.json();
     assert.equal(sign.status,200,JSON.stringify(link));
     assert.equal(new URL(new URL(link.authorizationUrl).searchParams.get("local_callback")).origin,running.origin);
-  } finally { await stopServer(running.child); fs.rmSync(home,{recursive:true,force:true}); }
+  } finally { await stopServer(running.child); fs.rmSync(home,{recursive:true,force:true,maxRetries:5,retryDelay:50}); }
 });

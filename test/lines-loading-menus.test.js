@@ -394,8 +394,9 @@ test('Line actions group file, branch and working folder commands and copy the c
   assert.match(h.group('Restore Line items').textContent, /Earlier note/);
   assert.match(h.group('Archive and delete').querySelector('button[disabled]').textContent, /^Delete/);
   const first = h.document.activeElement;
-  assert.match(first.textContent, /Copy Line reference.*another session/);
-  h.key(first, 'ArrowDown'); assert.match(h.document.activeElement.textContent, /Open Line file/);
+  assert.match(first.textContent, /Mark unread/);
+  h.key(first, 'ArrowDown'); assert.match(h.document.activeElement.textContent, /Copy Line reference.*another session/);
+  h.key(h.document.activeElement, 'ArrowDown'); assert.match(h.document.activeElement.textContent, /Open Line file/);
   h.key(h.document.activeElement, 'ArrowUp'); h.document.activeElement.click();
   assert.deepEqual(h.clipboard, ['PenEcho Line PE-7 (Example project)\n/Example docs/lines/other.md']);
   assert.equal(h.document.activeElement, h.anchor);
@@ -410,12 +411,12 @@ test('Line menu skips empty groups and uses a hosted Line link when local paths 
   assert.equal(h.group('Git branch'), null);
   assert.equal(h.group('Working folder'), null);
   assert.equal(h.group('Restore Line items'), null);
-  h.document.activeElement.click();
+  [...h.menu().querySelectorAll('button')].find(b => /Copy Line reference/.test(b.textContent)).click();
   assert.equal(h.clipboard[0], 'PenEcho Line line (Example project)\nlines/line.md');
   h.c.HOSTED = { key:'cloud:example' }; h.c.location.origin = 'https://penecho.test'; h.line.branch = 'local-only';
   h.show();
   assert.equal(h.group('Git branch'), null);
   assert.doesNotMatch(h.menu().textContent, /Copy Line file path|Copy to project|Move to project/);
-  h.document.activeElement.click();
+  [...h.menu().querySelectorAll('button')].find(b => /Copy Line reference/.test(b.textContent)).click();
   assert.equal(h.clipboard[1], 'PenEcho Line line (Example project)\nhttps://penecho.test/lines/cloud%3Aexample#line/line');
 });

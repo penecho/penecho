@@ -100,7 +100,7 @@ Fonctionne avec Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Ha
 
 Choisissez un code d’accès, ouvrez un dossier de projet et ajoutez vos agents dans **Réglages → Agents**. Utilisez les abonnements d’agents que vous payez déjà, votre propre clé API ou les modèles PenEcho.
 
-Nouveau dans la 1.5.1 : navigateur de bureau intégré par Line, Démarrage rapide et projets à plusieurs dossiers de code, arrêt par Work et archivage instantané, pilotage en cours de tour d'Antigravity via ACP, mode Vue du Canvas et chargement accéléré des grands projets. Voir le [journal des modifications](../../CHANGELOG.md#151).
+Nouveau dans la 1.5.1 : navigateur de bureau intégré par Line, Démarrage rapide avec un Orchestrator activé et mémorisé par défaut, projets à plusieurs dossiers de code, arrêt par Work et archivage instantané, Copier vers un projet et marques de lecture par dossier de documents, LaTeX dans les résultats Work, détection de Windows DeepSeek Harness avec choix ACP/stream-json pour Antigravity, mode Vue du Canvas et améliorations Cloud et Canvas/MCP, et chargement accéléré des grands projets. Voir le [journal des modifications](../../CHANGELOG.md#151).
 
 ### Lancer depuis les sources
 

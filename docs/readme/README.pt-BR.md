@@ -100,7 +100,7 @@ Funciona com Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harne
 
 Escolha um código de acesso, abra a pasta de um projeto e adicione seus agentes em **Configurações → Agents**. Use os planos de agentes que você já paga, sua própria chave de API ou os modelos do PenEcho.
 
-Novidades na 1.5.1: navegador integrado por Line no app desktop, Início rápido e projetos com várias pastas de código, parada por Work e arquivamento instantâneo, direcionamento em andamento do Antigravity via ACP, modo Visualização no Canvas e carregamento mais rápido em projetos grandes. Veja o [changelog](../../CHANGELOG.md#151).
+Novidades na 1.5.1: navegador integrado por Line no app desktop, Início rápido com Orchestrator ativado e lembrado por padrão, projetos com várias pastas de código, parada por Work e arquivamento instantâneo, Copiar para projeto e marcas de leitura por pasta de documentos, LaTeX nos resultados de Work, detecção do Windows DeepSeek Harness com seletor ACP/stream-json do Antigravity, modo Visualização no Canvas e melhorias em Cloud e Canvas/MCP, e carregamento mais rápido em projetos grandes. Veja o [changelog](../../CHANGELOG.md#151).
 
 ### Executar a partir do código-fonte
 

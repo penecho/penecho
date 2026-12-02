@@ -100,7 +100,7 @@
 
 设置一个访问码，打开项目文件夹，并在 **设置 → Agents** 中添加你的 Agent。可直接使用你已订阅的 Agent 套餐、你自己的 API key，或 PenEcho 模型。
 
-1.5.1 新内容：每条 Line 独立的桌面内嵌浏览器、快速开始与多代码目录项目、单条 Work 停止与即时归档、Antigravity ACP 中途引导、画布浏览模式，以及大型项目更快的加载速度。查看 [更新日志](../../CHANGELOG.md#151)。
+1.5.1 新内容：每条 Line 独立的桌面内嵌浏览器、默认开启且会记住的 Orchestrator 与快速开始、多代码目录项目、单条 Work 停止与即时归档、复制到项目与按文档目录保存的已读标记、Work 结果中的 LaTeX、Windows DeepSeek Harness 检测与 Antigravity ACP/stream-json 选择、画布浏览模式以及 Cloud 和画布/MCP 优化，还有大型项目更快的加载速度。查看 [更新日志](../../CHANGELOG.md#151)。
 
 ### 从源码运行
 

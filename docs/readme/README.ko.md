@@ -100,7 +100,7 @@ Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp 및 P
 
 액세스 코드를 정하고 프로젝트 폴더를 연 뒤, **설정 → Agents**에서 에이전트를 추가하세요. 이미 구독 중인 에이전트 플랜, 개인 API 키, 또는 PenEcho 모델을 사용할 수 있습니다.
 
-1.5.1 새 기능: Line별 데스크톱 내장 브라우저, 빠른 시작 및 다중 코드 폴더 프로젝트, Work별 중지 및 즉시 보관, Antigravity ACP 실시간 유도, Canvas 보기 모드, 대규모 프로젝트 로딩 속도 향상. 자세한 내용은 [변경 로그](../../CHANGELOG.md#151)를 확인하세요.
+1.5.1 새 기능: Line별 데스크톱 내장 브라우저, 기본으로 켜지고 기억되는 Orchestrator가 포함된 빠른 시작, 다중 코드 폴더 프로젝트, Work별 중지 및 즉시 보관, 프로젝트로 복사와 문서 폴더별 읽음 표시, Work 결과의 LaTeX, Windows DeepSeek Harness 감지와 Antigravity ACP/stream-json 선택, Canvas 보기 모드 및 Cloud와 Canvas/MCP 개선, 대규모 프로젝트 로딩 속도 향상. 자세한 내용은 [변경 로그](../../CHANGELOG.md#151)를 확인하세요.
 
 ### 소스에서 실행하기
 

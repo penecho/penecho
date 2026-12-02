@@ -1551,6 +1551,7 @@ test("new canvases open at 50% without overriding restored views", () => {
       interactionLayer,
       state,
       scheduleLiveInkLayerWarmup:() => {},
+      syncCompanionDiagramViewport:() => false,
       updateCoordinates:() => {},
       requestRender:() => {},
     });
@@ -1858,6 +1859,7 @@ test("live widgets use native canvas chrome, state-aware iframe gestures, and th
       document:{body:{classList:{contains:() => false}}},
       updateWidgetRenderVisibility() {},
       sendWidgetHostState() {},
+      companionResponsiveDiagramFrame:() => null,
     }),
     pointerDown = app.slice(app.indexOf('function handleCanvasPointerDown('), app.indexOf('screen.addEventListener("pointermove"')),
     pointerMove = app.slice(app.indexOf('screen.addEventListener("pointermove"'), app.indexOf("function end(e)")),
@@ -2678,6 +2680,7 @@ test("selected Widget chrome uses one top toolbar and follows Studio glass token
     }),
     sendWidgetHostState = vm.runInNewContext(`(${functionSource(app, "sendWidgetHostState")})`, {
       canvasWidgetInteractive:()=>false, canvasWidgetSelectionEnabled:()=>true,
+      companionResponsiveDiagramFrame:()=>null,
       state:{mode:"select",scale:1,widgetEdit:{id:"widget-1"},selectedWidgetId:"widget-1",navigationLocked:false},
     });
   sendWidgetHostState({
@@ -3027,7 +3030,7 @@ test("canvas history clearly separates device, server, and private cross-device 
   assert.match(unsavedGuard, /state\.currentSnapshotId && state\.currentCanvasSuggestedName/);
   assert.match(unsavedGuard, /state\.currentSnapshotId \|\| hasContent/);
   assert.doesNotMatch(unsavedGuard, /state\.dirty/);
-  assert.match(transitionGuard, /transition\?\.type !== "close" \|\| !canvasHasUnsavedChanges\(\)[\s\S]*?performCanvasTransition\(transition\)[\s\S]*?pendingCanvasTransition = transition[\s\S]*?showModal/);
+  assert.match(transitionGuard, /const inactiveClose = [\s\S]*?const unsaved = [\s\S]*?canvasDocumentHasUnsavedChanges\(canvasDocuments\.records\.get\(transition\.documentId\)\)[\s\S]*?transition\?\.type !== "close" \|\| !unsaved[\s\S]*?return performCanvasTransition\(transition\)[\s\S]*?pendingCanvasTransition = transition[\s\S]*?showModal/);
   assert.match(functionSource(app, "openNewCanvasDialog"), /requestCanvasTransition\(\{ type:"new" \}\)/);
   assert.match(functionSource(app, "requestLoadSnapshot"), /requestCanvasTransition\(\{ type:"load", id, location \}\)/);
   assert.match(functionSource(app, "performCanvasTransition"), /transition\?\.type === "load"[\s\S]*?loadSnapshot\(transition\.id, transition\.location\)[\s\S]*?startBlankCanvas\(\)/);

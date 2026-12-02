@@ -99,7 +99,7 @@ Works with Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness
 
 Choose an access code, open a project folder, and add your agents in **Settings → Agents**. Use the agent plans you already pay for, your own API key, or PenEcho models.
 
-New in 1.5.1: embedded desktop browser per Line, Quick Start & multi-folder projects, per-Work Stop & instant Archive, Antigravity ACP steering, Canvas View mode, and faster loading on large projects. See the [changelog](CHANGELOG.md#151).
+New in 1.5.1: embedded desktop browser per Line, Quick Start with a default-on Orchestrator and multi-folder projects, per-Work Stop & instant Archive, Copy to project & folder-wide read marks, LaTeX in Work results, Windows DeepSeek Harness detection with an Antigravity ACP/stream-json picker, Canvas View mode and Cloud/MCP polish, and faster loading on large projects. See the [changelog](CHANGELOG.md#151).
 
 ### Run from source
 

@@ -15,7 +15,7 @@ const runtime=read("src/client/app/canvas-runtime.js");
 test("native Hand input enables the existing iframe without explicit outlines and retains selected resize chrome",()=>{
  const classes=new Map(),frame={inert:true},widget={id:"w",shell:{classList:{toggle:(k,v)=>classes.set(k,v)}},frame,w:600,h:375,contentW:1200,contentH:750};
  const state={mode:"hand",scale:1,widgetEdit:{id:"w"},selectedWidgetId:"w",interactingWidgetId:null};
- const send=vm.runInNewContext(`(${fn(runtime,"sendWidgetHostState")})`,{state,canvasWidgetInteractive:()=>true,canvasWidgetSelectionEnabled:()=>false});
+ const send=vm.runInNewContext(`(${fn(runtime,"sendWidgetHostState")})`,{state,canvasWidgetInteractive:()=>true,canvasWidgetSelectionEnabled:()=>false,companionResponsiveDiagramFrame:()=>null});
  send(widget);
  assert.equal(frame.inert,false);assert.equal(classes.get("is-live"),true);
  assert.equal(classes.get("is-interacting"),false);assert.equal(classes.get("is-selected"),true);

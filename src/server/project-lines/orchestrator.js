@@ -1808,12 +1808,14 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
       chosen = args.branch === "new" ? await service.placeChosen(project, { newFrom:await service.refreshTrunk(project) }) : {};
     } else {
       const parentDoc = F.parseLine(service.readDoc(project, session));
-      const hasProjectCode = Boolean(service.codePath(project));
+      const hasProjectCode = Boolean(service.codePath?.(project));
       const parentOffMain = String(parentDoc.front.git || "").toLowerCase() === "no"
         || (hasProjectCode && !parentDoc.front.code && !parentDoc.front.branch && !parentDoc.front["new branch from"]);
       if (parentOffMain) {
         if (args.branch === "new") throw failure("NO_BRANCH", "This Orchestrator is running Off main (no Git), so sub-lines cannot create a new branch.", 409);
         chosen = { offMain:true };
+      } else if (!service.inFolder) {
+        chosen = {};
       } else {
         const parentFolder = parentDoc.front.code ? service.folderMatch(project, parentDoc.front.code) : "";
         const g = service.inFolder(project, parentFolder);

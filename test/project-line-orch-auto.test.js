@@ -545,13 +545,13 @@ test("default-effort presets match their configured CLI effort, untested efforts
   assert.equal(lowPick.id, "sol-low");
   assert.equal(lowPick.why, "Codex · gpt-6.2-sol · low effort: not rated here yet, so it starts at 4/5.");
 
-  // 3. Light-only 5/5 agent is unproven for Standard jobs (loses to astra-med at 4.3/5 tiered) and shows "(Light only)" + bounded 4.2/5 if chosen alone.
+  // 3. Light-only 5/5 agent is unproven for Standard jobs (loses to astra-med at 4.3/5 tiered) and shows "(Light only)" + bounded 4.1/5 if chosen alone.
   const stdPresets = [presets[0], presets[3]];
   const stdSvc = { ...service, presets:{ list:() => ({ presets:stdPresets, default:"astra-med" }), get:id => stdPresets.find(p => p.id === id) } };
   assert.equal(createOrchestrator({ service:stdSvc, directory }).autoPreset(project, { text:CODE }).id, "astra-med");
   const lightOnlySvc = { ...service, presets:{ list:() => ({ presets:[presets[3]], default:"flash" }), get:() => presets[3] } };
   const lightAlone = createOrchestrator({ service:lightOnlySvc, directory }).autoPreset(project, { text:CODE });
-  assert.equal(lightAlone.why, "OpenCode · flash: rated 4.2/5 on 5 code Works here (Light only).");
+  assert.equal(lightAlone.why, "OpenCode · flash: rated 4.1/5 on 5 code Works here (Light only).");
   // On a Light UI tweak ask, flash IS proven on Light (4.6/5 tiered) and beats astra-med.
   const lightJob = createOrchestrator({ service:stdSvc, directory }).autoPreset(project, { text:"Rename the save button label" });
   assert.equal(lightJob.id, "flash");

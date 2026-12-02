@@ -24,11 +24,12 @@ test('zoom creates native scroll extents on both axes while preserving full sour
     assert.ok(h.svg.clientWidth<=1280&&h.svg.clientHeight<=heightBefore);
     h.click('actual');assert.equal(h.output.textContent,'100%');
     assert.equal(h.svg.clientWidth,width);assert.equal(h.svg.clientHeight,height);
-    assert.equal(h.map.clientHeight,heightBefore);
+    // 100% may grow the map up to its zoom-height budget so the full page is visible.
+    assert.ok(h.map.clientHeight>=heightBefore&&h.map.clientHeight<=1600);
     h.map.scrollLeft=h.map.scrollTop=Infinity;
     assert.equal(h.map.scrollLeft+h.map.clientWidth,h.map.scrollWidth);
     assert.equal(h.map.scrollTop+h.map.clientHeight,h.map.scrollHeight);
-    h.click('fit');assert.equal(h.map.scrollLeft,0);assert.equal(h.map.scrollTop,0);
+    h.click('fit');assert.equal(h.map.clientHeight,heightBefore);assert.equal(h.map.scrollLeft,0);assert.equal(h.map.scrollTop,0);
     assert.equal(h.attrs.viewBox,box);assert.equal(h.attrs.width,String(width));assert.equal(h.attrs.height,String(height));
     assert.equal(h.mapEvents.has('wheel'),false);assert.equal(h.mapEvents.has('pointerdown'),false);
   }

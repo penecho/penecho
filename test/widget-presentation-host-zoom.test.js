@@ -66,6 +66,7 @@ function harness({ maximized, presentationZoom = 100, presentationWidth = 640 } 
     location: { origin: "https://canvas.test" },
     state,
     syncMcpWidgetProgress() {},
+    companionResponsiveDiagramFrame: () => null,
   };
   const navigation = fs.readFileSync(path.join(__dirname, '../src/client/app/canvas-navigation.js'), 'utf8');
   context.widgetPresentationScale = vm.runInNewContext(`(${extractFunction(navigation, 'widgetPresentationScale')})`, context);

@@ -88,7 +88,7 @@ function savedViewOf(bundle, { fallbackWidth = 1100, fallbackHeight = 720 } = {}
   const view = bundle.manifest?.view;
   const fromRegion = normalizeBox(view?.region);
   if (fromRegion) return fromRegion;
-  if (view && [view.scale, view.panX, view.panY].every(Number.isFinite) && view.scale > 0) {
+  if (view && [view.scale, view.panX, view.panY].every(Number.isFinite) && view.scale > 0 && (view.panX !== 0 || view.panY !== 0)) {
     return normalizeBox({
       x:-view.panX / view.scale,
       y:-view.panY / view.scale,

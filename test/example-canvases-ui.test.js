@@ -47,8 +47,9 @@ test("the empty canvas leads with examples and every entry point opens the same 
   assert.ok(document.querySelector("#canvasWelcomeExampleList + #canvasWelcomeExamplesAll"), "All 20 examples sits under the eight");
   for (const id of ["exampleSaved", "exampleSavedActions", "exampleSavedClose", "canvasAiHint", "canvasAiHintDone"]) assert.ok(document.querySelector(`#${id}`), id);
   const entries = [...document.querySelectorAll("[data-open-examples]")];
-  assert.ok(entries.some((entry) => entry.closest("#canvasMoreMenu")?.id === "canvasMoreMenu" && entry.getAttribute("role") === "menuitem"));
-  assert.ok(entries.some((entry) => entry.closest(".studio-navigator-foot")));
+  assert.ok(entries.length > 0);
+  assert.ok(entries.every((entry) => entry.closest(".studio-navigator-foot")), "the streamlined More menu leaves Examples to the Studio navigator");
+  assert.equal(document.querySelector("#canvasMoreMenu [data-open-examples]"), null, "the 1.5.1 More menu no longer duplicates Examples");
   assert.equal(document.querySelector("#examplesDialog").tagName, "DIALOG");
   const coach = document.querySelector("#exampleCoach");
   assert.equal(coach.getAttribute("aria-modal"), "false", "the coachmark never blocks the canvas");

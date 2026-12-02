@@ -474,8 +474,12 @@ async function gracefulStopProcess(child, { platform = process.platform, timeout
     await waitForExit(child, 2000);
     return;
   }
-  try { child.kill("SIGTERM"); } catch { /* Already gone. */ }
+  // On POSIX, Chromium maps SIGINT to AttemptExit() (exit_type="Normal", flushing NetworkService cookies to SQLite),
+  // whereas SIGTERM maps to SessionEnding() which fast-exits and can drop unflushed cookies.
+  try { child.kill("SIGINT"); } catch { /* Already gone. */ }
   if (await waitForExit(child, timeoutMs)) return;
+  try { child.kill("SIGTERM"); } catch { /* Already gone. */ }
+  if (await waitForExit(child, 2000)) return;
   try { child.kill("SIGKILL"); } catch { /* Already gone. */ }
   await waitForExit(child, 1500);
 }
@@ -547,9 +551,15 @@ async function readAuthProfileViaHeadlessCdp({
     });
 
     client = await connectCdp(wsUrl);
-    // Give session restore a brief beat to populate restored tabs and session cookies.
-    await new Promise(r => setTimeout(r, 250));
-    const { cookies = [] } = await client.send("Storage.getCookies", {}, "", 8000);
+    // Give session restore and the NetworkService cookie store a beat to finish loading persistent and session cookies.
+    let cookies = [];
+    const cookieDeadline = Date.now() + 1500;
+    for (;;) {
+      await new Promise(r => setTimeout(r, 250));
+      const res = await client.send("Storage.getCookies", {}, "", 8000);
+      cookies = Array.isArray(res?.cookies) ? res.cookies : [];
+      if (cookies.length > 0 || Date.now() >= cookieDeadline) break;
+    }
     const { targetInfos = [] } = await client.send("Target.getTargets", {}, "", 5000).catch(() => ({ targetInfos:[] }));
     const targetUrls = targetInfos
       .filter(t => t && t.type === "page" && originOf(t.url))
@@ -618,6 +628,11 @@ async function readAuthProfileViaHeadlessCdp({
           client.off("event", onEvent);
         }
       } catch { /* Best-effort localStorage sync; cookies still succeed independently. */ }
+      // Pick up any session cookies that finished restoring while localStorage was read.
+      const later = await client.send("Storage.getCookies", {}, "", 5000).catch(() => null);
+      if (Array.isArray(later?.cookies) && later.cookies.length > cookies.length) {
+        cookies = later.cookies;
+      }
     }
 
     return { cookies, targetUrls, localStorageByOrigin };

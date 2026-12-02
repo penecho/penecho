@@ -121,7 +121,8 @@ test("a run with the PenEcho agent writes inside its folders only, speaks Claude
   closing.push(() => source.close());
   await source.listening;
   // PenEcho's own environment holds the first connection's key, as the real server's does.
-  const env = { ...process.env, AI_API_KEY:REAL_KEY, OPENAI_API_KEY:REAL_KEY, PENECHO_ACCOUNT_TOKEN:ACCOUNT_TOKEN, PATH:process.env.PATH, HOME:process.env.HOME };
+  const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("PENECHO_BROWSER_")));
+  const env = { ...baseEnv, AI_API_KEY:REAL_KEY, OPENAI_API_KEY:REAL_KEY, PENECHO_ACCOUNT_TOKEN:ACCOUNT_TOKEN, PATH:process.env.PATH, HOME:process.env.HOME };
   const agents = createAgents({ env, paths:{ penecho:source, stateDir:state }, appFolders:[] });
   const listed = agents.available().find(agent => agent.id === "penecho");
   assert.deepEqual([listed.available, listed.runs, listed.name], [true, true, "PenEcho"], "here with no command line installed");
@@ -176,7 +177,7 @@ test("a run with the PenEcho agent writes inside its folders only, speaks Claude
   const first = JSON.stringify(model.requests[0].body.messages);
   assert.match(first, /Project instructions: say OK when done\./);
   assert.match(first, /Write the note, then say OK\./);
-  assert.deepEqual(model.requests[0].body.tools.map(tool => tool.function.name).sort(), ["bash", "edit", "list", "read", "write"]);
+  assert.deepEqual(model.requests[0].body.tools.map(tool => tool.function.name).sort(), ["bash", "edit", "list", "read", "read_image", "write"]);
 
   // Carried on later by a new process: the same conversation, with what was said before and the instructions it began with.
   const again = agents.command("penecho", { workdir, docs, gitDir:"", also:[], resume:init.session_id, instructions:"" });
@@ -271,7 +272,7 @@ test("the local runner lists scoped directories and continues a hosted answer on
   assert.equal(run.code, 0, run.stderr || run.lines.at(-1)?.result);
   const [first] = model.requests;
   assert.match(first.url, /\/messages$/);
-  assert.deepEqual(first.body.tools.map(tool => tool.name).sort(), [...(hasBash ? ["bash"] : []), "edit", "list", "read", "write"]);
+  assert.deepEqual(first.body.tools.map(tool => tool.name).sort(), [...(hasBash ? ["bash"] : []), "edit", "list", "read", "read_image", "write"]);
   assert.equal(run.lines[0].tools.includes("Bash"), hasBash);
   assert.equal(run.lines[0].tools.includes("List"), true);
   assert.equal(JSON.stringify(first.body.system).includes("bash runs foreground"), hasBash);

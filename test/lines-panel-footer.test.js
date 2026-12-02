@@ -342,7 +342,7 @@ test("Focused Toolbar keeps Review button in toolbar AND below Work output, show
   const threadHtml = h.c.threadHTML(h.proj, { ...h.line, stations:[] });
   assert.doesNotMatch(threadHtml, /lp-thread-adds|lp-newcv/);
   const compSrc = read("composer.js");
-  assert.match(compSrc, /cmp-canvas-btn[^>]*data-act="line-draw"/);
+  assert.match(compSrc, /cmp-canvas-btn[^>]*data-act="\$\{on === 'step' \? 'line-draw' : 'draw-line'\}"/);
 
   // 5. CSS keeps unfolded notes and excludes solid CTAs / question cards / Edit on canvas from quiet resets.
   const lineCss = read("line.css");

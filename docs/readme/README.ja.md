@@ -100,7 +100,7 @@ Claude Code、Codex、OpenCode、Antigravity、Kimi、Pi、DeepSeek Harness、om
 
 アクセスコードを設定し、プロジェクトフォルダーを開いて、**設定 → Agents** からお使いの Agent を追加します。すでに契約中の Agent プラン、ご自身の API キー、または PenEcho モデルを利用できます。
 
-1.5.1 の新機能：Line ごとのデスクトップ内蔵ブラウザ、クイックスタートと複数コードフォルダ対応プロジェクト、Work 単位の停止と即時アーカイブ、Antigravity ACP ステアリング、Canvas 閲覧モード、大規模プロジェクトの高速読み込み。詳しくは [変更履歴](../../CHANGELOG.md#151) をご覧ください。
+1.5.1 の新機能：Line ごとのデスクトップ内蔵ブラウザ、既定でオンになり記憶される Orchestrator 付きのクイックスタート、複数コードフォルダ対応プロジェクト、Work 単位の停止と即時アーカイブ、プロジェクトへのコピーとドキュメントフォルダーごとの既読マーク、Work 結果の LaTeX、Windows DeepSeek Harness の検出と Antigravity の ACP/stream-json 選択、Canvas 閲覧モードと Cloud および Canvas/MCP の改善、大規模プロジェクトの高速読み込み。詳しくは [変更履歴](../../CHANGELOG.md#151) をご覧ください。
 
 ### ソースから実行する
 

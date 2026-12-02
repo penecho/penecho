@@ -253,7 +253,7 @@ test("A new or unsent child awaiting Git cannot appear after its coordinator is 
   const pending = [];
   t.mock.method(Git, "currentBranch", () => new Promise(resolve => pending.push(resolve)));
   const parent = "archive-job";
-  service.writeDoc(project, parent, F.setFront(F.initialLine({ title:"Archive job", id:"PE-1", status:"notes", steps:[F.noteStep({ words:"A job" })] }), { orchestrator:"yes" }));
+  service.writeDoc(project, parent, F.setFront(F.initialLine({ title:"Archive job", id:"PE-1", status:"notes", steps:[F.noteStep({ words:"A job" })] }), { orchestrator:"yes", code:root }));
   const requests = [true, false].map(run => orchestrator.call(project, { do:"create-line", title:run ? "Late work" : "Late draft", task:"A late request", agent:fast.id, kind:"code", run }, { session:parent }));
   const rejected = Promise.all(requests.map(request => assert.rejects(request, { code:"PARENT_STOPPED" })));
   await until(() => pending.length === 2, "both child creates reached Git");

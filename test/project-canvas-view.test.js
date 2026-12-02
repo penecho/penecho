@@ -18,6 +18,7 @@ function harness({ value, storage = new Map(), unavailable = false } = {}) {
   const run = { ready:false, documentId:"doc-one" };
   const context = {
     state, projectLinesRun:run, projectLinesInFront:() => active === run.documentId, projectLinesLocal:() => local,
+    projectLinesBlank:() => false, projectLinesContentBounds:() => null,
     localStorage:{ getItem:k => { if (unavailable) throw Error("blocked"); return storage.get(k) || null; }, setItem:(k,v) => { if (unavailable) throw Error("blocked"); storage.set(k,v); writes.push([k,v]); } },
     requestRender() {}, updateCoordinates() {}, setCanvasNavigationLocked:locked => { state.navigationLocked = locked; },
     setTimeout:(fn, ms) => { assert.equal(ms, 200); timers.set(++sequence, fn); return sequence; }, clearTimeout:id => timers.delete(id),
@@ -71,6 +72,7 @@ function panelHarness({ blank = false, doc = "topics/forecast.md" } = {}) {
   const panel = { element:{ hidden:true }, frame, button:{ setAttribute:(key,value) => { attrs[key] = value; } } };
   const show = vm.runInNewContext(`${panelFunctions}\nprojectLinesPanelShow`, {
     projectLinesHost:null, projectLinesPanel:panel, projectLinesTarget:{ project:"weather", source:"files/forecast/canvas.penecho.json", doc },
+    state:{ viewMode:false },
     projectLinesNothingYet:() => blank, projectLinesCanSave:() => true, projectLinesSave:async options => { saves.push(options); },
     keepCanvasContentsClearOfPanel:() => { cleared.push(panel.element.hidden); }, document:{ body:{ classList:{ toggle:(key,value) => classes.push([key,value]) } } }, URLSearchParams,
   });
