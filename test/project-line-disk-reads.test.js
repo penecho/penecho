@@ -59,6 +59,8 @@ let made = 0;
 function newService({ renderPage = null } = {}) {
   const n = ++made, watcher = fakeWatch();
   const service = new Service({ directory:path.join(temp, `state-${n}`), agents:createAgents({ env:{ PATH:"" } }), autoWatch:false, docsBase:path.join(temp, `docs-${n}`), folderWatch:{ watch:watcher.watch, enabled:true }, ...(renderPage ? { renderPage } : {}) });
+  // Background 50ms token-backfill loops otherwise race with counted()'s global fs hooks during async tests.
+  service.queueTokenBackfill = () => {};
   closing.push(() => service.close());
   const project = name => service.store.create({ name, docsPath:path.join(temp, `docs-${n}`, name) });
   return { service, watcher, project };
@@ -194,6 +196,7 @@ test("an Orchestrator call or another project's action does not make a project's
   const base = `http://127.0.0.1:${server.address().port}/api/lines`;
   const call = async (method, route, body) => (await fetch(`${base}${route}`, { method, headers:body !== undefined ? { "content-type":"application/json" } : {}, ...(body !== undefined ? { body:JSON.stringify(body) } : {}) })).status;
   const { service } = lines, walks = new Map(), walk = service.store.walk.bind(service.store);
+  service.queueTokenBackfill = () => {};
   service.store.walk = (project, options) => { walks.set(project.id, (walks.get(project.id) || 0) + 1); return walk(project, options); };
   const a = service.store.create({ name:"A", docsPath:path.join(docsBase, "A") }), b = service.store.create({ name:"B", docsPath:path.join(docsBase, "B") });
   for (const p of [a, b]) write(p, "lines/one.md", lineText("One", "one"));
@@ -311,6 +314,7 @@ test("Antigravity summary DB and idle historical conversations are not re-querie
   dbDesk.close();
   const env = { HOME:home, PATH:"" };
   const service = new Service({ directory:state, agents:createAgents({ env }), autoWatch:false, docsBase:root });
+  service.queueTokenBackfill = () => {};
   closing.push(() => service.close());
   const project = service.store.create({ name:"AgIdle", docsPath:docs, codePath:code });
   project.createdAt = Date.now() - 30 * 60000; project.followSince = project.createdAt; service.store.save();
