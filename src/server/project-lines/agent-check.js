@@ -50,6 +50,8 @@ function prompt(agent, problem, facts, steps, done) {
 const checkLine = (agent, signIn) => `When it works, \`${agent.cli} --version\` prints a version${signIn ? ` and \`${agent.cli} ${signIn.args.join(" ")}\` says it is signed in` : ""}.`;
 // Windows PowerShell 5.1 asks before each Invoke-WebRequest that lacks -UseBasicParsing, which holds an agent up.
 const POWERSHELL_QUIET = "$PSDefaultParameterValues['Invoke-WebRequest:UseBasicParsing']=$true";
+// An install is one plain ask: any agent knows how to install a CLI, so the prompt only names it and its official installer.
+const installPrompt = agent => `Install the latest version of the ${agent.name} CLI (\`${agent.cli}\`) on this computer${agent.install ? `, with its official installer: \`${agent.install}\`` : ""}.`;
 const installStep = agent => agent.install ? `${agent.install.startsWith("irm ") ? `In Windows PowerShell run \`${POWERSHELL_QUIET}\` first, so it does not stop to ask. ` : ""}Install it with \`${agent.install}\`, or the way its official instructions say for this system.` : `Install the \`${agent.cli}\` command from ${agent.installFrom || "its official instructions"}.`;
 
 // Whether anything answers at a model's address. Any reply counts: only silence means a run would wait there until it gives up.
@@ -122,7 +124,7 @@ async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, mode
     if (agent.app?.enough && !agent.cli) return out;
     if (agent.app?.enough) {
       add("tip", { title:`Runs from PenEcho need the ${agent.cli} command`, detail:`${agent.app.name} is here for pasting asks into.`, fix:installStep(agent), command:agent.install,
-        prompt:prompt(agent, `its app is installed, but the \`${agent.cli}\` command is not, so PenEcho cannot run it in the background.`, [pathFact], [installStep(agent), "Make sure it is in one of the folders PenEcho looks in."], checkLine(agent)) });
+        prompt:installPrompt(agent) });
       return out;
     }
     const elsewhere = agent.cli ? await findElsewhere(agent.cli, env, run) : "";
@@ -138,7 +140,7 @@ async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, mode
     if (!agent.cli && agent.installFrom) out.problems.push({ kind:"tip", title:"Not installed", fix:`Install the ${agent.name} app from ${agent.installFrom}.`,
       prompt:prompt(agent, "it is not installed, and I would like to use it with PenEcho.", [], [`Tell me where to download the ${agent.name} app for this system from ${agent.installFrom}. I will install it and sign in myself.`], `When it works, ${agent.name} is in the Applications folder.`) });
     if (agent.cli) out.problems.push({ kind:"tip", title:"Not installed", fix:installStep(agent), command:agent.install,
-      prompt:prompt(agent, `it is not installed, and I would like to use it from PenEcho.`, [pathFact], [installStep(agent), "Make sure it is in one of the folders PenEcho looks in.", ...(agent.signIn ? [`Then tell me to run \`${agent.signIn.login}\` myself to sign in.`] : [])], checkLine(agent, agent.signIn)) });
+      prompt:installPrompt(agent) });
     return out;
   }
 

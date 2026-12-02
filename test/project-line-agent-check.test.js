@@ -103,7 +103,7 @@ test("not installed is listed with an install prompt, and is not counted as a pr
   assert.equal(problems, 0);
   assert.equal(agents[0].state, "missing");
   assert.equal(agents[0].problems[0].command, "curl -fsSL https://opencode.ai/install | bash");
-  assert.match(agents[0].problems[0].prompt, /Install it with `curl -fsSL https:\/\/opencode.ai\/install \| bash`/);
+  assert.equal(agents[0].problems[0].prompt, "Install the latest version of the Opencode CLI (`opencode`) on this computer, with its official installer: `curl -fsSL https://opencode.ai/install | bash`.");
 });
 
 test("an app alone is ready to paste into, with a tip for runs; an old app gets a tip too", async () => {
