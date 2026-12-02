@@ -3,6 +3,7 @@ require("./helpers/safety.js");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const vm = require("node:vm");
 const sharp = require("sharp");
@@ -145,7 +146,7 @@ test("makePicture places a diagram inside the safe viewport without overlapping 
 });
 
 test("Service.canvasInfo supports haveSha unchanged fast path and writeCanvas returns fresh sha", async () => {
-  const dir = fs.mkdtempSync(path.join(ROOT, ".tmp-check", "canvas-sha-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "canvas-sha-"));
   const docs = path.join(dir, "docs");
   fs.mkdirSync(docs, { recursive:true });
   const service = new Service({
