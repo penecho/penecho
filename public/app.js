@@ -27545,7 +27545,7 @@ var canvasDocumentIdentity = (() => {
         let value={...input};const former=old.get(input.id),object=former&&canvasDocumentsObject(doc,former.objectId);
         if(object&&(input.type==="text")!==(object.kind==="text"))throw canvasDocumentsError("KIND_MISMATCH","Keep each element's type or use a new element ID.");
         if(input.type==="text") {const record=await renderedTextBoxRecord({text:input.text,x:0,y:0,fontSize:input.fontSize||20,maxWidth:input.width||260,fontFamily:state.aiFont,color:input.color||state.inkColor});if(!record)throw canvasDocumentsError("INVALID_TEXT","The text could not be rendered.");value={...value,width:record.w,height:record.h,record};}
-        if(object&&!["line","arrow","path"].includes(input.type)){value.x=(object.item.x-previous.origin.x)/worldPerPixel;value.y=(object.item.y-previous.origin.y)/worldPerPixel;value.width=object.item.w/worldPerPixel;value.height=object.item.h/worldPerPixel;}
+        if(object&&!["line","arrow","path"].includes(input.type)){value.x=(object.item.x-previous.origin.x)/worldPerPixel;value.y=(object.item.y-previous.origin.y)/worldPerPixel;value.width=object.item.w/worldPerPixel;value.height=object.item.h/worldPerPixel;if(input.type==="text")value.align="start";}
         inputs.push(value);
       }
       scene=mcpPrimitiveLayout(inputs);
