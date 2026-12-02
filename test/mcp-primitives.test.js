@@ -15,7 +15,7 @@ function harness(){
  });
  const source=fs.readFileSync('src/client/app/ai-runtime.js','utf8'),start=source.indexOf('  function compileExpression('),end=source.indexOf('  async function plotObjectImage',start);
  const runtime=fs.readFileSync('src/client/app/mcp-runtime.js','utf8'),bounds=runtime.slice(runtime.indexOf('  function mcpTaskBounds('),runtime.indexOf('  const MCP_PRESENTATION_SIZES')),placement=runtime.slice(runtime.indexOf('  function mcpSourcePlacement('),runtime.indexOf('  function mcpArrange('));
- vm.runInContext(bounds+placement+source.slice(start,end)+fs.readFileSync('src/client/app/mcp-primitives.js','utf8')+';globalThis.api={mcpPrimitiveLayout,mcpPlotView,mcpPresentPrimitives};',context);
+ vm.runInContext(bounds+placement+source.slice(start,end)+fs.readFileSync('src/client/app/mcp-primitives.js','utf8')+';globalThis.api={mcpPrimitiveLayout,mcpPrimitiveRaster,mcpPlotView,mcpPresentPrimitives};',context);
  return {context,...context.api,saved};
 }
 test('node layout and ID connectors require no client coordinates',()=>{
@@ -50,6 +50,79 @@ test('invalid batch and revoked asynchronous preparation leave Canvas untouched'
  await assert.rejects(h.mcpPresentPrimitives(session,args,'drawing',{}),/label is too long/);assert.equal(h.saved.length,0);assert.equal(h.context.state.textBoxes.length,0);assert.equal(session.artifacts.size,0);
  h.context.renderedTextBoxRecord=async raw=>{h.context.state.userRevision++;return {id:'t',w:100,h:40,...raw};};
  await assert.rejects(h.mcpPresentPrimitives(session,{...args,items:[args.items[0]]},'drawing',{}));assert.equal(h.saved.length,0);
+});
+test('shape labels wrap by word, share a readable size and shrink alone when needed',()=>{
+ const h=harness(),short='alpha bravo',medium='alpha bravo charlie delta echo foxtrot golf hotel india juliet',
+  long='alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november';
+ const scene=h.mcpPrimitiveLayout([
+  {id:'a',type:'rect',x:0,y:0,width:216,height:116,text:short},
+  {id:'b',type:'rect',x:0,y:200,width:216,height:116,text:medium},
+  {id:'c',type:'rect',x:0,y:400,width:216,height:116,text:long},
+  {id:'d',type:'rect',x:0,y:600,width:216,height:116,text:'One\nTwo'}]);
+ const [a,b,c,d]=scene.items;
+ assert.equal(a.fontSize,16);assert.equal(b.fontSize,16);assert.equal(c.fontSize,13);assert.equal(d.fontSize,16);
+ assert.equal(d.label.lines.join('|'),'One|Two');
+ assert.equal(b.label.lines.length,4);assert.equal(b.label.lines.join(' '),medium,'whole words stay together');
+ assert.equal(c.label.lines.length,5);assert.equal(c.label.lines.join(' '),long);
+ assert.throws(()=>h.mcpPrimitiveLayout([{id:'x',type:'rect',width:216,height:116,text:'x'.repeat(1000)}]),/label is too long/);
+});
+test('ellipse labels use about 0.7 of the box and CJK breaks between characters',()=>{
+ const h=harness(),text='alpha bravo charlie delta echo foxtrot';
+ assert.equal(h.mcpPrimitiveLayout([{id:'r',type:'rect',x:0,y:0,width:216,height:116,text}]).items[0].fontSize,18);
+ assert.equal(h.mcpPrimitiveLayout([{id:'e',type:'ellipse',x:0,y:0,width:216,height:116,text}]).items[0].fontSize,16);
+ const cjk=h.mcpPrimitiveLayout([{id:'c',type:'rect',x:0,y:0,width:216,height:116,text:'中文'.repeat(15)}]).items[0];
+ assert.equal(cjk.fontSize,18);assert.equal(cjk.label.lines.map(line=>line.length).join(','),'18,12');
+});
+test('connectors meet the drawn rectangle and ellipse edges with a small gap',()=>{
+ const h=harness(),scene=h.mcpPrimitiveLayout([
+  {id:'a',type:'rect',x:0,y:0,width:200,height:100},
+  {id:'b',type:'ellipse',x:400,y:0,width:200,height:100},
+  {id:'e',type:'arrow',from:'a',to:'b'}]);
+ assert.equal(scene.items[2].points.map(point=>`${point.x},${point.y}`).join(' '),'197,50 403,50');
+});
+test('connectors between the same pair run side by side and clear a labelled one',()=>{
+ const h=harness(),scene=h.mcpPrimitiveLayout([
+  {id:'a',type:'rect',x:0,y:0,width:200,height:100},
+  {id:'b',type:'rect',x:400,y:0,width:200,height:100},
+  {id:'ab',type:'arrow',from:'a',to:'b',text:'calls',fontSize:14},
+  {id:'ba',type:'arrow',from:'b',to:'a'}]);
+ const [out,back]=scene.items.slice(2),label=out.connectorLabel;
+ assert.equal(Math.abs(out.points[0].y-back.points[0].y),14);
+ assert.equal(label.size,14);assert.equal(label.lines.join('|'),'calls');assert.equal(label.x,300);assert.ok(label.y<out.points[0].y-6);
+ assert.ok(out.box.y<=label.y-label.h/2&&out.box.y+out.box.h>=label.y+label.h/2);
+ assert.ok(out.box.x<=label.x-label.w/2&&out.box.x+out.box.w>=label.x+label.w/2);
+ const upright=h.mcpPrimitiveLayout([{id:'a',type:'rect',x:0,y:0,width:100,height:100},{id:'b',type:'rect',x:0,y:300,width:100,height:100},{id:'e',type:'arrow',from:'a',to:'b',text:'writes'}]).items[2];
+ assert.ok(upright.connectorLabel.x>upright.points[0].x+6);assert.equal(upright.connectorLabel.y,200);
+ // A labelled return connector puts its label on its own outer side, not across the other line.
+ const pair=h.mcpPrimitiveLayout([{id:'a',type:'rect',x:0,y:0,width:200,height:100},{id:'b',type:'rect',x:400,y:0,width:200,height:100},{id:'ab',type:'arrow',from:'a',to:'b',text:'calls'},{id:'ba',type:'arrow',from:'b',to:'a',text:'replies'}]).items.slice(2);
+ assert.ok(pair[0].connectorLabel.y<pair[0].points[0].y&&pair[0].points[0].y<pair[1].points[0].y&&pair[1].points[0].y<pair[1].connectorLabel.y-pair[1].connectorLabel.h/2);
+ const vertical=h.mcpPrimitiveLayout([{id:'s',type:'rect',x:0,y:0,width:200,height:100},{id:'q',type:'ellipse',x:0,y:300,width:200,height:100},{id:'sq',type:'arrow',from:'s',to:'q',text:'events'},{id:'qs',type:'arrow',from:'q',to:'s'}]).items.slice(2);
+ const otherX=vertical[1].points[0].x,labelBox=vertical[0].connectorLabel;
+ assert.ok(otherX<labelBox.x-labelBox.w/2||otherX>labelBox.x+labelBox.w/2,'the label does not cross the return connector');
+});
+test('text alignment treats x as the start, centre or end edge',()=>{
+ const h=harness();
+ for(const [align,x] of [['start',500],['middle',450],['end',400]]){
+  const item=h.mcpPrimitiveLayout([{id:'t',type:'text',text:'Heading',x:500,y:40,width:100,height:40,align}]).items[0];
+  assert.equal(item.box.x,x,align);
+ }
+ assert.equal(h.mcpPrimitiveLayout([{id:'t',type:'text',text:'Heading',x:500,y:40,width:100,height:40}]).items[0].box.x,500);
+});
+test('middle-aligned text keeps x as its centre across updates',async()=>{
+ const h=harness(),session={artifacts:new Map()},args={artifactId:'head',title:'Head',items:[{id:'h',type:'text',text:'Heading',x:500,y:40,width:100,align:'middle'}]};
+ await h.mcpPresentPrimitives(session,args,'drawing',{});
+ const text=h.context.state.textBoxes[0],origin=session.artifacts.get(args.artifactId).origin.x;
+ assert.equal(text.x-origin,450);
+ const frame={x:text.x,y:text.y};
+ await h.mcpPresentPrimitives(session,args,'drawing',{});
+ assert.deepEqual([h.context.state.textBoxes[0].x,h.context.state.textBoxes[0].y],[frame.x,frame.y]);
+});
+test('native raster draws wrapped label lines instead of characters',()=>{
+ const h=harness(),calls=[],base=h.context.offscreen;
+ h.context.offscreen=(w,height)=>{const canvas=base(w,height),context=canvas.getContext;canvas.getContext=()=>{const q=context();return new Proxy(q,{get:(target,key)=>key==='fillText'?(text=>calls.push(text)):target[key]||(()=>{})});};return canvas;};
+ const item=h.mcpPrimitiveLayout([{id:'a',type:'rect',x:0,y:0,width:216,height:116,text:'alpha bravo charlie delta echo foxtrot golf hotel india juliet'}]).items[0];
+ h.mcpPrimitiveRaster(item);
+ assert.equal(calls.join('|'),item.label.lines.join('|'));assert.equal(calls.length,4);
 });
 test('updating one label reuses unchanged text and raster content',async()=>{
  const h=harness(),session={artifacts:new Map()},args={artifactId:'flow',title:'Flow',items:[{id:'a',type:'rect',text:'Plan'},{id:'b',type:'ellipse',text:'Build'},{id:'c',type:'text',text:'Review'}]};

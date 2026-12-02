@@ -23945,6 +23945,71 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   canvasAgentCanvasDidChange();
   // Bounded MCP content preparation. Native text/image records share Canvas history and capture.
   // Authoring pixels remain raster pixels; only the placed frame enters world space.
+  var MCP_LABEL_MAX=18,MCP_LABEL_SHARED_MIN=14,MCP_LABEL_MIN=11,MCP_LABEL_LEADING=1.4,MCP_ARROW_LABEL_SIZE=14;
+  var MCP_LABEL_WIDE=/[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u;
+  var MCP_LABEL_WORDS=new RegExp(`\\s+|${MCP_LABEL_WIDE.source}|(?:(?!${MCP_LABEL_WIDE.source})\\S)+`,'gu');
+  var mcpLabelContext=null;
+  // Same measurement as the raster: shape labels wrap, shrink to 11px and only then fail.
+  function mcpTextWidth(text,size) {
+    if(mcpLabelContext===null){
+      try{mcpLabelContext=offscreen(8,8).getContext('2d')||false;}catch{mcpLabelContext=false;}
+    }
+    if(!mcpLabelContext||typeof mcpLabelContext.measureText!=='function'){
+      let width=0;for(const ch of String(text))width+=MCP_LABEL_WIDE.test(ch)?size:size*.55;return width;
+    }
+    mcpLabelContext.font=`${size}px system-ui, sans-serif`;
+    return mcpLabelContext.measureText(String(text)).width;
+  }
+  function mcpWidestWord(text,size) {
+    let widest=0;
+    for(const word of String(text).match(/[^\s\u2e80-\u9fff\uac00-\ud7a3\uf900-\ufaff\uff00-\uffef]+/gu)||[])widest=Math.max(widest,mcpTextWidth(word,size));
+    return widest;
+  }
+  function mcpLabelLines(text,size,maxWidth) {
+    const lines=[];
+    for(const paragraph of String(text).replace(/\r/g,'').split('\n')){
+      let line='';
+      for(const part of paragraph.match(MCP_LABEL_WORDS)||[]){
+        if(mcpTextWidth(line+part,size)<=maxWidth){line+=part;continue;}
+        if(/^\s+$/.test(part)){lines.push(line.trimEnd());line='';continue;}
+        if(line.trim())lines.push(line.trimEnd());
+        line='';
+        for(const ch of part){
+          if(line&&mcpTextWidth(line+ch,size)>maxWidth){lines.push(line);line='';}
+          line+=ch;
+        }
+      }
+      lines.push(line.trimEnd());
+    }
+    return lines;
+  }
+  function mcpLabelFit(text,width,height,max=MCP_LABEL_MAX) {
+    for(let size=Math.min(max,64);size>=MCP_LABEL_MIN;size--){
+      if(mcpWidestWord(text,size)>width)continue;
+      if(mcpLabelLines(text,size,width).length*size*MCP_LABEL_LEADING<=height)return size;
+    }
+    return null;
+  }
+  function mcpShapeLabelArea(item,box) {
+    // The raster draws shapes 8px inside their frame (mcpPrimitiveRaster's pad).
+    return item.type==='ellipse'
+      ? {w:Math.max(16,(box.w-16)*.7),h:Math.max(12,(box.h-16)*.7)}
+      : {w:Math.max(16,box.w-32),h:Math.max(12,box.h-24)};
+  }
+  // Where a ray from o along d leaves a rectangle or ellipse, pushed out by gap.
+  function mcpRayExit(box,round,o,d,gap) {
+    const length=Math.hypot(d.x,d.y)||1,cx=box.x+box.w/2,cy=box.y+box.h/2,rx=box.w/2,ry=box.h/2;
+    let t;
+    if(round){
+      const ux=(o.x-cx)/rx,uy=(o.y-cy)/ry,vx=d.x/rx,vy=d.y/ry,a=vx*vx+vy*vy,b=2*(ux*vx+uy*vy),c=ux*ux+uy*uy-1;
+      t=(-b+Math.sqrt(Math.max(0,b*b-4*a*c)))/(2*a);
+    }else{
+      const tx=d.x>0?(cx+rx-o.x)/d.x:d.x<0?(cx-rx-o.x)/d.x:Infinity;
+      const ty=d.y>0?(cy+ry-o.y)/d.y:d.y<0?(cy-ry-o.y)/d.y:Infinity;
+      t=Math.min(tx,ty);
+    }
+    return {x:o.x+d.x*t+d.x/length*gap,y:o.y+d.y*t+d.y/length*gap};
+  }
   function mcpPrimitiveWorldBox(box, worldPerPixel, origin = {x:0,y:0}) {
     return {x:origin.x+box.x*worldPerPixel,y:origin.y+box.y*worldPerPixel,w:box.w*worldPerPixel,h:box.h*worldPerPixel};
   }
@@ -23960,23 +24025,66 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
           if(!hit)break;
           x=hit.x+hit.w+48;if(x+w>1000){x=24;y=Math.max(y+148,hit.y+hit.h+48);}
         }
+      }else if(item.type==='text'&&item.align){
+        if(item.align==='middle')x-=w/2;
+        else if(item.align==='end')x-=w;
       }
       const box={x,y,w,h},entry={...item,box};nodes.set(item.id,entry);result.push(entry);occupied.push(box);
     }
-    for(const item of items.filter(item=>['line','arrow','path'].includes(item.type))){
-      let points=item.points;
-      if(item.from){
-        const a=nodes.get(item.from)?.box,b=nodes.get(item.to)?.box;
+    // Labels without their own size share one size, so rows of boxes read evenly.
+    const labelled=[];
+    for(const entry of nodes.values()){
+      if(!entry.text||!['rect','ellipse'].includes(entry.type))continue;
+      const area=mcpShapeLabelArea(entry,entry.box),own=entry.fontSize??null,fit=mcpLabelFit(entry.text,area.w,area.h,own??MCP_LABEL_MAX);
+      if(fit===null)throw Error('Node label is too long. Increase its height or shorten the text.');
+      labelled.push({entry,area,own,fit});
+    }
+    const sharedFits=labelled.filter(label=>label.own===null&&label.fit>=MCP_LABEL_SHARED_MIN).map(label=>label.fit);
+    const shared=sharedFits.length?Math.min(...sharedFits):MCP_LABEL_SHARED_MIN;
+    for(const label of labelled){
+      const size=label.own===null?Math.min(shared,label.fit):label.fit;
+      label.entry.fontSize=size;
+      label.entry.label={size,lines:mcpLabelLines(label.entry.text,size,label.area.w)};
+    }
+    const groups=new Map(),connectors=items.filter(item=>['line','arrow','path'].includes(item.type));
+    for(const item of connectors){
+      if(item.from===undefined)continue;
+      const key=[item.from,item.to].sort().join('\u0000');
+      groups.set(key,[...(groups.get(key)||[]),item]);
+    }
+    for(const item of connectors){
+      let points=item.points,label=null,shift=0;
+      if(item.from!==undefined){
+        const a=nodes.get(item.from),b=nodes.get(item.to);
         if(!a||!b)throw Error('Connector endpoints must reference nodes in this drawing.');
-        const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2,dx=bx-ax,dy=by-ay;
+        const ax=a.box.x+a.box.w/2,ay=a.box.y+a.box.h/2,bx=b.box.x+b.box.w/2,by=b.box.y+b.box.h/2,dx=bx-ax,dy=by-ay;
         if(!dx&&!dy)throw Error('Connector endpoints overlap. Move the nodes apart.');
-        const edge=(box,dx,dy)=>{const scale=1/Math.max(Math.abs(dx)/(box.w/2),Math.abs(dy)/(box.h/2));return {x:box.x+box.w/2+dx*scale,y:box.y+box.h/2+dy*scale};};
-        points=[edge(a,dx,dy),edge(b,-dx,-dy)];
+        // Connectors between the same two shapes run side by side rather than on top of each other.
+        const group=groups.get([item.from,item.to].sort().join('\u0000')),length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
+        const sign=item.from<=item.to?1:-1,gap=4+(item.strokeWidth||2)/2;
+        shift=(group.indexOf(item)-(group.length-1)/2)*14*sign;
+        const drawn=box=>({x:box.x+8,y:box.y+8,w:Math.max(1,box.w-16),h:Math.max(1,box.h-16)});
+        points=[
+          mcpRayExit(drawn(a.box),a.type==='ellipse',{x:ax+nx*shift,y:ay+ny*shift},{x:dx,y:dy},gap),
+          mcpRayExit(drawn(b.box),b.type==='ellipse',{x:bx+nx*shift,y:by+ny*shift},{x:-dx,y:-dy},gap),
+        ];
       }
       if(!points||points.length<2)throw Error('A path needs at least two points.');
-      const left=Math.min(...points.map(p=>p.x))-20,top=Math.min(...points.map(p=>p.y))-20,
-        w=Math.max(80,Math.max(...points.map(p=>p.x))-left+20),h=Math.max(80,Math.max(...points.map(p=>p.y))-top+20);
-      result.push({...item,points,box:{x:left,y:top,w,h}});
+      if(item.text){
+        const size=item.fontSize||MCP_ARROW_LABEL_SIZE,lines=mcpLabelLines(item.text,size,Math.max(220,mcpWidestWord(item.text,size)));
+        const first=points[0],last=points.at(-1),dx=last.x-first.x,dy=last.y-first.y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
+        // Above a level connector, to the right of an upright one; clear by the label's half-extent.
+        // One of a side-by-side pair puts its label on its outer side, clear of the other.
+        const side=shift?Math.sign(shift):Math.abs(ny)>=Math.abs(nx)?(ny<0?1:-1):(nx>0?1:-1);
+        const halfW=Math.max(0,...lines.map(line=>mcpTextWidth(line,size)))/2,halfH=size*MCP_LABEL_LEADING*lines.length/2;
+        const offset=6+Math.abs(nx)*halfW+Math.abs(ny)*halfH;
+        label={size,lines,w:halfW*2,h:halfH*2,x:(first.x+last.x)/2+nx*offset*side,y:(first.y+last.y)/2+ny*offset*side};
+      }
+      let left=Math.min(...points.map(p=>p.x))-20,top=Math.min(...points.map(p=>p.y))-20,right=Math.max(...points.map(p=>p.x))+20,bottom=Math.max(...points.map(p=>p.y))+20;
+      if(label){left=Math.min(left,label.x-label.w/2-20);top=Math.min(top,label.y-label.h/2-20);right=Math.max(right,label.x+label.w/2+20);bottom=Math.max(bottom,label.y+label.h/2+20);}
+      const entry={...item,points,box:{x:left,y:top,w:Math.max(80,right-left),h:Math.max(80,bottom-top)}};
+      if(label){entry.fontSize=label.size;entry.connectorLabel=label;}
+      result.push(entry);
     }
     let bounds=null;
     for(const item of result)bounds=unionDirtyBounds(bounds,item.box);
@@ -23996,12 +24104,11 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       }
     }
     if(['rect','ellipse'].includes(item.type))q.fill();q.stroke();
-    if(item.text){
-      const font=item.fontSize||18,lineHeight=font*1.4,maxWidth=box.w-32,lines=[];let line='';
-      q.font=`${font}px system-ui, sans-serif`;q.fillStyle=item.color||state.inkColor||'#375b68';q.textAlign='center';q.textBaseline='middle';
-      for(const char of item.text){if(char==='\n'||(line&&q.measureText(line+char).width>maxWidth)){lines.push(line);line=char==='\n'?'':char;}else line+=char;}lines.push(line);
-      if(lines.length*lineHeight>box.h-24)throw Error('Node label is too long. Increase its height or shorten the text.');
-      lines.forEach((text,index)=>q.fillText(text,box.w/2,box.h/2+(index-(lines.length-1)/2)*lineHeight));
+    const label=item.connectorLabel||item.label;
+    if(label&&label.lines.length){
+      const x=item.connectorLabel?label.x-box.x:box.w/2,y=item.connectorLabel?label.y-box.y:box.h/2;
+      q.font=`${label.size}px system-ui, sans-serif`;q.fillStyle=item.color||state.inkColor||'#375b68';q.textAlign='center';q.textBaseline='middle';
+      label.lines.forEach((text,index)=>q.fillText(text,x,y+(index-(label.lines.length-1)/2)*label.size*MCP_LABEL_LEADING));
     }
     return canvas;
   }
@@ -24044,6 +24151,8 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
           if((item.type==='text')!==(object.kind==='text'))throw Error('Changing a text object into a shape requires a new element id.');
           item.x=(object.item.x-previous.origin.x)/worldPerPixel;item.y=(object.item.y-previous.origin.y)/worldPerPixel;
           item.width=object.item.w/worldPerPixel;item.height=object.item.h/worldPerPixel;
+          // The stored frame is already the aligned left edge; aligning again would drift it.
+          if(item.type==='text')item.align='start';
         }
         items.push(item);
       }
@@ -24051,7 +24160,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       for(const item of scene.items){
         if(item.type==='text')prepared.push({id:item.id,kind:'text',record:item.record,box:item.box,source:item.source});
         else {
-          const renderKey=JSON.stringify({type:item.type,text:item.text,font:item.fontSize,color:item.color||state.inkColor,fill:item.fill,stroke:item.strokeWidth,w:item.box.w,h:item.box.h,points:item.points?.map(p=>({x:p.x-item.box.x,y:p.y-item.box.y}))}),former=old.get(item.id),object=former&&canvasAgentObject(former.objectId),reuse=former?.renderKey===renderKey&&object?.kind==='image';
+          const renderKey=JSON.stringify({type:item.type,text:item.text,font:item.fontSize,color:item.color||state.inkColor,fill:item.fill,stroke:item.strokeWidth,w:item.box.w,h:item.box.h,points:item.points?.map(p=>({x:p.x-item.box.x,y:p.y-item.box.y})),label:item.label?.lines,connectorLabel:item.connectorLabel?{size:item.connectorLabel.size,lines:item.connectorLabel.lines,x:item.connectorLabel.x,y:item.connectorLabel.y}:undefined}),former=old.get(item.id),object=former&&canvasAgentObject(former.objectId),reuse=former?.renderKey===renderKey&&object?.kind==='image';
           const image=reuse?object.item.image:mcpPrimitiveRaster(item),blob=reuse?object.item.blob:await canvasBlob(image,undefined,undefined,execution);
           canvasAgentAssertToolExecution(execution);
           prepared.push({id:item.id,kind:'image',image,blob,box:item.box,preserveFrame:!item.from,renderKey});

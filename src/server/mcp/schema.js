@@ -22,6 +22,7 @@ const MAX_MESSAGES_PER_PAGE = 50;
 const MAX_REQUEST_IDS = 50;
 const DRAW_TYPES = new Set(["text", "rect", "ellipse", "line", "arrow", "path"]);
 const DRAW_NODE_TYPES = new Set(["text", "rect", "ellipse"]);
+const DRAW_TEXT_ALIGNS = new Set(["start", "middle", "end"]);
 const COLOR_PATTERN = /^(?:#[0-9A-Fa-f]{3}|#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{8}|transparent)$/;
 const COMPLETION_STATUSES = new Set(["done","waiting","error"]);
 const SESSION_STATUSES = new Set(["working", "waiting", "done", "error"]);
@@ -147,11 +148,13 @@ function validateDrawItems(value) {
     object(entry, label);
     const type = enumValue(entry.type, DRAW_TYPES, `${label}.type`);
     const common = new Set(["id", "type", "color", "fill", "strokeWidth"]);
-    const allowed = DRAW_NODE_TYPES.has(type)
-      ? new Set([...common, "text", "x", "y", "width", "height", "fontSize"])
+    const allowed = type === "text"
+      ? new Set([...common, "text", "x", "y", "width", "height", "fontSize", "align"])
+      : type === "rect" || type === "ellipse"
+        ? new Set([...common, "text", "x", "y", "width", "height", "fontSize"])
         : type === "path"
           ? new Set([...common, "points"])
-          : new Set([...common, "points", "from", "to"]);
+          : new Set([...common, "points", "from", "to", "text", "fontSize"]);
     exactKeys(entry, allowed, label);
     const id = string(entry.id, `${label}.id`, { max:64 });
     if (ids.has(id)) invalid(`Duplicate item id: ${id}.`);
@@ -160,6 +163,9 @@ function validateDrawItems(value) {
     if (entry.color !== undefined) output.color = color(entry.color, `${label}.color`);
     if (entry.fill !== undefined) output.fill = color(entry.fill, `${label}.fill`);
     if (entry.strokeWidth !== undefined) output.strokeWidth = finiteNumber(entry.strokeWidth, `${label}.strokeWidth`, { min:1, max:12 });
+    if (type === "text" || entry.text !== undefined) output.text = drawText(entry.text, `${label}.text`);
+    if (entry.fontSize !== undefined) output.fontSize = finiteNumber(entry.fontSize, `${label}.fontSize`, { min:12, max:64 });
+    if (type === "text" && entry.align !== undefined) output.align = enumValue(entry.align, DRAW_TEXT_ALIGNS, `${label}.align`);
     if (DRAW_NODE_TYPES.has(type)) {
       optionalPair(entry, "x", "y", `${label}.x and ${label}.y`);
       if (entry.x !== undefined) {
@@ -169,8 +175,6 @@ function validateDrawItems(value) {
       const minimumSize = type === "text" ? 8 : 80;
       if (entry.width !== undefined) output.width = finiteNumber(entry.width, `${label}.width`, { min:minimumSize, max:1_200 });
       if (entry.height !== undefined) output.height = finiteNumber(entry.height, `${label}.height`, { min:minimumSize, max:1_200 });
-      if (type === "text" || entry.text !== undefined) output.text = drawText(entry.text, `${label}.text`);
-      if (entry.fontSize !== undefined) output.fontSize = finiteNumber(entry.fontSize, `${label}.fontSize`, { min:12, max:64 });
     } else if (type === "path") {
       output.points = validatePoints(entry.points, `${label}.points`);
       totalPoints += output.points.length;
@@ -679,8 +683,8 @@ const TOOLS = [
 
   {
     name:"penecho_draw",
-    description:"Create/update a few simple native raster shapes/text or explicitly requested native drawing using stable artifactId. Item coordinates are local scene coordinates; omitted coordinates use auto-layout. Rect/ellipse minimum80. The host places the artifact. No editable vector handles; capture is opt-in.",
-    inputSchema:{ type:"object", additionalProperties:false, required:["sessionId","artifactId","title","items"], properties:{ sessionId:{type:"string",minLength:1,maxLength:128}, artifactId:{type:"string",minLength:1,maxLength:128}, title:{type:"string",minLength:1,maxLength:MAX_TITLE_CHARS}, items:{type:"array",minItems:1,maxItems:MAX_DRAW_ITEMS,items:{type:"object",additionalProperties:false,required:["id","type"],properties:{id:{type:"string",minLength:1,maxLength:64},type:{type:"string",enum:[...DRAW_TYPES]},text:{type:"string",minLength:1,maxLength:1_000},x:{type:"number",minimum:0,maximum:2_400},y:{type:"number",minimum:0,maximum:2_400},width:{type:"number",minimum:8,maximum:1_200},height:{type:"number",minimum:8,maximum:1_200},color:{type:"string",pattern:COLOR_PATTERN.source},fill:{type:"string",pattern:COLOR_PATTERN.source},fontSize:{type:"number",minimum:12,maximum:64},strokeWidth:{type:"number",minimum:1,maximum:12},points:{type:"array",minItems:2,maxItems:MAX_DRAW_POINTS,items:{type:"object",additionalProperties:false,required:["x","y"],properties:{x:{type:"number",minimum:0,maximum:2_400},y:{type:"number",minimum:0,maximum:2_400}}}},from:{type:"string",minLength:1,maxLength:64},to:{type:"string",minLength:1,maxLength:64}},allOf:[{if:{required:["type"],properties:{type:{enum:["rect","ellipse"]}}},then:{properties:{width:{minimum:80},height:{minimum:80}}}}]}}, capture:{type:"boolean",default:false}, presentation:presentationSchema({allowSize:false}) } },
+    description:"Create/update a few simple native raster shapes/text or explicitly requested native drawing using stable artifactId. Put words inside a rect/ellipse with text, not as separate text items; join shapes with from/to and give a line/arrow text for its label; leave at least 40 units between shapes (more when a connector is labelled); align:\"middle\" centres a heading over boxes. Item coordinates are local scene coordinates; omitted coordinates use auto-layout. Rect/ellipse minimum80. The host places the artifact. No editable vector handles; capture is opt-in.",
+    inputSchema:{ type:"object", additionalProperties:false, required:["sessionId","artifactId","title","items"], properties:{ sessionId:{type:"string",minLength:1,maxLength:128}, artifactId:{type:"string",minLength:1,maxLength:128}, title:{type:"string",minLength:1,maxLength:MAX_TITLE_CHARS}, items:{type:"array",minItems:1,maxItems:MAX_DRAW_ITEMS,items:{type:"object",additionalProperties:false,required:["id","type"],properties:{id:{type:"string",minLength:1,maxLength:64},type:{type:"string",enum:[...DRAW_TYPES]},text:{type:"string",minLength:1,maxLength:1_000,description:"A rect/ellipse centred label, a text item's words, or a line/arrow label."},align:{type:"string",enum:[...DRAW_TEXT_ALIGNS],description:"Text items only: x is the left edge (start), centre (middle) or right edge (end)."},x:{type:"number",minimum:0,maximum:2_400,description:"Local coordinates; omit x and y together for auto-layout."},y:{type:"number",minimum:0,maximum:2_400},width:{type:"number",minimum:8,maximum:1_200},height:{type:"number",minimum:8,maximum:1_200},color:{type:"string",pattern:COLOR_PATTERN.source},fill:{type:"string",pattern:COLOR_PATTERN.source},fontSize:{type:"number",minimum:12,maximum:64,description:"Text or label size; rect/ellipse labels shrink to fit, a connector label defaults to 14."},strokeWidth:{type:"number",minimum:1,maximum:12},points:{type:"array",minItems:2,maxItems:MAX_DRAW_POINTS,items:{type:"object",additionalProperties:false,required:["x","y"],properties:{x:{type:"number",minimum:0,maximum:2_400},y:{type:"number",minimum:0,maximum:2_400}}}},from:{type:"string",minLength:1,maxLength:64,description:"id of a text/rect/ellipse item; use with to instead of points. The connector meets the real shape edge."},to:{type:"string",minLength:1,maxLength:64}},allOf:[{if:{required:["type"],properties:{type:{enum:["rect","ellipse"]}}},then:{properties:{width:{minimum:80},height:{minimum:80}}}},{if:{required:["type"],properties:{type:{enum:["rect","ellipse","line","arrow","path"]}}},then:{properties:{align:false}}}]}}, capture:{type:"boolean",default:false}, presentation:presentationSchema({allowSize:false}) } },
   },
   {
     name:"penecho_plot",

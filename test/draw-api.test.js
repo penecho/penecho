@@ -936,6 +936,36 @@ test("plot readout accepts a touch, pointer and keyboard in scaled SVG coordinat
   assert.equal(compileExpression("2^-2")(0), .25);
 });
 
+test("no-page drawPage wraps shape labels, meets ellipse edges and labels connectors", () => {
+  const { drawPage } = require("../src/server/mcp/no-page.js");
+  const html = drawPage({ title:"No page", items:[
+    {id:"browser",type:"rect",x:40,y:80,width:180,height:90,text:"Browser"},
+    {id:"cache",type:"ellipse",x:400,y:80,width:180,height:90,text:"缓存 Cache"},
+    {id:"db",type:"rect",x:400,y:280,width:180,height:90,text:"Primary PostgreSQL database with a read replica"},
+    {id:"to-cache",type:"arrow",from:"browser",to:"cache"},
+    {id:"from-cache",type:"arrow",from:"cache",to:"browser",text:"reads"},
+  ]});
+  assert.match(html, /<ellipse /);
+  assert.match(html, /Browser/);
+  assert.match(html, /缓存 Cache/);
+  assert.match(html, /Primary/);
+  assert.match(html, /replica/);
+  assert.match(html, /reads/);
+  assert.equal((html.match(/<polyline /g) || []).length, 2);
+  const lines = [...html.matchAll(/<polyline points="([^"]+)"/g)].map(match => match[1].split(" "));
+  assert.notEqual(lines[0][0].split(",")[1], lines[1][0].split(",")[1], "the two connectors sit side by side");
+  const edge = drawPage({ title:"Edge", items:[
+    {id:"a",type:"rect",x:0,y:0,width:200,height:100},
+    {id:"b",type:"ellipse",x:400,y:0,width:200,height:100},
+    {id:"e",type:"arrow",from:"a",to:"b"},
+  ]});
+  assert.match(edge, /points="205,50 395,50"/);
+  const narrow = drawPage({ title:"Narrow", items:[{id:"label",type:"rect",x:0,y:0,width:180,height:90,text:"Primary PostgreSQL database with a read replica"}] });
+  assert.match(narrow, /font-size="15"/, "the long label shrinks instead of throwing");
+  const aligned = drawPage({ title:"Centred", items:[{id:"heading",type:"text",text:"X",x:400,y:20,fontSize:20,align:"middle"}] });
+  assert.match(aligned, /<text x="389\.33"[^>]*>X<\/text>/, "a middle-aligned heading is centred on x");
+});
+
 test("the PenEcho page renderer renders plots and runs keyboard and pointer handlers", async t => {
   if (!requireBrowserTests && !canRenderPages()) {
     t.skip("PenEcho's page renderer is unavailable here");

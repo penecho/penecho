@@ -132,47 +132,194 @@ function plotRange(html) {
   return { xMin,xMax,yMin,yMax };
 }
 
+// The live Canvas layout: word-wrapped labels that shrink to fit, real shape edges,
+// side-by-side connectors between the same pair, and connector labels clear of the line.
+const SVG_LABEL_MAX = 18, SVG_LABEL_SHARED_MIN = 14, SVG_LABEL_MIN = 11, SVG_LABEL_LEADING = 1.4, SVG_ARROW_LABEL_SIZE = 14;
+const SVG_LABEL_WIDE = /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u;
+const SVG_LABEL_WORDS = new RegExp(`\\s+|${SVG_LABEL_WIDE.source}|(?:(?!${SVG_LABEL_WIDE.source})\\S)+`, "gu");
+function svgGlyphWidth(ch) {
+  const code = ch.codePointAt(0);
+  if (code < 32) return 0;
+  if (code >= 0x2e80 || SVG_LABEL_WIDE.test(ch)) return 1000;
+  if (ch === " ") return 278;
+  if (/[ilI.,:;'!|`]/.test(ch)) return 278;
+  if (/[mwMW@%]/.test(ch)) return 833;
+  if (/[A-Z]/.test(ch)) return 667;
+  return 556;
+}
+function svgTextWidth(text, size) {
+  let units = 0;
+  for (const ch of String(text)) units += svgGlyphWidth(ch);
+  return units * size / 1000;
+}
+function svgWidestWord(text, size) {
+  let widest = 0;
+  for (const word of String(text).match(/[^\s\u2e80-\u9fff\uac00-\ud7a3\uf900-\ufaff\uff00-\uffef]+/gu) || []) widest = Math.max(widest, svgTextWidth(word, size));
+  return widest;
+}
+function svgWrapLines(text, size, maxWidth) {
+  const lines = [];
+  for (const paragraph of String(text).replace(/\r/g, "").split("\n")) {
+    let line = "";
+    for (const part of paragraph.match(SVG_LABEL_WORDS) || []) {
+      if (svgTextWidth(line + part, size) <= maxWidth) { line += part; continue; }
+      if (/^\s+$/.test(part)) { lines.push(line.trimEnd()); line = ""; continue; }
+      if (line.trim()) lines.push(line.trimEnd());
+      line = "";
+      for (const ch of part) {
+        if (line && svgTextWidth(line + ch, size) > maxWidth) { lines.push(line); line = ""; }
+        line += ch;
+      }
+    }
+    lines.push(line.trimEnd());
+  }
+  return lines;
+}
+function svgLabelFit(text, width, height, max = SVG_LABEL_MAX) {
+  for (let size = Math.min(max, 64); size >= SVG_LABEL_MIN; size--) {
+    if (svgWidestWord(text, size) > width) continue;
+    if (svgWrapLines(text, size, width).length * size * SVG_LABEL_LEADING <= height) return size;
+  }
+  return null;
+}
+function svgLabelArea(type, box) {
+  return type === "ellipse"
+    ? { w:Math.max(16, box.w * 0.7), h:Math.max(12, box.h * 0.7) }
+    : { w:Math.max(16, box.w - 16), h:Math.max(12, box.h - 8) };
+}
+// Where a ray from o along d leaves a rectangle or ellipse, pushed out by gap.
+function svgRayExit(box, round, o, d, gap) {
+  const length = Math.hypot(d.x, d.y) || 1, cx = box.x + box.w / 2, cy = box.y + box.h / 2, rx = box.w / 2, ry = box.h / 2;
+  let t;
+  if (round) {
+    const ux = (o.x - cx) / rx, uy = (o.y - cy) / ry, vx = d.x / rx, vy = d.y / ry, a = vx * vx + vy * vy, b = 2 * (ux * vx + uy * vy), c = ux * ux + uy * uy - 1;
+    t = (-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a);
+  } else {
+    const tx = d.x > 0 ? (cx + rx - o.x) / d.x : d.x < 0 ? (cx - rx - o.x) / d.x : Infinity;
+    const ty = d.y > 0 ? (cy + ry - o.y) / d.y : d.y < 0 ? (cy - ry - o.y) / d.y : Infinity;
+    t = Math.min(tx, ty);
+  }
+  return { x:o.x + d.x * t + d.x / length * gap, y:o.y + d.y * t + d.y / length * gap };
+}
+const svgIntersect = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+const svgNumber = value => Number(value.toFixed(2));
+
 // A few simple shapes and words, laid out as the Canvas lays out penecho_draw items that give no place.
 function drawPage(args) {
-  const items = args.items.map(item => ({ ...item })), boxes = new Map();
-  let auto = 0;
+  const items = args.items.map(item => ({ ...item })), boxes = new Map(), occupied = [];
   for (const item of items) {
     if (!["text", "rect", "ellipse"].includes(item.type)) continue;
     const size = item.fontSize || (item.type === "text" ? 20 : 18);
-    const w = item.width || (item.type === "text" ? Math.max(40, Math.min(1200, String(item.text || "").length * size * 0.6 + 8)) : 200);
-    const h = item.height || (item.type === "text" ? size * 1.5 : 110);
-    const x = item.x ?? 40 + (auto % 4) * 280, y = item.y ?? 60 + Math.floor(auto / 4) * 190;
-    if (item.x === undefined) auto++;
-    boxes.set(item.id, { x, y, w, h, size });
-  }
-  // Where a line from the middle of one box toward another leaves that box.
-  const edge = (from, to) => {
-    const cx = from.x + from.w / 2, cy = from.y + from.h / 2, tx = to.x + to.w / 2, ty = to.y + to.h / 2, dx = tx - cx, dy = ty - cy;
-    const scale = Math.min(dx ? from.w / 2 / Math.abs(dx) : Infinity, dy ? from.h / 2 / Math.abs(dy) : Infinity);
-    return { x:cx + dx * Math.min(1, scale), y:cy + dy * Math.min(1, scale) };
-  };
-  const parts = [], extent = { x:0, y:0 };
-  const grow = (x, y) => { extent.x = Math.max(extent.x, x); extent.y = Math.max(extent.y, y); };
-  for (const item of items) {
-    const stroke = item.color || "#1f2937", fill = item.fill && item.fill !== "transparent" ? item.fill : "none", sw = item.strokeWidth || 2, box = boxes.get(item.id);
-    if (item.type === "rect" || item.type === "ellipse") {
-      parts.push(item.type === "rect" ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>` : `<ellipse cx="${box.x + box.w / 2}" cy="${box.y + box.h / 2}" rx="${box.w / 2}" ry="${box.h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`);
-      if (item.text) parts.push(`<text x="${box.x + box.w / 2}" y="${box.y + box.h / 2}" font-size="${box.size}" text-anchor="middle" dominant-baseline="middle" fill="${stroke}">${escape(item.text)}</text>`);
-      grow(box.x + box.w, box.y + box.h);
-    } else if (item.type === "text") {
-      parts.push(`<text x="${box.x}" y="${box.y + box.size}" font-size="${box.size}" fill="${stroke}">${escape(item.text)}</text>`);
-      grow(box.x + box.w, box.y + box.h);
+    let w, h, lines = null;
+    if (item.type === "text") {
+      const maxWidth = item.width ? Math.max(8, item.width - 8) : 1200;
+      lines = svgWrapLines(item.text || "", size, maxWidth);
+      const natural = Math.max(0, ...lines.map(line => svgTextWidth(line, size)));
+      w = Math.max(8, Math.min(item.width || 1200, natural + 8));
+      h = item.height || Math.max(size * 1.5, lines.length * size * SVG_LABEL_LEADING);
     } else {
-      let points = item.points;
-      if (item.from !== undefined) { const a = boxes.get(item.from), b = boxes.get(item.to); points = [edge(a, b), edge(b, a)]; }
-      for (const p of points) grow(p.x, p.y);
-      const head = item.type === "arrow" ? ` marker-end="url(#arrow-${escape(item.id)})"` : "";
-      if (item.type === "arrow") parts.push(`<defs><marker id="arrow-${escape(item.id)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${stroke}"/></marker></defs>`);
-      parts.push(`<polyline points="${points.map(p => `${p.x},${p.y}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${head}/>`);
+      w = item.width || 200;
+      h = item.height || 110;
+    }
+    let x = item.x, y = item.y;
+    if (x === undefined) {
+      x = 24; y = 24;
+      for (let attempt = 0; attempt < 256; attempt++) {
+        const hit = occupied.find(box => svgIntersect({ x:x - 16, y:y - 16, w:w + 32, h:h + 32 }, box));
+        if (!hit) break;
+        x = hit.x + hit.w + 48;
+        if (x + w > 1000) { x = 24; y = Math.max(y + 148, hit.y + hit.h + 48); }
+      }
+    } else if (item.type === "text" && item.align === "middle") x -= w / 2;
+    else if (item.type === "text" && item.align === "end") x -= w;
+    boxes.set(item.id, { type:item.type, x, y, w, h, size, lines });
+    occupied.push({ x, y, w, h });
+  }
+  // Labels without their own size share one size, so rows of boxes read evenly.
+  const labelled = [];
+  for (const item of items) {
+    if (!["rect", "ellipse"].includes(item.type) || !item.text) continue;
+    const box = boxes.get(item.id), area = svgLabelArea(item.type, box), own = item.fontSize ?? null;
+    const fit = svgLabelFit(item.text, area.w, area.h, own ?? SVG_LABEL_MAX);
+    if (fit === null) throw Error("Node label is too long. Increase its height or shorten the text.");
+    labelled.push({ item, box, area, own, fit });
+  }
+  const sharedFits = labelled.filter(label => label.own === null && label.fit >= SVG_LABEL_SHARED_MIN).map(label => label.fit);
+  const shared = sharedFits.length ? Math.min(...sharedFits) : SVG_LABEL_SHARED_MIN;
+  for (const label of labelled) {
+    const size = label.own === null ? Math.min(shared, label.fit) : label.fit;
+    label.box.size = size;
+    label.box.lines = svgWrapLines(label.item.text, size, label.area.w);
+  }
+  const groups = new Map();
+  for (const item of items) {
+    if (!["line", "arrow", "path"].includes(item.type) || item.from === undefined) continue;
+    const key = [item.from, item.to].sort().join("\u0000");
+    groups.set(key, [...(groups.get(key) || []), item]);
+  }
+  const bounds = { left:Infinity, top:Infinity, right:-Infinity, bottom:-Infinity };
+  const grow = (x, y, w = 0, h = 0) => {
+    bounds.left = Math.min(bounds.left, x); bounds.top = Math.min(bounds.top, y);
+    bounds.right = Math.max(bounds.right, x + w); bounds.bottom = Math.max(bounds.bottom, y + h);
+  };
+  const shapeParts = [], connectorParts = [];
+  for (const item of items) {
+    if (!["text", "rect", "ellipse"].includes(item.type)) continue;
+    const box = boxes.get(item.id), stroke = item.color || "#1f2937", fill = item.fill && item.fill !== "transparent" ? item.fill : "none", sw = item.strokeWidth || 2;
+    grow(box.x, box.y, box.w, box.h);
+    if (item.type === "rect" || item.type === "ellipse") {
+      shapeParts.push(item.type === "rect" ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>` : `<ellipse cx="${box.x + box.w / 2}" cy="${box.y + box.h / 2}" rx="${box.w / 2}" ry="${box.h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`);
+      if (box.lines) {
+        const lineHeight = box.size * SVG_LABEL_LEADING;
+        box.lines.forEach((line, index) => shapeParts.push(`<text x="${svgNumber(box.x + box.w / 2)}" y="${svgNumber(box.y + box.h / 2 + (index - (box.lines.length - 1) / 2) * lineHeight)}" font-size="${box.size}" text-anchor="middle" dominant-baseline="middle" fill="${stroke}">${escape(line)}</text>`));
+      }
+    } else {
+      const lineHeight = box.size * SVG_LABEL_LEADING, lines = box.lines || [];
+      grow(box.x, box.y, box.w, Math.max(box.h, box.size + Math.max(0, lines.length - 1) * lineHeight + box.size * 0.3));
+      lines.forEach((line, index) => shapeParts.push(`<text x="${svgNumber(box.x)}" y="${svgNumber(box.y + box.size + index * lineHeight)}" font-size="${box.size}" fill="${stroke}">${escape(line)}</text>`));
     }
   }
-  const width = Math.max(320, Math.ceil(extent.x + 40)), height = Math.max(200, Math.ceil(extent.y + 40));
-  return page(args.title, `<rect width="${width}" height="${height}" fill="#fff"/>${parts.join("")}`, width, height);
+  for (const item of items) {
+    if (!["line", "arrow", "path"].includes(item.type)) continue;
+    const stroke = item.color || "#1f2937", sw = item.strokeWidth || 2;
+    let points = item.points, shift = 0;
+    if (item.from !== undefined) {
+      const a = boxes.get(item.from), b = boxes.get(item.to);
+      if (!a || !b) throw Error("Connector endpoints must reference nodes in this drawing.");
+      const ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2, dx = bx - ax, dy = by - ay;
+      if (!dx && !dy) throw Error("Connector endpoints overlap. Move the nodes apart.");
+      // Connectors between the same two shapes run side by side rather than on top of each other.
+      const group = groups.get([item.from, item.to].sort().join("\u0000")), length = Math.hypot(dx, dy), nx = -dy / length, ny = dx / length;
+      const sign = item.from <= item.to ? 1 : -1, gap = 4 + sw / 2;
+      shift = (group.indexOf(item) - (group.length - 1) / 2) * 14 * sign;
+      points = [
+        svgRayExit(a, a.type === "ellipse", { x:ax + nx * shift, y:ay + ny * shift }, { x:dx, y:dy }, gap),
+        svgRayExit(b, b.type === "ellipse", { x:bx + nx * shift, y:by + ny * shift }, { x:-dx, y:-dy }, gap),
+      ];
+    }
+    if (!points || points.length < 2) throw Error("A path needs at least two points.");
+    for (const point of points) grow(point.x, point.y);
+    const head = item.type === "arrow" ? ` marker-end="url(#arrow-${escape(item.id)})"` : "";
+    if (item.type === "arrow") connectorParts.push(`<defs><marker id="arrow-${escape(item.id)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${stroke}"/></marker></defs>`);
+    connectorParts.push(`<polyline points="${points.map(point => `${svgNumber(point.x)},${svgNumber(point.y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${head}/>`);
+    if (item.text) {
+      const size = item.fontSize || SVG_ARROW_LABEL_SIZE;
+      const lines = svgWrapLines(item.text, size, Math.max(220, svgWidestWord(item.text, size)));
+      const first = points[0], last = points.at(-1), dx = last.x - first.x, dy = last.y - first.y, length = Math.hypot(dx, dy) || 1, nx = -dy / length, ny = dx / length;
+      // Above a level connector, to the right of an upright one; clear by the label's half-extent.
+      // One of a side-by-side pair puts its label on its outer side, clear of the other.
+      const side = shift ? Math.sign(shift) : Math.abs(ny) >= Math.abs(nx) ? (ny < 0 ? 1 : -1) : (nx > 0 ? 1 : -1);
+      const halfW = Math.max(0, ...lines.map(line => svgTextWidth(line, size))) / 2, halfH = size * SVG_LABEL_LEADING * lines.length / 2;
+      const offset = 6 + Math.abs(nx) * halfW + Math.abs(ny) * halfH;
+      const cx = (first.x + last.x) / 2 + nx * offset * side, cy = (first.y + last.y) / 2 + ny * offset * side;
+      grow(cx - halfW, cy - halfH, halfW * 2, halfH * 2);
+      const lineHeight = size * SVG_LABEL_LEADING;
+      lines.forEach((line, index) => connectorParts.push(`<text x="${svgNumber(cx)}" y="${svgNumber(cy + (index - (lines.length - 1) / 2) * lineHeight)}" font-size="${size}" text-anchor="middle" dominant-baseline="middle" fill="${stroke}">${escape(line)}</text>`));
+    }
+  }
+  const pad = 40, width = Math.max(320, Math.ceil(bounds.right - bounds.left + pad * 2)), height = Math.max(200, Math.ceil(bounds.bottom - bounds.top + pad * 2));
+  const body = `<rect width="${width}" height="${height}" fill="#fff"/><g transform="translate(${svgNumber(pad - bounds.left)},${svgNumber(pad - bounds.top)})">${shapeParts.join("")}${connectorParts.join("")}</g>`;
+  return page(args.title, body, width, height);
 }
 // A page that names itself, so its Canvas is called what the agent called it.
 function titled(html, title) {
