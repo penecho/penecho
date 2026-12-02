@@ -201,11 +201,11 @@ if (mode === "pause") {
   };
 }
 const taken = RuntimeOwner.acquire(directory, () => ({ port:1234 }));
-fs.writeSync(1, JSON.stringify(taken.release ? { acquired:true } : { owner:taken.owner }) + "\\n");
 if (taken.release) {
   process.once("SIGTERM", () => { taken.release(); process.exit(0); });
   setInterval(() => {}, 1000);
 }
+fs.writeSync(1, JSON.stringify(taken.release ? { acquired:true } : { owner:taken.owner }) + "\\n");
 `;
 
 test("Unix socket reaping stays exclusive through a paused reaper and its crash", { skip:process.platform === "win32", timeout:20000 }, async t => {

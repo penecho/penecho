@@ -1771,14 +1771,15 @@ test("Codex Native interrupt failure replaces the uncertain thread before anothe
   const harness=await createNativeHarness();
   t.after(()=>harness.cleanup());
   const session=await harness.connect(),process=harness.processes[0];
+  let started=false;
   process.requestHandler=async method=>{
     if(method!=="turn/start")return {};
     const turnId="interrupt-failure-turn";
-    setImmediate(()=>process.emitNotification("turn/started",{threadId:process.threadId,turn:{id:turnId}}));
+    setImmediate(()=>{started=true;process.emitNotification("turn/started",{threadId:process.threadId,turn:{id:turnId}});});
     return {turn:{id:turnId}};
   };
   const submitted=harness.host.submit(session,"cancel uncertain turn",false,[],{},null);
-  await waitFor(()=>session.active?.turnId==="interrupt-failure-turn");
+  await waitFor(()=>started&&session.active?.turnId==="interrupt-failure-turn");
   process.interrupt=async()=>{throw Error("interrupt transport failed");};
   await harness.host.cancel(session);
   assert.equal((await submitted).output,"");
