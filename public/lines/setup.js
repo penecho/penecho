@@ -89,6 +89,7 @@ function setupRowHTML(a) {
   const state = a.state === 'ready' ? `<span class="setup-state ok">${ic('check', 13)}Ready</span>` : `<span class="setup-state bad">Needs a fix</span>`;
   const create = setupCanPreset(a) ? `<button type="button" class="btn sm soft-accent" data-act="setup-create-preset" data-agent="${esc(a.id)}">${ic('plus', 13)}Create preset</button>` : '';
   return `<div class="setup-row ${a.state === 'problem' ? 'is-problem' : ''}" data-agent="${esc(a.id)}">${setupMark(a)}<div class="setup-text"><div class="setup-title"><strong>${esc(a.name)}</strong>${versionHTML}${setupUpdateHTML(a)}${metaHTML}</div>${scope}${pathHTML}</div><div class="setup-head-acts">${state}${setupTryHTML(a)}${create}</div>
+    ${setupTransportHTML(a)}
     ${setupLinkedHTML(a)}
     ${a.problems.map((p, i) => {
       const isUpdate = p.action === 'update';
@@ -109,6 +110,34 @@ function setupCloudFact(m) {
 ACT['setup-sign-in'] = () => cloudSignIn(ok => { if (ok) checkAgents({ fresh:true }); }).catch(error => toast(error.message));
 // A ready provider that can run Asks gets a preset made from it in one click (settings.js, setup-create-preset). WorkBuddy runs none.
 const setupCanPreset = a => a.state === 'ready' && a.id !== 'workbuddy' && (typeof runnableAgents !== 'function' || runnableAgents().some(r => r.id === a.id));
+function setupTransportHTML(a) {
+  const transport = a.transport;
+  if (!Array.isArray(transport?.choices) || !transport.choices.length) return '';
+  const disabled = !S.thisComputer || transport.envOverride || S.setupTransportSaving?.has(a.id);
+  const note = transport.envOverride ? 'Controlled by environment variable.' : transport.choices.find(c => c.id === transport.current)?.note;
+  const options = transport.choices.map(c => `<option value="${esc(c.id)}"${c.id === transport.current ? ' selected' : ''}${c.supported === false ? ' disabled' : ''}>${esc(c.label)}${c.id === transport.default ? ' (default)' : ''}${c.supported === false ? ' (update required)' : ''}</option>`);
+  return `<div class="setup-transport"><label>Protocol <select class="setup-transport-select" data-setup-transport data-agent="${esc(a.id)}" aria-label="${esc(a.name)} protocol"${disabled ? ' disabled' : ''}>${options.join('')}</select></label><small class="setup-transport-note">${esc(note)}</small></div>`;
+}
+document.addEventListener('change', async event => {
+  const box = event.target.closest?.('select[data-setup-transport]');
+  if (!box || box.disabled || !S.thisComputer) return;
+  const id = box.dataset.agent;
+  const agent = S.agentCheck?.agents.find(a => a.id === id);
+  const choice = agent?.transport?.choices.find(c => c.id === box.value);
+  if (!choice || choice.supported === false || agent.transport.envOverride || S.setupTransportSaving?.has(id)) return;
+  (S.setupTransportSaving ||= new Set()).add(id);
+  box.disabled = true;
+  try {
+    const result = await api(`/agents/transport/${encodeURIComponent(id)}`, { method:'POST', body:{ transport:box.value } });
+    if (result.unavailable) throw new Error(`${agent.name} is unavailable.`);
+    S.agentCheck = result;
+    toast(`${agent.name} uses ${choice.label} from now on.`);
+  } catch (error) { toast(error.message); }
+  finally {
+    S.setupTransportSaving.delete(id);
+    if (setupShown()) render();
+  }
+});
 // Which saved presets run on this provider, with their models and efforts; or that none does yet.
 function setupLinkedHTML(a) {
   if (!S.presets) return '';

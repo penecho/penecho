@@ -41,6 +41,11 @@
 .cloud-mcp-confirm-icon { display:grid; width:30px; height:30px; place-items:center; color:var(--pe-danger); border-radius:8px; background:var(--pe-danger-soft); }
 .cloud-mcp-confirm h2 { margin:0; font-size:15px; font-weight:600; line-height:1.4; }
 .cloud-mcp-confirm p { margin:4px 0 0; font-size:13px; line-height:1.5; color:var(--pe-ink-2); }
+/* Which connection the person pressed Invalidate on, repeated in the dialog body. */
+.cloud-mcp-confirm-details { margin:8px 0 0; padding:8px 10px; border-radius:var(--pe-r-control,8px); background:var(--pe-surface-muted,var(--paper-2)); }
+.cloud-mcp-confirm-details > .cloud-mcp-confirm-detail { margin:0; overflow-wrap:anywhere; }
+.cloud-mcp-confirm-details > .cloud-mcp-confirm-detail + .cloud-mcp-confirm-detail { margin-top:2px; }
+.cloud-mcp-confirm-details > .cloud-mcp-confirm-detail:first-child { color:var(--pe-ink); font-weight:500; }
 .cloud-mcp-confirm > [data-pe-region="footer"] { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; min-height:50px; gap:6px; padding:10px 16px; border-top:1px solid var(--pe-line); background:var(--pe-surface-raised); }
 
 .cloud-mcp-confirm:not([open]) { display:none; }

@@ -1019,6 +1019,8 @@ var linesLang, linesIsZh, linesT, linesTranslateTitle, linesTranslateTree, lines
     'Remove from this list': '从列表移除',
     'Choose its new place': '重新选择文件夹',
     'Bring in from the Library': '从画布库导入',
+    'Canvas library': '画布库',
+    'Copy Canvases from the Library that are not in My Canvases yet.': '把画布库中还不在“我的画布”里的画布复制过来。',
     'Looking…': '查找中…',
     'Bring in all': '全部导入',
     'Bring in': '导入',
@@ -1196,6 +1198,29 @@ var linesLang, linesIsZh, linesT, linesTranslateTitle, linesTranslateTree, lines
     'Stored locally in Quick Lines · Press Enter to start': '保存在本地 Quick Lines · 按 Enter 开始',
     '· Press Enter to start': '· 按 Enter 开始',
     'Press Enter to start': '按 Enter 开始',
+    'Additional settings': '更多设置',
+    'New worktree': '新建 Worktree',
+    'Branches': '分支列表',
+    'In your folder': '当前文件夹所在分支',
+    'Off main': '独立于主线 (Off main)',
+    'No Git · notes, plans, drawings': '不使用 Git · 笔记、方案、画布',
+    'No Git in this folder': '此文件夹不使用 Git',
+    'Loading branches…': '正在加载分支…',
+    'No branch by that name': '没有匹配的分支',
+    'Set up an agent…': '配置 Agent…',
+    'Orchestrator requires a project — click to pick one': '调度器需要选择一个项目——点击选择',
+    'Pick a project to start as Orchestrator': '请先选择一个项目以使用调度器',
+    'What should get done or discussed? Type / for quick starts.': '想让调度器完成或讨论什么？输入 / 快速开始。',
+    'Start immediately & open the new Line': '立即启动调度器并打开新 Line',
+    'Save deferred task, stay on #start': '保存待启动任务，留在当前页继续添加',
+    'How it works': '工作原理',
+    'Turn on “Show in agent pickers” in Settings → Agents to start an Orchestrator.': '请在「设置 → Agent」中为可用 Agent 开启“在选择器中显示”。',
+    'Start as Orchestrator (remembered)': '以调度器启动（已记住）',
+    'Orchestrator ON (remembered)': '调度器已开启（已记住）',
+    'Task added for later': '任务已添加，稍后运行',
+    'Task added for later with browser': '任务已添加，稍后运行（含浏览器）',
+    'Saves a note on a new Line in': '将在其中保存为一条笔记：',
+    '· Press Enter to save': '· 按 Enter 保存',
   });
 
   // Dynamic pattern translations for interpolated UI strings.
@@ -1391,6 +1416,12 @@ var linesLang, linesIsZh, linesT, linesTranslateTitle, linesTranslateTree, lines
     [/^(\d+) pictures?$/, '$1 张图片'],
     [/^Now · (.+)$/, '现在 · $1'],
     [/^Starts a new Line in (.+) · Press Enter to start$/, '将在 $1 中新建 Line · 按 Enter 开始'],
+    [/^Saves a note on a new Line in (.+) · Press Enter to save$/, '将在 $1 中保存为一条笔记 · 按 Enter 保存'],
+    [/^Search (.+)…$/, '搜索 $1 分支'],
+    [/^New from (.+)$/, '新分支自 $1'],
+    [/^(.+) · New from (.+)$/, '$1 · 新分支自 $2'],
+    [/^(.+) · New worktree$/, '$1 · 新建 Worktree'],
+    [/^(.+) · Off main$/, '$1 · 独立于主线'],
     [/^Start Line and run with (.+) \(Enter\)$/, '创建 Line 并用 $1 运行 (Enter)'],
     [/^PenEcho Auto picked (.+)\.$/, 'PenEcho Auto 已选择 $1。'],
   ];
@@ -1398,6 +1429,22 @@ var linesLang, linesIsZh, linesT, linesTranslateTitle, linesTranslateTree, lines
   // Mixed-HTML UI sentences where English word order contains inline elements (<strong>, <button>, <code>).
   // Keyed by normalized textContent so Chinese grammar reads naturally while preserving interactive buttons/code.
   const MIXED_HTML = [
+    [
+      /^Starts a new Line in (.+) · Press Enter to start$/,
+      m => `将在 <strong>${escHtml(m[1])}</strong> 中新建 Line · 按 Enter 开始`,
+    ],
+    [
+      /^Saves a note on a new Line in (.+) · Press Enter to save$/,
+      m => `将在 <strong>${escHtml(m[1])}</strong> 中保存为一条笔记 · 按 Enter 保存`,
+    ],
+    [
+      /^Orchestrator in (.+) · PenEcho chooses whether to handle this directly or send parts to sub-lines · How it works$/,
+      m => `在 <strong>${escHtml(m[1])}</strong> 中使用调度器 · PenEcho 会自动决定直接处理或拆分到子 Line · <button type="button" class="qs-how-link" data-act="orch-how-models" aria-haspopup="dialog">工作原理</button>`,
+    ],
+    [
+      /^Adds an Orchestrator job for later in (.+) · PenEcho chooses whether to run directly or send parts to sub-lines · How it works$/,
+      m => `在 <strong>${escHtml(m[1])}</strong> 中暂存调度任务 · PenEcho 会自动决定直接处理或拆分到子 Line · <button type="button" class="qs-how-link" data-act="orch-how-models" aria-haspopup="dialog">工作原理</button>`,
+    ],
     [
       /^Install, sign in, update, and verify local agent runtimes here\. Configure models, efforts, and permissions in Preset agents\.$/,
       () => '在此安装、登录、更新并验证本地 Agent 运行环境。模型、推理强度与权限请在 <strong>预设 Agent</strong> 中配置。',

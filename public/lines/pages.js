@@ -389,45 +389,11 @@ ACT['rail-add-line'] = el => {
   if (!HOSTED && !EMBED && typeof openQuickStart === 'function') { void openQuickStart({ projectId:id }); return; }
   if (id === S.cur && !S.newPage && !S.shelfPage) go({ view:'newline' }); else switchProject(id, { view:'newline' });
 };
-ACT['rail-add-orch'] = async el => {
-  railCardHide();
-  const id = el.dataset.p;
-  if (!id) return;
-  if (typeof EMBED !== 'undefined' && EMBED?.rail) {
-    embedTell({ leave:`/projects.html#${encodeURIComponent(id)}/orchestrator` });
-    return;
-  }
-  const wasCanvas = Boolean(typeof window !== 'undefined' && window.PenEchoCanvasShell?.active);
-  if (wasCanvas) {
-    const closed = await window.PenEchoCanvasShell.close();
-    if (!closed) return;
-  }
-  if (typeof closeSwitcher === 'function') closeSwitcher();
-  if (typeof settingsUp === 'function' && settingsUp() && typeof closeSettings === 'function') closeSettings();
-  const focusGoal = () => {
-    const scroll = $('#orchScroll'); if (scroll) scroll.scrollTop = 0;
-    const goal = $('#orchGoal');
-    if (goal) { goal.focus({ preventScroll:true }); return true; }
-    return false;
-  };
-  if (id === S.cur && !S.newPage && !S.quickStart && !S.shelfPage && S.route.view === 'orchestrator') {
-    if (wasCanvas) {
-      if (typeof render === 'function') render();
-      if (typeof syncHash === 'function') syncHash(true);
-    }
-    focusGoal();
-    return;
-  }
-  S.focusOrchGoal = true;
-  if (id === S.cur && !S.newPage && !S.quickStart && !S.shelfPage) go({ view:'orchestrator' });
-  else await switchProject(id, { view:'orchestrator' });
-  if (focusGoal()) S.focusOrchGoal = false;
-};
 const railAdd = p => p.missing ? '' : `<button type="button" class="rail-add" data-act="rail-new-line" data-p="${esc(p.id)}" aria-label="${HOSTED ? `Start a new line in ${esc(p.name)}` : `Create in ${esc(p.name)}`}"${HOSTED ? ' title="Start a new line"' : ' aria-haspopup="menu"'}>${ic('plus', 14)}</button>`;
 const railFold = p => { const open = railIsOpen(p); return `<button type="button" class="rail-fold" data-act="rail-fold" data-p="${esc(p.id)}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Unfold'} ${esc(p.name)}" title="${open ? 'Fold' : 'Unfold'}">${ic('down', 12)}</button>`; };
 const railHome = p => railLit(p) && !S.railTo && S.route.view !== 'line' && S.route.view !== 'newline';
 const railItem = (p, i, pick) => `<div class="rail-project" data-project="${esc(p.id)}" data-project-group="${p.pinned ? 'pinned' : 'recent'}"><div class="rail-item has-fold${railIsOpen(p) ? ' is-open' : ''}${railHome(p) ? ' is-home' : ''}"><button type="button" class="rail-row ${railLit(p) ? 'on' : ''} ${p.missing ? 'gone' : ''}" data-act="switch-project" data-p="${esc(p.id)}" aria-label="${esc(p.name)}" ${(S.railTo || S.cur) === p.id ? 'aria-current="page"' : ''} aria-keyshortcuts="Alt+Shift+ArrowUp Alt+Shift+ArrowDown" aria-description="Drag to reorder within this group (hold then drag on touch), or press Alt+Shift+Up or Down." ${railHasCard(p) ? (i < 9 ? `data-key="⌥${i + 1}"` : '') : `title="${esc(p.name)}${i < 9 ? ` (⌥${i + 1})` : ''}"`}>${glyph(p, 22)}<span class="rail-name">${esc(p.name)}</span></button>${railFold(p)}${railAdd(p)}<button type="button" class="rail-pin ${p.pinned ? 'on' : ''}" data-act="sw-pin" data-p="${esc(p.id)}" aria-pressed="${!!p.pinned}" aria-label="${p.pinned ? 'Unpin' : 'Pin'} ${esc(p.name)}">${ic('star', 14)}</button></div>${railIsOpen(p) ? railLines(p, pick) : ''}</div>`;
-// Resting on a project's name shows New Line / New Orchestrator beside the sidebar with its
+// Resting on a project's name shows New Line beside the sidebar with its
 // project and source folders below a separator, all at once.
 // penecho.ai has no card to show: there the row keeps its title.
 const railHasCard = p => Boolean(!HOSTED && !p.missing);
@@ -470,7 +436,6 @@ function railCardAppendFolders(card, pid) {
   railCardPlace(card, RailCard.item || RailCard.row || card);
 }
 function railAddCardShow(trigger) {
-  if (typeof railQuickOrchHide === 'function') railQuickOrchHide();
   const p = summaryOf(trigger.dataset.p), rail = $('#rail');
   if (!p || p.missing || !rail || !trigger.isConnected || railProjectGesture || $('#menu') || document.querySelector('dialog[open]')) { railCardHide(); return false; }
   const item = trigger.closest('.rail-item');
@@ -481,7 +446,7 @@ function railAddCardShow(trigger) {
   card.className = 'rail-card rail-add-card';
   card.setAttribute('role', 'menu');
   card.setAttribute('aria-label', `Create in ${p.name}`);
-  card.innerHTML = `<button type="button" role="menuitem" data-act="rail-add-line" data-p="${esc(p.id)}">${ic('quickNew', 16)}<span>New Line</span></button><button type="button" role="menuitem" data-act="rail-add-orch" data-p="${esc(p.id)}">${ic('orchestrate', 16)}<span>New Orchestrator</span></button>`;
+  card.innerHTML = `<button type="button" role="menuitem" data-act="rail-add-line" data-p="${esc(p.id)}">${ic('quickNew', 16)}<span>New Line</span></button>`;
   document.body.append(card);
   if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(card);
   if (!railCardPlace(card, item || trigger)) return false;
@@ -1146,6 +1111,7 @@ function settingsHTML(p) {
     <section class="set-row" aria-label="Recent conversations"><div class="set-text"><strong>Recent conversations</strong><p>${syncWhy(p, Boolean(p.synced))}</p></div>${syncButton(false, Boolean(p.synced))}</section>
     <section class="set-row" aria-label="Archive"><div class="set-text"><strong>${p.archived ? 'Archived' : 'Archive this project'}</strong><p>${HOSTED ? (p.archived ? 'It is out of the sidebar. Archived at the end of the sidebar lists it.' : 'It leaves the sidebar. Its lines and files stay in PenEcho Cloud, and Restore brings it back.') : p.archived ? 'It is out of the sidebar list and the Canvas. Settings › Archived lists it.' : 'It leaves the sidebar and the Canvas. Its folders and lines stay as they are, and Restore brings it back.'}</p></div>${p.archived ? '<button type="button" class="btn sm primary" data-act="project-restore">Restore</button>' : '<button type="button" class="btn sm" data-act="project-archive">Archive</button>'}</section>
     ${typeof hostedDeleteRow === 'function' ? hostedDeleteRow(p) : ''}
+    ${p.myCanvases ? `<section class="set-row" aria-label="Canvas library"><div class="set-text"><strong>Canvas library</strong><p>Copy Canvases from the Library that are not in My Canvases yet.</p></div><button type="button" class="btn sm" data-act="canvas-library">${ic('archive', 14)}Bring in from the Library</button></section>` : ''}
     <section class="set-row" aria-label="Drawing skill"><div class="set-text"><strong>Drawing skill</strong><p>${esc(SKILL_WHY)}</p></div>
       ${p.canvasSkill ? `<button type="button" class="btn sm" data-act="skill-remove">Remove</button>` : `<button type="button" class="btn sm primary" data-act="skill-add">Add skill</button>`}</section>
     ${p.projectMemory === false ? '' : `<section class="set-row" aria-label="Memory skill"><div class="set-text"><strong>Memory skill</strong><p>${esc(MEMORY_WHY)}</p></div>
@@ -1220,7 +1186,7 @@ async function setMemorySkill(on) {
 ACT['memory-skill-add'] = () => setMemorySkill(true).catch(error => toast(error.message));
 ACT['memory-skill-remove'] = () => setMemorySkill(false).catch(error => toast(error.message));
 ACT['skill-later'] = () => patchProject({ offerSkill:false }).then(render).catch(error => toast(error.message));
-// Example projects show what a project can hold, on an empty project. Someone with no project of their own already has them in the sidebar; anywhere else the first click makes the one you pick.
+// Example projects show what a project can hold, on an empty project. penecho.ai makes no slides, so it leaves out the Excel to PPT one. Someone with no project of their own already has them in the sidebar; anywhere else the first click makes the one you pick.
 const EXAMPLE_PROJECTS = [
   { kind:'app', name:'Timeline app (Demo)', icon:'code', type:'Code', lines:3 },
   { kind:'class', name:'Calculus class notes (Demo)', icon:'pen', type:'Class notes', lines:2 },
@@ -1228,7 +1194,7 @@ const EXAMPLE_PROJECTS = [
 ];
 const examplesHTML = () => `<section class="examples" aria-label="Example projects">
         <header><strong>Example projects</strong></header>
-        <div class="ex-row">${EXAMPLE_PROJECTS.map(x => `<button type="button" class="ex-card k-${x.kind}" data-act="open-example" data-kind="${x.kind}"><span class="ex-ic">${ic(x.icon, 18)}</span><span class="ex-t"><strong>${esc(x.name)}</strong><span>${esc(`${x.type} · ${x.lines} line${x.lines === 1 ? '' : 's'}`)}</span></span><span class="ex-go">${ic('right', 14)}</span></button>`).join('')}</div>
+        <div class="ex-row">${EXAMPLE_PROJECTS.filter(x => !(HOSTED && x.kind === 'deck')).map(x => `<button type="button" class="ex-card k-${x.kind}" data-act="open-example" data-kind="${x.kind}"><span class="ex-ic">${ic(x.icon, 18)}</span><span class="ex-t"><strong>${esc(x.name)}</strong><span>${esc(`${x.type} · ${x.lines} line${x.lines === 1 ? '' : 's'}`)}</span></span><span class="ex-go">${ic('right', 14)}</span></button>`).join('')}</div>
       </section>`;
 ACT['open-example'] = async el => {
   const kind = el.dataset.kind;

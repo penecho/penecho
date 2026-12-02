@@ -157,7 +157,19 @@ function moveMenu(p, slug, title, anchor, resolveAnchor) {
     } catch (error) { toast(needsNewServer(error)); }
   } }))], { align:'right', resolveAnchor });
 }
-function moveLineMenu(l, anchor) { moveMenu(project(), l.id, l.title, anchor); }
+// A copy of the line in another project. This one stays, with its branch and its agents' conversations; the copy goes its own way.
+function copyLineMenu(l, anchor) {
+  const p = project(), targets = moveTargets(p);
+  if (!targets.length) { toast('There is no other project to copy it to.'); return; }
+  openMenu(anchor, [{ head:'Copy to' }, ...targets.map(t => ({ label:t.name, icon:t.id === 'my-canvases' ? 'pen' : 'files', fn:async () => {
+    try {
+      const made = await api(`${pathFor(p.id)}/topics/${encodeURIComponent(l.id)}/copy`, { method:'POST', body:{ to:t.id } });
+      await loadProjects().catch(() => {});
+      const there = t.id === 'my-canvases' ? myCanvases() : summaryOf(made.project || t.id) || t;
+      toast(made.warning || `A copy of ${l.title} is in ${t.name}`, there ? { label:'Open copy', fn:() => switchProject(there.id, { route:{ view:'line', line:made.slug }, fresh:true }) } : null);
+    } catch (error) { toast(needsNewServer(error)); }
+  } }))], { align:'right' });
+}
 // A Canvas on no line moves by itself: a copy in the other project, and this one to Deleted (canvas-move.js on the server).
 function canvasMoveMenu(p, c, anchor, resolveAnchor) {
   const targets = moveTargets(p);
@@ -284,9 +296,9 @@ ACT['canvas-restore'] = el => restoreCanvas(project(), el.dataset.removed);
   });
 })();
 
-// ---------- The rail: New line and My Canvases above the projects ----------
+// ---------- The rail: My Canvases and New line above the projects ----------
 function railMineHTML() {
   const mine = myCanvases(), on = Boolean(mine) && onProject(mine.id);
   const quick = typeof railQuickNewHTML === 'function' ? railQuickNewHTML() : '';
-  return `${quick}<div class="rail-item rail-mine"><button type="button" class="rail-row ${on ? 'on' : ''}" data-act="open-my-canvases" ${on ? 'aria-current="page"' : ''} title="My Canvases"><span class="pglyph rail-mark" style="--s:22px">${ic('scribble', 17)}</span><span class="rail-name">My Canvases</span></button><button type="button" class="rail-add" data-act="my-new-canvas" aria-label="New canvas" title="New canvas">${ic('plus', 14)}</button></div><hr class="rail-rule">`;
+  return `<div class="rail-item rail-mine"><button type="button" class="rail-row ${on ? 'on' : ''}" data-act="open-my-canvases" ${on ? 'aria-current="page"' : ''} title="My Canvases"><span class="pglyph rail-mark" style="--s:22px">${ic('scribble', 17)}</span><span class="rail-name">My Canvases</span></button><button type="button" class="rail-add" data-act="my-new-canvas" aria-label="New canvas" title="New canvas">${ic('plus', 14)}</button></div>${quick}<hr class="rail-rule">`;
 }

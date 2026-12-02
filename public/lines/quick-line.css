@@ -4,33 +4,6 @@
 /* New line, My Canvases and MeetCue: a plain mark in the text colour, no tile. */
 .pglyph.rail-mark { background: none; color: var(--ink2); }
 .rail-row:hover .pglyph.rail-mark, .rail-row.on .pglyph.rail-mark { color: var(--ink); }
-.rail-quick-orch {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: grid-template-rows .16s ease, opacity .12s ease, visibility 0s linear .16s;
-}
-.rail-quick-orch-inner {
-  overflow: hidden;
-  min-height: 0;
-}
-#railMine.is-orch-open .rail-quick-orch,
-.rail-quick-new.is-orch-open .rail-quick-orch {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition: grid-template-rows .16s ease, opacity .14s ease .02s, visibility 0s linear 0s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rail-quick-orch,
-  #railMine.is-orch-open .rail-quick-orch,
-  .rail-quick-new.is-orch-open .rail-quick-orch {
-    transition: none;
-  }
-}
 .pglyph.quick-lines { background: var(--soft); color: var(--ink2); border: 1px solid var(--line); }
 .rail-quick-group { flex: none; min-width: 0; margin-bottom: 4px; }
 .rail-quick-group .rail-item { position: relative; }
@@ -159,11 +132,16 @@
   flex: none;
 }
 .qs-project-slot,
-.qs-branch-slot {
+.qs-branch-slot,
+.qs-orch-slot {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
+}
+.qs-orch-slot {
+  margin-left: auto;
+  flex: none;
 }
 .qs-proj-selected {
   display: inline-flex;
@@ -211,6 +189,335 @@
 .qs-proj-clear:hover {
   background: var(--hover);
   color: var(--ink);
+}
+
+/* '...' Git button + the non-default pill beside it. */
+.qs-git-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.qs-more-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--ink2);
+  transition: background .12s, color .12s;
+  flex: none;
+}
+.qs-more-btn:hover,
+.qs-more-btn[aria-expanded="true"] {
+  background: var(--pressed);
+  color: var(--ink);
+}
+.qs-branch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  max-width: 210px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 540;
+  box-shadow: var(--shadow-1);
+  transition: border-color .12s, color .12s, background .12s;
+}
+.qs-branch-pill:hover {
+  border-color: var(--line2);
+  color: var(--ink);
+}
+.qs-branch-pill.is-override {
+  background: var(--selected);
+  border-color: rgba(37, 99, 235, .28);
+  color: var(--accent-label);
+}
+.qs-branch-pill.is-off {
+  background: var(--raised);
+  border-color: var(--line2);
+  color: var(--ink2);
+}
+.qs-branch-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Variant A: checkable Orchestrator toggle on the right of the context strip. */
+.qs-orch-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 7px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background .12s, border-color .12s, color .12s, opacity .12s;
+}
+.qs-orch-toggle:hover:not(.is-blocked) {
+  background: var(--hover);
+  color: var(--ink);
+}
+.qs-orch-toggle[aria-checked="true"] {
+  background: var(--selected);
+  border-color: rgba(37, 99, 235, .3);
+  color: var(--accent-label);
+}
+.qs-orch-toggle.is-blocked {
+  opacity: .56;
+  color: var(--ink3);
+}
+.qs-orch-toggle.is-blocked:hover {
+  opacity: .85;
+  background: var(--hover);
+}
+.qs-orch-check {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line2);
+  background: var(--paper);
+  color: #fff;
+  transition: background .12s, border-color .12s;
+  flex: none;
+}
+.qs-orch-toggle[aria-checked="true"] .qs-orch-check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Coordinator picker & split Start button, inside the Quick Start composer. */
+.qs-composer .orch-picker { max-width: 235px; padding: 0 8px 0 5px; }
+.qs-composer .orch-agent-name { max-width: 235px; }
+.qs-composer .orch-setup-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 12.5px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.qs-composer .qs-end { gap: 6px; }
+.qs-composer .send-btn:disabled,
+.qs-composer .send-pick:disabled { opacity: .55; cursor: not-allowed; }
+
+/* The exact 3-row Orchestrator settings popover, under the composer. */
+.qs-dock .orch-set-anchor { margin-top: 0; }
+.qs-dock .orch-set-panel {
+  top: 8px;
+  left: 10px;
+  width: min(430px, calc(100% - 20px));
+  z-index: 30;
+}
+
+/* Foot hint (Decision #5: foot hint only). */
+.qs-foot-hint { line-height: 1.45; }
+.qs-foot-hint strong { color: var(--ink2); font-weight: 580; }
+.qs-how-link {
+  color: var(--ink2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--line2);
+  font-weight: 520;
+}
+.qs-how-link:hover {
+  color: var(--accent-label);
+  text-decoration-color: currentColor;
+}
+
+/* Pic 3 '...' Additional settings popover + side-by-side Branch / Code folder flyout. */
+.qs-more-pop {
+  position: fixed;
+  z-index: 80;
+  width: 248px;
+  padding: 6px;
+  background: var(--paper);
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  box-shadow: var(--float-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qs-pop-head {
+  padding: 6px 10px 4px;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--ink3);
+}
+.qs-pop-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: var(--ink);
+  text-align: left;
+  transition: background .1s;
+}
+.qs-pop-row:hover,
+.qs-pop-row.is-open { background: var(--hover); }
+.qs-pop-row .ic { color: var(--ink2); }
+.qs-pop-val {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink3);
+  font-size: 13px;
+  max-width: 122px;
+}
+.qs-pop-val span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qs-pop-sep {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 6px;
+}
+.qs-switch {
+  margin-left: auto;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--pressed);
+  border: 1px solid var(--line2);
+  transition: background .15s, border-color .15s;
+  flex: none;
+}
+.qs-switch::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .22);
+  transition: transform .15s;
+}
+.qs-switch[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.qs-switch[aria-checked="true"]::after { transform: translateX(14px); }
+.qs-flyout {
+  position: fixed;
+  z-index: 82;
+  width: 288px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  background: var(--paper);
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  box-shadow: var(--float-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qs-fly-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px 7px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 3px;
+  color: var(--ink3);
+}
+.qs-fly-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--ink);
+}
+.qs-fly-search input::placeholder { color: var(--ink3); }
+.qs-fly-sec {
+  padding: 4px 9px 2px;
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--ink3);
+}
+.qs-fly-list {
+  max-height: 236px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.qs-fly-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink);
+}
+.qs-fly-item:hover { background: var(--hover); }
+.qs-fly-item.on { background: var(--selected); color: var(--accent-label); }
+.qs-fly-item .ic { color: var(--ink2); }
+.qs-fly-item.on .ic { color: var(--accent-label); }
+.qs-fly-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.qs-fly-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 520;
+}
+.qs-fly-sub {
+  font-size: 11.5px;
+  color: var(--ink3);
+  font-weight: 400;
+}
+.qs-fly-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ink3);
+  flex: none;
+}
+.qs-fly-empty {
+  margin: 0;
+  padding: 10px 9px;
+  font-size: 12.5px;
+  color: var(--ink3);
 }
 
 /* Main composer card (matches Line composer style, both local and hosted).
@@ -282,7 +589,16 @@
 .qs-proj-list { max-height: 260px; overflow-y: auto; }
 .qs-menu-empty { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--ink3); }
 
+@media (max-width: 720px) {
+  .qs-context-bar { margin: 0 6px -10px; padding: 6px 8px 16px; }
+  .qs-composer .orch-picker { max-width: 145px; }
+  .qs-ctx-btn { max-width: 200px; }
+}
 @media (max-width: 640px) {
-  .qs-context-bar { margin: 0 6px; padding: 6px 8px 8px; }
   .qs-ctx-btn { max-width: 180px; }
+}
+@media (max-width: 520px) {
+  .qs-composer .orch-agent-name { display: none; }
+  .qs-composer .cmp-canvas-btn span { display: none; }
+  .qs-composer .cmp-canvas-btn { padding: 0 7px; }
 }

@@ -45,6 +45,7 @@ const ICONS = {
   eyeoff: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><path d="M4 4l16 16"/>',
   unread: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
   branch: '<circle cx="7" cy="5.500" r="2"/><circle cx="7" cy="18.500" r="2"/><circle cx="17" cy="7.500" r="2"/><path d="M7 7.500v9M17 9.500c0 4-4.500 4-10 6"/>',
+  worktree: '<path d="M4 12h6M10 12c2.5 0 3.5-5 6.5-5H20M10 12c2.5 0 3.5 5 6.5 5H20"/><path d="M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/>',
   merge: '<circle cx="7" cy="5.500" r="2"/><circle cx="7" cy="18.500" r="2"/><circle cx="17" cy="14" r="2"/><path d="M7 7.500v9M7.800 7.500C9 11 12 14 15 14"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
   image: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="M4 17l5-4 3.500 3 3-2.500 4.500 3.500"/>',

@@ -431,7 +431,7 @@
     const w = WORDS[lang] || WORDS.en;
     const examples = showExamples ? `<section class="pls-examples" aria-label="${esc(w.examples)}">
         <h3>${esc(w.examples)}</h3>
-        <div class="pls-ex-row">${EXAMPLES.map(x => `<button type="button" class="pls-ex k-${x.kind}" data-example="${x.kind}"><span class="pls-ex-ic">${icon(x.icon, 18)}</span><span class="pls-ex-t"><strong>${esc(w.exName[x.kind])}</strong><span>${esc(w[x.words])}</span></span></button>`).join("")}</div>
+        <div class="pls-ex-row">${EXAMPLES.filter(x => !(typeof HOSTED !== "undefined" && HOSTED && x.kind === "deck")).map(x => `<button type="button" class="pls-ex k-${x.kind}" data-example="${x.kind}"><span class="pls-ex-ic">${icon(x.icon, 18)}</span><span class="pls-ex-t"><strong>${esc(w.exName[x.kind])}</strong><span>${esc(w[x.words])}</span></span></button>`).join("")}</div>
         <p class="pls-ex-error" role="alert" hidden></p>
       </section>` : "";
     const title = showTitle ? `<header class="pls-head"><h2 class="pls-title">${esc(w.start)}</h2>${drawHint ? `<span>${esc(w.justDraw)}</span>` : ""}</header>` : "";

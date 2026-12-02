@@ -383,6 +383,12 @@ test('Line actions group file, branch and working folder commands and copy the c
     ['This Line', 'Git branch', 'Working folder', 'Restore Line items', 'Archive and delete']);
   assert.match(h.group('This Line').textContent, /Open Line fileother.md/);
   assert.match(h.group('This Line').textContent, /Copy Line file path/);
+  assert.doesNotMatch(h.group('This Line').textContent, /Move to project/);
+  const copyRow = () => [...h.group('This Line').querySelectorAll('button')].find(b => /Copy to project/.test(b.textContent));
+  assert.ok(copyRow().disabled && /Available when its work finishes/.test(copyRow().textContent), 'a running Line waits for its work');
+  other.running = false; h.show();
+  assert.ok(!copyRow().disabled, 'a Line with a branch can be copied to another project');
+  other.running = true; h.show();
   assert.equal(h.group('Git branch').querySelector('button').textContent, 'Copy branch name');
   assert.deepEqual([...h.group('Working folder').querySelectorAll('button')].map(b => b.textContent), ['Copy folder path', 'Open folder in Finder']);
   assert.match(h.group('Restore Line items').textContent, /Earlier note/);
@@ -409,7 +415,7 @@ test('Line menu skips empty groups and uses a hosted Line link when local paths 
   h.c.HOSTED = { key:'cloud:example' }; h.c.location.origin = 'https://penecho.test'; h.line.branch = 'local-only';
   h.show();
   assert.equal(h.group('Git branch'), null);
-  assert.doesNotMatch(h.menu().textContent, /Copy Line file path|Move to project/);
+  assert.doesNotMatch(h.menu().textContent, /Copy Line file path|Copy to project|Move to project/);
   h.document.activeElement.click();
   assert.equal(h.clipboard[1], 'PenEcho Line line (Example project)\nhttps://penecho.test/lines/cloud%3Aexample#line/line');
 });

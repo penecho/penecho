@@ -59,7 +59,7 @@ const HOSTED_OFF = {
     '.set-row[aria-label="Recent conversations"]', '.set-row[aria-label="Drawing skill"]', '.set-row[aria-label="Memory skill"]',
   ],
   // Rows of a menu, by what they say.
-  menus:['Agent setup', 'Manage agents…', 'Use in MeetCue', 'Make slides from data', 'Copy branch name', 'Copy folder path', 'Copy Line file path', 'Move to project…', 'Move its line to…'],
+  menus:['Agent setup', 'Manage agents…', 'Use in MeetCue', 'Make slides from data', 'Copy branch name', 'Copy folder path', 'Copy Line file path', 'Copy to project…', 'Move its line to…'],
 };
 // Read only: what changes the project is not drawn either. A state that says { readOnly:true } makes the page read only too.
 const HOSTED_READ = {
@@ -181,7 +181,7 @@ function hostedBoot() {
   ACT['held-computer-back'] = el => { const l = lineById(project(), el.dataset.line); if (l) act(l, 'stop').then(refreshAfterChange).catch(error => toast(error.message)); };
   if (HOSTED.read) hostedReadOnly();
   hostedLives();
-  COMMANDS.splice(0, COMMANDS.length, ...COMMANDS.filter(k => k.instant === 'canvas' || !k.instant && !['/explain', '/deck', '/prototype'].includes(k.cmd)));
+  COMMANDS.splice(0, COMMANDS.length, ...COMMANDS.filter(k => k.instant === 'canvas' || !k.instant && !['/explain', '/deck', '/prototype', '/slides'].includes(k.cmd)));
   addEventListener('message', event => {
     if (event.origin !== location.origin || event.source !== window.parent || event.data?.source !== 'penecho-dashboard') return;
     // The dashboard's address changed under the page (Back, or a link to another line of this project).

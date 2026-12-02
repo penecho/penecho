@@ -437,6 +437,7 @@ async function loadAgents() {
   else if (typeof hostedPresets === 'function') hostedPresets();
   else S.presets = null;
   if (typeof refreshAgentsSetupHint === 'function') refreshAgentsSetupHint();
+  if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
 }
 // The saved agents that can run here, and PenEcho's default one.
 const runnablePresets = () => (S.presets?.presets || []).filter(x => x.available && runnableAgents().some(a => a.id === x.agent));

@@ -5247,7 +5247,7 @@ ACT['line-menu'] = el => {
       { label:'Open Line file', note:l.topicPath.split('/').pop(), icon:'doc', fn:() => openDoc(l.topicPath, el) },
       { label:'Copy Line file path', icon:'copy', disabled:!l.topicAbsolutePath, fn:() => copyText(l.topicAbsolutePath, 'Line file path copied') },
       { label:'Rename', icon:'pen', fn:() => lineDialog(l, 'rename', el) },
-      { label:'Move to project…', icon:'swap', disabled:Boolean(l.branch) || Boolean(l.running), fn:() => moveLineMenu(l, el) },
+      { label:'Copy to project…', icon:'copy', ...(l.running ? { disabled:true, note:'Available when its work finishes' } : {}), fn:() => copyLineMenu(l, el) },
       ...(typeof meetcueLineItems === 'function' ? meetcueLineItems(p, l) : []),
     ] },
     { group:'Git branch', items:l.branch ? [

@@ -36,7 +36,7 @@ function load({ read = true, showFails = false, saveFails = false } = {}) {
     URL, setTimeout:() => 0, clearTimeout, Date, JSON, Math, Object, Array, Set, Map, Promise, Boolean, String, Number, encodeURIComponent, decodeURIComponent,
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/lines/quick-line.js"), "utf8"), ctx);
-  vm.runInContext('QS.projectId = "p1"; QS.explicitNone = false;', ctx);
+  vm.runInContext('QS.projectId = "p1"; QS.explicitNone = false; QS.orchOn = false;', ctx);
   const form = { dataset:{ comp:"quick-start" }, querySelector:() => null };
   return { ctx, S, comp, form, order, shown, settled, switched, toasts, submit:(opts) => ctx.quickStartSubmit(form, opts) };
 }

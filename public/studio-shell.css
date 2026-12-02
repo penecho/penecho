@@ -2081,6 +2081,11 @@ body[data-theme="studio"] .shell-geometry { --pe-shell-corner-bottom: calc(var(-
 .companion-canvas-target { flex: 0 1 auto; max-width: 160px; min-width: 0; height: 28px; padding: 0 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; border-radius: 6px; color: var(--studio-muted); background: transparent; font: 500 11px/1.2 system-ui; cursor: pointer; }
 .companion-canvas-target[data-matches="false"] { color: #96601a; background: #fff5df; }
 .companion-canvas-menu { position: fixed; inset: calc(var(--companion-topbar-h, 76px) + 8px) auto auto 52px; width: min(310px, calc(100vw - 64px)); max-height: calc(100dvh - var(--companion-topbar-h, 76px) - 20px); box-sizing: border-box; overflow: auto; margin: 0; padding: 14px; color: var(--studio-text, #202333); background: var(--studio-panel, white); border: 1px solid var(--studio-line, #e3e4e8); border-radius: 12px; box-shadow: 0 8px 30px #18223820; font: 13px/1.5 system-ui; }
+.companion-canvas-menu-target { display: flex; align-items: center; gap: 7px; margin: 8px 0 6px; padding: 6px 9px; border-radius: 8px; background: var(--studio-toolbar, #f3f4f6); color: var(--studio-text, #202333); font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.companion-canvas-menu-target::before { content: ""; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #16a34a; }
+.companion-canvas-menu-target[data-matches="false"] { color: #96601a; background: #fff5df; }
+.companion-canvas-menu-target[data-matches="false"]::before { background: #d97706; }
+.companion-canvas-menu-target[hidden] { display: none; }
 .companion-canvas-menu p { margin: 6px 0 12px; color: var(--studio-muted, #687082); font-size: 12px; }
 .companion-canvas-row { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 8px; padding: 9px; border: 0; border-radius: 7px; text-align: left; color: inherit; background: transparent; cursor: pointer; font: inherit; }
 .companion-canvas-row:hover, .companion-canvas-row[aria-current] { background: var(--studio-toolbar, #f3f4f6); }
@@ -2149,20 +2154,32 @@ body[data-theme="studio"] .shell-geometry { --pe-shell-corner-bottom: calc(var(-
   overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--studio-hairline, #e8e8ec); border-bottom: 0; background: var(--studio-titlebar, #fafafb);
 }
 .companion-tabs::-webkit-scrollbar { display: none; }
+.companion-tab-item {
+  position: relative; display: flex; flex: 0 1 auto; min-width: 44px; max-width: 180px; align-items: flex-end;
+}
 .companion-tab {
   flex: 0 1 auto; min-width: 44px; max-width: 180px; height: 28px; box-sizing: border-box; margin-bottom: -1px; padding: 0 10px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
   color: var(--studio-muted, #687082); border: 1px solid transparent; border-bottom: 0; border-radius: 7px 7px 0 0; background: transparent;
   font: 500 12.5px/1 var(--pe-font-ui, system-ui);
 }
+.companion-tab-item > .companion-tab { width: 100%; min-width: 0; max-width: none; padding-right: 26px; }
 .companion-tab[aria-current="page"] { color: var(--studio-text, #111827); border-color: var(--studio-line, #e3e4e8); background: var(--studio-panel, #ffffff); }
-.companion-tab:hover:not(:disabled):not([aria-current="page"]) { color: var(--studio-text, #111827); background: var(--studio-accent-softer, rgba(79, 70, 229, .06)); }
+.companion-tab:hover:not(:disabled):not([aria-current="page"]),
+.companion-tab-item:not([data-active="true"]):is(:hover, :focus-within) > .companion-tab:not(:disabled) { color: var(--studio-text, #111827); background: var(--studio-accent-softer, rgba(79, 70, 229, .06)); }
 .companion-tab:focus-visible { outline: 2px solid var(--pe-accent, #4f46e5); outline-offset: -2px; }
 .companion-tab-new { flex: 0 0 28px; min-width: 28px; padding: 0; font-size: 17px; font-weight: 400; }
-.companion-tab[aria-current="page"] { padding-right: 26px; }
 .companion-tab-close {
-  position: relative; flex: 0 0 20px; width: 20px; height: 20px; margin: 0 0 4px -24px; padding: 0; cursor: pointer;
+  position: absolute; top: 50%; right: 4px; transform: translateY(calc(-50% + 1px));
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; padding: 0; cursor: pointer;
   color: var(--studio-muted, #687082); border: 0; border-radius: 5px; background: transparent; font: 400 15px/1 var(--pe-font-ui, system-ui);
+}
+.companion-tab-item:not([data-active="true"]) > .companion-tab-close { opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+.companion-tab-item:not([data-active="true"]):is(:hover, :focus-within) > .companion-tab-close,
+.companion-tab-item[data-active="true"] > .companion-tab-close { opacity: 1; pointer-events: auto; }
+@media (pointer: coarse) {
+  .companion-tab-item:not([data-active="true"]) > .companion-tab-close { opacity: 1; pointer-events: auto; }
 }
 .companion-tab-close:hover:not(:disabled) { color: var(--studio-text, #111827); background: var(--studio-toolbar, #f3f4f6); }
 .companion-tab-close:focus-visible { outline: 2px solid var(--pe-accent, #4f46e5); outline-offset: -2px; }
@@ -2222,10 +2239,18 @@ body[data-theme="studio"] .shell-geometry { --pe-shell-corner-bottom: calc(var(-
   left: min(376px, calc(100vw - 12px));
 }
 :root[data-penecho-companion="minimal"] body .topbar #aiStatusArea > * { pointer-events: auto; }
+:root[data-penecho-companion="minimal"] body[data-theme="studio"] .topbar #status,
 :root[data-penecho-companion="minimal"] body .topbar #status {
-  min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: inline-block; width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 28px;
+  padding: 4px 12px 4px 22px; box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12px; line-height: 1.5;
   border: 1px solid var(--studio-line, #e3e4e8); border-radius: 999px; background: var(--studio-panel, #ffffff);
   box-shadow: var(--pe-shell-float-shadow, 0 6px 14px rgba(17, 24, 39, .14));
+}
+:root[data-penecho-companion="minimal"] body[data-theme="studio"] .topbar #status::before,
+:root[data-penecho-companion="minimal"] body .topbar #status::before {
+  left: 9px;
 }
 :root[data-penecho-companion="minimal"] body .topbar #status:is(:empty, [data-status-key="ready"]) { display: none; }
 

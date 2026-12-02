@@ -1170,9 +1170,8 @@
     return res;
   }
 
-  function onOrchestratorBrowserTransferred(projectId, lineSlug) {
+  function onOrchestratorBrowserTransferred(projectId, lineSlug, fromId = `${projectId}/orchestrator`) {
     if (!browserApiAvailable() || !projectId || !lineSlug) return;
-    const fromId = `${projectId}/orchestrator`;
     const toId = `${projectId}/${lineSlug}`;
     BROWSER_UI.paneOpen.delete(fromId);
     BROWSER_UI.userCollapsed.delete(fromId);

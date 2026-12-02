@@ -79,7 +79,7 @@ function orchGuideHTML() {
     <button type="button" class="icon-btn orch-guide-x" data-act="orch-guide-dismiss" aria-label="Hide why to use it" title="Hide">${ic('x', 16)}</button></section>`;
 }
 function orchStartersHTML() {
-  return `<div class="orch-starters" id="orchStarters" ${orchGuideVisible() ? '' : 'hidden'}>${ORCH_STARTERS.map((x, i) =>
+  return `<div class="orch-starters" id="orchStarters" ${orchGuideVisible() ? '' : 'hidden'}>${ORCH_STARTERS.map((x, i) => HOSTED && x.make === 'slides' ? '' :
     `<button type="button" class="orch-starter" data-act="orch-starter" data-i="${i}">${x.make ? ic('slides', 14) : ic('spark', 14)}${esc(x.label)}</button>`).join('')}</div>`;
 }
 function orchHowModelsLinkHTML() {
@@ -312,6 +312,7 @@ function orchAgentMenu(anchor) {
     return { label:orchAgentLabel(preset), checked, on:checked, ...(auto ? { icon:'spark' } : { av:preset.agent }), fn:() => {
       try { localStorage.setItem(ORCH_AGENT, preset.id); } catch { /* Only a convenience. */ }
       if (!orchPaintAgent()) orchPaint('orchBox', orchBoxHTML(), true);
+      if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
       $('#orchAgent')?.focus({ preventScroll:true });
     } };
   });
@@ -608,8 +609,14 @@ ACT['orch-job-discard'] = el => {
 // An older server has no settings route: then the gear, the hints, PenEcho Auto and the sync line are simply not drawn.
 const ORCHSET = { project:'', data:null, loading:null, missing:false, open:false, openAfterLoad:false, syncing:'', from:'', said:'', error:'' };
 const ORCH_AUTO = { id:'auto', name:'PenEcho Auto', auto:true };
-const orchSettings = (p = typeof project === 'function' ? project() : null) => (p && !HOSTED && ORCHSET.project === p.id ? ORCHSET.data : null);
-async function loadOrchSettings(p = project(), force = false) {
+// #start has its own selected project, which need not be the one open behind it.
+function orchSettingsProject() {
+  return S.quickStart && typeof qsSelectedProject === 'function'
+    ? qsSelectedProject()
+    : (typeof project === 'function' ? project() : null);
+}
+const orchSettings = (p = orchSettingsProject()) => (p && !HOSTED && ORCHSET.project === p.id ? ORCHSET.data : null);
+async function loadOrchSettings(p = orchSettingsProject(), force = false) {
   if (!p || HOSTED) return null;
   if (ORCHSET.project !== p.id) Object.assign(ORCHSET, { project:p.id, data:null, loading:null, missing:false, open:false, syncing:'', from:'', said:'', error:'' });
   if (ORCHSET.loading) return ORCHSET.loading;
@@ -627,13 +634,13 @@ const orchAutoPresets = () => {
   const all = (S.presets?.presets || []).filter(x => x.available), hasSaved = all.some(x => !x.auto);
   return all.filter(x => x.showInPicker !== false && (!hasSaved || (!x.auto && x.allowDelegation !== false)));
 };
-const orchCanAuto = () => Boolean(orchSettings()) && (!Array.isArray(S.presets?.presets) || orchAutoPresets().length > 0);
+const orchCanAuto = () => Boolean(orchSettings(orchSettingsProject())) && (!Array.isArray(S.presets?.presets) || orchAutoPresets().length > 0);
 function orchChosen() {
   let kept = ''; try { kept = localStorage.getItem(ORCH_AGENT) || ''; } catch { /* Only a convenience. */ }
   return kept === ORCH_AUTO.id && orchCanAuto() ? ORCH_AUTO : orchPreset();
 }
 function orchGearHTML() {
-  const set = orchSettings();
+  const set = orchSettings(orchSettingsProject());
   if (!set) return '';
   const fresh = set.seen === false;
   return `<button type="button" class="icon-btn orch-gear" data-act="orch-settings" aria-haspopup="dialog" aria-controls="orchSetPanel" aria-expanded="${ORCHSET.open}" aria-label="Orchestrator settings" title="Settings">${ic('gear', 18)}${fresh ? '<i class="orch-gear-dot" aria-hidden="true"></i>' : ''}</button>`;
@@ -652,7 +659,7 @@ function orchSyncSaid(r) {
 const orchSyncButton = (label, cls = 'btn sm') => `<button type="button" class="${cls}" data-act="orch-sync" ${ORCHSET.syncing ? 'disabled' : ''}>${label}</button>`;
 // The third row of the panel: when it last synced, and Sync.
 function orchSyncStateHTML() {
-  const set = orchSettings();
+  const set = orchSettings(orchSettingsProject());
   if (!set) return '';
   if (ORCHSET.syncing === 'panel') return '<span class="orch-set-state"><i class="spin" aria-hidden="true"></i>Syncing…</span>';
   const said = ORCHSET.error && ORCHSET.syncing === '' && ORCHSET.from === 'panel' ? `<span class="orch-set-state is-error" role="alert">${esc(ORCHSET.error)}</span>`
@@ -660,7 +667,7 @@ function orchSyncStateHTML() {
   return `${said}${orchSyncButton(set.sync?.at ? 'Sync again' : 'Sync')}`;
 }
 function orchSetPanelHTML() {
-  const set = orchSettings();
+  const set = orchSettings(orchSettingsProject());
   if (!set) return '';
   const reviewers = Array.isArray(set.reviewers) ? set.reviewers.filter(r => r && r.id) : [];
   const presets = Array.isArray(S?.presets?.presets) ? S.presets.presets : [];
@@ -685,7 +692,7 @@ function orchSetPanelHTML() {
 }
 // Under the box, at most one quiet line, never in the way of Start: no agent first, then no prices, then the first-use line.
 function orchHintHTML() {
-  const set = orchSettings();
+  const set = orchSettings(orchSettingsProject());
   if (!set) return '';
   const line = (inner, extra = '') => `<p class="orch-hint${extra}">${inner}</p>`;
   if (ORCHSET.syncing === 'hint') return line('<i class="spin" aria-hidden="true"></i>Getting prices and ratings…');
@@ -697,23 +704,31 @@ function orchHintHTML() {
   return '';
 }
 function orchPaintSettings() {
+  const activeProj = orchSettingsProject();
+  if (S.quickStart) {
+    orchPaint('orchSetSync', orchSyncStateHTML);
+    if (typeof refreshQuickStart === 'function') refreshQuickStart();
+    const gear = $('#orchGearSlot [data-act="orch-settings"]');
+    if (gear) gear.setAttribute('aria-expanded', String(ORCHSET.open));
+    return;
+  }
   orchPaint('orchGearSlot', orchGearHTML);
   orchPaint('orchHint', orchHintHTML);
   orchPaint('orchSetSync', orchSyncStateHTML);
   const gear = $('#orchGearSlot [data-act="orch-settings"]'); if (gear) gear.setAttribute('aria-expanded', String(ORCHSET.open));
-  if (orchSettings() && $('#orchAgent[data-orch-preset]:not([data-orch-preset="auto"])') && orchChosen()?.id === ORCH_AUTO.id) {
+  if (orchSettings(activeProj) && $('#orchAgent[data-orch-preset]:not([data-orch-preset="auto"])') && orchChosen()?.id === ORCH_AUTO.id) {
     if (typeof orchPaintAgent === 'function') orchPaintAgent();
     else orchPaint('orchBox', orchBoxHTML(), true);
   }
   // Opened from a Work panel's "Orchestrator settings…" menu item: pop the settings panel once the Orchestrator view is ready.
-  if (ORCHSET.openAfterLoad && orchSettings() && $('#orchSetPanel') && !ORCHSET.open) {
+  if (ORCHSET.openAfterLoad && orchSettings(activeProj) && $('#orchSetPanel') && !ORCHSET.open) {
     ORCHSET.openAfterLoad = false;
     ACT['orch-settings']();
   }
   if (S.route.view === 'line' && typeof refreshLine === 'function') refreshLine();
 }
 async function orchSaveSettings(body, quiet = false) {
-  const p = project(), set = orchSettings(p);
+  const p = orchSettingsProject(), set = orchSettings(p);
   if (!set) return;
   Object.assign(set, body);
   try {
@@ -727,7 +742,7 @@ async function orchSaveSettings(body, quiet = false) {
   orchPaintSettings();
 }
 async function orchSync(from) {
-  const p = project();
+  const p = orchSettingsProject();
   if (!p || ORCHSET.syncing || !orchSettings(p)) return;
   Object.assign(ORCHSET, { syncing:from, from, said:'', error:'' });
   orchPaintSettings();
@@ -752,7 +767,7 @@ function orchCloseSettings(focusGear = false) {
   if (gear) { gear.setAttribute('aria-expanded', 'false'); if (focusGear) gear.focus(); }
 }
 ACT['orch-settings'] = () => {
-  const panel = $('#orchSetPanel'), set = orchSettings();
+  const panel = $('#orchSetPanel'), set = orchSettings(orchSettingsProject());
   if (!panel || !set) return;
   if (ORCHSET.open) { orchCloseSettings(true); return; }
   ORCHSET.open = true;

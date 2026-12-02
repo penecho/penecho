@@ -357,6 +357,9 @@ function acpPromptOutcome(result) {
   const stop = result?.stopReason || "end_turn";
   if (stop === "cancelled") return { code:1, reason:"It was interrupted." };
   if (stop === "refusal") return { code:1, reason:"The agent refused that request." };
+  if (stop === "max_tokens") return { code:1, reason:"The agent hit its output token limit before finishing." };
+  if (stop === "max_turn_requests") return { code:1, reason:"The agent hit its turn request limit before finishing." };
+  if (stop === "error") return { code:1, reason:String(result?.error?.message || result?.error || "The agent stopped with an error.").trim() };
   return { code:0, reason:"" };
 }
 

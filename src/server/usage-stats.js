@@ -65,7 +65,7 @@ function routeKeys(method, pathname) {
   const direct = USAGE_ROUTES.get(`${method} ${pathname}`);
   if (direct) return [direct];
   if (["POST", "PATCH", "DELETE"].includes(method) && (pathname === "/api/lines/agent-presets" || pathname.startsWith("/api/lines/agent-presets/"))) return ["agent-preset"];
-  if (method === "POST" && /^\/api\/lines\/agents\/model\/[^/]+$/.test(pathname)) return ["settings-change"];
+  if (method === "POST" && /^\/api\/lines\/agents\/(?:model|transport)\/[^/]+$/.test(pathname)) return ["settings-change"];
   if (method === "POST" && /^\/api\/v1\/mcp\/workspaces\/[^/]+\/project\/canvases$/.test(pathname)) return ["canvas-new"];
   const parts = pathname.split("/").filter(Boolean);
   if (parts[0] !== "api" || parts[1] !== "lines" || parts[2] !== "projects" || !parts[3]) return [];

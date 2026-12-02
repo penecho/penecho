@@ -564,6 +564,7 @@ function updateAgentPresets(presets) {
   S.presets = presets;
   refreshAgentsSetupHint();
   if (typeof loadPrices === 'function') loadPrices(true);
+  if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
 }
 async function presetCall(path, method, body) {
   try { updateAgentPresets(await api(`/agent-presets${path}`, { method, body })); return true; }

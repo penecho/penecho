@@ -256,7 +256,12 @@
 .setup-btn:hover:not(:disabled) { background: var(--soft); border-color: var(--line2); color: var(--ink); }
 .setup-tried { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 580; white-space: nowrap; }
 .setup-tried.ok { color: var(--green); }
-.setup-linked { grid-column: 2 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; padding: 6px 10px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink2); }
+.setup-transport, .setup-linked { grid-column: 2 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; padding: 6px 10px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink2); }
+.setup-transport label { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; max-width: 100%; }
+.setup-transport-select { max-width: 100%; min-height: 28px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; }
+.setup-transport-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.setup-transport-select:disabled, .setup-transport-note { color: var(--ink3); }
+.setup-transport-note { font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .setup-linked > svg { flex: none; color: var(--accent-label); }
 .setup-linked > span { min-width: 0; overflow-wrap: anywhere; }
 .setup-linked.is-none { color: var(--ink3); background: none; border-style: dashed; }

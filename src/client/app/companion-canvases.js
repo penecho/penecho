@@ -1,6 +1,6 @@
   // Companion navigation selects a target for the next MCP attachment. It never
   // retargets an existing session or treats a background document show as consent.
-  const companionCanvases = { status:null, busy:false, error:"", refresh:null, signature:"", timer:0 };
+  const companionCanvases = { status:null, busy:false, error:"", refresh:null, signature:"", timer:0, statusTimer:0 };
   function companionCanvasesEnabled() {
     return CANVAS_COMPANION_REQUESTED && Boolean(window.PENECHO_CONFIG?.browserDraftId);
   }
@@ -72,7 +72,16 @@
       if (!elsewhere) await companionCanvasesSelect(documentId);
       document.getElementById("companionCanvasMenu")?.hidePopover();
       selectCanvasToolMode("hand");
-      if (!elsewhere) setStatus(companionCanvasesCopy("MCP target switched. Existing sessions stay on their original canvases.", "已切换 MCP 目标，已有会话仍保留在各自的画布。"));
+      if (!elsewhere) {
+        const notice = companionCanvasesCopy("MCP target switched. Existing sessions stay on their original canvases.", "已切换 MCP 目标，已有会话仍保留在各自的画布。");
+        if (companionCanvases.statusTimer && typeof clearTimeout === "function") clearTimeout(companionCanvases.statusTimer);
+        setStatus(notice);
+        if (typeof setTimeout === "function") companionCanvases.statusTimer = setTimeout(() => {
+          companionCanvases.statusTimer = 0;
+          const statusNode = document.getElementById("status");
+          if (statusNode?.textContent === notice && !statusNode.dataset?.statusKey && typeof setStatusKey === "function") setStatusKey("ready");
+        }, 4000);
+      }
     } catch (error) {
       companionCanvases.error = String(error.message || error);
       // The new document is retained even if its connection update fails.
@@ -124,6 +133,17 @@
     syncCompanionUnifiedMcpPill();
     renderCompanionTabs(docs, current, disabled);
     document.getElementById("companionCanvasMenuTitle").textContent = companionCanvasesCopy("Canvases", "画布");
+    const menuTarget = document.getElementById("companionCanvasMenuTarget");
+    if (menuTarget) {
+      const menuLabel = mcpRuntime.connectionNotice === "workspaceReplaced" ? companionCanvasesCopy("MCP target · Other window", "MCP 目标 · 其他窗口")
+        : !mcpRuntime.ready ? companionCanvasesCopy("MCP target · Reconnecting", "MCP 目标 · 连接中")
+        : selectedDoc ? companionCanvasesCopy(`Current MCP target: ${selectedDoc.title}`, `当前 MCP 目标：${selectedDoc.title}`)
+        : companionCanvasesCopy("MCP target · Choose canvas", "MCP 目标 · 选择画布");
+      menuTarget.textContent = menuLabel;
+      menuTarget.title = menuLabel;
+      menuTarget.dataset.matches = String(selected === current);
+      menuTarget.hidden = false;
+    }
     document.getElementById("companionCanvasMenuHelp").textContent = companionCanvasesCopy("Choose a Canvas for your next MCP request. Existing sessions keep their own Canvas.", "选择下一步 MCP 使用的画布。已有会话保留在各自的画布。");
     const error = document.getElementById("companionCanvasError");
     error.textContent = companionCanvases.error; error.hidden = !companionCanvases.error;
@@ -176,39 +196,58 @@
     tabs.hidden = !canvasCompanionMinimal() || !docs.length;
     tabs.setAttribute("aria-label", companionCanvasesCopy("Canvases", "画布"));
     // Buttons are kept and updated in place, so a click is never lost to a redraw.
-    let add = tabs.querySelector(".companion-tab-new"), close = tabs.querySelector(".companion-tab-close");
+    let add = tabs.querySelector(".companion-tab-new");
     if (!add) {
       add = document.createElement("button");
       add.type = "button"; add.className = "companion-tab companion-tab-new"; add.textContent = "+";
       add.addEventListener("click", () => companionTabMenu(add));
     }
-    if (!close) {
-      close = document.createElement("button");
-      close.type = "button"; close.className = "companion-tab-close"; close.textContent = "×";
-      // A folder project's pending autosave goes first, so closing asks nothing.
-      close.addEventListener("click", () => {
-        const documentId = canvasDocuments.activeId;
-        canvasDocumentsUiAction(async () => { await window.PenEchoFolderProject?.flush?.(); return requestCanvasTransition({ type:"close", documentId }); });
-      });
-    }
-    add.disabled = close.disabled = disabled;
+    add.disabled = disabled;
     add.title = companionCanvasesCopy("New canvas", "新建画布"); add.setAttribute("aria-label", add.title);
-    close.title = companionCanvasesCopy("Close canvas", "关闭画布"); close.setAttribute("aria-label", close.title);
-    const kept = new Map([...tabs.querySelectorAll(".companion-tab[data-document-id]")].map(tab => [tab.dataset.documentId, tab]));
+    const kept = new Map([...tabs.querySelectorAll(".companion-tab-item[data-document-id]")].map(item => [item.dataset.documentId, item]));
     const order = [];
     for (const doc of docs) {
-      let tab = kept.get(doc.documentId);
-      if (!tab) {
+      let item = kept.get(doc.documentId), tab, close;
+      if (!item) {
+        item = document.createElement("span");
+        item.className = "companion-tab-item"; item.dataset.documentId = doc.documentId;
         tab = document.createElement("button");
         tab.type = "button"; tab.className = "companion-tab"; tab.dataset.documentId = doc.documentId;
         tab.addEventListener("click", () => { if (tab.dataset.documentId !== canvasDocuments.activeId) void companionCanvasesChoose(tab.dataset.documentId); });
+        close = document.createElement("button");
+        close.type = "button"; close.className = "companion-tab-close"; close.textContent = "×";
+        close.dataset.closeDocumentId = doc.documentId;
+        // A folder project's pending autosave goes first, so closing asks nothing.
+        // Inactive tabs close without switching away unless they have unsaved changes.
+        close.addEventListener("click", () => {
+          const documentId = close.dataset.closeDocumentId;
+          if (!documentId) return;
+          canvasDocumentsUiAction(async () => {
+            await window.PenEchoFolderProject?.flush?.();
+            if (documentId !== canvasDocuments.activeId) {
+              const record = canvasDocuments.records.get(documentId);
+              if (typeof canvasDocumentHasUnsavedChanges === "function" && canvasDocumentHasUnsavedChanges(record)) {
+                await canvasDocumentsShow(documentId, null, { markSeen:false });
+                return requestCanvasTransition({ type:"close", documentId });
+              }
+              return requestCanvasTransition({ type:"close", documentId, allowInactive:true });
+            }
+            return requestCanvasTransition({ type:"close", documentId });
+          });
+        });
+        item.append(tab, close);
+      } else {
+        tab = item.querySelector(".companion-tab");
+        close = item.querySelector(".companion-tab-close");
       }
+      const isCurrent = doc.documentId === current;
+      item.dataset.active = String(isCurrent);
       if (tab.textContent !== doc.title) { tab.textContent = doc.title; tab.title = doc.title; }
-      tab.disabled = disabled;
-      if (doc.documentId === current) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
-      order.push(tab);
-      // The open tab carries its own close button.
-      if (doc.documentId === current) order.push(close);
+      tab.disabled = close.disabled = disabled;
+      const closeLabel = companionCanvasesCopy(`Close ${doc.title}`, `关闭 ${doc.title}`);
+      close.title = closeLabel; close.setAttribute("aria-label", closeLabel);
+      if (isCurrent) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
+      order.push(item);
     }
     order.push(add);
     order.forEach((node, index) => { if (tabs.children[index] !== node) tabs.insertBefore(node, tabs.children[index] || null); });

@@ -546,11 +546,16 @@ function antigravityTurnState(rows, since = 0) {
   const unansweredWakeup = lastWakeupIdx > lastValidPlannerIdx;
   const error = lastError && lastError.idx > lastValidPlannerIdx && (!since || !lastError.at || lastError.at >= since) ? lastError.message : "";
   let done = null;
-  if (last && last.status === "DONE" && !(last.tool_calls || []).length && !pending && !unansweredWakeup && !error) {
+  const finalPlanner = Boolean(
+    last && last.status === "DONE" && !(last.tool_calls || []).length
+    && !pending && !unansweredWakeup && !error
+    && (!since || (Date.parse(last.created_at) || 0) >= since)
+  );
+  if (finalPlanner) {
     const at = Date.parse(last.created_at) || 0, answer = typeof last.content === "string" ? last.content.trim() : "";
     if (answer && at >= since) done = { answer, at };
   }
-  return { done, pending, pendingTasks:[...active.keys()], unansweredWakeup, error };
+  return { done, finalPlanner, pending, pendingTasks:[...active.keys()], unansweredWakeup, error };
 }
 function antigravityDone(rows, since) {
   return antigravityTurnState(rows, since).done;
@@ -576,7 +581,9 @@ function claudeFile(id, env, home) {
 function antigravityRunState(r, { env = process.env, home = os.homedir() } = {}) {
   if (!r?.sessionId || r.agent !== "antigravity") return null;
   const file = antigravityTranscript(r.sessionId, { ...env, HOME:home }, home);
-  return file ? antigravityTranscriptState(file, r.started || 0) : null;
+  // Antigravity transcript timestamps (`created_at`) have 1-second resolution; floor `started` to whole seconds so fast turns in the same second stay verified.
+  const since = r.started ? Math.floor(r.started / 1000) * 1000 : 0;
+  return file ? antigravityTranscriptState(file, since) : null;
 }
 // What the agent's own record says when its stream has gone quiet: its final answer, if its turn has ended. Only agents whose record says so plainly.
 function finishedTurn(r, { env = process.env, home = os.homedir() } = {}) {

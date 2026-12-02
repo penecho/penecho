@@ -1801,8 +1801,31 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     const preset = assignmentPreset(args.agent);
     const kind = requireKind(args.kind);
     const scope = optionalScope(args.scope);
-    // branch:"new": a branch of its own from the trunk, as New branch in the box does.
-    const chosen = args.branch === "new" ? await service.placeChosen(project, { newFrom:await service.refreshTrunk(project) }) : {};
+    // A sub-line runs where its parent Orchestrator runs: the same code folder and branch, so its Work is beside the job it serves.
+    let chosen;
+    if (!session) {
+      // branch:"new": a branch of its own from the trunk, as New branch in the box does.
+      chosen = args.branch === "new" ? await service.placeChosen(project, { newFrom:await service.refreshTrunk(project) }) : {};
+    } else {
+      const parentDoc = F.parseLine(service.readDoc(project, session));
+      const hasProjectCode = Boolean(service.codePath(project));
+      const parentOffMain = String(parentDoc.front.git || "").toLowerCase() === "no"
+        || (hasProjectCode && !parentDoc.front.code && !parentDoc.front.branch && !parentDoc.front["new branch from"]);
+      if (parentOffMain) {
+        if (args.branch === "new") throw failure("NO_BRANCH", "This Orchestrator is running Off main (no Git), so sub-lines cannot create a new branch.", 409);
+        chosen = { offMain:true };
+      } else {
+        const parentFolder = parentDoc.front.code ? service.folderMatch(project, parentDoc.front.code) : "";
+        const g = service.inFolder(project, parentFolder);
+        const trunk = await service.refreshTrunk(g);
+        const parentBranch = String(parentDoc.front.branch || parentDoc.front["new branch from"] || service.lineBranch(g, parentDoc) || "").trim();
+        if (args.branch === "new") {
+          chosen = await service.placeChosen(project, { newFrom:parentBranch || trunk, ...(parentFolder ? { folder:parentFolder } : {}) });
+        } else {
+          chosen = await service.placeChosen(project, { ...(parentBranch ? { branch:parentBranch } : {}), ...(parentFolder ? { folder:parentFolder } : {}) });
+        }
+      }
+    }
     guard?.();
     const unsent = args.run === false;
     if (args.branch === "new" && !chosen.newFrom) {
@@ -2316,7 +2339,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
         for (const part of briefed) {
           const label = partLabel(part), pick = picks.get(part), said = { task:label, agent:part.agent, ...(pick ? { name:pick.name, ...(pick.picked === "trial" ? { trial:true } : {}) } : {}) };
           try {
-            const made = await createLine(project, { task:briefOf(part), agent:part.agent, kind:part.kind, ...(part.scope ? { scope:part.scope } : {}), ...(part.title ? { title:part.title } : {}) }, by, session, passGen, passLineId, pick?.picked || "");
+            const made = await createLine(project, { task:briefOf(part), agent:part.agent, kind:part.kind, ...(part.scope ? { scope:part.scope } : {}), ...(part.title ? { title:part.title } : {}), ...(part.branch ? { branch:part.branch } : {}) }, by, session, passGen, passLineId, pick?.picked || "");
             started.push({ ...said, line:made.line, ref:made.ref, work:made.work });
           } catch (error) { started.push({ ...said, error:clip(error?.message || String(error), 300) }); }
         }
@@ -2405,7 +2428,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     if (win.incognito) parts.push("incognito");
     return parts.join(" · ");
   }
-  async function ensureOrchestratorBrowserReady(project) {
+  async function ensureOrchestratorBrowserReady(project, browserSource = `${project.id}/orchestrator`) {
     const ws = typeof getBrowserWorkspace === "function" ? getBrowserWorkspace() : null;
     if (!ws || !project?.id) {
       throw failure("BROWSER_ATTACH_FAILED", "Could not attach the embedded browser because PenEcho's desktop browser is unavailable.", 503);
@@ -2416,13 +2439,12 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     } catch (error) {
       throw failure("BROWSER_ATTACH_FAILED", error?.message || "Could not reach PenEcho's embedded browser.", error?.status || 503);
     }
-    const fromId = `${project.id}/orchestrator`;
-    const ready = Array.isArray(state?.windows) && state.windows.some(w => w?.conversationId === fromId);
+    const ready = Array.isArray(state?.windows) && state.windows.some(w => w?.conversationId === browserSource);
     if (!ready) {
       throw failure("BROWSER_ATTACH_FAILED", "Could not attach the embedded browser because it is no longer open. Open the browser again and retry.", 409);
     }
   }
-  async function transferOrchestratorBrowser(project, slug) {
+  async function transferOrchestratorBrowser(project, slug, browserSource = `${project.id}/orchestrator`) {
     const ws = typeof getBrowserWorkspace === "function" ? getBrowserWorkspace() : null;
     if (!ws || !project?.id || !slug) {
       throw failure("BROWSER_ATTACH_FAILED", "Could not attach the embedded browser because PenEcho's desktop browser is unavailable.", 503);
@@ -2431,7 +2453,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     try {
       res = await ws.dispatch({
         action:"transfer",
-        fromConversationId:`${project.id}/orchestrator`,
+        fromConversationId:browserSource,
         toConversationId:`${project.id}/${slug}`,
       }, { fromUi:true });
     } catch (error) {
@@ -2449,7 +2471,18 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     return { transferred:true, window:res.window || null, summary };
   }
   const starts = new Map(), priceStarts = new Map();
-  async function start(project, { goal, preset, reviewForYou = false, attachments = [], requestId = "", purpose = "", make = null, attachBrowser = false } = {}, { deferred = false } = {}) {
+  const QUICK_START_BROWSER = "quick-lines/__new-line__";
+  // Only what the box actually chose goes in the request fingerprint, in one fixed order, so the same request replays and another placement conflicts.
+  function placementOf({ branch, newFrom, offMain, folder } = {}) {
+    const place = {}, name = value => String(value ?? "").trim();
+    const branchName = name(branch), from = name(newFrom), dir = name(folder);
+    if (branchName) place.branch = branchName;
+    if (from) place.newFrom = from;
+    if (dir) place.folder = dir;
+    if (offMain === true) place.offMain = true;
+    return Object.keys(place).length ? place : null;
+  }
+  async function start(project, { goal, preset, reviewForYou = false, attachments = [], requestId = "", purpose = "", make = null, attachBrowser = false, attachBrowserFrom = "", branch = "", newFrom = "", offMain = false, folder = "" } = {}, { deferred = false } = {}) {
     const words = clip(String(goal || ""), 100000).trim();
     if (!words) throw failure("EMPTY", "Say what the orchestrator should get done.");
     if (requestId && !/^[a-f0-9-]{32,36}$/i.test(requestId)) throw failure("BAD_REQUEST_ID", "Invalid Start request id.");
@@ -2458,8 +2491,14 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
     if (files.length > 20) throw failure("TOO_MANY_FILES", "A job can include up to 20 files.");
     const lookup = !deferred && purpose === MODEL_PRICES;
     const output = lookup ? null : F.cleanMake(make);
+    const defaultBrowserSource = `${project.id}/orchestrator`;
+    const browserSource = String(attachBrowserFrom || "").trim() || defaultBrowserSource;
     const withBrowser = Boolean(attachBrowser) && !lookup;
-    const fingerprint = F.hashText(JSON.stringify([words, preset, reviewForYou === true, files, ...(lookup ? [MODEL_PRICES] : []), ...(output ? [output] : []), ...(deferred ? ["deferred"] : []), ...(withBrowser ? ["browser"] : [])]));
+    if (withBrowser && browserSource !== defaultBrowserSource && browserSource !== QUICK_START_BROWSER) {
+      throw failure("BAD_BROWSER_SOURCE", "Invalid attached browser source.", 400);
+    }
+    const placement = lookup ? null : placementOf({ branch, newFrom, offMain, folder });
+    const fingerprint = F.hashText(JSON.stringify([words, preset, reviewForYou === true, files, ...(lookup ? [MODEL_PRICES] : []), ...(output ? [output] : []), ...(deferred ? ["deferred"] : []), ...(placement ? [placement] : []), ...(withBrowser ? ["browser"] : []), ...(withBrowser && browserSource !== defaultBrowserSource ? [browserSource] : [])]));
     const key = requestId && `${project.id}/${requestId}`;
     const conflict = () => failure("CONFLICT", "This Start request has already been used for a different job.", 409);
     if (key && starts.has(key)) {
@@ -2483,7 +2522,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
           if (deferred) {
             let attached = Boolean(existing.doc.front["attached browser"]);
             if (withBrowser && !attached) {
-              await transferOrchestratorBrowser(project, existing.slug);
+              await transferOrchestratorBrowser(project, existing.slug, browserSource);
               attached = true;
             }
             return { line:existing.slug, status:existing.doc.status, ...(attached ? { browserAttached:true } : {}) };
@@ -2496,6 +2535,10 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
           }
         }
       }
+      // Where the box said this job goes. Resolved after a replay has been answered, so replaying a saved request never needs its branch to still exist.
+      const chosenPlace = lookup || typeof service.placeChosen !== "function"
+        ? {}
+        : await service.placeChosen(project, { branch, newFrom, offMain, folder });
       // PenEcho Auto: only when the person picked it. A request sent again keeps the agent its first try chose, while it stays eligible.
       const runnable = id => service.presets?.list().presets.some(p => p.id === id && p.available && p.showInPicker !== false);
       if (deferred) {
@@ -2513,11 +2556,11 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
           savedPreset = chosen.id;
         }
         for (const file of files) if (!/^files\/_incoming\/[^/\\]+$/.test(file.path)) throw failure("BAD_UPLOAD", "Choose an uploaded file from this project.");
-        if (withBrowser) await ensureOrchestratorBrowserReady(project);
+        if (withBrowser) await ensureOrchestratorBrowserReady(project, browserSource);
         const front = { orchestrator:"yes", "review for you":reviewForYou === true ? "yes" : null, labels:ORCHESTRATOR,
           ...(requestId ? { "orchestrator request":requestId, "request fingerprint":fingerprint } : {}) };
-        const made = await service.createTopic(project, { text:words, kinds:["ask"], unsent:true, agent:savedAgent, preset:savedPreset, start:false, attachments:files, make:output }, front);
-        if (withBrowser) await transferOrchestratorBrowser(project, made.slug);
+        const made = await service.createTopic(project, { text:words, kinds:["ask"], unsent:true, agent:savedAgent, preset:savedPreset, start:false, attachments:files, make:output, chosen:chosenPlace }, front);
+        if (withBrowser) await transferOrchestratorBrowser(project, made.slug, browserSource);
         return { line:made.slug, status:service.parsedDoc(project, made.slug).status, ...(withBrowser ? { browserAttached:true } : {}) };
       }
       const first = kept && autoCandidates().some(p => p.id === kept["auto agent"]) ? { id:kept["auto agent"], name:service.presets.get(kept["auto agent"])?.name || "", kind:normalizeKind(kept["auto kind"]), from:kept["auto from"] ? [kept["auto from"]] : [], why:kept["auto why"] || "" } : null;
@@ -2538,13 +2581,13 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
         let browserAttached = false;
         if (!slug) {
           for (const file of files) if (!/^files\/_incoming\/[^/\\]+$/.test(file.path)) throw failure("BAD_UPLOAD", "Choose an uploaded file from this project.");
-          if (withBrowser) await ensureOrchestratorBrowserReady(project);
+          if (withBrowser) await ensureOrchestratorBrowserReady(project, browserSource);
           const front = { orchestrator:"yes", "review for you":reviewForYou === true ? "yes" : null, labels:ORCHESTRATOR,
             ...(lookup ? { job:MODEL_PRICES } : {}), ...(requestId ? { "orchestrator request":requestId, "request fingerprint":fingerprint } : {}), ...autoFront };
-          const made = await service.createTopic(project, { text:words, agent:chosen.agent, preset:chosen.id, start:false, attachments:files, make:output }, front);
+          const made = await service.createTopic(project, { text:words, agent:chosen.agent, preset:chosen.id, start:false, attachments:files, make:output, chosen:chosenPlace }, front);
           slug = made.slug;
           if (withBrowser) {
-            await transferOrchestratorBrowser(project, slug);
+            await transferOrchestratorBrowser(project, slug, browserSource);
             browserAttached = true;
           }
         } else {
@@ -2556,7 +2599,7 @@ function createOrchestrator({ service, directory, onUsage = () => {}, dice = Mat
           if (withBrowser) {
             if (kept?.["attached browser"]) browserAttached = true;
             else {
-              await transferOrchestratorBrowser(project, slug);
+              await transferOrchestratorBrowser(project, slug, browserSource);
               browserAttached = true;
             }
           }

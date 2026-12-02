@@ -19,7 +19,7 @@ const MAKES = {
     { id:'explain', label:'Explain', ph:'What should it explain?', ex:'How compound interest grows' },
     { id:'try', label:'Let me try', ph:'What should you be able to change and see?', ex:'Change the rate and watch the savings grow' },
     { id:'prototype', label:'Prototype', ph:'Which screen, and what can be clicked?', ex:'The sign-in page on a tablet' } ],
-    gives:[['attach', 'clip', 'Add a paper, PDF or notes'], ['sketch', 'pen', 'Sketch it first']] },
+    gives:[['attach', 'clip', HOSTED ? 'Add notes or a picture' : 'Add a paper, PDF or notes'], ['sketch', 'pen', 'Sketch it first']] },
   slides:{ label:'Slides', icon:'slides', kinds:[
     { id:'auto', label:'AI picks' }, { id:'healthcare', label:'Healthcare report' }, { id:'investor', label:'Investor update' }, { id:'market', label:'Market chartbook' } ],
     ph:'What is the deck for, and who will see it?', ex:'Q3 results for the board',
@@ -30,7 +30,10 @@ const MAKES = {
     { id:'work', label:'Work note', ph:'What happened? Decisions and to-dos come out.', ex:'Today’s stand-up' } ],
     gives:[['paste', 'note', 'Paste an article or notes'], ['meeting', 'meetcue', 'Meeting from MeetCue'], ['photo', 'photo', 'Add a photo']] },
 };
-const MAKE_ORDER = ['diagram', 'explorer', 'slides', 'card'];
+// penecho.ai makes no slides: its AI reads only text and pictures, and Cloud has no document service to read Excel or PDF.
+// An Ask made with Slides on a computer still shows its tag there; choosing it again is refused.
+const makeOffered = kind => Boolean(MAKES[kind]) && !(HOSTED && kind === 'slides');
+const MAKE_ORDER = ['diagram', 'explorer', 'slides', 'card'].filter(makeOffered);
 const makeKind = (m, sub) => MAKES[m.kind || m]?.kinds.find(k => k.id === sub) || MAKES[m.kind || m]?.kinds[0];
 const makeWords = make => { const m = MAKES[make?.kind]; if (!m) return ''; const k = makeKind(make.kind, make.sub); return k.id === 'auto' ? m.label : `${m.label} · ${k.label}`; };
 // The thumbnails are the templates' own, as the slide rules have them. Relative, so penecho.ai finds them under /canvas/.
@@ -179,7 +182,7 @@ function redrawBox(key, { focus = true } = {}) {
 }
 function chooseMake(form, kind, sub) {
   const key = form.dataset.comp, c = makeBox(form);
-  if (!MAKES[kind]) return;
+  if (!makeOffered(kind)) return;
   c.flags.make = { kind, sub:makeKind(kind, sub).id };
   c.panel = null;
   if (typeof closeMenu === 'function') closeMenu();
@@ -266,10 +269,10 @@ ACT['line-make'] = () => {
 };
 // The tag on an Ask picks the same choice again.
 ACT['make-again'] = el => {
-  const form = $('.lp-dock .composer') || activeComposer(); if (!form || !MAKES[el.dataset.kind]) return;
+  const form = $('.lp-dock .composer') || activeComposer(); if (!form || !makeOffered(el.dataset.kind)) return;
   chooseMake(form, el.dataset.kind, el.dataset.sub);
 };
-const makeTagHTML = s => (s.make && MAKES[s.make.kind] ? `<button type="button" class="lp-make-tag" data-act="make-again" data-kind="${esc(s.make.kind)}" data-sub="${esc(s.make.sub || '')}" title="Choose ${esc(makeWords(s.make))} again">${ic(MAKES[s.make.kind].icon, 14)}<span>${esc(makeWords(s.make))}</span></button>` : '');
+const makeTagHTML = s => (s.make && MAKES[s.make.kind] ? !makeOffered(s.make.kind) ? `<span class="lp-make-tag">${ic(MAKES[s.make.kind].icon, 14)}<span>${esc(makeWords(s.make))}</span></span>` : `<button type="button" class="lp-make-tag" data-act="make-again" data-kind="${esc(s.make.kind)}" data-sub="${esc(s.make.sub || '')}" title="Choose ${esc(makeWords(s.make))} again">${ic(MAKES[s.make.kind].icon, 14)}<span>${esc(makeWords(s.make))}</span></button>` : '');
 
 // ---------- MeetCue in the box ----------
 // Not linked: say so, and link. Linked: the meetings, and one click adds it to this line as a meeting node (from the home, as a line of its own).

@@ -19,15 +19,49 @@
       return element('div',{class:'cloud-mcp-copy-action'},[control,feedback]);
     };
     const field=(label,value)=>{const input=element('textarea',{readonly:'',rows:'5','aria-label':label,'data-pe-control':'textarea',class:'cloud-mcp-code'});input.value=value;return input;};
-    function confirmAction({titleText,descriptionText,actionText}) {
+    // Grants arrive from more than one server shape: epoch milliseconds or ISO strings, camelCase or snake_case.
+    // A timestamp that cannot be read is left out rather than printed as "Invalid Date".
+    const own=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
+    const grantField=(grant,...keys)=>{for(const key of keys)if(own(grant,key)&&grant[key]!==undefined)return grant[key];return undefined;};
+    const toDate=value=>{
+      if(value==null||value==='')return null;
+      const text=typeof value==='string'?value.trim():value;
+      const date=new Date(typeof text==='string'&&/^-?\d+(?:\.\d+)?$/.test(text)?Number(text):text);
+      return Number.isNaN(date.getTime())?null:date;
+    };
+    const formatDateTime=value=>{const date=toDate(value);if(!date)return '';try{return new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{dateStyle:'medium',timeStyle:'short'}).format(date);}catch{return date.toISOString().slice(0,16).replace('T',' ');}};
+    const formatDate=value=>{const date=toDate(value);if(!date)return '';try{return new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{dateStyle:'medium'}).format(date);}catch{return date.toISOString().slice(0,10);}};
+    const unknownTime=()=>t('Unknown','未知');
+    // What one authorized connection says about itself, in words a person can compare across rows.
+    function grantSummary(grant){
+      const id=grant.id==null?'':String(grant.id),name=String(grant.name||t('AI app','AI 应用')).trim(),type=grant.type==='oauth'?'OAuth':t('Token','令牌');
+      const rawExpiry=grantField(grant,'expiresAt','expires_at'),expires=formatDate(rawExpiry);
+      const expiry=rawExpiry==null?t('Never expires','永久有效'):expires?`${t('Expires','到期')} ${expires}`:`${t('Expires','到期')} ${unknownTime()}`;
+      const authorized=formatDateTime(grantField(grant,'createdAt','created_at'))||unknownTime();
+      // null means the server says "never used"; a missing field means the same thing to the person reading it.
+      const rawLast=grantField(grant,'lastUsedAt','last_used_at');
+      const lastUsed=rawLast==null?t('Never used','尚未使用'):formatDateTime(rawLast)||unknownTime();
+      return {id,name,type,expiry,typeLabel:`${type} · ${expiry}`,authorized,lastUsed,shortId:id.slice(0,8)};
+    }
+    const grantRowText=(summary,suffix='')=>`${summary.typeLabel} · ${t('Authorized','授权时间')} ${summary.authorized} · ${t('Last used','最近使用')} ${summary.lastUsed}${suffix}`;
+    const grantDetailLines=(summary,suffix='')=>[
+      t(`Connection: ${summary.name}${suffix}`,`连接：${summary.name}${suffix}`),
+      summary.typeLabel,
+      t(`Authorized: ${summary.authorized}`,`授权时间：${summary.authorized}`),
+      t(`Last used: ${summary.lastUsed}`,`最近使用：${summary.lastUsed}`)
+    ];
+    function confirmAction({titleText,descriptionText,actionText,detailLines=[]}) {
       return new Promise(resolve=>{
         const trigger=document.activeElement;
         const cancel=element('button',{type:'button','data-pe-button':'secondary','data-pe-density':'standard',text:t('Cancel','取消'),onclick:()=>dialog.close('cancel')});
         const confirm=element('button',{type:'button','data-pe-button':'danger-primary','data-pe-density':'standard',text:actionText,onclick:()=>dialog.close('confirm')});
         const title=element('h2',{id:'cloudMcpRefreshTitle',text:titleText});
         const description=element('p',{id:'cloudMcpRefreshDescription',text:descriptionText});
-        const dialog=element('dialog',{class:'cloud-mcp-confirm',role:'alertdialog','aria-modal':'true','aria-labelledby':title.id,'aria-describedby':description.id,'data-pe-surface':'alert','data-pe-size':'xs','data-pe-layout':'single','data-pe-presentation':'modal','data-pe-material':'opaque'},[
-          element('div',{'data-pe-region':'body'},[element('div',{class:'cloud-mcp-confirm-layout'},[element('span',{class:'cloud-mcp-confirm-icon','aria-hidden':'true',text:'!'}),element('div',{},[title,description])])]),element('footer',{'data-pe-region':'footer'},[cancel,confirm])
+        // Which connection this dialog is about, repeated from the row the person pressed, so two grants with one name stay apart.
+        const details=detailLines.filter(Boolean).map(text=>element('p',{class:'cloud-mcp-confirm-detail',text}));
+        const detailBox=details.length?element('div',{id:'cloudMcpRefreshDetails',class:'cloud-mcp-confirm-details'},details):null;
+        const dialog=element('dialog',{class:'cloud-mcp-confirm',role:'alertdialog','aria-modal':'true','aria-labelledby':title.id,'aria-describedby':detailBox?`${description.id} ${detailBox.id}`:description.id,'data-pe-surface':'alert','data-pe-size':'xs','data-pe-layout':'single','data-pe-presentation':'modal','data-pe-material':'opaque'},[
+          element('div',{'data-pe-region':'body'},[element('div',{class:'cloud-mcp-confirm-layout'},[element('span',{class:'cloud-mcp-confirm-icon','aria-hidden':'true',text:'!'}),element('div',{},[title,description,detailBox])])]),element('footer',{'data-pe-region':'footer'},[cancel,confirm])
         ]);
         dialog.addEventListener('close',()=>{const approved=dialog.returnValue==='confirm';dialog.remove();if(trigger?.isConnected){trigger.disabled=false;trigger.focus({preventScroll:true});}resolve(approved);},{once:true});
         document.body.append(dialog);dialog.showModal();cancel.focus({preventScroll:true});
@@ -97,7 +131,24 @@
       }
       const list=details(t('Authorized connections','已授权连接'),[]);
       if(!config.grants.length)list.append(help(t('No authorized connections yet.','暂无已授权连接。')));
-      for(const grant of config.grants)list.append(element('div',{class:'cloud-mcp-grant','data-pe-list':'settings'},[element('div',{'data-pe-region':'copy'},[element('strong',{text:grant.name}),element('small',{text:`${grant.type==='oauth'?'OAuth':t('Token','令牌')} · ${grant.expiresAt==null?t('Never expires','永久有效'):`${t('Expires','到期')} ${new Date(grant.expiresAt).toLocaleDateString(zh?'zh-CN':'en-US')}`} `})]),button(t('Invalidate','使授权失效'),async()=>{if(!await confirmAction({titleText:t('Invalidate this authorization?','使此授权失效？'),descriptionText:t('Clients using this authorization will disconnect. Reconnect them to grant access again.','使用此授权的客户端将断开连接，需重新授权才能继续使用。'),actionText:t('Invalidate','使授权失效')}))return;await api(`/api/cloud/mcp/grants/${encodeURIComponent(grant.id)}`,{method:'DELETE'});await load();},'danger')]));
+      const rows=config.grants.map(grant=>({grant,summary:grantSummary(grant)})),repeats=new Map();
+      for(const row of rows){const key=[row.summary.name,row.summary.typeLabel,row.summary.authorized,row.summary.lastUsed].join('|');row.key=key;repeats.set(key,(repeats.get(key)||0)+1);}
+      for(const {grant,summary,key} of rows){
+        // Same app signed in twice can look identical: then the grant's short id tells the two rows apart.
+        const suffix=repeats.get(key)>1&&summary.shortId?` · #${summary.shortId}`:'';
+        const identity=grantRowText(summary,suffix);
+        const invalidate=button(t('Invalidate','使授权失效'),async()=>{
+          if(!await confirmAction({
+            titleText:t('Invalidate this authorization?','使此授权失效？'),
+            descriptionText:t('Clients using this authorization will disconnect. Reconnect them to grant access again.','使用此授权的客户端将断开连接，需重新授权才能继续使用。'),
+            actionText:t('Invalidate','使授权失效'),
+            detailLines:grantDetailLines(summary,suffix)
+          }))return;
+          await api(`/api/cloud/mcp/grants/${encodeURIComponent(grant.id)}`,{method:'DELETE'});await load();
+        },'danger');
+        invalidate.setAttribute('aria-label',t(`Invalidate connection: ${summary.name}${suffix} — ${identity}`,`使此连接失效：${summary.name}${suffix} — ${identity}`));
+        list.append(element('div',{class:'cloud-mcp-grant','data-pe-list':'settings'},[element('div',{'data-pe-region':'copy'},[element('strong',{text:summary.name+suffix}),element('small',{text:identity})]),invalidate]));
+      }
       root.append(element('aside',{class:'cloud-mcp-support'},[list]));
       updateConnection();
     }

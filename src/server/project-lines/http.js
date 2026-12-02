@@ -277,6 +277,12 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       if (result.error) throw failure("BAD_MODEL", result.error, 400);
       return send(res, 200, result);
     }
+    if (parts[0] === "agents" && parts[1] === "transport" && parts[2] && method === "POST") {
+      const body = await readJson(req, 4096), value = typeof body?.transport === "string" ? body.transport : "";
+      const result = await agentCheck.pickTransport(decodeURIComponent(parts[2]), value);
+      if (result.error) throw failure("BAD_TRANSPORT", result.error, 400);
+      return send(res, 200, result);
+    }
     // Saved agents (F1): runner, model and effort under a name, and the one PenEcho uses when nothing else is picked.
     if (parts[0] === "agent-presets") {
       const id = decodeURIComponent(parts[1] || "");
@@ -769,6 +775,8 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       }
       // To another project, whole. A Canvas that is on no line yet moves the same way, by its folder's name.
       if (verb === "move" && method === "POST") return send(res, 200, await service.moveLine(project, slug, await readJson(req, 4096)));
+      // A copy in another project; this line, its branch and its conversations stay here.
+      if (verb === "copy" && method === "POST") return send(res, 200, await service.copyLine(project, slug, await readJson(req, 4096)));
       // Old clients must not mutate a saved split plan or launch its parts.
       if (verb === "parts") throw failure("SPLIT_RETIRED", "Split jobs have been removed. Existing work is still available as separate lines.", 410);
       // Nor merge lines into one (PE-459): an old page's line merge or its Undo must not reach the branch Merge below.

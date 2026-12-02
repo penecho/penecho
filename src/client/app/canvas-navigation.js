@@ -586,9 +586,20 @@
     if (state.drawing) return;
     setWidgetInteraction(null);
     if (state.navigationLocked) setCanvasNavigationLocked(false);
-    const bounds = canvasContentsBounds() || { x:SIZE / 2 - 1500, y:SIZE / 2 - 1000, w:3000, h:2000 };
-    const metrics = canvasFitViewportSize(), padding = 64;
+    const metrics = canvasFitViewportSize();
+    const soleDiagram = typeof soleResponsiveDiagramWidget === "function" && typeof canvasCompanionMinimal === "function" && canvasCompanionMinimal() ? soleResponsiveDiagramWidget() : null;
+    const companionDiagram = soleDiagram && typeof companionResponsiveDiagramFrame === "function" ? companionResponsiveDiagramFrame(soleDiagram, metrics) : null;
     const previousPanX = state.panX, previousPanY = state.panY, previousScale = state.scale;
+    if (companionDiagram) {
+      state.scale = 1;
+      state.panX = companionDiagram.inset - soleDiagram.x;
+      state.panY = companionDiagram.inset - soleDiagram.y;
+      requestCanvasNavigationPreview(previousPanX, previousPanY, previousScale);
+      requestCoordinatesUpdate();
+      return;
+    }
+    const bounds = canvasContentsBounds() || { x:SIZE / 2 - 1500, y:SIZE / 2 - 1000, w:3000, h:2000 };
+    const padding = metrics.width < 640 || metrics.height < 480 ? Math.max(12, Math.min(24, Math.round(Math.min(metrics.width, metrics.height) * .035))) : 64;
     state.scale = Math.max(.03, Math.min(2, (metrics.width - padding * 2) / Math.max(1,bounds.w), (metrics.height - padding * 2) / Math.max(1,bounds.h)));
     state.panX = (metrics.width - bounds.w * state.scale) / 2 - bounds.x * state.scale;
     state.panY = (metrics.height - bounds.h * state.scale) / 2 - bounds.y * state.scale;

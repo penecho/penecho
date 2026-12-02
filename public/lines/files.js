@@ -408,8 +408,7 @@ function canvasesHTML(p) {
   return `<div class="page canvases-page fl-page"><div class="fl-wrap">
     <div class="fl-main">
       <header class="fl-bar"><h2>${p.myCanvases ? 'My Canvases' : 'Canvases &amp; files'}</h2><label class="fl-search">${ic('search', 15)}<input id="flQ" type="text" inputmode="search" placeholder="Find a file" aria-label="Find a file" value="${esc(st.q)}" autocomplete="off" spellcheck="false"></label><span class="fl-sp"></span>
-        ${p.myCanvases ? `<button type="button" class="btn sm" data-act="canvas-library">${ic('archive', 15)}Bring in from the Library</button>${HOSTED ? '<button type="button" class="btn sm" data-act="hosted-library">Open Library</button>' : ''}` : ''}
-        ${can('files') ? `<button type="button" class="btn sm" data-act="file-add">${ic('plus', 15)}Add files</button>` : ''}
+        ${can('files') && !(HOSTED && p.myCanvases) ? `<button type="button" class="btn sm" data-act="file-add">${ic('plus', 15)}Add files</button>` : ''}
         <button type="button" class="btn primary sm" data-act="new-canvas">${ic('plus', 15)}New canvas</button></header>
       <div id="flBody">${body}</div>
     </div>

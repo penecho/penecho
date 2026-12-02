@@ -20,7 +20,7 @@ const Git = require("./git.js");
 const CA = require("./computer-asks.js");
 const { branchTree, tipsOf } = require("./branches.js");
 const { Store, failure, writeAtomic, safeName, clip, shortFolder, toolsFolder, leftOut, MY_CANVASES_ID, QUICK_LINES_ID } = require("./store.js");
-const { ActivityLog, eventOf, toolRow, partsText, tail, OUTPUT_MAX, TEXT_MAX, cleanThinking, parseLine, parseAppServer, parseAcpUpdate, flushAcpState, parseDialect, userLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isResult, backgroundOf, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, richQuestionsOf, nowFrom, oneLine, retryRow } = require("./activity.js");
+const { ActivityLog, eventOf, toolRow, partsText, tail, OUTPUT_MAX, TEXT_MAX, cleanThinking, parseLine, parseAppServer, parseAcpUpdate, flushAcpState, extractAgyAcpError, parseDialect, userLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isResult, backgroundOf, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, richQuestionsOf, nowFrom, oneLine, retryRow } = require("./activity.js");
 const ClaudeResults = require("./claude-results.js");
 const { antigravityTranscript, antigravityLiveTranscript, lastAntigravityStep } = require("./antigravity-sessions.js");
 const { readPlain } = require("./agent-sessions.js");
@@ -192,7 +192,7 @@ function gitRefsSig(code) {
 // A task that is worth having because its agent has not seen the Work before.
 const INDEPENDENT = /\bindependent(?:ly)?\b|\bfrom scratch\b|\bfresh (?:eyes|look|start|conversation|session)\b|\bsecond opinion\b|\bunbiased\b|独立|从头/i;
 // What a run under a keeper keeps for a PenEcho started later (keepNote, reattach): plain values only.
-const KEPT_FIELDS = ["agent", "proxyRun", "dialect", "step", "stepId", "kind", "session", "sessionId", "bound", "resumed", "exactResume", "resumeError", "started", "carried", "log", "workdir", "head", "written", "tail", "said", "answer", "aside", "notices", "turnClosed", "asideTurn", "steered", "claudeTurnText", "asideReply", "failed", "lastFailed", "recoveredTurn", "hadTurnError", "oauthRetry", "agySaid", "agyText", "agyErrorStep", "agyErrorText", "agyToolStep", "agyAnswerStep", "agyUsageOffset", "agyUsageFloorStep", "acpText", "acpThought", "acpTools", "now", "plainWords", "setup", "taskId", "config", "promptVersion", "lane", "promptHead", "modelSeen", "openCodeMessageId", "openCodeModelId", "threadId", "rolloutPath", "turnId", "modelActivityAt", "turnOver", "turnOverAt", "background", "inputClosed", "runtimeDone", "rpcStreaming", "permissionMode", "unattended", "orchBrief", "sandboxBroken", "sandboxRecovered"];
+const KEPT_FIELDS = ["agent", "proxyRun", "dialect", "step", "stepId", "kind", "session", "sessionId", "bound", "resumed", "exactResume", "resumeError", "started", "carried", "log", "workdir", "head", "written", "tail", "said", "answer", "aside", "notices", "turnClosed", "asideTurn", "steered", "claudeTurnText", "asideReply", "failed", "lastFailed", "recoveredTurn", "hadTurnError", "oauthRetry", "agySaid", "agyText", "agyErrorStep", "agyErrorText", "agyToolStep", "agyAnswerStep", "agyUsageOffset", "agyUsageFloorStep", "acpText", "acpThought", "acpTools", "acpAgyError", "now", "plainWords", "setup", "taskId", "config", "promptVersion", "lane", "promptHead", "modelSeen", "openCodeMessageId", "openCodeModelId", "threadId", "rolloutPath", "turnId", "modelActivityAt", "turnOver", "turnOverAt", "background", "inputClosed", "runtimeDone", "rpcStreaming", "permissionMode", "unattended", "orchBrief", "sandboxBroken", "sandboxRecovered"];
 const claudeStream = run => !run.dialect && !run.proxyRun && (!run.keepMode?.protocol || run.keepMode.protocol === "plain") && run.agent !== "codex" && run.agent !== "penecho";
 const KEEP_NOTE_MS = 500;
 const piNoiseTypes = new Set(["message_update", "message_start", "turn_start", "turn_end", "tool_execution_update"]);
@@ -1435,7 +1435,8 @@ class Service {
       server.child.on("error", () => {});
       run.steer = async text => {
         await steerAcpTurn(server, text);
-        this.applyChanges(project, slug, run, flushAcpState(run));
+        this.applyChanges(project, slug, run, flushAcpState(run, run.agent));
+        run.acpAgyError = "";
         run.turnOver = 0;
         run.turnOverAt = undefined;
         run.recoveredTurn = false;
@@ -1460,7 +1461,7 @@ class Service {
         onBeforeTurn:() => { run.keepMode.phase = "starting-turn"; this.keepNote(project, slug, run, true); },
         onStarted:() => { run.modelActivityAt = Date.now(); run.keepMode.phase = "prompt"; this.keepNote(project, slug, run, true); },
         onPromptResult:(res, meta) => {
-          this.applyChanges(project, slug, run, flushAcpState(run));
+          this.applyChanges(project, slug, run, flushAcpState(run, run.agent));
           if (run.agent === "antigravity") this.pullAntigravityUsage(project, slug, run);
           if (res?.usage) {
             const usageEvt = { type:"acp_prompt_usage", id:`acp:${meta?.sessionId || run.sessionId || ""}:${meta?.id ?? Date.now()}`, usage:res.usage, model:run.modelSeen || "", agent:run.agent };
@@ -1471,7 +1472,8 @@ class Service {
         },
       }).then(result => {
         if (this.ownerLost(run)) return;
-        this.applyChanges(project, slug, run, [...flushAcpState(run), { turnEnd:true }]);
+        this.applyChanges(project, slug, run, flushAcpState(run, run.agent));
+        if (result.code === 0 && !run.acpAgyError) this.applyChanges(project, slug, run, [{ turnEnd:true }]);
         run.runtimeDone = true;
         if (result.reason) run.failed = result.reason;
         this.clearAllPendingRequests(project, slug, run);
@@ -6355,7 +6357,8 @@ class Service {
         server.child.on("error", () => {});
         run.steer = async text => {
           await steerAcpTurn(server, text);
-          this.applyChanges(project, slug, run, flushAcpState(run));
+          this.applyChanges(project, slug, run, flushAcpState(run, agent));
+          run.acpAgyError = "";
           run.turnOver = 0;
           run.turnOverAt = undefined;
           run.recoveredTurn = false;
@@ -6374,7 +6377,7 @@ class Service {
           onBeforeTurn:() => { run.keepMode.phase = "starting-turn"; this.keepNote(project, slug, run, true); },
           onStarted:() => { run.modelActivityAt = Date.now(); run.keepMode.phase = "prompt"; this.keepNote(project, slug, run, true); },
           onPromptResult:(res, meta) => {
-            this.applyChanges(project, slug, run, flushAcpState(run));
+            this.applyChanges(project, slug, run, flushAcpState(run, agent));
             if (agent === "antigravity") this.pullAntigravityUsage(project, slug, run);
             if (res?.usage) {
               const usageEvt = { type:"acp_prompt_usage", id:`acp:${meta?.sessionId || run.sessionId || ""}:${meta?.id ?? Date.now()}`, usage:res.usage, model:run.modelSeen || "", agent };
@@ -6387,7 +6390,8 @@ class Service {
           if (this.ownerLost(run)) return;
           const diagnostic = errorDecoder.end();
           if (diagnostic) { raw(diagnostic); run.tail = (run.tail + diagnostic).slice(-2000); }
-          this.applyChanges(project, slug, run, [...flushAcpState(run), { turnEnd:true }]);
+          this.applyChanges(project, slug, run, flushAcpState(run, agent));
+          if (result.code === 0 && !run.acpAgyError) this.applyChanges(project, slug, run, [{ turnEnd:true }]);
           run.runtimeDone = true;
           if (result.reason) run.failed = result.reason;
           this.clearAllPendingRequests(project, slug, run);
@@ -7535,7 +7539,38 @@ class Service {
     // Antigravity can exit non-zero after latching an earlier recovered error onto its result or after a later turn finished cleanly.
     if (exit !== 0 && run.dialect === "antigravity" && run.recoveredTurn && !run.lastFailed && run.said && run.ending !== "stuck") exit = 0;
     // For Antigravity, check the transcript for a trailing error on clean exits or when a non-zero exit lacked a stream diagnostic.
-    const agyState = run.agent === "antigravity" && (exit === 0 || !run.failed) ? this.checkAntigravityState(run) : null;
+    let agyState = run.agent === "antigravity" && (exit === 0 || !run.failed) ? this.checkAntigravityState(run) : null;
+    // `agy acp` emits executor errors (HTTP 404, network drops, OAuth 401) as a `⚠ ...` message chunk and resolves `session/prompt`
+    // with `end_turn` without recording a final answer in its transcript. Surface that error so OAuth auto-retry or Stopped/Continue runs.
+    // Do not suppress a live trailing `run.acpAgyError` just because an earlier turn's PLANNER_RESPONSE exists (e.g. same-second resume or mid-turn steer);
+    // only ignore it when the transcript's recorded final answer itself literally matches that `⚠` text.
+    const rawAcpAgyErr = run.agent === "antigravity" && run.keepMode?.protocol === "acp"
+      ? (run.acpAgyError || extractAgyAcpError(run.said))
+      : "";
+    const matchedRealAgyWarning = Boolean(rawAcpAgyErr && agyState?.done && extractAgyAcpError(agyState.done.answer) === rawAcpAgyErr);
+    if (matchedRealAgyWarning && !run.said) run.said = agyState.done.answer;
+    const acpAgyErr = matchedRealAgyWarning ? "" : rawAcpAgyErr;
+    if (acpAgyErr) {
+      if (!run.failed) run.failed = acpAgyErr;
+      if (extractAgyAcpError(run.said)) run.said = "";
+      run.lastFailed = true;
+      run.recoveredTurn = false;
+      if (exit === 0) exit = 1;
+    }
+    // On ACP clean exits without an error, give a late-flushing Antigravity transcript a brief bounded grace window
+    // before concluding the turn ended without a final answer (and to catch any late-flushed ERROR_MESSAGE row).
+    if (exit === 0 && run.keepMode?.protocol === "acp" && agyState && !agyState.done && !agyState.finalPlanner && !agyState.pending && !agyState.unansweredWakeup && !agyState.error) {
+      const graceMs = Number.isFinite(this.agyVerifyGraceMs) ? Math.max(0, this.agyVerifyGraceMs) : 800;
+      const pollMs = Number.isFinite(this.agyVerifyPollMs) ? Math.max(10, this.agyVerifyPollMs) : 100;
+      const deadline = Date.now() + graceMs;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, Math.min(pollMs, Math.max(10, deadline - Date.now()))));
+        if (run.stopping || this.ownerLost(run) || this.isStaleLaunch(project, slug, run.stepId, run.launchId)) return;
+        const freshState = this.checkAntigravityState(run);
+        if (freshState) agyState = freshState;
+        if (!agyState || agyState.done || agyState.finalPlanner || agyState.pending || agyState.unansweredWakeup || agyState.error) break;
+      }
+    }
     if (agyState?.error) {
       if (!run.failed) run.failed = agyState.error;
       if (exit === 0) exit = 1;
@@ -7622,7 +7657,9 @@ class Service {
     if (exit !== 0) { await stopAt(clip(oneLine(run.failed, 400) || oneLine(lastLine(run.tail), 400) || oneLine(ompWhy, 400) || `${run.agent} stopped with code ${exit}.`, 400)); return; }
     // For Antigravity exit 0 (normal exit or watchdog-triggered end), verify the transcript has no pending
     // non-daemon background task or unanswered wakeup before marking the Work cleanly done.
+    // On ACP, `agy acp` can resolve `session/prompt` with `end_turn` even when a turn died after tool calls without a final answer.
     if (agyState && (agyState.pending || agyState.unansweredWakeup)) { await stopAt(PENDING_TASK_STOPPED, { why:"error", resetsAt:0 }); return; }
+    if (run.keepMode?.protocol === "acp" && agyState && !agyState.done && !agyState.finalPlanner) { await stopAt(AGY_UNVERIFIED_STOPPED, { why:"error", resetsAt:0 }); return; }
     // An agent can end calmly with only its limit to say: that is a stop too, not a result.
     if (StopWhy.isLimitNotice(run.said)) { await stopAt(clip(oneLine(run.said, 400), 400)); return; }
     this.oauthRetried.delete(`${key}:${run.stepId}`);
@@ -11041,6 +11078,78 @@ class Service {
       if (line) this.markSeen(target, next);
     } finally { this.changed(project); this.changed(target); }
     this.sync(project); this.sync(target);
+    return { ok:true, project:target.id, slug:next, ...(warning ? { warning } : {}) };
+  }
+  // A copy of a line, in another project, that goes its own way: its Markdown file, its work details, its files and Canvases, and
+  // what its agents did. The line here keeps its branch and its agents' conversations, so a line with a branch can be copied too.
+  async copyLine(project, slug, { to } = {}) {
+    const target = to === MY_CANVASES_ID ? this.store.myCanvases() : to === QUICK_LINES_ID ? this.store.quickLines() : this.store.get(String(to || ""));
+    if (target.id === project.id) throw failure("SAME_PROJECT", "It is already in this project.");
+    if (!slug || /[\\/\0]/.test(slug) || slug.startsWith(".")) throw failure("BAD_PATH", "That line does not exist.");
+    if (!fs.existsSync(target.docsPath)) throw failure("FOLDER_MISSING", `PenEcho cannot find that project's docs folder at ${target.docsPath}.`, 410);
+    if (!this.isLine(project, slug)) throw failure("NOT_FOUND", "That line is not in this project any more.", 404);
+    const key = this.key(project, slug), isDir = rel => { try { return fs.statSync(this.store.full(project, rel)).isDirectory(); } catch { return false; } };
+    const records = Object.values(this.conversations.records).filter(r => r.projectId === project.id && r.slug === slug);
+    if (this.heldWorks(project, slug).length || this.orphansOf(project, slug).length || this.live.get(key)?.size || records.some(r => (r.active || r.turnOpen) && this.conversations.isActive(r))) throw failure("BUSY", "This line is still running. Wait for its agents to finish before copying it.", 409);
+    const canvases = this.store.walk(project).filter(f => f.path.startsWith(`files/${slug}/`) && f.path.endsWith(".penecho.json")).map(f => f.path);
+    if (canvases.some(file => this.canvasBusy(project, file))) throw failure("BUSY", "A Canvas on this line is being saved. Try again in a moment.", 409);
+    const next = this.freeSlug(target, slug), renamed = next !== slug, into = rel => this.store.resolve(target, rel, { forWrite:true }), made = [];
+    const copy = rel => { const dest = into(rel.replace(/^(files|works)\/[^/]+/, `$1/${next}`)); if (fs.existsSync(dest)) throw failure("CONFLICT", "Something is already there.", 409); made.push(dest); fs.cpSync(this.store.full(project, rel), dest, { recursive:true, errorOnExist:true, force:false, preserveTimestamps:true }); };
+    const relink = text => renamed ? text.split(`lines/${slug}.md`).join(`lines/${next}.md`).split(`../${slug}.md`).join(`../${next}.md`).split(`files/${slug}/`).join(`files/${next}/`).split(`works/${slug}/`).join(`works/${next}/`).split(`](${slug}/`).join(`](${next}/`) : text;
+    try {
+      if (isDir(`files/${slug}`)) copy(`files/${slug}`);
+      if (isDir(L.worksDir(slug))) copy(L.worksDir(slug));
+      const md = this.readDoc(project, slug), was = F.parseLine(md).front.id || "";
+      // Its branch, its place under an orchestrator and what ties it to a request or an imported session all stay with the line here.
+      const copied = F.setFront(md, {
+        id:this.store.nextId(target), "copied from":`${was ? `${was} in ` : ""}${project.name}`, code:target.codePaths[0] || null, base:null, git:target.codePaths.length ? "no" : null,
+        branch:null, "new branch from":null, "orchestrated by":null, "orchestrated by slug":null, "orchestrator request":null, "request fingerprint":null, "import session":null, "attached browser":null, pinned:null,
+      });
+      const file = into(L.linePath(next));
+      if (fs.existsSync(file)) throw failure("CONFLICT", "Something is already there.", 409);
+      writeAtomic(file, relink(copied));
+      made.push(file);
+      if (renamed && isDir(L.worksDir(slug))) for (const name of fs.readdirSync(into(L.worksDir(next)))) {
+        if (!name.endsWith(".md")) continue;
+        const work = path.join(into(L.worksDir(next)), name);
+        fs.writeFileSync(work, relink(fs.readFileSync(work, "utf8")));
+      }
+      // Each copied Canvas is a Canvas of its own: a new id, and under a new name its Widgets' ids follow.
+      for (const rel of canvases) {
+        const there = rel.replace(`files/${slug}/`, `files/${next}/`), bundle = this.readBundle(target, there);
+        if (!bundle) continue;
+        bundle.id = `lines-${randomBytes(12).toString("hex")}`;
+        this.store.writeBytes(target, there, JSON.stringify(renamed ? rekeySources(bundle, rel.replace(/\.penecho\.json$/, ""), there.replace(/\.penecho\.json$/, ""), this.plusNames(target, there)) : bundle));
+      }
+    } catch (error) {
+      for (const file of made) { try { fs.rmSync(file, { recursive:true, force:true }); } catch { /* Left for the person to clear. */ } }
+      this.changed(target);
+      throw failure("COPY_FAILED", `The line could not be copied to ${target.name}.`, 500);
+    }
+    let warning = "";
+    try {
+      // The notes and drawings taken off it can come back on the copy too.
+      try {
+        const dir = this.store.resolve(project, REMOVED);
+        for (const name of fs.readdirSync(dir)) {
+          if (!name.startsWith(`${slug}--`) || !name.endsWith(".json")) continue;
+          const rec = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")), dest = into(`${REMOVED}/${next}--${name.slice(slug.length + 2)}`);
+          fs.mkdirSync(path.dirname(dest), { recursive:true });
+          fs.writeFileSync(dest, JSON.stringify({ ...rec, slug:next }, null, 2));
+        }
+      } catch { /* Nothing was taken off it. */ }
+      // What its agents did is copied. Their conversations stay here.
+      try {
+        for (const [from, dest] of [this.activity.fileOf, this.activity.picturesOf].map(of => [of.call(this.activity, project, slug), of.call(this.activity, target, next)])) {
+          if (!fs.existsSync(from)) continue;
+          fs.mkdirSync(path.dirname(dest), { recursive:true });
+          fs.cpSync(from, dest, { recursive:true, force:true });
+        }
+        this.activity.forget(target, next);
+      } catch { warning = `The copy is in ${target.name}; some of what its agents did was not copied.`; }
+      this.markSeen(target, next);
+    } finally { this.changed(target); }
+    this.sync(target);
     return { ok:true, project:target.id, slug:next, ...(warning ? { warning } : {}) };
   }
   // What PenEcho keeps about a moved line beside its files: what was taken off it, its activity, conversations, read marks.

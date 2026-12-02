@@ -233,13 +233,26 @@ function claudeTakesAuto(launch, env) {
 // An update replaces the program under the same name, so what it said holds only for that file. A version that cannot be read is asked again, and is taken as 1.
 const openCodeVersions = new Map();
 const acpSupport = new Map(), offersAcp = text => /\b(?:Agent Client Protocol|ACP)\b/i.test(String(text || ""));
+const AGY_TRANSPORTS = new Set(["acp", "stream-json"]);
+function normalizeAgyTransport(value) {
+  const v = String(value || "").trim().toLowerCase();
+  if (v === "acp") return "acp";
+  if (v === "stream-json" || v === "stream_json" || v === "streamjson") return "stream-json";
+  return "";
+}
+function agyEnvTransport(env) {
+  const explicit = normalizeAgyTransport(env?.PENECHO_AGY_PROTOCOL);
+  if (explicit) return explicit;
+  if (env?.PENECHO_ACP === "0") return "stream-json";
+  return "";
+}
 function openCodeKey(launch) {
   const at = [launch.command, ...launch.prefixArgs].map(file => { try { const { mtimeMs, size } = fs.statSync(file); return `${mtimeMs}:${size}`; } catch { return ""; } });
   return [launch.command, ...launch.prefixArgs, ...at].join("\0");
 }
 const acpKey = launch => `${openCodeKey(launch)}\0acp`;
-function supportsAcp(launch, env, { allowProbe = false } = {}) {
-  if (!allowProbe || env?.PENECHO_ACP === "0") return false;
+function probeAcpSupport(launch, env, { allowProbe = false } = {}) {
+  if (!allowProbe) return false;
   const key = acpKey(launch);
   if (!acpSupport.has(key)) {
     let text = "";
@@ -247,6 +260,10 @@ function supportsAcp(launch, env, { allowProbe = false } = {}) {
     acpSupport.set(key, offersAcp(text));
   }
   return acpSupport.get(key);
+}
+function supportsAcp(launch, env, { allowProbe = false } = {}) {
+  if (env?.PENECHO_ACP === "0") return false;
+  return probeAcpSupport(launch, env, { allowProbe });
 }
 function openCode2(launch, env, knownVersion = "") {
   const parsed = versionIn(knownVersion);
@@ -614,18 +631,29 @@ const ADAPTERS = {
       // agy's updater (auto_updater.go) specifically requires the literal string "true" (not "1").
       return launch ? { ...launch, env:{ ...(launch.env || {}), AGY_CLI_DISABLE_AUTO_UPDATE:"true" } } : null;
     },
-    // When `agy acp` is supported (1.5.17+), PenEcho drives it over ACP stdio JSON-RPC for real mid-turn steering (`Lease.Steer`).
-    // Older `agy` binaries (or `plain: true` fallback) stay on `--input-format stream-json`.
+    // Supports both `agy acp` (1.5.17+, default when available for real mid-turn steering & live thoughts)
+    // and `--input-format stream-json --output-format stream-json` (selectable in Settings, via PENECHO_AGY_PROTOCOL, PENECHO_ACP=0, or older `agy` / `plain: true` fallback).
     ahead(launch, env, ask) {
-      if (env?.PENECHO_ACP !== "0") askAhead(acpSupport, launch, ["acp", "--help"], env, offersAcp, ask, acpKey(launch), { includeStderr:true });
+      askAhead(acpSupport, launch, ["acp", "--help"], env, offersAcp, ask, acpKey(launch), { includeStderr:true });
     },
-    command(launch, { workdir, docs, gitDir, also = [], resume, plain, acp, allowAcpProbe = false, model, effort, env = process.env }) {
+    command(launch, { workdir, docs, gitDir, also = [], resume, plain, acp, transport = "", allowAcpProbe = false, model, effort, env = process.env }) {
       const extraDirs = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean);
       const folders = extraDirs.flatMap(folder => ["--add-dir", folder]);
       // `agy` fails if a tier-suffixed model (`gemini-4-hydrogen-xhigh`) is passed alongside `--effort`; split to its base model whenever an effort is supplied.
       const tier = effort && model?.match(/^(.*)-(low|medium|high|xhigh|max)$/i);
       const agyModel = tier ? tier[1] : model;
-      const useAcp = !plain && (acp === true || supportsAcp(launch, env, { allowProbe:allowAcpProbe }));
+      const pickedTransport = normalizeAgyTransport(transport);
+      const envOverride = agyEnvTransport(env);
+      let useAcp = false;
+      if (!plain) {
+        if (acp === true) useAcp = true;
+        else if (acp === false) useAcp = false;
+        else if (envOverride === "stream-json") useAcp = false;
+        else if (envOverride === "acp") useAcp = !allowAcpProbe || probeAcpSupport(launch, env, { allowProbe:true });
+        else if (pickedTransport === "stream-json") useAcp = false;
+        else if (pickedTransport === "acp") useAcp = !allowAcpProbe || probeAcpSupport(launch, env, { allowProbe:true });
+        else useAcp = supportsAcp(launch, env, { allowProbe:allowAcpProbe });
+      }
       if (useAcp) {
         return {
           command:launch.command,
@@ -726,10 +754,11 @@ function createAgents(options = {}) {
     pickedFile = file;
     try { const read = JSON.parse(fs.readFileSync(file, "utf8")); picked = read && typeof read === "object" && !Array.isArray(read) ? read : {}; } catch { picked = {}; }
   }
-  // Each agent's pick is { model, effort }, either one left out for the agent's own. An older file kept the model alone.
+  // Each agent's pick is { model, effort, transport }, any field left out for the agent's own default. An older file kept the model alone.
   const pickOf = id => (typeof picked[id] === "string" ? { model:picked[id] } : picked[id] && typeof picked[id] === "object" ? picked[id] : {});
   const modelFor = id => (typeof pickOf(id).model === "string" ? pickOf(id).model : "");
   const effortFor = id => (typeof pickOf(id).effort === "string" ? pickOf(id).effort : "");
+  const transportFor = id => (id === "antigravity" ? normalizeAgyTransport(pickOf(id).transport) : "");
   const configuredModel = id => {
     if (id !== "dsh") return aboutOf(id)?.name || "";
     const plan = dshPlan(env, "", "");
@@ -840,12 +869,49 @@ function createAgents(options = {}) {
       return d && (!model || model === d.model || model === `${d.provider}/${d.model}`) ? d.effort || "" : "";
     } catch { return ""; }
   };
+  function writePicked() {
+    if (pickedFile) { fs.mkdirSync(path.dirname(pickedFile), { recursive:true }); fs.writeFileSync(pickedFile, `${JSON.stringify(picked, null, 2)}\n`); }
+  }
   function pickModel(id, model, effort = effortFor(id)) {
     if (!all[id]) return false;
-    const next = { ...(String(model || "").trim() ? { model:String(model).trim() } : {}), ...(String(effort || "").trim() ? { effort:String(effort).trim() } : {}) };
+    const transport = transportFor(id);
+    const next = { ...(String(model || "").trim() ? { model:String(model).trim() } : {}), ...(String(effort || "").trim() ? { effort:String(effort).trim() } : {}), ...(transport ? { transport } : {}) };
     if (Object.keys(next).length) picked[id] = next; else delete picked[id];
-    if (pickedFile) { fs.mkdirSync(path.dirname(pickedFile), { recursive:true }); fs.writeFileSync(pickedFile, `${JSON.stringify(picked, null, 2)}\n`); }
+    writePicked();
     return true;
+  }
+  function pickTransport(id, transport = "") {
+    if (id !== "antigravity" || !all[id]) return false;
+    const raw = String(transport || "").trim();
+    const mode = normalizeAgyTransport(raw);
+    if (raw && !mode) return false;
+    const model = modelFor(id), effort = effortFor(id);
+    const next = { ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(mode ? { transport:mode } : {}) };
+    if (Object.keys(next).length) picked[id] = next; else delete picked[id];
+    writePicked();
+    return true;
+  }
+  function transportInfo(id, launch = launchOf(id)) {
+    if (id !== "antigravity" || !launch || launch.app) return null;
+    const acpSupported = probeAcpSupport(launch, env, { allowProbe:allowAcpProbe });
+    const pickedTransport = transportFor(id);
+    const envOverride = agyEnvTransport(env);
+    const def = acpSupported ? "acp" : "stream-json";
+    let current = def;
+    if (envOverride) current = envOverride === "acp" ? (acpSupported || !allowAcpProbe ? "acp" : "stream-json") : "stream-json";
+    else if (pickedTransport === "stream-json") current = "stream-json";
+    else if (pickedTransport === "acp") current = acpSupported || !allowAcpProbe ? "acp" : "stream-json";
+    return {
+      current,
+      picked:pickedTransport,
+      default:def,
+      acpSupported,
+      envOverride,
+      choices:[
+        { id:"acp", label:"ACP", note:"Real mid-turn steering & live thoughts", supported:acpSupported },
+        { id:"stream-json", label:"stream-json", note:"Classic NDJSON stream", supported:true },
+      ],
+    };
   }
   // Asked for every line on every refresh, so it is looked up only now and then.
   const apps = new Map();
@@ -893,7 +959,7 @@ function createAgents(options = {}) {
     if (!adapter) return null;
     const launch = adapter.resolve(env, where);
     if (!launch) return null;
-    const given = { env, model:modelFor(id), effort:effortFor(id), allowAcpProbe, ...(id === "opencode" ? { defaultModel:aboutOf(id)?.name || "" } : {}), ...options };
+    const given = { env, model:modelFor(id), effort:effortFor(id), ...(id === "antigravity" ? { transport:transportFor(id) } : {}), allowAcpProbe, ...(id === "opencode" ? { defaultModel:aboutOf(id)?.name || "" } : {}), ...options };
     sure(id, given.model, given.effort);
     return withLaunchEnv(launch, adapter.command(launch, given), adapter, platform);
   }
@@ -1013,15 +1079,16 @@ function createAgents(options = {}) {
   // What the Agent setup page checks: the command PenEcho would run, the setting that names one, how to install it and how to sign in, and the agent's app.
   function describe() {
     return Object.entries(all).filter(([id]) => !isHidden(id)).map(([id, adapter]) => {
+      const launch = launchOf(id);
       const definition = appDefinition(id), app = definition && ["darwin", "win32"].includes(platform) && (appReady(id), apps.get(id));
       return {
-        id, name:adapter.name, mono:adapter.mono, color:adapter.color, launch:launchOf(id), cli:adapter.cli || "", envVar:adapter.envVar || "", configured:adapter.envVar ? String(env[adapter.envVar] || "").trim() : "",
-        install:adapter.install || "", installFrom:adapter.installFrom || "", builtIn:Boolean(adapter.builtIn), signIn:adapter.signIn || null, extraFolders:adapter.extraFolders || [], picked:modelFor(id), pickedEffort:effortFor(id), access:accessOf(id),
+        id, name:adapter.name, mono:adapter.mono, color:adapter.color, launch, cli:adapter.cli || "", envVar:adapter.envVar || "", configured:adapter.envVar ? String(env[adapter.envVar] || "").trim() : "",
+        install:adapter.install || "", installFrom:adapter.installFrom || "", builtIn:Boolean(adapter.builtIn), signIn:adapter.signIn || null, extraFolders:adapter.extraFolders || [], picked:modelFor(id), pickedEffort:effortFor(id), access:accessOf(id), transport:transportInfo(id, launch),
         app:app?.path ? { name:definition.names[0], version:app.version || "", path:app.path, ok:!app.version || atLeast(app.version, definition.from || "0"), opensNew:!app.version || atLeast(app.version, definition.newFrom || "0"), enough:Boolean(adapter.appCounts && countApps) } : null,
       };
     });
   }
-  return { available, setUpdating, whenUpdated, command, hasResumeSession, creditsRefusal, creditsRefused, clearCreditsRefusal, endRun, onModelRetry, desktop, desktopNew, openApp, appOnly, terminal, terminalLine, nameOf, launch:launchOf, classifier, canAnswer, canReviewWithTools, answerer, reviewer, openNow, describe, useModelFile, pickModel, modelFor, effortFor, configuredModel, configuredEffort, listCatalog, listLevels, refusal, env, reset() { cached = null; apps.clear(); found.clear(); listed.clear(); openCache = null; dshVersions.clear(); claudeModes.clear(); openCodeVersions.clear(); acpSupport.clear(); windowsDshRoot = { at: 0, root: "" }; } };
+  return { available, setUpdating, whenUpdated, command, hasResumeSession, creditsRefusal, creditsRefused, clearCreditsRefusal, endRun, onModelRetry, desktop, desktopNew, openApp, appOnly, terminal, terminalLine, nameOf, launch:launchOf, classifier, canAnswer, canReviewWithTools, answerer, reviewer, openNow, describe, useModelFile, pickModel, pickTransport, modelFor, effortFor, transportFor, transportInfo, configuredModel, configuredEffort, listCatalog, listLevels, refusal, env, reset() { cached = null; apps.clear(); found.clear(); listed.clear(); openCache = null; dshVersions.clear(); claudeModes.clear(); openCodeVersions.clear(); acpSupport.clear(); windowsDshRoot = { at: 0, root: "" }; } };
 }
 
 module.exports = { createAgents, dshInApp, dshSavedKeys, dshTakesFolders, fromFolder, accessOf };

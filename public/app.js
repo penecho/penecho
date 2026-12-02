@@ -8890,12 +8890,75 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     }
     widget.styleRule = null;
   }
-  function updateWidgetRenderVisibility(widget, screenX, screenY) {
+  const RESPONSIVE_DIAGRAM_MARKER = /data-penecho-(?:architecture|sequence|workflow)\b/;
+  let lastCompanionDiagramFit = { widgetId:null, active:false, width:0, height:0 };
+  function isResponsiveDiagramWidget(widget) {
+    return Boolean(widget && typeof widget.html === "string" && RESPONSIVE_DIAGRAM_MARKER.test(widget.html));
+  }
+  function soleResponsiveDiagramWidget() {
+    if (tiles.size || state.images.length || state.textBoxes.length || state.animations.length || state.preservedSnapshotAnimations.length) return null;
+    const widgets = visibleWidgets();
+    if (widgets.length !== 1) return null;
+    return isResponsiveDiagramWidget(widgets[0]) ? widgets[0] : null;
+  }
+  function companionResponsiveDiagramFrame(widget, metrics = null) {
+    if (!widget || widget.maximized === true || widget.snapshotCaptureActive === true) return null;
+    if (typeof canvasCompanionMinimal !== "function" || !canvasCompanionMinimal()) return null;
+    if (soleResponsiveDiagramWidget() !== widget) return null;
+    const rect = metrics || canvasViewportMetrics();
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
+    const inset = Math.max(8, Math.min(16, Math.round(rect.width * .03)));
+    const availableW = Math.floor(rect.width - inset * 2);
+    if (availableW >= widget.contentW - 1) return null;
+    return {
+      w: Math.max(240, availableW),
+      h: Math.max(260, Math.floor(rect.height - inset * 2)),
+      inset,
+    };
+  }
+  function syncCompanionDiagramViewport(metrics = null) {
+    if (state.drawing || state.navigationLocked || viewerAutoFitWidgetId || viewerAutoFitCanvas) return false;
+    const rect = metrics || canvasViewportMetrics();
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return false;
+    const minimal = typeof canvasCompanionMinimal === "function" && canvasCompanionMinimal();
+    const soleDiagram = minimal ? soleResponsiveDiagramWidget() : null;
+    const frame = soleDiagram ? companionResponsiveDiagramFrame(soleDiagram, rect) : null;
+    if (frame) {
+      const changed = lastCompanionDiagramFit.widgetId !== soleDiagram.id
+        || !lastCompanionDiagramFit.active
+        || Math.abs(lastCompanionDiagramFit.width - rect.width) >= 1
+        || Math.abs(lastCompanionDiagramFit.height - rect.height) >= 1;
+      if (changed) {
+        state.scale = 1;
+        state.panX = frame.inset - soleDiagram.x;
+        state.panY = frame.inset - soleDiagram.y;
+        lastCompanionDiagramFit = { widgetId:soleDiagram.id, active:true, width:rect.width, height:rect.height };
+        return true;
+      }
+      return false;
+    }
+    if (lastCompanionDiagramFit.active) {
+      const target = soleResponsiveDiagramWidget();
+      lastCompanionDiagramFit = { widgetId:target?.id || null, active:false, width:rect.width, height:rect.height };
+      if (target) {
+        const padding = Math.max(12, Math.min(48, Math.round(Math.min(rect.width, rect.height) * .04)));
+        const box = widgetBox(target);
+        state.scale = Math.max(.03, Math.min(1, (rect.width - padding * 2) / Math.max(1, box.w), (rect.height - padding * 2) / Math.max(1, box.h)));
+        state.panX = (rect.width - box.w * state.scale) / 2 - box.x * state.scale;
+        state.panY = (rect.height - box.h * state.scale) / 2 - box.y * state.scale;
+        return true;
+      }
+    } else if (!soleDiagram) {
+      lastCompanionDiagramFit = { widgetId:null, active:false, width:rect.width, height:rect.height };
+    }
+    return false;
+  }
+  function updateWidgetRenderVisibility(widget, screenX, screenY, renderedW = widget.w * state.scale, renderedH = widget.h * state.scale) {
     if (!widget.shell) return;
     const viewportWidth = view.clientWidth,
       viewportHeight = view.clientHeight,
-      displayWidth = widget.w * state.scale,
-      displayHeight = widget.h * state.scale,
+      displayWidth = renderedW,
+      displayHeight = renderedH,
       dragging = state.widgetGesture?.widget === widget,
       intersectsViewport = viewportWidth <= 0 || viewportHeight <= 0
         || (screenX < viewportWidth && screenY < viewportHeight && screenX + displayWidth > 0 && screenY + displayHeight > 0),
@@ -8921,18 +8984,20 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function positionWidget(widget) {
     if (!widget.shell) return;
-    // Entry and read-only Live Clay presentation resize the existing iframe without rewriting Canvas geometry.
+    // Entry, read-only Live Clay, and narrow companion semantic diagrams resize
+    // the existing iframe without rewriting persisted Canvas geometry.
     const liveClayEntry = document.body.classList.contains("playground-entry") && widget.sourceFormat === "penecho-liveclay+json" && state.interactingWidgetId === widget.id,
       liveClayViewer = window.PENECHO_CONFIG?.runtime === "viewer" && widget.sourceFormat === "penecho-liveclay+json",
       entryMetrics = liveClayEntry ? canvasViewportMetrics() : null,
-      displayW = entryMetrics ? Math.max(1, entryMetrics.width - 24) : liveClayViewer ? Math.max(1, widget.w * state.scale) : widget.contentW,
-      displayH = entryMetrics ? Math.max(160, entryMetrics.height - 64 - (playground.open ? Math.min(300, entryMetrics.height * .4) : 64)) : liveClayViewer ? Math.max(1, widget.h * state.scale) : widget.contentH;
+      companionDiagram = !liveClayEntry && !liveClayViewer ? companionResponsiveDiagramFrame(widget) : null,
+      displayW = entryMetrics ? Math.max(1, entryMetrics.width - 24) : liveClayViewer ? Math.max(1, widget.w * state.scale) : companionDiagram ? companionDiagram.w : widget.contentW,
+      displayH = entryMetrics ? Math.max(160, entryMetrics.height - 64 - (playground.open ? Math.min(300, entryMetrics.height * .4) : 64)) : liveClayViewer ? Math.max(1, widget.h * state.scale) : companionDiagram ? companionDiagram.h : widget.contentH;
     const localX = entryMetrics ? 12 - state.panX : widget.x * state.scale,
       localY = entryMetrics ? 64 - state.panY : widget.y * state.scale,
       screenX = state.panX + localX,
       screenY = state.panY + localY,
-      scaleX = entryMetrics || liveClayViewer ? 1 : state.scale * widget.w / widget.contentW,
-      scaleY = entryMetrics || liveClayViewer ? 1 : state.scale * widget.h / widget.contentH,
+      scaleX = entryMetrics || liveClayViewer ? 1 : companionDiagram ? state.scale : state.scale * widget.w / widget.contentW,
+      scaleY = entryMetrics || liveClayViewer ? 1 : companionDiagram ? state.scale : state.scale * widget.h / widget.contentH,
       declaration = widget.styleRule?.style;
     if (!declaration) return;
     const sizeKey = `${displayW}x${displayH}`;
@@ -8940,8 +9005,8 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       widget.styleSizeKey = sizeKey;
       declaration.width = `${displayW}px`;
       declaration.height = `${displayH}px`;
-      declaration.setProperty("--widget-natural-width", `${widget.contentW}px`);
-      declaration.setProperty("--widget-natural-height", `${widget.contentH}px`);
+      declaration.setProperty("--widget-natural-width", `${displayW}px`);
+      declaration.setProperty("--widget-natural-height", `${displayH}px`);
     }
     const transformKey = `${localX}:${localY}:${scaleX}:${scaleY}`;
     if (widget.styleTransformKey !== transformKey) {
@@ -8952,7 +9017,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       declaration.setProperty?.("--widget-resize-corner-x", `${36 / scaleX}px`);
       declaration.setProperty?.("--widget-resize-corner-y", `${36 / scaleY}px`);
     }
-    updateWidgetRenderVisibility(widget, screenX, screenY);
+    updateWidgetRenderVisibility(widget, screenX, screenY, displayW * scaleX, displayH * scaleY);
     sendWidgetHostState(widget, scaleX, scaleY);
   }
   function positionWidgets() {
@@ -8990,7 +9055,12 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     for(const widget of new Set(widgets))if(widget.hostReady&&widget.frame?.contentWindow)widget.frame.contentWindow.postMessage({type:"penecho-widget-language",language:language==="zh"?"zh":"en"},widget.hostOrigin||location.origin);
   }
   window.addEventListener("penecho:languagechange",event=>syncWidgetHostLanguages(event.detail?.language));
-  function sendWidgetHostState(widget, scaleX = state.scale * widget.w / widget.contentW, scaleY = state.scale * widget.h / widget.contentH, force = false) {
+  function sendWidgetHostState(widget, scaleX, scaleY, force = false) {
+    if (scaleX === undefined || scaleY === undefined) {
+      const companionDiagram = companionResponsiveDiagramFrame(widget);
+      scaleX = companionDiagram ? state.scale : state.scale * widget.w / widget.contentW;
+      scaleY = companionDiagram ? state.scale : state.scale * widget.h / widget.contentH;
+    }
     // Presentation uses its page scale independently of Canvas zoom.
     if (widget.maximized) scaleX = scaleY = widgetPresentationScale(widget);
     const interactive = canvasWidgetInteractive(widget),
@@ -10788,11 +10858,13 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       state.panY = (r.height - SIZE * state.scale) / 2;
       state.viewInitialized = true;
     }
+    if (!viewerBounds && r.width > 0 && r.height > 0) syncCompanionDiagramViewport(r);
     if (liveInkResized && state.drawing) renderLiveInkDrawing(state.drawing);
     else scheduleLiveInkLayerWarmup();
     updateCoordinates();
     requestRender();
   }
+  window.addEventListener("penecho:companion-view", () => fit());
   function fitViewerCanvas() {
     if (window.PENECHO_CONFIG?.runtime !== "viewer") return false;
     viewerAutoFitWidgetId = null;
@@ -16302,7 +16374,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   async function performCanvasTransition(transition) {
     if (transition?.type === "close") {
-      const closed=await canvasDocumentsClose(transition.documentId,transition.sourceDocumentId);
+      const closed=await canvasDocumentsClose(transition.documentId,transition.sourceDocumentId,{allowInactive:transition.allowInactive===true});
       if(closed)await transition.onComplete?.();
       return closed;
     }
@@ -16318,7 +16390,11 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     }
     // New and Load park the current document in the workspace. Only closing
     // removes that document and needs a save/discard decision.
-    if (transition?.type !== "close" || !canvasHasUnsavedChanges()) return performCanvasTransition(transition);
+    const inactiveClose = transition?.type === "close" && transition.allowInactive === true && typeof canvasDocuments !== "undefined" && transition.documentId !== canvasDocuments.activeId;
+    const unsaved = inactiveClose
+      ? (typeof canvasDocumentHasUnsavedChanges === "function" ? canvasDocumentHasUnsavedChanges(canvasDocuments.records.get(transition.documentId)) : false)
+      : canvasHasUnsavedChanges();
+    if (transition?.type !== "close" || !unsaved) return performCanvasTransition(transition);
     pendingCanvasTransition = transition;
     const dialog = document.querySelector("#newCanvasDialog");
     document.querySelector("#newSnapshotName").value = transition?.type === "close" ? currentCanvasDisplayName() || "" : "";
@@ -26975,6 +27051,7 @@ var canvasDocumentIdentity = (() => {
     else if(view?.region&&[view.region.x,view.region.y,view.region.w,view.region.h].every(Number.isFinite)&&view.region.w>0&&view.region.h>0)canvasAgentFrameRegion(view.region,0);
     else if(view){state.scale=Math.max(.03,Math.min(2,Number(view.scale)||1));state.panX=Number(view.panX)||0;state.panY=Number(view.panY)||0;updateCoordinates();}
     setCanvasNavigationLocked(view?.navigationLocked===true);
+    if(typeof syncCompanionDiagramViewport==="function"&&syncCompanionDiagramViewport())updateCoordinates();
   }
   async function canvasDocumentsAdopt(item,location,isCurrent=()=>true) {
     const previous=canvasDocuments.records.get(canvasDocuments.activeId);
@@ -27890,14 +27967,24 @@ var canvasDocumentIdentity = (() => {
     canvasDocuments.error=null;canvasDocuments.retry=null;
     void work().catch(error=>canvasDocumentsReport(error,work));
   }
-  async function canvasDocumentsClose(id,sourceDocumentId=null) {
+  function canvasDocumentHasUnsavedChanges(doc) {
+    if(!doc)return false;
+    if(canvasDocumentsIsActive(doc))return typeof canvasHasUnsavedChanges==="function"?canvasHasUnsavedChanges():false;
+    if(doc.revision===doc.savedRevision)return false;
+    const item=doc.stored?.item,hasContent=Boolean(doc.stored?.tileEntries?.length||item?.images?.length||item?.textBoxes?.length||item?.animations?.length||item?.widgets?.length);
+    return Boolean(doc.locator?.id||item?.id||hasContent);
+  }
+  async function canvasDocumentsClose(id,sourceDocumentId=null,options={}) {
     const doc=canvasDocuments.records.get(id);
     if(!doc)return false;
-    if(!canvasDocumentsIsActive(doc))throw canvasDocumentsError("CANVAS_CHANGED",canvasDocumentsCopy("The active Canvas changed. Close it again when ready.","当前画布已切换，请重新选择要关闭的画布。"));
+    const active=canvasDocumentsIsActive(doc);
+    if(!active&&!options?.allowInactive)throw canvasDocumentsError("CANVAS_CHANGED",canvasDocumentsCopy("The active Canvas changed. Close it again when ready.","当前画布已切换，请重新选择要关闭的画布。"));
     const closingIds=new Set([id,...(sourceDocumentId?[sourceDocumentId]:[])]);
-    let next=[...canvasDocuments.records.values()].find(d=>!closingIds.has(d.id)),created=false;
-    if(!next){next=canvasDocumentsRecord({documentId:canvasDocumentsId(),title:canvasDocumentsCopy("Untitled Canvas","未命名画布")},{item:{widgets:[],textBoxes:[],images:[],animations:[],theme:state.theme},tileEntries:[]});canvasDocuments.records.set(next.id,next);created=true;}
-    try{await canvasDocumentsShow(next.id,null,{markSeen:false});}catch(error){if(created&&!canvasDocumentsIsActive(next))canvasDocuments.records.delete(next.id);throw error;}
+    if(active||closingIds.has(canvasDocuments.activeId)){
+      let next=[...canvasDocuments.records.values()].find(d=>!closingIds.has(d.id)),created=false;
+      if(!next){next=canvasDocumentsRecord({documentId:canvasDocumentsId(),title:canvasDocumentsCopy("Untitled Canvas","未命名画布")},{item:{widgets:[],textBoxes:[],images:[],animations:[],theme:state.theme},tileEntries:[]});canvasDocuments.records.set(next.id,next);created=true;}
+      try{await canvasDocumentsShow(next.id,null,{markSeen:false});}catch(error){if(created&&!canvasDocumentsIsActive(next))canvasDocuments.records.delete(next.id);throw error;}
+    }
     const retained=new Set();
     for(const closingId of closingIds){const closing=canvasDocuments.records.get(closingId);if(closing?.bindings?.length){await canvasDocumentsPersist(closing,true);retained.add(closingId);}}
     const deleted=[...closingIds].filter(id=>!retained.has(id));
@@ -30455,7 +30542,7 @@ var canvasDocumentIdentity = (() => {
   if (document.documentElement.classList.contains("pls-first")) document.addEventListener("DOMContentLoaded", () => { void projectLinesRenderEntry(); }, { once:true });
   // Companion navigation selects a target for the next MCP attachment. It never
   // retargets an existing session or treats a background document show as consent.
-  const companionCanvases = { status:null, busy:false, error:"", refresh:null, signature:"", timer:0 };
+  const companionCanvases = { status:null, busy:false, error:"", refresh:null, signature:"", timer:0, statusTimer:0 };
   function companionCanvasesEnabled() {
     return CANVAS_COMPANION_REQUESTED && Boolean(window.PENECHO_CONFIG?.browserDraftId);
   }
@@ -30527,7 +30614,16 @@ var canvasDocumentIdentity = (() => {
       if (!elsewhere) await companionCanvasesSelect(documentId);
       document.getElementById("companionCanvasMenu")?.hidePopover();
       selectCanvasToolMode("hand");
-      if (!elsewhere) setStatus(companionCanvasesCopy("MCP target switched. Existing sessions stay on their original canvases.", "已切换 MCP 目标，已有会话仍保留在各自的画布。"));
+      if (!elsewhere) {
+        const notice = companionCanvasesCopy("MCP target switched. Existing sessions stay on their original canvases.", "已切换 MCP 目标，已有会话仍保留在各自的画布。");
+        if (companionCanvases.statusTimer && typeof clearTimeout === "function") clearTimeout(companionCanvases.statusTimer);
+        setStatus(notice);
+        if (typeof setTimeout === "function") companionCanvases.statusTimer = setTimeout(() => {
+          companionCanvases.statusTimer = 0;
+          const statusNode = document.getElementById("status");
+          if (statusNode?.textContent === notice && !statusNode.dataset?.statusKey && typeof setStatusKey === "function") setStatusKey("ready");
+        }, 4000);
+      }
     } catch (error) {
       companionCanvases.error = String(error.message || error);
       // The new document is retained even if its connection update fails.
@@ -30579,6 +30675,17 @@ var canvasDocumentIdentity = (() => {
     syncCompanionUnifiedMcpPill();
     renderCompanionTabs(docs, current, disabled);
     document.getElementById("companionCanvasMenuTitle").textContent = companionCanvasesCopy("Canvases", "画布");
+    const menuTarget = document.getElementById("companionCanvasMenuTarget");
+    if (menuTarget) {
+      const menuLabel = mcpRuntime.connectionNotice === "workspaceReplaced" ? companionCanvasesCopy("MCP target · Other window", "MCP 目标 · 其他窗口")
+        : !mcpRuntime.ready ? companionCanvasesCopy("MCP target · Reconnecting", "MCP 目标 · 连接中")
+        : selectedDoc ? companionCanvasesCopy(`Current MCP target: ${selectedDoc.title}`, `当前 MCP 目标：${selectedDoc.title}`)
+        : companionCanvasesCopy("MCP target · Choose canvas", "MCP 目标 · 选择画布");
+      menuTarget.textContent = menuLabel;
+      menuTarget.title = menuLabel;
+      menuTarget.dataset.matches = String(selected === current);
+      menuTarget.hidden = false;
+    }
     document.getElementById("companionCanvasMenuHelp").textContent = companionCanvasesCopy("Choose a Canvas for your next MCP request. Existing sessions keep their own Canvas.", "选择下一步 MCP 使用的画布。已有会话保留在各自的画布。");
     const error = document.getElementById("companionCanvasError");
     error.textContent = companionCanvases.error; error.hidden = !companionCanvases.error;
@@ -30631,39 +30738,58 @@ var canvasDocumentIdentity = (() => {
     tabs.hidden = !canvasCompanionMinimal() || !docs.length;
     tabs.setAttribute("aria-label", companionCanvasesCopy("Canvases", "画布"));
     // Buttons are kept and updated in place, so a click is never lost to a redraw.
-    let add = tabs.querySelector(".companion-tab-new"), close = tabs.querySelector(".companion-tab-close");
+    let add = tabs.querySelector(".companion-tab-new");
     if (!add) {
       add = document.createElement("button");
       add.type = "button"; add.className = "companion-tab companion-tab-new"; add.textContent = "+";
       add.addEventListener("click", () => companionTabMenu(add));
     }
-    if (!close) {
-      close = document.createElement("button");
-      close.type = "button"; close.className = "companion-tab-close"; close.textContent = "×";
-      // A folder project's pending autosave goes first, so closing asks nothing.
-      close.addEventListener("click", () => {
-        const documentId = canvasDocuments.activeId;
-        canvasDocumentsUiAction(async () => { await window.PenEchoFolderProject?.flush?.(); return requestCanvasTransition({ type:"close", documentId }); });
-      });
-    }
-    add.disabled = close.disabled = disabled;
+    add.disabled = disabled;
     add.title = companionCanvasesCopy("New canvas", "新建画布"); add.setAttribute("aria-label", add.title);
-    close.title = companionCanvasesCopy("Close canvas", "关闭画布"); close.setAttribute("aria-label", close.title);
-    const kept = new Map([...tabs.querySelectorAll(".companion-tab[data-document-id]")].map(tab => [tab.dataset.documentId, tab]));
+    const kept = new Map([...tabs.querySelectorAll(".companion-tab-item[data-document-id]")].map(item => [item.dataset.documentId, item]));
     const order = [];
     for (const doc of docs) {
-      let tab = kept.get(doc.documentId);
-      if (!tab) {
+      let item = kept.get(doc.documentId), tab, close;
+      if (!item) {
+        item = document.createElement("span");
+        item.className = "companion-tab-item"; item.dataset.documentId = doc.documentId;
         tab = document.createElement("button");
         tab.type = "button"; tab.className = "companion-tab"; tab.dataset.documentId = doc.documentId;
         tab.addEventListener("click", () => { if (tab.dataset.documentId !== canvasDocuments.activeId) void companionCanvasesChoose(tab.dataset.documentId); });
+        close = document.createElement("button");
+        close.type = "button"; close.className = "companion-tab-close"; close.textContent = "×";
+        close.dataset.closeDocumentId = doc.documentId;
+        // A folder project's pending autosave goes first, so closing asks nothing.
+        // Inactive tabs close without switching away unless they have unsaved changes.
+        close.addEventListener("click", () => {
+          const documentId = close.dataset.closeDocumentId;
+          if (!documentId) return;
+          canvasDocumentsUiAction(async () => {
+            await window.PenEchoFolderProject?.flush?.();
+            if (documentId !== canvasDocuments.activeId) {
+              const record = canvasDocuments.records.get(documentId);
+              if (typeof canvasDocumentHasUnsavedChanges === "function" && canvasDocumentHasUnsavedChanges(record)) {
+                await canvasDocumentsShow(documentId, null, { markSeen:false });
+                return requestCanvasTransition({ type:"close", documentId });
+              }
+              return requestCanvasTransition({ type:"close", documentId, allowInactive:true });
+            }
+            return requestCanvasTransition({ type:"close", documentId });
+          });
+        });
+        item.append(tab, close);
+      } else {
+        tab = item.querySelector(".companion-tab");
+        close = item.querySelector(".companion-tab-close");
       }
+      const isCurrent = doc.documentId === current;
+      item.dataset.active = String(isCurrent);
       if (tab.textContent !== doc.title) { tab.textContent = doc.title; tab.title = doc.title; }
-      tab.disabled = disabled;
-      if (doc.documentId === current) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
-      order.push(tab);
-      // The open tab carries its own close button.
-      if (doc.documentId === current) order.push(close);
+      tab.disabled = close.disabled = disabled;
+      const closeLabel = companionCanvasesCopy(`Close ${doc.title}`, `关闭 ${doc.title}`);
+      close.title = closeLabel; close.setAttribute("aria-label", closeLabel);
+      if (isCurrent) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
+      order.push(item);
     }
     order.push(add);
     order.forEach((node, index) => { if (tabs.children[index] !== node) tabs.insertBefore(node, tabs.children[index] || null); });
@@ -35373,9 +35499,20 @@ var canvasDocumentIdentity = (() => {
     if (state.drawing) return;
     setWidgetInteraction(null);
     if (state.navigationLocked) setCanvasNavigationLocked(false);
-    const bounds = canvasContentsBounds() || { x:SIZE / 2 - 1500, y:SIZE / 2 - 1000, w:3000, h:2000 };
-    const metrics = canvasFitViewportSize(), padding = 64;
+    const metrics = canvasFitViewportSize();
+    const soleDiagram = typeof soleResponsiveDiagramWidget === "function" && typeof canvasCompanionMinimal === "function" && canvasCompanionMinimal() ? soleResponsiveDiagramWidget() : null;
+    const companionDiagram = soleDiagram && typeof companionResponsiveDiagramFrame === "function" ? companionResponsiveDiagramFrame(soleDiagram, metrics) : null;
     const previousPanX = state.panX, previousPanY = state.panY, previousScale = state.scale;
+    if (companionDiagram) {
+      state.scale = 1;
+      state.panX = companionDiagram.inset - soleDiagram.x;
+      state.panY = companionDiagram.inset - soleDiagram.y;
+      requestCanvasNavigationPreview(previousPanX, previousPanY, previousScale);
+      requestCoordinatesUpdate();
+      return;
+    }
+    const bounds = canvasContentsBounds() || { x:SIZE / 2 - 1500, y:SIZE / 2 - 1000, w:3000, h:2000 };
+    const padding = metrics.width < 640 || metrics.height < 480 ? Math.max(12, Math.min(24, Math.round(Math.min(metrics.width, metrics.height) * .035))) : 64;
     state.scale = Math.max(.03, Math.min(2, (metrics.width - padding * 2) / Math.max(1,bounds.w), (metrics.height - padding * 2) / Math.max(1,bounds.h)));
     state.panX = (metrics.width - bounds.w * state.scale) / 2 - bounds.x * state.scale;
     state.panY = (metrics.height - bounds.h * state.scale) / 2 - bounds.y * state.scale;

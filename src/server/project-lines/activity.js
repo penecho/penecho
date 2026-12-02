@@ -626,6 +626,23 @@ function acpTool(update, agent = "") {
   }
   return { verb:"Used tool", target:file || "" };
 }
+// `agy acp` reports executor/transport errors (HTTP 404, network drops, OAuth 401) as a standalone
+// `agent_message_chunk` formatted `\n⚠ <message>\n` and then resolves `session/prompt` with `end_turn`
+// without writing a final `PLANNER_RESPONSE` or `ERROR_MESSAGE` row to its transcript.
+const AGY_ACP_ERROR_LINE = /^\s*⚠\s+([^\r\n]+?)\s*$/;
+const AGY_ACP_ERROR_CHUNK = /^\r?\n⚠\s+([\s\S]+?)\r?\n$/;
+function extractAgyAcpError(text, { multiline = false } = {}) {
+  const raw = String(text || "");
+  if (multiline) {
+    const m = AGY_ACP_ERROR_CHUNK.exec(raw);
+    if (!m) return "";
+    const body = m[1].trim();
+    if (!body || /\r?\n\s*\r?\n/.test(body)) return "";
+    return body;
+  }
+  const m = AGY_ACP_ERROR_LINE.exec(raw);
+  return m ? m[1].trim() : "";
+}
 function flushAcpThought(state) {
   const raw = state?.acpThought || "";
   if (!raw) return [];
@@ -633,14 +650,23 @@ function flushAcpThought(state) {
   const thought = cleanThinking(raw);
   return thought ? [{ add:{ kind:"say", thinking:true, text:clip(thought, TEXT_MAX) } }] : [];
 }
-function flushAcpText(state) {
+function flushAcpText(state, agent = "") {
   const raw = state?.acpText || "";
   if (!raw) return [];
   state.acpText = "";
+  const effectiveAgent = agent || state?.agent || "";
+  if (effectiveAgent === "antigravity") {
+    const err = extractAgyAcpError(raw);
+    if (err) {
+      state.acpAgyError = err;
+      return [];
+    }
+    if (raw.trim()) state.acpAgyError = "";
+  }
   return raw.trim() ? said(raw) : [];
 }
-function flushAcpState(state) {
-  return [...flushAcpThought(state), ...flushAcpText(state)];
+function flushAcpState(state, agent = "") {
+  return [...flushAcpThought(state), ...flushAcpText(state, agent)];
 }
 // Parses ACP `session/update` notifications (`agy acp`, `opencode acp`, `kimi acp`) into PenEcho activity changes.
 function parseAcpUpdate(note, state = {}, agent = "") {
@@ -651,17 +677,27 @@ function parseAcpUpdate(note, state = {}, agent = "") {
   if (kind === "agent_message_chunk") {
     const out = flushAcpThought(state);
     const chunk = acpBlockText(update.content);
-    if (chunk) state.acpText = (state.acpText || "") + chunk;
+    if (chunk) {
+      const effectiveAgent = agent || state?.agent || "";
+      const agyErr = effectiveAgent === "antigravity" ? extractAgyAcpError(chunk, { multiline:true }) : "";
+      if (agyErr) {
+        out.push(...flushAcpText(state, effectiveAgent));
+        state.acpAgyError = agyErr;
+        return out;
+      }
+      state.acpText = (state.acpText || "") + chunk;
+    }
     return out;
   }
   if (kind === "agent_thought_chunk") {
-    const out = flushAcpText(state);
+    const out = flushAcpText(state, agent);
     const chunk = acpBlockText(update.content);
     if (chunk) state.acpThought = (state.acpThought || "") + chunk;
     return out;
   }
   if (kind === "tool_call" || kind === "tool_call_update") {
-    const out = flushAcpState(state);
+    const out = flushAcpState(state, agent);
+    if (kind === "tool_call" && state) state.acpAgyError = "";
     const rawId = String(update.toolCallId || update.tool_call_id || "").trim();
     if (!rawId) return out;
     state.acpTools ||= {};
@@ -697,7 +733,7 @@ function parseAcpUpdate(note, state = {}, agent = "") {
   if (kind === "plan" || kind === "plan_update") {
     const todos = parseTodos(update.entries || update.steps || update.plan);
     if (!todos.length) return [];
-    return [...flushAcpState(state), { upsert:{ id:"acp-plan", verb:"Updated its plan", target:"", todos, state:"done" } }];
+    return [...flushAcpState(state, agent), { upsert:{ id:"acp-plan", verb:"Updated its plan", target:"", todos, state:"done" } }];
   }
   if (kind === "config_option_update" && Array.isArray(update.configOptions)) {
     const modelOpt = update.configOptions.find(o => o?.id === "model" || o?.category === "model");
@@ -1012,4 +1048,4 @@ class ActivityLog {
   forget(project, slug) { const key = `${project.id}/${slug}`; this.logs.delete(key); this.seqs.delete(key); this.lastAts.delete(key); }
 }
 
-module.exports = { eventOf, retryRow, ActivityLog, parseLine, parseAppServer, parseAcpUpdate, flushAcpState, acpTool, parseDialect, userLine, OMP_RPC_EVENT_FILTER, isPiNoiseLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isPiTurnEnd, isResult, backgroundOf, toolRow, kimiTool, agyTool, AGY_OAUTH_EXPIRED, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, questionsOf, richQuestionsOf, nowFrom, plainCommand, oneLine, partsText, textOf, imagesOf, clip, tail, jsonOf, said, cleanThinking, OUTPUT_MAX, TEXT_MAX };
+module.exports = { eventOf, retryRow, ActivityLog, parseLine, parseAppServer, parseAcpUpdate, flushAcpState, extractAgyAcpError, acpTool, parseDialect, userLine, OMP_RPC_EVENT_FILTER, isPiNoiseLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isPiTurnEnd, isResult, backgroundOf, toolRow, kimiTool, agyTool, AGY_OAUTH_EXPIRED, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, questionsOf, richQuestionsOf, nowFrom, plainCommand, oneLine, partsText, textOf, imagesOf, clip, tail, jsonOf, said, cleanThinking, OUTPUT_MAX, TEXT_MAX };

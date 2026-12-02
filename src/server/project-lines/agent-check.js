@@ -109,7 +109,7 @@ function refreshDshProblems(agent, env, out) {
 }
 
 async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, modelCache = null, pickModel = null, catalog = null, levels = null, platform = process.platform }) {
-  const out = { id:agent.id, name:agent.name, mono:agent.mono, color:agent.color, state:"ready", where:"", version:"", signedIn:null, model:null, app:agent.app ? `${agent.app.name} ${agent.app.version}` : "", access:agent.access || null, problems:[] };
+  const out = { id:agent.id, name:agent.name, mono:agent.mono, color:agent.color, state:"ready", where:"", version:"", signedIn:null, model:null, app:agent.app ? `${agent.app.name} ${agent.app.version}` : "", access:agent.access || null, ...(agent.transport ? { transport:agent.transport } : {}), problems:[] };
   const add = (kind, problem) => { out.problems.push({ kind, ...problem }); if (kind === "fix") out.state = "problem"; };
   // A setting naming a file that is not there is passed over without a word, so it is said here. A bare name, as the Canvas's own connection sets, is looked up like any command.
   if (/[\\/]/.test(agent.configured) && !isFile(path.resolve(agent.configured))) {
@@ -448,11 +448,12 @@ function createAgentCheck(agentList, { env = agentList.env || process.env, run =
       ...last,
       agents:last.agents.map(row => {
         const current = described.get(row.id);
-        if (!current?.launch || current.builtIn || !row.model || row.id === "antigravity" || row.id === "opencode") return row;
+        const withTransport = current?.transport ? { ...row, transport:current.transport } : row;
+        if (!current?.launch || current.builtIn || !row.model || row.id === "antigravity" || row.id === "opencode") return withTransport;
         const freshModel = modelOf(row.id, env, current.launch.source || null);
-        if (!freshModel) return row;
+        if (!freshModel) return withTransport;
         const next = {
-          ...row,
+          ...withTransport,
           model:{ ...freshModel, picked:current.picked ?? row.model.picked ?? "", pickedEffort:current.pickedEffort ?? row.model.pickedEffort ?? "" },
         };
         if (dshExtraProblems.has(row)) dshExtraProblems.set(next, dshExtraProblems.get(row));
@@ -574,7 +575,19 @@ function createAgentCheck(agentList, { env = agentList.env || process.env, run =
     }
     return withTries();
   }
-  return { check, tryRun, pickModel, update };
+  async function pickTransport(id, transport = "") {
+    if (!last || running) await (running || check());
+    const row = last.agents.find(a => a.id === id);
+    if (!row?.transport || !agentList.pickTransport) return { error:"PenEcho cannot pick a protocol for this agent." };
+    const raw = String(transport ?? "").trim().toLowerCase();
+    if (raw && raw !== "acp" && raw !== "stream-json") return { error:"Choose ACP or stream-json." };
+    if (raw === "acp" && row.transport.acpSupported === false) return { error:`This version of ${row.name} does not support ACP. Update it or use stream-json.` };
+    agentList.pickTransport(id, raw);
+    const refreshed = agentList.transportInfo?.(id) || agentList.describe().find(a => a.id === id)?.transport || null;
+    if (refreshed) row.transport = refreshed;
+    return withTries();
+  }
+  return { check, tryRun, pickModel, pickTransport, update };
 }
 
 module.exports = { createAgentCheck, runCommand, tryOne };

@@ -407,6 +407,7 @@
     else if(view?.region&&[view.region.x,view.region.y,view.region.w,view.region.h].every(Number.isFinite)&&view.region.w>0&&view.region.h>0)canvasAgentFrameRegion(view.region,0);
     else if(view){state.scale=Math.max(.03,Math.min(2,Number(view.scale)||1));state.panX=Number(view.panX)||0;state.panY=Number(view.panY)||0;updateCoordinates();}
     setCanvasNavigationLocked(view?.navigationLocked===true);
+    if(typeof syncCompanionDiagramViewport==="function"&&syncCompanionDiagramViewport())updateCoordinates();
   }
   async function canvasDocumentsAdopt(item,location,isCurrent=()=>true) {
     const previous=canvasDocuments.records.get(canvasDocuments.activeId);
@@ -1322,14 +1323,24 @@
     canvasDocuments.error=null;canvasDocuments.retry=null;
     void work().catch(error=>canvasDocumentsReport(error,work));
   }
-  async function canvasDocumentsClose(id,sourceDocumentId=null) {
+  function canvasDocumentHasUnsavedChanges(doc) {
+    if(!doc)return false;
+    if(canvasDocumentsIsActive(doc))return typeof canvasHasUnsavedChanges==="function"?canvasHasUnsavedChanges():false;
+    if(doc.revision===doc.savedRevision)return false;
+    const item=doc.stored?.item,hasContent=Boolean(doc.stored?.tileEntries?.length||item?.images?.length||item?.textBoxes?.length||item?.animations?.length||item?.widgets?.length);
+    return Boolean(doc.locator?.id||item?.id||hasContent);
+  }
+  async function canvasDocumentsClose(id,sourceDocumentId=null,options={}) {
     const doc=canvasDocuments.records.get(id);
     if(!doc)return false;
-    if(!canvasDocumentsIsActive(doc))throw canvasDocumentsError("CANVAS_CHANGED",canvasDocumentsCopy("The active Canvas changed. Close it again when ready.","当前画布已切换，请重新选择要关闭的画布。"));
+    const active=canvasDocumentsIsActive(doc);
+    if(!active&&!options?.allowInactive)throw canvasDocumentsError("CANVAS_CHANGED",canvasDocumentsCopy("The active Canvas changed. Close it again when ready.","当前画布已切换，请重新选择要关闭的画布。"));
     const closingIds=new Set([id,...(sourceDocumentId?[sourceDocumentId]:[])]);
-    let next=[...canvasDocuments.records.values()].find(d=>!closingIds.has(d.id)),created=false;
-    if(!next){next=canvasDocumentsRecord({documentId:canvasDocumentsId(),title:canvasDocumentsCopy("Untitled Canvas","未命名画布")},{item:{widgets:[],textBoxes:[],images:[],animations:[],theme:state.theme},tileEntries:[]});canvasDocuments.records.set(next.id,next);created=true;}
-    try{await canvasDocumentsShow(next.id,null,{markSeen:false});}catch(error){if(created&&!canvasDocumentsIsActive(next))canvasDocuments.records.delete(next.id);throw error;}
+    if(active||closingIds.has(canvasDocuments.activeId)){
+      let next=[...canvasDocuments.records.values()].find(d=>!closingIds.has(d.id)),created=false;
+      if(!next){next=canvasDocumentsRecord({documentId:canvasDocumentsId(),title:canvasDocumentsCopy("Untitled Canvas","未命名画布")},{item:{widgets:[],textBoxes:[],images:[],animations:[],theme:state.theme},tileEntries:[]});canvasDocuments.records.set(next.id,next);created=true;}
+      try{await canvasDocumentsShow(next.id,null,{markSeen:false});}catch(error){if(created&&!canvasDocumentsIsActive(next))canvasDocuments.records.delete(next.id);throw error;}
+    }
     const retained=new Set();
     for(const closingId of closingIds){const closing=canvasDocuments.records.get(closingId);if(closing?.bindings?.length){await canvasDocumentsPersist(closing,true);retained.add(closingId);}}
     const deleted=[...closingIds].filter(id=>!retained.has(id));
