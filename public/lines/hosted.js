@@ -779,6 +779,62 @@ async function hostedSaid(response) {
   const body = await response.json().catch(() => null);
   return hostedAnswer({ ...(body || {}), error:body?.message || `PenEcho Cloud could not do that (${response.status}).`, code:body?.error || '' }, response.status);
 }
+// Unimported Cloud Library & MCP canvases shown directly inside My Canvases so Dashboard and My Canvases always match.
+function hostedLibrarySig(list) {
+  return JSON.stringify((list || []).map(c => [c.id, c.title || '', c.group || '', c.updatedAt || '', c.thumbnail || '']));
+}
+async function hostedMyLibrary({ force = false } = {}) {
+  if (!HOSTED || HOSTED.shared) return null;
+  if (!force && HOSTED.libraryAsk) return HOSTED.libraryAsk;
+  if (!force && HOSTED.library && Date.now() - (HOSTED.libraryAt || 0) < 15000) return { list:HOSTED.library, changed:false };
+  const ask = hostedCall('/api/v1/my-canvases', { headers:{ accept:'application/json' } })
+    .then(async response => {
+      if (!response.ok) return { list:HOSTED.library || [], changed:false };
+      const body = await response.json().catch(() => null);
+      const list = Array.isArray(body?.library) ? body.library : [];
+      const sig = hostedLibrarySig(list), changed = sig !== (HOSTED.librarySig || '');
+      HOSTED.library = list;
+      HOSTED.librarySig = sig;
+      HOSTED.libraryAt = Date.now();
+      return { list, changed };
+    })
+    .catch(() => ({ list:HOSTED.library || [], changed:false }))
+    .finally(() => { if (HOSTED.libraryAsk === ask) HOSTED.libraryAsk = null; });
+  HOSTED.libraryAsk = ask;
+  return ask;
+}
+function hostedLibraryTime(value) {
+  const ms = typeof value === 'number' ? value : Date.parse(value || '');
+  return Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+function hostedMergeLibrary(state, id = HOSTED?.key) {
+  if (!HOSTED || HOSTED.shared || id !== 'my-canvases' || !state || !Array.isArray(HOSTED.library)) return state;
+  const own = (state.pictures || []).filter(c => !c?.library);
+  const imported = new Set(own.map(c => c.from).filter(Boolean));
+  const merged = [...own];
+  for (const c of HOSTED.library) {
+    if (!c?.id) continue;
+    const from = `cloud:${c.id}`;
+    if (imported.has(from)) continue;
+    merged.push({
+      source:from,
+      path:from,
+      from,
+      title:c.title || 'Untitled Canvas',
+      group:c.group || '',
+      mtime:hostedLibraryTime(c.updatedAt),
+      hasPicture:Boolean(c.thumbnail),
+      canvas:true,
+      named:true,
+      library:true,
+      libraryId:c.id,
+      libraryHref:c.href || `/canvas/${encodeURIComponent(c.id)}`,
+      libraryThumb:c.thumbnail || '',
+    });
+  }
+  state.pictures = merged;
+  return state;
+}
 // Keep the gateway error through the throttle interval so a skipped read cannot signal recovery.
 function hostedStateRetry() {
   HOSTED.stateUnavailable = true;
@@ -813,9 +869,14 @@ async function hostedFetch(path, init) {
       return background && HOSTED.stateUnavailable ? hostedStateRetry() : hostedAnswer({ same:true });
     }
     HOSTED.askedAt = Date.now();
+    const withLibrary = id === 'my-canvases' && !HOSTED.shared;
+    const libraryAsk = withLibrary ? hostedMyLibrary({ force:!(taken && !named) }) : null;
     let response;
     try {
-      if (taken && !named) return hostedAnswer(hostedState(taken, id));
+      if (taken && !named) {
+        if (libraryAsk) await libraryAsk;
+        return hostedAnswer(hostedState(taken, id));
+      }
       response = await hostedCall(`${base}${rest}`, init);
     } catch (error) {
       if (!background || init.signal?.aborted) throw error;
@@ -825,9 +886,17 @@ async function hostedFetch(path, init) {
     if (id === HOSTED.key) HOSTED.stateUnavailable = false;
     if (!response.ok) return hostedSaid(response);
     const text = await response.text();
-    if (named && text === HOSTED.last) return hostedAnswer({ same:true });
+    const libraryResult = libraryAsk ? await libraryAsk : null;
+    const applyLibraryRefresh = () => {
+      if (!libraryResult?.changed || typeof S === 'undefined' || !S.data?.[id]) return;
+      hostedMergeLibrary(S.data[id], id);
+      if (typeof flItems === 'function') flItems.cache = null;
+      if (typeof refreshFiles === 'function' && typeof $ === 'function' && $('#flBody')) refreshFiles();
+      else if (S.cur === id && typeof render === 'function') render();
+    };
+    if (named && text === HOSTED.last) { applyLibraryRefresh(); return hostedAnswer({ same:true }); }
     const state = JSON.parse(text);
-    if (state.same) return hostedAnswer(state);
+    if (state.same) { applyLibraryRefresh(); return hostedAnswer(state); }
     HOSTED.last = text;
     return hostedAnswer(hostedState(state, id));
   }
@@ -875,6 +944,7 @@ async function hostedFetch(path, init) {
     if (!here) {
       // Read exactly what loadState asks for next, so opening never downloads the project twice.
       const first = stateAsk(HOSTED.key, { force:true, route:hostedFirstRoute() }).path.replace(/^\/projects\/[^/]+/, '');
+      if (HOSTED.key === 'my-canvases' && !HOSTED.shared) void hostedMyLibrary({ force:true });
       const response = await hostedCall(`${base}${first}`, { headers:{ accept:'application/json' } });
       if (!response.ok) return hostedSaid(response);
       const state = await response.json();
@@ -893,8 +963,12 @@ async function hostedFetch(path, init) {
     const response = await hostedCall('/api/v1/my-canvases', { headers:{ accept:'application/json' } });
     if (!response.ok) return hostedSaid(response);
     const { library, canvases } = await response.json();
+    const list = Array.isArray(library) ? library : [];
+    HOSTED.library = list;
+    HOSTED.librarySig = hostedLibrarySig(list);
+    HOSTED.libraryAt = Date.now();
     const imported = new Set((canvases || []).map(c => c.from));
-    return hostedAnswer({ canvases:library.map(c => ({ from:'cloud:' + c.id, title:c.title, kept:'cloud', project:{ name:c.group }, imported:imported.has('cloud:' + c.id) })) });
+    return hostedAnswer({ canvases:list.map(c => ({ from:'cloud:' + c.id, title:c.title, kept:'cloud', project:{ name:c.group }, imported:imported.has('cloud:' + c.id) })) });
   }
   if (path === '/projects' && method === 'POST') {
     const response = await hostedSaid(await hostedCall('/api/v1/line-projects', init));

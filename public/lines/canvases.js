@@ -103,6 +103,11 @@ ACT['my-new-canvas'] = async (el, options = {}) => {
 };
 ACT['open-canvas-card'] = el => {
   const p = project(), c = canvasByPath(p, el.dataset.source); if (!c) return;
+  if (c.libraryHref) {
+    if (typeof HOSTED !== 'undefined' && HOSTED && typeof hostedGo === 'function') hostedGo(c.libraryHref);
+    else location.assign(c.libraryHref);
+    return;
+  }
   openCanvasPage(canvasUrl(p, { source:c.source, doc:c.topic ? `lines/${c.topic}.md` : '', title:c.title }), el.closest('.cv-card') || el);
 };
 
@@ -191,6 +196,20 @@ function canvasMenuAnchor(button, p, canvas, line) {
 ACT['canvas-menu'] = el => {
   const p = project(), c = canvasByPath(p, el.dataset.source); if (!c) return;
   const line = canvasLine(p, c), resolveAnchor = canvasMenuAnchor(el, p, c, line);
+  if (c.libraryHref) {
+    openMenu(el, [
+      { label:'Open', icon:'canvas', fn:() => (typeof HOSTED !== 'undefined' && HOSTED && typeof hostedGo === 'function' ? hostedGo(c.libraryHref) : location.assign(c.libraryHref)) },
+      ...(c.from ? [{ label:'Bring in to My Canvases', icon:'archive', fn:async () => {
+        try {
+          await api(`${pathFor(p.id)}/canvases`, { method:'POST', body:{ from:c.from } });
+          await afterCanvasChange(p);
+          toast(`${c.title || 'Canvas'} is now in My Canvases`);
+        } catch (error) { toast(needsNewServer(error)); }
+      } }] : []),
+      ...(typeof HOSTED !== 'undefined' && HOSTED ? [{ sep:true }, { label:'Open Library', icon:'files', fn:() => hostedGo('/dashboard.html#projects') }] : []),
+    ], { align:'right', resolveAnchor });
+    return;
+  }
   openMenu(el, [
     { label:'Open', icon:'canvas', fn:() => openCanvasPage(canvasUrl(p, { source:c.source, doc:c.topic ? `lines/${c.topic}.md` : '', title:c.title }), resolveAnchor()?.closest('.cv-card')) },
     ...(line ? [{ label:`Open its line`, icon:'right', fn:() => go({ view:'line', line:line.id }) }] : []),
@@ -237,6 +256,7 @@ ACT['canvas-restore'] = el => restoreCanvas(project(), el.dataset.removed);
     if (asked.has(key)) return;
     if (delay > 0 && pending?.key === key) return;
     const canvas = typeof canvasByPath === 'function' ? canvasByPath(p, source) : null;
+    if (canvas?.libraryHref) return;
     clearTimeout(timer);
     pending = { key, target:{ project:p.id, source, doc:canvas?.topic ? `lines/${canvas.topic}.md` : '' } };
     timer = setTimeout(() => {

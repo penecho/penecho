@@ -394,6 +394,7 @@ async function loadState(id = S.cur, { force = false, whole = false, again = fal
     state = sentState(next, force ? null : S.data[id]);
   } else if (base !== null && state.tag) keepSent(id, state);
   if (HOSTED && id === HOSTED.key && typeof hostedHeld === 'function') hostedHeld(state);
+  if (HOSTED && id === HOSTED.key && typeof hostedMergeLibrary === 'function') hostedMergeLibrary(state, id);
   adoptState(state);
   if (state.view !== 'rail') fullStateAccepted.set(id, request);
   return true;
