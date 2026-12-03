@@ -26,6 +26,7 @@
     exampleCoachTip = document.querySelector("#exampleCoachTip"),
     exampleCoachAll = document.querySelector("#exampleCoachAll"),
     exampleCoachHide = document.querySelector("#exampleCoachHide"),
+    exampleCoachRun = document.querySelector("#exampleCoachRun"),
     exampleCoachSetup = document.querySelector("#exampleCoachSetup"),
     exampleDone = document.querySelector("#exampleDone"),
     exampleDoneTitle = document.querySelector("#exampleDoneTitle"),
@@ -61,19 +62,15 @@
   function exampleRouteLabel(route) {
     return {
       instant:exampleCopy("Instant", "即时"),
-      ai:exampleCopy("Uses AI", "使用 AI"),
-      agent:exampleAgentLabel(),
+      ai:"Canvas AI",
+      agent:exampleCopy("Lines", "工作线"),
     }[route] || "";
   }
   // What each of the eight needs, as its badge says it.
   function exampleBadgeLabel(route) {
-    return route === "instant" ? exampleCopy("Works now", "现在就能用") : route === "ai" ? exampleCopy("Uses AI", "使用 AI") : exampleAgentLabel();
+    return route === "instant" ? exampleCopy("Works now", "现在就能用") : route === "ai" ? "Canvas AI" : exampleCopy("Lines", "工作线");
   }
-  function exampleAgentLabel() {
-    const agent = exampleCanvases.agent;
-    return agent ? exampleCopy(`Uses ${agent.name}`, `使用 ${agent.name}`) : exampleCopy("Uses an agent", "使用 Agent");
-  }
-  // The agents on this computer, as PenEcho Lines found them. The first one is the one an Ask goes to.
+  // Whether any local CLI agent is available on this computer for Lines examples.
   async function exampleFindAgent() {
     if (exampleCanvases.agent !== undefined) return exampleCanvases.agent;
     // PenEcho Lines' own script may not be there yet: nothing is known then, and the next look asks again.
@@ -94,7 +91,7 @@
       animation:exampleCopy("Animation", "动画"),
       diagram:exampleCopy("Diagrams", "图表"),
       explorer:"Visual Explorer",
-      agent:"PenEcho Agent",
+      agent:exampleCopy("Lines", "工作线"),
       cards:exampleCopy("Knowledge cards", "知识卡片"),
       notes:exampleCopy("Notes", "笔记"),
       homework:exampleCopy("Homework", "作业"),
@@ -161,6 +158,7 @@
   const EXAMPLE_BADGE_ICON = {
     instant:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></svg>',
     ai:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2L10 9Z"/></svg>',
+    agent:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v4A5.5 5.5 0 0 0 11.5 18h4"/></svg>',
   };
   function exampleCard(scenario, options = {}) {
     const tried = exampleProgress()?.tried.includes(scenario.id),
@@ -181,10 +179,10 @@
     title.textContent = exampleText(card ? card.title : scenario.title);
     description.textContent = exampleText(card ? card.description : scenario.description);
     if (options.badge) {
-      // One badge: what it needs. Works now, Uses AI, or the agent it uses.
+      // One badge: what it needs — Works now, Canvas AI, or Lines.
       meta.className = "example-badge";
       meta.dataset.route = scenario.route;
-      meta.innerHTML = EXAMPLE_BADGE_ICON[scenario.route === "instant" ? "instant" : "ai"];
+      meta.innerHTML = EXAMPLE_BADGE_ICON[scenario.route] || EXAMPLE_BADGE_ICON.ai;
       meta.append(canvasGuest() ? guestExampleLabel(scenario) : exampleBadgeLabel(scenario.route));
     } else {
       meta.className = "example-card-meta";
@@ -230,7 +228,7 @@
     if (!examplesDialog || !EXAMPLES) return;
     const total = EXAMPLES.SCENARIOS.length;
     examplesDialogTitle.textContent = exampleCopy(`Learn PenEcho in ${total} tries`, `${total} 个示例，快速上手 PenEcho`);
-    examplesDialogDescription.textContent = exampleCopy("Each example opens a ready canvas. Tap the highlighted suggestion and see the result. Most take under 30 seconds.", "每个示例都会打开一张准备好的画布。点击高亮的建议即可看到结果，大多不到 30 秒。");
+    examplesDialogDescription.textContent = exampleCopy("Each example opens a ready canvas with instant results, Canvas AI actions, or a Line prompt.", "每个示例都会打开一张准备好的画布，支持即时结果、Canvas AI 操作或工作线提示。");
     if (canvasGuest()) examplesDialogDescription.textContent = exampleCopy("Open a working example, explore a saved result, or use a starter sketch or photo on your own canvas.", "打开可交互的示例、查看示例成品，或在自己的画布上使用起始草图和图片。");
     examplesDialogProgress.textContent = exampleProgressText();
     examplesDialogMeter.max = EXAMPLES.SCENARIOS.length;
@@ -264,6 +262,7 @@
     renderExampleWelcome();
     if (examplesDialog?.open) renderExamplesDialog();
     if (exampleCoach && !exampleCoach.hidden) renderExampleCoach();
+    if (exampleSaved && !exampleSaved.hidden) renderExampleSaved();
   }
   function openExamplesDialog() {
     if (!examplesDialog || !examplesAvailable()) return;
@@ -285,8 +284,19 @@
     if (scenario.route === "agent") return Boolean(exampleCanvases.agent);
     return typeof hasSelectedAiConnection !== "function" || hasSelectedAiConnection();
   }
-  function openExampleAiSetup() {
+  function openExampleAiSetup(route = "ai") {
     closeExamplesDialog();
+    const target = route === "agent" ? "setup" : "providers";
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(target)) {
+      setStatus(route === "agent"
+        ? exampleCopy("Set up a local agent, then open this example again.", "请先设置本地 Agent，再重新打开此示例。")
+        : exampleCopy("Connect an API provider for Canvas AI, then try this example again.", "请先连接 Canvas AI 的 API 提供商，再重新体验此示例。"));
+      return;
+    }
+    if (route === "agent" && typeof projectLinesLeave === "function" && exampleOnLine()) {
+      projectLinesLeave("/projects.html#setup").catch(error => setStatus(String(error?.message || error)));
+      return;
+    }
     if (!settings.open) openSettings();
     requestAnimationFrame(() => document.querySelector("#settingsNavConnections")?.click());
     setStatus(exampleCopy("Connect an AI model, then tap the highlighted step again.", "请先连接 AI 模型，再点击高亮的步骤。"));
@@ -434,7 +444,7 @@
       exampleCanvases.coachHidden = false;
       centerExampleView(box);
       keepExampleCentred(box, session);
-      if (guest && scenario.route === "instant") await exampleCanvasesActionStarted(scenario.action, {box});
+      if (scenario.route === "instant") await exampleCanvasesActionStarted(scenario.action, { box });
       else if (!live && saved) await showExampleSavedResult(scenario, session, saved);
       else if (guest) {
         session.status = "done";
@@ -480,7 +490,7 @@
     }
     // Without a model this example cannot show its real result; set one up first.
     if (!exampleModelReady(scenario) && !(id === "plot" && scenario.graph) && !(id === "diagram" && scenario.architecture)) {
-      openExampleAiSetup();
+      openExampleAiSetup(scenario.route);
       return true;
     }
     session.status = "running";
@@ -501,7 +511,7 @@
         const widget = await insertAssistWidget(spec, { place:"beside", assertCurrent:() => assertExampleDocument(session.documentId) });
         if (!widget) throw Error(exampleCopy("The example could not be added. Try opening it again.", "未能添加示例。请重新打开。"));
         assertExampleDocument(session.documentId);
-        if (canvasGuest() && widget) {
+        if (widget) {
           session.framed = true;
           frameExampleResult(session.box, widgetBox(widget));
         }
@@ -515,6 +525,20 @@
     exampleSaveProgress(EXAMPLES.markTried(exampleProgress(), scenario.id));
     watchExampleResult(session);
     return false;
+  }
+  // Runs the active Canvas AI example's exact action directly (works even with Smart Suggestions off).
+  function exampleCanvasesRunCurrent() {
+    const session = exampleSessionCurrent(), scenario = session && EXAMPLES.get(session.id);
+    if (!session || session.status !== "waiting" || !scenario || scenario.route !== "ai") return false;
+    if (!exampleModelReady(scenario)) {
+      openExampleAiSetup("ai");
+      return true;
+    }
+    if (typeof executeAssistAction !== "function") return false;
+    const strokes = (smartSuggest.strokes || []).filter(record => state.history.includes(record.historyEntry));
+    const target = { box:{ ...session.box }, newBox:{ ...session.box }, strokes, routing:null, example:true };
+    void executeAssistAction({ id:scenario.action }, target);
+    return true;
   }
   function exampleSignature() {
     return [state.widgets.length, state.images.length, state.textBoxes.length, state.history.length, state.animations?.length || 0].join("|");
@@ -547,18 +571,24 @@
     showExampleDone(EXAMPLES.get(session.id));
   }
 
-  // ---------- An agent example: an Ask on the Canvas's line ----------
-  // The sketch is saved with the Canvas, the example's prompt goes to the agent as an Ask on this Canvas's line and runs at once,
-  // and the line opens beside the Canvas. What the agent draws lands on the Canvas as it does for any Ask.
+  // ---------- A Lines example: an unsent Ask on the Canvas's line ----------
+  // The sketch is saved with the Canvas, the example's prompt is saved as an unsent Ask on this Canvas's line,
+  // and Notes & AI opens beside the Canvas so the person can inspect the prompt, pick a preset or Auto, and click Run.
   async function runExampleOnLine(scenario, session) {
     session.status = "running";
     exampleSaveProgress(EXAMPLES.markTried(exampleProgress(), scenario.id));
+    const title = exampleText(scenario.card?.title || EXAMPLES.FIRST.find(card => card.id === scenario.id)?.title || scenario.title);
     try {
-      await projectLinesAskOnLine({ text:exampleText(scenario.prompt), title:exampleText(scenario.card?.title || EXAMPLES.FIRST.find(card => card.id === scenario.id)?.title || scenario.title) });
-      setStatus(exampleCopy(`Sent to ${exampleCanvases.agent?.name || "the agent"}. Its result lands on this Canvas.`, `已交给 ${exampleCanvases.agent?.name || "Agent"}，结果会出现在这张画布上。`));
+      if (typeof projectLinesSaveExampleAsk === "function") {
+        await projectLinesSaveExampleAsk({ text:exampleText(scenario.prompt), title });
+        setStatus(exampleCopy("Prompt saved on this Canvas's Line. Review it in Notes & AI and click Run.", "提示已保存到此画布的工作线。请在「笔记与 AI」中查看并点击运行。"));
+      } else {
+        await projectLinesAskOnLine({ text:exampleText(scenario.prompt), title });
+        setStatus(exampleCopy("Sent to this Canvas's Line. Its result lands on this Canvas.", "已发送到此画布的工作线，结果会出现在这张画布上。"));
+      }
       watchExampleResult(session, EXAMPLE_AGENT_TIMEOUT_MS);
     } catch (error) {
-      // The Ask could not go: the saved result shows instead, so the example still ends in something.
+      // The Ask could not be saved: the saved result shows instead, so the example still ends in something.
       setStatus(String(error?.message || error));
       const saved = EXAMPLES.savedResult(scenario.id);
       if (saved) await showExampleSavedResult(scenario, session, saved);
@@ -624,9 +654,19 @@
   }
   function renderExampleSaved() {
     if (!exampleSaved) return;
+    const route = exampleSaved.dataset.route || "ai";
     exampleSavedTitle.textContent = exampleCopy("This is the example's saved result.", "这是示例保存好的结果。");
-    exampleSavedBody.textContent = canvasGuest() ? exampleCopy("You can draw or write beside it.", "你可以在旁边继续书写或绘画。") : exampleCopy("To make your own from a sketch:", "要用自己的草图做一个：");
-    exampleSavedActions.innerHTML = canvasGuest() ? "" : window.PenEchoProjects?.toAskAIHTML?.(state.language === "zh" ? "zh" : "en") || "";
+    if (canvasGuest()) {
+      exampleSavedBody.textContent = exampleCopy("You can draw or write beside it.", "你可以在旁边继续书写或绘画。");
+      exampleSavedActions.innerHTML = "";
+    } else if (route === "ai") {
+      exampleSavedBody.textContent = exampleCopy("To run this live with Canvas AI:", "要用 Canvas AI 实时运行：");
+      exampleSavedActions.innerHTML = `<button type="button" class="primary" data-example-setup="providers">${exampleCopy("Set up Canvas AI", "设置 Canvas AI")}</button>`;
+    } else {
+      exampleSavedBody.textContent = exampleCopy("To run this on a Line with your own agent:", "要在工作线上用自己的 Agent 运行：");
+      exampleSavedActions.innerHTML = window.PenEchoProjects?.toAskAIHTML?.(state.language === "zh" ? "zh" : "en")
+        || `<button type="button" class="primary" data-pls-setup>${exampleCopy("Set up an agent", "设置 Agent")}</button>`;
+    }
     exampleSavedClose.setAttribute("aria-label", exampleCopy("Close", "关闭"));
     exampleSavedClose.title = exampleCopy("Close", "关闭");
   }
@@ -643,6 +683,7 @@
   }
   function showExampleSaved(session) {
     if (!exampleSaved) return;
+    exampleSaved.dataset.route = EXAMPLES.get(session.id)?.route || "ai";
     renderExampleSaved();
     exampleSaved.dataset.documentId = session.documentId;
     exampleSaved.dataset.widgetId = session.savedWidget || "";
@@ -698,16 +739,23 @@
   function renderExampleCoach() {
     const session = exampleCanvases.session, scenario = session && EXAMPLES.get(session.id);
     if (!scenario) return;
-    const group = EXAMPLES.ordered(scenario.category), number = group.indexOf(scenario) + 1,
-      suggestOff = scenario.route !== "agent" && !smartSuggestActive();
+    const group = EXAMPLES.ordered(scenario.category), number = group.indexOf(scenario) + 1;
     exampleCoachKicker.textContent = `${exampleGoalLabel(scenario.category)} · ${exampleCopy(`${number} of ${group.length}`, `${number}/${group.length}`)} · ${exampleFeatureLabel(scenario.feature)}`;
     exampleCoachTitle.textContent = exampleText(scenario.title);
     const needsModel = !exampleModelReady(scenario) && !scenario.graph && !scenario.architecture;
     exampleCoachBody.textContent = needsModel
-      ? exampleCopy("This example needs an AI model to produce the real result, and none is connected yet. Set one up, then try it.", "此示例需要 AI 模型才能生成真实结果，目前尚未连接。请先设置，再来体验。")
-      : suggestOff ? exampleCopy("Suggestions are turned off. Turn them on in Settings, or choose Run AI to try this example.", "建议已关闭。请在设置中开启，或点击「运行 AI」体验此示例。") : exampleText(scenario.coach);
+      ? exampleCopy("This example needs a Canvas AI model, and none is connected yet. Set up an API provider, then try it.", "此示例需要 Canvas AI 模型，目前尚未连接。请先设置 API 提供商，再来体验。")
+      : exampleText(scenario.coach);
+    const action = SMART_SUGGEST?.actionById?.(scenario.action);
+    const canRunDirect = !needsModel && scenario.route === "ai" && typeof executeAssistAction === "function";
+    if (exampleCoachRun) {
+      exampleCoachRun.hidden = !canRunDirect;
+      exampleCoachRun.textContent = action
+        ? SMART_SUGGEST.label(action, state.language, { illustrationStyle:state.illustrationStyle })
+        : exampleCopy("Run AI", "运行 AI");
+    }
     exampleCoachSetup.hidden = !needsModel;
-    exampleCoachSetup.textContent = exampleCopy("Set up AI", "设置 AI");
+    exampleCoachSetup.textContent = exampleCopy("Set up Canvas AI", "设置 Canvas AI");
     exampleCoachTip.textContent = exampleText(scenario.tip);
     exampleCoachTip.hidden = !scenario.tip || scenario.route === "agent";
     exampleCoachAll.textContent = exampleCopy("All examples", "全部示例");
@@ -748,6 +796,7 @@
   function startExampleCoach() {
     clearInterval(exampleCanvases.coachTimer);
     renderExampleCoach();
+    positionExampleCoach();
     exampleCanvases.coachTimer = setInterval(() => {
       if (!exampleCanvases.session || exampleCanvases.session.status !== "waiting") { hideExampleCoach(); return; }
       positionExampleCoach();
@@ -782,7 +831,11 @@
     });
     exampleCoachAll?.addEventListener("click", openExamplesDialog);
     exampleCoachHide?.addEventListener("click", () => { exampleCanvases.coachHidden = true; hideExampleCoach(); });
-    exampleCoachSetup?.addEventListener("click", openExampleAiSetup);
+    exampleCoachRun?.addEventListener("click", () => { exampleCanvasesRunCurrent(); });
+    exampleCoachSetup?.addEventListener("click", () => {
+      const scenario = exampleCanvases.session && EXAMPLES.get(exampleCanvases.session.id);
+      openExampleAiSetup(scenario?.route || "ai");
+    });
     exampleCoach?.addEventListener("keydown", event => { if (event.key === "Escape") { exampleCanvases.coachHidden = true; hideExampleCoach(); } });
     for (const element of [exampleCoach, exampleDone]) element?.addEventListener("pointerdown", event => event.stopPropagation());
     exampleDoneNext?.addEventListener("click", () => { const next = exampleDone.dataset.nextId; if (next) void openExampleCanvas(next); });
@@ -790,12 +843,17 @@
     exampleDoneClose?.addEventListener("click", hideExampleDone);
     exampleSavedClose?.addEventListener("click", hideExampleSaved);
     exampleSaved?.addEventListener("pointerdown", event => event.stopPropagation());
-    // Set up an agent is a page of its own: a project's Canvas is saved before it goes.
     exampleSaved?.addEventListener("click", event => {
+      const canvasSetup = event.target.closest?.("[data-example-setup]");
+      if (canvasSetup) {
+        event.preventDefault();
+        openExampleAiSetup("ai");
+        return;
+      }
       const setup = event.target.closest?.("[data-pls-setup]");
-      if (!setup || typeof projectLinesLeave !== "function" || !exampleOnLine()) return;
+      if (!setup) return;
       event.preventDefault();
-      projectLinesLeave("/projects.html#setup").catch(error => setStatus(String(error?.message || error)));
+      openExampleAiSetup("agent");
     });
     window.addEventListener("penecho:languagechange", renderExamples);
     renderExamples();
@@ -804,4 +862,5 @@
     open:(id, options) => openExampleCanvas(id, options),
     openDialog:openExamplesDialog,
     progress:() => ({ ...exampleProgress() }),
+    refresh:() => { exampleCanvases.agent = undefined; renderExamples(); },
   });

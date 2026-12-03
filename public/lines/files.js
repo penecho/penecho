@@ -111,15 +111,25 @@ const flThumbClass = kind => ({ artifact:'fl-art', page:'fl-pagek', document:'fl
 const flPreviews = new Map();
 let flPreviewIntersection = null, flPreviewResize = null, flPreviewDOM = null;
 function flPreviewFit(el, frame) {
+  if (!el.clientWidth) return;
   const scale = el.clientWidth / 1280;
   frame.style.transform = `scale(${scale})`;
-  frame.style.height = `${Math.max(800, Math.ceil(el.clientHeight / (scale || 1)))}px`;
+  frame.style.height = `${Math.max(720, Math.ceil(el.clientHeight / (scale || 1)))}px`;
 }
 function flPreviewShow(el, visible) {
   const state = flPreviews.get(el); if (!state) return;
   state.visible = visible;
   if (!visible || document.hidden) { state.frame?.remove(); state.frame = null; return; }
-  if (state.frame) return;
+  if (state.frame) {
+    if (el.dataset.pageUrl && state.url !== el.dataset.pageUrl) {
+      state.url = el.dataset.pageUrl;
+      state.frame.classList.remove('is-ready');
+      state.frame.addEventListener('load', () => state.frame?.classList.add('is-ready'), { once:true });
+      state.frame.src = state.url;
+    }
+    flPreviewFit(el, state.frame);
+    return;
+  }
   const frame = document.createElement('iframe');
   frame.className = 'fl-page-frame';
   frame.setAttribute('sandbox', 'allow-scripts');
@@ -132,7 +142,8 @@ function flPreviewShow(el, visible) {
   // Load is only a reveal signal: an opaque frame cannot report whether its page rendered successfully.
   frame.addEventListener('load', () => frame.classList.add('is-ready'), { once:true });
   frame.addEventListener('error', () => frame.remove(), { once:true });
-  frame.src = el.dataset.pageUrl;
+  state.url = el.dataset.pageUrl || '';
+  frame.src = state.url;
   state.frame = frame;
   el.append(frame);
 }
@@ -157,16 +168,16 @@ function flPreviewMount() {
     }
   });
   for (const el of flPreviews.keys()) if (!el.isConnected) flPreviewForget(el);
-  const cards = $$('#flBody .fl-page-preview');
+  const cards = $$('#flBody .fl-page-preview, #linePage .fl-page-preview');
   if (!cards.length) { flPreviewDOM?.disconnect(); flPreviewDOM = null; return; }
-  // Leaving Files also releases offscreen cards, whose intersection was already false.
+  // Leaving Files or a Line also releases offscreen cards, whose intersection was already false.
   if (!flPreviewDOM && $('#view')) {
     flPreviewDOM = new MutationObserver(flPreviewMount);
     flPreviewDOM.observe($('#view'), { childList:true });
   }
   for (const el of cards) {
     if (flPreviews.has(el)) continue;
-    flPreviews.set(el, { visible:false, frame:null });
+    flPreviews.set(el, { visible:false, frame:null, url:'' });
     flPreviewIntersection.observe(el);
     flPreviewResize.observe(el);
   }
@@ -364,8 +375,8 @@ function flFromHTML(p, it) {
   const line = flLine(p, it), step = line && it.step ? stationById(line, it.step) : null;
   return line ? `<div class="fl-from"><span class="t">From the line</span><button type="button" class="link fl-line" data-act="file-line" data-line="${esc(line.id)}" data-step="${esc(step?.id || '')}">${esc(line.title)}</button>${step ? `${flMini(line, step.id)}<div class="fl-step">${esc(it.by === 'you' ? (step.kind === 'ask' ? 'Added with your Ask' : step.label) : `Made in ${step.label}`)}</div>` : ''}</div>` : '';
 }
-// A page opens from PenEcho: a folder at an address that keeps its shape, so what it loads by relative links is there.
-const flPageUrl = (p, it) => (it.folder && !HOSTED ? `/api/lines/projects/${encodeURIComponent(p.id)}/page/${it.path.split('/').map(encodeURIComponent).join('/')}` : fileUrl(p, it.path));
+// A page opens from PenEcho at an address that keeps its folder's shape, so what it loads by relative links (media/x.webp) is there.
+const flPageUrl = (p, it) => ((it.folder || it.kind === 'page') && !HOSTED ? `/api/lines/projects/${encodeURIComponent(p.id)}/page/${it.path.split('/').map(encodeURIComponent).join('/')}` : fileUrl(p, it.path));
 // The sheet is for a link: what it is, where it was found, and the way to it. Everything else opens in the viewer.
 function flSheetHTML(p, it) {
   const items = it.items || [it], many = items.length > 1;

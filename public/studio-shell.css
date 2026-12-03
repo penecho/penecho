@@ -1341,7 +1341,11 @@ body[data-theme="studio"] .canvas-image-presentation > .widget-presentation-tool
 }
 body[data-theme="studio"] #viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar {
   margin: 0;
-  padding: 0 20px;
+  padding: 4px 6px;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  background: var(--studio-panel, #ffffff);
+  box-shadow: 0 4px 16px rgba(17, 24, 39, .12), 0 1px 3px rgba(17, 24, 39, .08);
 }
 body[data-theme="studio"] .canvas-image-presentation { background: color-mix(in srgb, var(--studio-text, #1c1f27) 4%, var(--studio-panel, #ffffff)); }
 body[data-theme="studio"] :is(.widget-maximized, .canvas-image-presentation) .widget-presentation-title { font-size: 13.5px; font-weight: 600; }
@@ -1359,7 +1363,7 @@ body[data-theme="studio"] #viewport .canvas-widget.widget-maximized .canvas-widg
 }
 @media (max-width: 700px) {
   body[data-theme="studio"] .canvas-image-presentation > .widget-presentation-toolbar { margin: 0 -8px 8px; padding: 0 8px; }
-  body[data-theme="studio"] #viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar { padding: 0 8px; }
+  body[data-theme="studio"] #viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar { padding: 4px 6px; }
 }
 
 /* Anchor the side groups to the canvas edges and keep the drawing dock centered.
@@ -2483,19 +2487,101 @@ body .topbar #guestAccountActions > button:focus-visible { outline: 2px solid va
   :root[data-penecho-companion] body .topbar .companion-view-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
-/* ---------- Header redesign: conditional MCP pill, unified Share, cascading More menu ---------- */
+/* ---------- Header redesign (Direction A): calm unified 30px header, bordered MCP out in the open, quiet inline status ---------- */
+@keyframes canvas-save-spin { to { transform: rotate(360deg); } }
+@keyframes canvas-status-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .canvas-command-proxies { display: none !important; }
 body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="saved"] + #saveCanvasBtn { display: none; }
 body[data-theme="studio"] .topbar #mcpToolbarToggle { display: none !important; }
+
+@media (min-width: 701px) {
+  body[data-theme="studio"] .topbar #canvasDocumentName {
+    height: 30px; min-height: 30px; padding: 0 8px; border-radius: 7px;
+    font-size: 13.5px; font-weight: 600; color: var(--studio-text);
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentName:hover,
+  body[data-theme="studio"] .topbar #canvasDocumentName:focus-visible {
+    color: var(--studio-text); background: var(--canvas-tool-hover);
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 6px; border-radius: 6px;
+    color: var(--pe-ink-3, var(--studio-muted));
+    font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap;
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState .canvas-document-save-dot {
+    width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%;
+    background: color-mix(in srgb, var(--studio-muted) 55%, transparent);
+    animation: none;
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="saving"] {
+    color: var(--pe-ink-3, var(--studio-muted));
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="saving"] .canvas-document-save-dot {
+    width: 12px; height: 12px; flex: 0 0 12px; box-sizing: border-box;
+    background: transparent;
+    border: 1.6px solid color-mix(in srgb, var(--studio-muted) 26%, transparent);
+    border-top-color: var(--studio-muted);
+    animation: canvas-save-spin .85s linear infinite;
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="saved"] {
+    color: var(--pe-ink-3, var(--studio-muted));
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="saved"] .canvas-document-save-dot {
+    width: 13px; height: 13px; flex: 0 0 13px; border-radius: 0;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.2 4.2L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.2 4.2L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="edited"] {
+    color: var(--pe-ink-3, var(--studio-muted));
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="edited"] .canvas-document-save-dot {
+    background: #d97706;
+  }
+
+  /* Quiet inline center AI status: green checkmark at rest, pulsing accent dot while thinking. */
+  body[data-theme="studio"] .topbar #status {
+    height: 28px; padding: 0 6px 0 20px;
+    color: var(--pe-ink-3, var(--studio-muted));
+    font-size: 12px; font-weight: 500;
+  }
+  body[data-theme="studio"] .topbar #status::before {
+    left: 2px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
+    border-radius: 0; background: var(--pe-success, #16a34a); box-shadow: none;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.2 4.2L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.2 4.2L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  body[data-theme="studio"] .topbar #status[data-ai-progress="true"] {
+    height: auto; max-height: 36px; flex: 0 1 auto;
+    color: var(--studio-text);
+  }
+  body[data-theme="studio"] .topbar #status[data-ai-progress="true"]::before {
+    left: 6px; width: 6.5px; height: 6.5px; margin-top: -3.25px;
+    border-radius: 50%; background: var(--pe-run-ai-bg, #2563eb);
+    -webkit-mask: none; mask: none;
+    animation: canvas-status-pulse 1.1s ease-in-out infinite;
+  }
+  body[data-theme="studio"] .topbar #status:is([data-status-key="aiError"], [data-status-key="aiRequestFailed"]) {
+    color: #b91c1c;
+  }
+  body[data-theme="studio"] .topbar #status:is([data-status-key="aiError"], [data-status-key="aiRequestFailed"])::before {
+    left: 6px; width: 6.5px; height: 6.5px; margin-top: -3.25px;
+    border-radius: 50%; background: #dc2626;
+    -webkit-mask: none; mask: none;
+  }
+}
+
 .header-new-canvas-btn { display: none; }
 .header-new-canvas-btn[hidden] { display: none !important; }
 body[data-theme="studio"] .topbar #headerNewCanvasBtn:not([hidden]) {
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 0; flex: 0 0 auto;
-  height: 30px; min-height: 30px; padding: 0 10px;
-  border: 1px solid transparent; border-radius: 7px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0;
+  width: 30px; min-width: 30px; height: 30px; min-height: 30px; flex: 0 0 30px;
+  padding: 0; border: 1px solid transparent; border-radius: 7px;
   background: transparent; color: var(--pe-ink-2, var(--studio-muted));
   font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
 }
+body[data-theme="studio"] .topbar #headerNewCanvasBtn .header-new-canvas-label { display: none; }
 body[data-theme="studio"] .topbar #headerNewCanvasBtn:not([hidden]):hover:not(:disabled) {
   color: var(--studio-text, #20242c);
   background: var(--canvas-tool-hover);
@@ -2511,61 +2597,68 @@ html.viewer-mode .topbar .canvas-nav-hist { display: none !important; }
 .header-mcp-pill[hidden] { display: none !important; }
 body[data-theme="studio"] .topbar #headerMcpPill:not([hidden]) {
   display: inline-flex; align-items: center; gap: 6px; width: auto; min-width: 0; flex: 0 0 auto;
-  height: 28px; min-height: 28px; padding: 0 10px;
-  border: 1px solid transparent; border-radius: 999px;
-  background: color-mix(in srgb, var(--studio-text, #1c1f27) 4.5%, transparent);
+  height: 30px; min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--studio-line, #e2e8f0); border-radius: 7px;
+  background: var(--studio-panel, #ffffff);
   color: var(--pe-ink-2, var(--studio-muted));
-  font-size: 12.5px; font-weight: 520; line-height: 1; white-space: nowrap; cursor: pointer;
+  font-size: 12.5px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
 }
 body[data-theme="studio"] .topbar #headerMcpPill:not([hidden]):is(:hover, [aria-expanded="true"]) {
-  background: color-mix(in srgb, var(--studio-text, #1c1f27) 8.5%, transparent);
-  border-color: transparent;
-  color: var(--studio-text, #20242c);
+  background: var(--studio-panel-raised, #f8fafc);
+  border-color: color-mix(in srgb, var(--studio-text, #0f172a) 22%, var(--studio-line, #e2e8f0));
+  color: var(--studio-text, #0f172a);
 }
 body[data-theme="studio"] .topbar #headerMcpPill .mcp-toolbar-dot {
-  width: 6.5px; height: 6.5px; border-radius: 50%; background: var(--studio-muted, #94a3b8); flex: 0 0 6.5px;
+  width: 6.5px; height: 6.5px; border-radius: 50%; background: #94a3b8; flex: 0 0 6.5px;
 }
 body[data-theme="studio"] .topbar #headerMcpPill[data-state="connected"],
 body[data-theme="studio"] .topbar #headerMcpPill[data-state="updating"] {
-  border-color: color-mix(in srgb, #16a34a 24%, transparent);
-  background: color-mix(in srgb, #16a34a 11%, var(--studio-panel, #ffffff));
+  border-color: color-mix(in srgb, #16a34a 26%, transparent);
+  background: color-mix(in srgb, #16a34a 9%, var(--studio-panel, #ffffff));
   color: #15803d;
 }
 body[data-theme="studio"] .topbar #headerMcpPill[data-state="connected"]:is(:hover, [aria-expanded="true"]),
 body[data-theme="studio"] .topbar #headerMcpPill[data-state="updating"]:is(:hover, [aria-expanded="true"]) {
-  background: color-mix(in srgb, #16a34a 16%, var(--studio-panel, #ffffff));
-  border-color: color-mix(in srgb, #16a34a 32%, transparent);
+  background: color-mix(in srgb, #16a34a 14%, var(--studio-panel, #ffffff));
+  border-color: color-mix(in srgb, #16a34a 34%, transparent);
   color: #15803d;
 }
-body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connected"], [data-state="updating"]) .mcp-toolbar-dot { background: #16a34a; }
-body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connecting"], [data-state="retrying"], [data-state="signin"]) {
-  border-color: color-mix(in srgb, #d97706 24%, transparent);
-  background: color-mix(in srgb, #d97706 11%, var(--studio-panel, #ffffff));
-  color: #96601a;
+body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connected"], [data-state="updating"]) .mcp-toolbar-dot {
+  background: #16a34a;
+  box-shadow: 0 0 0 2.5px rgba(22, 163, 74, .18);
 }
-body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connecting"], [data-state="retrying"], [data-state="signin"]) .mcp-toolbar-dot { background: #d97706; }
+body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connecting"], [data-state="retrying"], [data-state="signin"]) {
+  border-color: color-mix(in srgb, #d97706 28%, transparent);
+  background: color-mix(in srgb, #d97706 10%, var(--studio-panel, #ffffff));
+  color: #9a5b13;
+}
+body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connecting"], [data-state="retrying"], [data-state="signin"]) .mcp-toolbar-dot {
+  background: #d97706;
+  animation: canvas-status-pulse 1s ease-in-out infinite;
+}
 body[data-theme="studio"] .topbar #headerMcpPill[data-state="failed"] {
-  border-color: color-mix(in srgb, #dc2626 24%, transparent);
-  background: color-mix(in srgb, #dc2626 10%, var(--studio-panel, #ffffff));
+  border-color: color-mix(in srgb, #dc2626 26%, transparent);
+  background: color-mix(in srgb, #dc2626 9%, var(--studio-panel, #ffffff));
   color: #b91c1c;
 }
 body[data-theme="studio"] .topbar #headerMcpPill[data-state="failed"] .mcp-toolbar-dot { background: #dc2626; }
-body[data-theme="studio"] .topbar #headerMcpPill #headerMcpState { color: var(--studio-muted, #687082); font-weight: 450; }
-body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connected"], [data-state="updating"]) #headerMcpState { color: #166534; }
-body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connecting"], [data-state="retrying"], [data-state="signin"]) #headerMcpState { color: #96601a; }
+body[data-theme="studio"] .topbar #headerMcpPill #headerMcpState { color: var(--pe-ink-3, var(--studio-muted)); font-weight: 450; }
+body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connected"], [data-state="updating"]) #headerMcpState { color: #15803d; font-weight: 500; }
+body[data-theme="studio"] .topbar #headerMcpPill:is([data-state="connecting"], [data-state="retrying"], [data-state="signin"]) #headerMcpState { color: #9a5b13; }
 body[data-theme="studio"] .topbar #headerMcpPill[data-state="failed"] #headerMcpState { color: #b91c1c; }
 
 body[data-theme="studio"] .topbar .canvas-share-control { position: relative; display: flex; align-items: center; }
 body[data-theme="studio"] .topbar #shareCanvasBtn[data-collaborating="true"] {
   background: #15803d; color: #fff; border-color: transparent;
 }
-body[data-theme="studio"] .topbar .canvas-more-control { order: 3; }
+body[data-theme="studio"] .topbar .canvas-more-control { order: 3; margin-left: 0; }
 body[data-theme="studio"] .topbar .project-lines-panel-button {
-  position: relative; order: 6; height: 30px; min-height: 30px; margin-left: 11px; padding: 0 10px;
-  border-radius: 7px; font-size: 13px; font-weight: 520;
+  position: relative; order: 6; height: 30px; min-height: 30px; margin-left: 10px; padding: 0 10px;
+  border-radius: 7px; font-size: 13px; font-weight: 500;
 }
 body[data-theme="studio"] .topbar .project-lines-panel-button::before {
-  content: ""; position: absolute; left: -10px; top: 50%; transform: translateY(-50%);
+  content: ""; position: absolute; left: -6px; top: 50%; transform: translateY(-50%);
   width: 1px; height: 16px; background: var(--studio-line, #d8dbe2); pointer-events: none;
 }
 body[data-theme="studio"] .topbar .canvas-more-menu { overflow: visible; }
@@ -2626,9 +2719,12 @@ body[data-theme="studio"] .canvas-share-menu .menu-state-pill {
 body[data-theme="studio"] .canvas-share-menu .menu-state-pill[hidden] { display: none; }
 :root[data-penecho-guest-ai="true"] .canvas-more-menu [data-penecho-guest-hide] { display: none !important; }
 body[data-theme="studio"] .canvas-more-back { font-weight: 560 !important; border-bottom: 1px solid var(--studio-line, #e5e7eb); border-radius: 6px 6px 0 0 !important; margin-bottom: 2px; }
-@media (max-width: 1080px) {
-  body[data-theme="studio"] .topbar #headerNewCanvasBtn:not([hidden]) { width: 30px; min-width: 30px; padding: 0; }
-  body[data-theme="studio"] .topbar .header-new-canvas-label { display: none; }
+@media (min-width: 701px) and (max-width: 960px) {
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState { display: none; }
+  body[data-theme="studio"].project-lines-canvas .topbar #shareCanvasBtn:not([data-collaborating="true"]) { width: 30px; min-width: 30px; padding: 0; }
+  body[data-theme="studio"].project-lines-canvas .topbar #shareCanvasBtn:not([data-collaborating="true"]) .canvas-share-label { display: none; }
+  body[data-theme="studio"] .topbar .project-lines-panel-button { width: 30px; min-width: 30px; padding: 0; }
+  body[data-theme="studio"] .topbar .project-lines-panel-button span { display: none; }
 }
 @media (max-width: 740px) {
   body[data-theme="studio"] .canvas-more-menu[data-submenu-open] > [data-more-panel="root"] { display: none; }
@@ -2686,8 +2782,8 @@ body[data-theme="studio"] .canvas-more-back { font-weight: 560 !important; borde
   body[data-theme="studio"] .topbar .canvas-more-control { margin-left: 0; }
   body[data-theme="studio"] .topbar #canvasMoreBtn { width: 28px; min-width: 28px; height: 28px; min-height: 28px; border-radius: 7px; }
   body[data-theme="studio"] .topbar #shareCanvasBtn { width: 28px; min-width: 28px; height: 28px; min-height: 28px; margin-left: 0; padding: 0; border-radius: 7px; }
-  body[data-theme="studio"] .topbar #headerNewCanvasBtn:not([hidden]) { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 7px; }
-  body[data-theme="studio"] .topbar #headerMcpPill:not([hidden]) { padding: 0 7px; height: 26px; min-height: 26px; font-size: 11.5px; }
+  body[data-theme="studio"] .topbar #headerNewCanvasBtn:not([hidden]) { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 7px; flex-basis: 28px; }
+  body[data-theme="studio"] .topbar #headerMcpPill:not([hidden]) { padding: 0 8px; height: 28px; min-height: 28px; border-radius: 7px; font-size: 11.5px; }
   body[data-theme="studio"] .topbar #headerMcpPill #headerMcpState { display: none; }
   body[data-theme="studio"] .topbar .project-lines-panel-button { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; margin-left: 2px; border-radius: 7px; }
   body[data-theme="studio"] .topbar .project-lines-panel-button::before { display: none; }
@@ -2718,10 +2814,60 @@ body[data-theme="studio"] .object-chrome-button.widget-chrome-control { backgrou
 :is(#pe-button-contract, .object-toolbar-shell) { background: var(--panel-raised, #ffffff); }
 
 /* Native desktop titlebar drag region and traffic-light / Windows overlay insets for Canvas. */
+html[data-desktop="win32"], html[data-desktop="darwin"]:not(.is-desktop-fullscreen) { --win-bar: 46px; }
+/* Keep the Canvas top bar uncovered everywhere it is shown (both web and desktop),
+   and keep the 46px native window bar uncovered on desktop even in view mode. */
+html:not(.viewer-mode) body[data-theme="studio"]:not(.canvas-view-mode) { --canvas-top-bar: var(--pe-shell-bar-h, 46px); }
+@media (max-width: 700px) {
+  html:not(.viewer-mode) body[data-theme="studio"]:not(.canvas-view-mode) { --canvas-top-bar: max(42px, var(--win-bar, 0px)); }
+}
+html[data-desktop] body[data-theme="studio"].canvas-view-mode { --canvas-top-bar: var(--win-bar, 0px); }
 html[data-desktop] body[data-theme="studio"] .topbar { -webkit-app-region: drag; }
 html[data-desktop] body[data-theme="studio"] .topbar :is(button, a, input, select, textarea, [role="button"], [role="menuitem"], .canvas-more-menu, .canvas-share-menu, #mcpStatusPopover) { -webkit-app-region: no-drag; }
 /* A popup over the top bar takes its own clicks; only the bar itself moves the window. */
 html[data-desktop] body[data-theme="studio"] :is(.settings-panel, .history-panel, .configuration-panel, .plugin-modal, .penecho-cloud-dialog, .pld, .project-lines-error, .example-coach, dialog, [popover]) { -webkit-app-region: no-drag; }
+/* Presentations, dialogs, banners and modal layers open below the top bar so they never cover it (web or desktop) or sit under Windows' native window buttons or macOS's traffic lights. */
+html:not(.viewer-mode) body[data-theme="studio"] #viewport .canvas-widget.widget-maximized {
+  top: var(--canvas-top-bar, 0px);
+  height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px)) !important;
+}
+html:not(.viewer-mode) body[data-theme="studio"] .canvas-image-presentation {
+  top: var(--canvas-top-bar, 0px);
+  height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px));
+}
+html:not(.viewer-mode) body[data-theme="studio"] .canvas-image-presentation::backdrop { background: transparent; }
+html[data-desktop] .canvas-view-actions { top: max(12px, calc(var(--win-bar, 0px) + 8px)); }
+html:not(.viewer-mode) body[data-theme="studio"] .note-reader {
+  top: var(--canvas-top-bar, 0px);
+  height: min(calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px), 1320px);
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] .note-image-viewer {
+  top: var(--canvas-top-bar, 0px);
+  height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px);
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] dialog:not(.canvas-image-presentation):not(.note-reader):not(.note-image-viewer) {
+  top: var(--canvas-top-bar, 0px);
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] dialog::backdrop { top: var(--canvas-top-bar, 0px); }
+html:not(.viewer-mode) body[data-theme="studio"] :is(.settings-layer, .configuration-layer, .plugin-modal-layer, .penecho-cloud-overlay, .history-backdrop, .pld-back) { top: var(--canvas-top-bar, 0px); }
+html:not(.viewer-mode) body[data-theme="studio"] .settings-panel { max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px); }
+html:not(.viewer-mode) body[data-theme="studio"] .configuration-panel { max-height: min(760px, calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px)); }
+html:not(.viewer-mode) body[data-theme="studio"] :is(.plugin-modal, .crafts-modal) { max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px); }
+html:not(.viewer-mode) body[data-theme="studio"] .penecho-cloud-dialog { max-height: min(calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px), 800px); }
+html:not(.viewer-mode) body[data-theme="studio"] .penecho-cloud-dialog.cloud-center {
+  height: min(760px, calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px));
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] .history-panel,
+html:not(.viewer-mode) body[data-theme="studio"] #historyPanel[data-library-design="reference"].history-panel[data-pe-surface="manager"] {
+  top: calc(50% + var(--canvas-top-bar, 0px) / 2);
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] .project-lines-error { top: max(16px, calc(var(--canvas-top-bar, 0px) + 10px)); }
+html:not(.viewer-mode) body[data-theme="studio"] .example-done { top: calc(var(--canvas-top-bar, 0px) + 12px); }
 html[data-window-scale="90"] { --window-scale: .9; }
 html[data-window-scale="110"] { --window-scale: 1.1; }
 html[data-window-scale="120"] { --window-scale: 1.2; }
@@ -2731,51 +2877,70 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
   html[data-desktop="darwin"]:not(.is-desktop-fullscreen).project-lines-in-shell body[data-theme="studio"].project-lines-draft .topbar { padding-left: 84px; }
   html[data-desktop="win32"] body[data-theme="studio"] .topbar { padding-right: calc(138px / var(--window-scale, 1) + 10px); }
 }
+@media (max-width: 700px) {
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen):not(.project-lines-rail-open):not(.project-lines-in-shell) body[data-theme="studio"] .topbar > .top-row,
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen).project-lines-in-shell.shell-rail-hidden body[data-theme="studio"] .topbar > .top-row,
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen).project-lines-in-shell body[data-theme="studio"].project-lines-draft .topbar > .top-row { padding-left: 84px !important; }
+  html[data-desktop="win32"] body[data-theme="studio"] .topbar > .top-row { padding-right: calc(138px / var(--window-scale, 1) + 10px) !important; }
+}
 
 /* ------------------------------------------------------------------
-   Canvas AI bar redesign: one quiet cluster for the model and its
-   reasoning, an explicit Manual / Auto switch, the AI ink swatch, and a
-   single filled Run AI action. Share steps back to a neutral secondary
-   button so the AI action is the only primary control on the Canvas.
+   Canvas AI bar redesign (Direction A): slim 38px single-layer floating
+   pill with hairline dividers, a compact single-button Auto · 5s toggle,
+   and PenEcho Blue for Run AI. Share stays a calm ghost button in the
+   unified 30px header so Run AI is the one primary action on the Canvas.
    ------------------------------------------------------------------ */
+body[data-theme="studio"] {
+  --pe-run-ai-bg: var(--studio-accent-strong);
+  --pe-run-ai-hover: color-mix(in srgb, var(--studio-accent-strong) 86%, #000);
+}
+body[data-theme="studio"]:is(:not([data-studio-palette]), [data-studio-palette="indigo"], [data-studio-palette="cobalt"]) {
+  --pe-run-ai-bg: #2563eb;
+  --pe-run-ai-hover: #1d4ed8;
+}
+:root[data-penecho-guest-ai="true"]:not([data-penecho-guest-ai-on="true"]) body #autoControl { display: none !important; }
+body[data-theme="studio"] #aiToolsSection #autoDelayBadge:focus-visible { outline: 2px solid var(--studio-text); outline-offset: 2px; }
+
 @media (min-width: 701px) {
   body[data-theme="studio"] .topbar #shareCanvasBtn:not([data-collaborating="true"]) {
-    color: var(--studio-text);
-    background: var(--studio-panel);
-    border-color: var(--studio-line);
-    font-weight: 600;
+    padding: 0 9px;
+    color: var(--pe-ink-2, var(--studio-muted));
+    background: transparent;
+    border-color: transparent;
+    font-size: 13px;
+    font-weight: 500;
     box-shadow: none;
   }
   body[data-theme="studio"] .topbar #shareCanvasBtn:not([data-collaborating="true"]):hover:not(:disabled) {
     color: var(--studio-text);
-    background: var(--studio-toolbar);
-    border-color: color-mix(in srgb, var(--studio-text) 18%, var(--studio-line));
+    background: var(--canvas-tool-hover);
+    border-color: transparent;
   }
   body[data-theme="studio"] .topbar #shareCanvasBtn:not([data-collaborating="true"])[aria-expanded="true"] {
     color: var(--studio-text);
-    background: var(--studio-toolbar);
-    border-color: color-mix(in srgb, var(--studio-text) 18%, var(--studio-line));
+    background: var(--canvas-tool-selected);
+    border-color: transparent;
   }
 
   body[data-theme="studio"] .primary-tools > .ai-tools-section {
-    height: 48px;
-    min-height: 48px;
-    gap: 4px;
-    padding: 5px;
+    height: 38px;
+    min-height: 38px;
+    gap: 2px;
+    padding: 4px;
     border: 1px solid var(--studio-line);
-    border-radius: 14px;
+    border-radius: 10px;
     background: var(--studio-panel);
-    box-shadow: 0 10px 26px -12px rgba(17, 24, 39, .28), 0 2px 7px rgba(17, 24, 39, .07);
+    box-shadow: 0 6px 20px -6px rgba(15, 23, 42, .11), 0 1px 3px rgba(15, 23, 42, .05);
   }
   body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiSettingsCluster {
     order: 1;
     display: inline-flex;
     min-width: 0;
     align-items: center;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--studio-text) 4%, var(--studio-panel));
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
   }
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiModelControl {
     position: relative;
@@ -2787,53 +2952,68 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
     display: inline-flex;
     min-width: 0;
     max-width: 200px;
-    height: 34px;
-    min-height: 34px;
+    height: 30px;
+    min-height: 30px;
     align-items: center;
     gap: 5px;
     padding: 0 8px;
     color: var(--studio-text);
     border: 0;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
     box-shadow: none;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
+    transition: background .12s ease;
   }
   body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelButton:is(:hover, [aria-expanded="true"]) {
-    background: var(--studio-panel);
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .08);
+    background: var(--canvas-tool-hover);
+    box-shadow: none;
   }
   body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelButton.is-empty { color: var(--studio-muted); }
   body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelLabel { max-width: 172px; }
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #effortControl {
     position: relative;
     display: inline-flex;
-    height: 34px;
-    min-height: 34px;
+    height: 30px;
+    min-height: 30px;
     align-items: center;
+    margin-left: 3px;
+    padding-left: 7px;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiModelControl:not([hidden]) + #effortControl::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 16px;
+    background: var(--studio-line);
+    pointer-events: none;
   }
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiEffortButton {
     display: inline-flex;
-    height: 34px;
-    min-height: 34px;
+    height: 30px;
+    min-height: 30px;
     align-items: center;
     gap: 5px;
     padding: 0 8px;
-    color: var(--studio-muted);
+    color: var(--pe-ink-2, var(--studio-muted));
     border: 0;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
     box-shadow: none;
     font-size: 12.5px;
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
+    transition: background .12s ease, color .12s ease;
   }
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiEffortButton:is(:hover, [aria-expanded="true"]) {
     color: var(--studio-text);
-    background: var(--studio-panel);
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .08);
+    background: var(--canvas-tool-hover);
+    box-shadow: none;
   }
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars {
     display: inline-flex;
@@ -2846,7 +3026,7 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars span {
     width: 2.5px;
     border-radius: 1px;
-    background: var(--studio-line);
+    background: color-mix(in srgb, var(--studio-muted) 34%, transparent);
     transition: background 120ms ease-out;
   }
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars span:nth-child(1) { height: 4px; }
@@ -2856,34 +3036,50 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars[data-level="medium"] span:nth-child(1),
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars[data-level="medium"] span:nth-child(2),
   body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars[data-level="high"] span {
-    background: var(--studio-accent);
+    background: var(--pe-run-ai-bg, var(--studio-accent));
   }
   body[data-theme="studio"] .primary-tools > .ai-tools-section > #autoControl {
+    position: relative;
     order: 2;
     display: inline-flex;
     width: max-content;
     max-width: 100%;
-    height: 38px;
-    min-height: 38px;
+    height: 30px;
+    min-height: 30px;
     align-items: center;
-    gap: 2px;
-    padding: 2px;
+    gap: 1px;
+    margin-left: 3px;
+    padding: 0 2px 0 8px;
     border: 0;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--studio-text) 4%, var(--studio-panel));
+    border-radius: 0;
+    background: transparent;
   }
-  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-mode-opt {
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #autoControl::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 16px;
+    background: var(--studio-line);
+    pointer-events: none;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto {
     display: inline-flex;
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
     height: 30px;
     min-height: 30px;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 6px;
     margin: 0;
-    padding: 0 9px;
-    color: var(--studio-muted);
+    padding: 0 7px;
+    color: var(--pe-ink-2, var(--studio-muted));
     border: 0;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
     box-shadow: none;
     font-size: 12.5px;
@@ -2891,50 +3087,77 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
+    transition: background .12s ease, color .12s ease;
   }
-  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-mode-opt:is(:hover, [aria-expanded="true"]):not([aria-pressed="true"]) {
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto[aria-pressed="true"] {
     color: var(--studio-text);
-    background: color-mix(in srgb, var(--studio-panel) 55%, transparent);
+    background: transparent;
+    box-shadow: none;
   }
-  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-mode-opt[aria-pressed="true"] {
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto:hover:not(:disabled),
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto[aria-expanded="true"] {
     color: var(--studio-text);
-    background: var(--studio-panel);
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .13), 0 0 0 1px rgba(16, 24, 40, .04);
+    background: var(--canvas-tool-hover);
   }
-  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-mode-opt:disabled {
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto:disabled {
     opacity: .48;
     cursor: not-allowed;
   }
   body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto::before {
-    width: 6px;
-    height: 6px;
-    flex: 0 0 6px;
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
     box-sizing: border-box;
-    border: 1.4px solid currentColor;
+    border: 1.5px solid var(--studio-muted);
     border-radius: 50%;
+    background: transparent;
     content: "";
-    opacity: .72;
+    opacity: 1;
   }
   body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto.active::before {
-    border: 0;
+    border-color: transparent;
     background: var(--pe-success, #16a34a);
-    box-shadow: 0 0 0 2px color-mix(in srgb, #16a34a 18%, transparent);
+    box-shadow: 0 0 0 2.5px color-mix(in srgb, #16a34a 18%, transparent);
     opacity: 1;
   }
   body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay {
-    padding: 0 3px;
-    color: var(--studio-muted);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--studio-text) 6%, transparent);
-    font-size: 10.5px;
+    display: inline-flex;
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    min-height: 22px;
+    padding: 0 5px;
+    margin: 0 2px 0 0;
+    border: 0;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--studio-text) 5.5%, transparent);
+    color: var(--pe-ink-3, var(--studio-muted));
+    box-shadow: none;
+    font-size: 11px;
     font-weight: 600;
-    line-height: 15px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay:hover:not(:disabled),
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--studio-text) 10%, transparent);
+    color: var(--studio-text);
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay:disabled {
+    opacity: .48;
+    cursor: not-allowed;
   }
   body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay[hidden] { display: none; }
   body[data-theme="studio"] .primary-tools > .ai-tools-section > [data-color-control="ai"] {
     order: 3;
     display: flex;
-    height: 38px;
+    height: 30px;
     align-items: center;
     margin: 0;
     padding-left: 6px;
@@ -2943,14 +3166,14 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
   body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger {
     position: relative;
     display: grid;
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
-    min-height: 34px;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
     place-items: center;
     padding: 0;
     border: 0 !important;
-    border-radius: 9px;
+    border-radius: 7px;
     background: transparent !important;
     box-shadow: none !important;
   }
@@ -2961,8 +3184,8 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
   body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger::before {
     top: 50%;
     left: 50%;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background: var(--selected-color, #2563eb);
     outline: 1.5px solid var(--studio-line);
@@ -2974,31 +3197,45 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
   body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label {
     order: 5;
     display: inline-flex;
-    height: 38px;
-    min-height: 38px;
+    height: 30px;
+    min-height: 30px;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    margin-left: 2px;
+    gap: 5px;
+    margin-left: 3px;
     padding: 0 12px;
-    color: var(--studio-panel);
+    color: #ffffff;
     border: 0;
-    border-radius: 9px;
-    background: var(--studio-text);
+    border-radius: 7px;
+    background: var(--pe-run-ai-bg, #2563eb);
     box-shadow: none;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 12.5px;
+    font-weight: 600;
     letter-spacing: -.01em;
     white-space: nowrap;
+    transition: background .12s ease, transform .08s ease;
   }
-  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--studio-text) 86%, var(--studio-panel));
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label:is(:hover, :focus-visible):not(:disabled) {
+    color: #ffffff;
+    background: var(--pe-run-ai-hover, #1d4ed8);
   }
-  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label:active { transform: scale(.985); }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label:active:not(:disabled) { transform: scale(.985); }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label[data-busy="true"] {
+    color: #ffffff;
+    background: #dc2626;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label[data-busy="true"]:is(:hover, :focus-visible):not(:disabled) {
+    color: #ffffff;
+    background: #b91c1c;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+  }
   body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun svg {
-    width: 14px;
-    height: 14px;
-    flex: 0 0 14px;
+    width: 13px;
+    height: 13px;
+    flex: 0 0 13px;
     fill: currentColor;
   }
   body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun .run-ai-stop { display: none; }
@@ -3007,12 +3244,21 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
 }
 
 @media (max-width: 700px) {
-  body[data-theme="studio"] #aiToolsSection { gap: 2px; padding: 1px 2px; }
+  body[data-theme="studio"] #aiToolsSection { display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 2px; padding: 1px 2px; }
   body[data-theme="studio"] #aiToolsSection > #aiSettingsCluster {
-    gap: 1px;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 2px;
     padding: 0;
     border-radius: 0;
     background: transparent;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster :is(#aiModelControl, #effortControl) {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
   }
   body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelButton {
     max-width: 104px;
@@ -3035,18 +3281,41 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
   body[data-theme="studio"] #aiToolsSection > #autoControl {
     height: 28px;
     min-height: 28px;
-    padding: 1px;
-    gap: 1px;
+    padding: 0 2px;
+    gap: 2px;
     border: 0;
-    border-radius: 8px;
-    background: var(--studio-panel);
+    border-radius: 7px;
+    background: transparent;
   }
-  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-mode-opt {
-    height: 24px;
-    min-height: 24px;
-    padding: 0 7px;
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto {
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    height: 26px;
+    min-height: 26px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--pe-ink-2, var(--studio-muted));
     font-size: 11.5px;
   }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto[aria-pressed="true"] {
+    color: var(--studio-text);
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay {
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    height: 20px;
+    min-height: 20px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--studio-text) 6%, transparent);
+    color: var(--pe-ink-3, var(--studio-muted));
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay[hidden] { display: none; }
   body[data-theme="studio"] #aiToolsSection > [data-color-control="ai"] { height: 28px; padding-left: 3px; }
   body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger {
     width: 28px;
@@ -3056,13 +3325,19 @@ html[data-window-scale="120"] { --window-scale: 1.2; }
   }
   body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger::before { width: 18px; height: 18px; }
   body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label {
-    height: 30px;
-    min-height: 30px;
-    gap: 5px;
+    height: 28px;
+    min-height: 28px;
+    gap: 4px;
     margin-left: 1px;
-    padding: 0 8px;
+    padding: 0 9px;
     border-radius: 7px;
+    color: #ffffff;
+    background: var(--pe-run-ai-bg, #2563eb);
     font-size: 11.5px;
+    font-weight: 600;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label[data-busy="true"] {
+    background: #dc2626;
   }
 }
 

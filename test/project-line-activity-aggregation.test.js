@@ -36,7 +36,7 @@ const slice = (src, start, end) => {
 function renderHarness() {
   const { document } = parseHTML("<html><body><div id='lppScroll'><div id='lppLive'></div><div id='lppRows'></div><span id='lppCount'></span></div></body></html>");
   const c = vm.createContext({
-    document, console, esc, ic, S:{ lineSel:null, detailsShown:{} },
+    document, console, esc, ic, S:{ lineSel:null, detailsShown:{} }, ACT:{},
     av:id => `<span class="av">${esc(id)}</span>`,
     agentInfo:id => ({ name:id === "antigravity" ? "Antigravity" : String(id) }),
     shortWhen:() => "3:38pm",
@@ -260,6 +260,29 @@ test("ActivityLog scopes patch/findById per step and updates index on retag", ()
   log.retag(project, slug, "work-1", "removed-1");
   assert.equal(log.findById(project, slug, "item_0", "work-1"), null);
   assert.equal(log.findById(project, slug, "item_0", "removed-1").i, w1.i);
+});
+
+test("activity picture thumbnails open the picture viewer over the page with every picture of the step", () => {
+  const { document, c } = renderHarness();
+  const l = { id:"L1", slug:"topic" };
+  const pics = ["a.png", "b.png", "c.png", "d.png", "e.png"];
+  const opened = [];
+  c.lineById = (p, id) => (id === "L1" ? l : null);
+  c.openLightbox = (p, target, options) => opened.push({ target, options });
+  document.body.innerHTML = `<details class="at-group"><summary>${c.toolGroupThumbsHTML([{ pictures:pics.slice(0, 2) }, { pictures:pics.slice(2) }], l)}</summary></details>`;
+  const buttons = [...document.querySelectorAll(".at-group-thumbs button[data-act='view-activity-pic']")];
+  assert.equal(buttons.length, 4, "three thumbnails and the +2 count are buttons");
+  assert.equal(document.querySelector(".at-group-thumbs").getAttribute("aria-hidden"), null);
+  c.ACT["view-activity-pic"](buttons[2]);
+  assert.equal(opened[0].target.name, "Picture.png", "a picture that is not a file read gets a plain name");
+  assert.equal(opened[0].target.url, "/api/p1/topic/activity-picture?name=b.png");
+  assert.deepEqual([...opened[0].options.list.map(x => x.url.split("=").pop())], pics);
+  c.ACT["view-activity-pic"](document.querySelector(".at-group-more"));
+  assert.equal(opened[1].target.url.split("=").pop(), "d.png", "+2 opens the first picture not shown");
+  document.body.innerHTML = c.toolPictures({ i:1, kind:"tool", verb:"Read", target:"/docs/shots/slide-03.png", state:"done", pictures:["x.png", "y.png"] }, l);
+  c.ACT["view-activity-pic"](document.querySelectorAll(".at-pictures a")[1]);
+  assert.equal(opened[2].target.url.split("=").pop(), "y.png");
+  assert.equal(opened[2].target.name, "slide-03.png", "a picture the agent read is named after its file");
 });
 
 test("Work 2 on the same Line with fresh Antigravity step_index keeps all actions between texts without overwriting Work 1, and captures read image thumbnails", async () => {

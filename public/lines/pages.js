@@ -145,7 +145,7 @@ function railFacts(p, live, l, pins, told, deletedIds) {
   const canReviewLine = live
     ? (typeof canMarkReviewed === 'function' ? canMarkReviewed(l) : !l.running && (state === 'review' || state === 'todo' || state === 'error'))
     : !l.running && (typeof l.canReviewLine === 'boolean' ? l.canReviewLine : (state === 'review' || state === 'todo' || state === 'error' || state === 'wait'));
-  return { id:l.id, pid:p.id, key, title:l.title, size:Number(l.size) || 0, cost:l.cost && Number.isFinite(l.cost.usd) ? l.cost : null, codeFolder:l.codeFolder || '', at:position?.at ?? createdAt, rank:position?.rank || 0, serial:Number(/-(\d+)$/.exec(l.code || '')?.[1]) || 0,
+  return { id:l.id, pid:p.id, key, title:l.title, size:Number(l.size) || 0, cost:l.cost && Number.isFinite(l.cost.usd) ? l.cost : null, codeFolder:l.codeFolder || '', branch:l.branch || '', at:position?.at ?? createdAt, rank:position?.rank || 0, serial:Number(/-(\d+)$/.exec(l.code || '')?.[1]) || 0,
     state, need, running:Boolean(l.running), bad:state === 'error', canReviewLine, unread:markedUnread || (unread && (need || state === 'working' || state === 'review')), pinned:live ? pins.has(l.id) : Boolean(l.pinned),
     orchestratorRef:l.orchestratorRef, orchestratedBy:l.orchestratedBy,
     // needsLook also flags stopped work. A family gives that its own priority below actual replies.
@@ -283,11 +283,11 @@ const railSign = f => (f.state === 'working' ? '<i class="spin" aria-hidden="tru
 const RAIL_FAMILY_WORDS = { need:'awaiting reply', bad:'stopped', work:'working', review:'to review', unread:'unread' };
 function railRow(p, f, group, here, depth = 0) {
   const on = !S.railTo && p.id === S.cur && f.id === here, status = STATE_TEXT[f.state] || '';
-  // The hover card says the whole title, the status and the folder this Line works in. A project may hold more than one
+  // The hover card says the whole title, the status, the folder this Line works in and its branch, if it has one. A project may hold more than one
   // code folder, so the line's own folder wins; the first is the one for every line made before folders could differ.
   const tone = f.bad || f.state === 'error' ? 'bad' : f.state === 'wait' || f.need ? 'need' : f.running || f.state === 'working' ? 'working' : f.state === 'review' ? 'review' : f.state === 'todo' ? 'todo' : f.state === 'notes' || f.state === 'backlog' ? 'quiet' : 'done';
   const folder = f.codeFolder || p.code || '';
-  const tip = `data-tip-title="${esc(f.title)}" data-tip-status="${esc(status)}" data-tip-tone="${tone}"${folder ? ` data-tip-folder="${esc(folder)}"` : ''}${group === 'pinned' ? ` data-tip-project="${esc(p.name)}"` : ''}${f.size ? ` data-tip-size="${f.size}"` : ''}${f.cost ? ` data-tip-cost="${f.cost.usd}"${f.cost.unpriced ? ` data-tip-unpriced="${f.cost.unpriced}"` : ''}` : ''}`;
+  const tip = `data-tip-title="${esc(f.title)}" data-tip-status="${esc(status)}" data-tip-tone="${tone}"${folder ? ` data-tip-folder="${esc(folder)}"` : ''}${f.branch ? ` data-tip-branch="${esc(f.branch)}"` : ''}${group === 'pinned' ? ` data-tip-project="${esc(p.name)}"` : ''}${f.size ? ` data-tip-size="${f.size}"` : ''}${f.cost ? ` data-tip-cost="${f.cost.usd}"${f.cost.unpriced ? ` data-tip-unpriced="${f.cost.unpriced}"` : ''}` : ''}`;
   const count = f.children?.length || 0, collapsed = count && !f.open;
   const subLabel = `${count} sub-Line${count === 1 ? '' : 's'}`;
   const marks = collapsed ? RAIL_FAMILY_STATUS.filter(status => f.totals[status]) : [];
@@ -511,13 +511,14 @@ function railLineCardHTML(row) {
   const project = d.tipProject ? `<span class="rlc-project">${esc(d.tipProject)}</span>` : '';
   const meta = d.tipStatus || project ? `<div class="rlc-meta">${d.tipStatus ? `<span class="rlc-state is-${esc(d.tipTone || 'quiet')}"><i aria-hidden="true"></i><span>${esc(d.tipStatus)}</span></span>` : ''}${project}</div>` : '';
   const where = folder ? `<div class="rlc-folder">${ic('files', 15)}<span title="${esc(folder)}">${esc(name)}</span></div>` : '';
+  const branch = d.tipBranch ? `<div class="rlc-folder rlc-branch">${ic('branch', 15)}<span title="${esc(d.tipBranch)}">${esc(d.tipBranch)}</span></div>` : '';
   // How long its conversation is now (the input of its last request) and what all its Works cost, by their saved prices.
   const size = Number(d.tipSize) || 0, unpriced = Number(d.tipUnpriced) || 0, cost = d.tipCost != null ? Number(d.tipCost) : null;
   const money = cost == null ? '' : cost > 0 || !unpriced ? (typeof orchMoney === 'function' ? orchMoney(cost) : `$${cost.toFixed(2)}`) : '';
   const facts = [size ? `<span title="Tokens in this conversation now">${esc(railLength(size))} tokens</span>` : '',
     money ? `<span title="What this Line's Works cost, by the prices in Agent record &amp; prices">${esc(money)}${unpriced ? ` + ${unpriced} unpriced` : ''}</span>` : unpriced ? `<span>${unpriced} Work${unpriced === 1 ? '' : 's'} unpriced</span>` : ''].filter(Boolean);
   const usage = facts.length ? `<div class="rlc-usage">${facts.join('')}</div>` : '';
-  return `<strong class="rlc-title">${esc(d.tipTitle || '')}</strong>${meta}${where}${usage}`;
+  return `<strong class="rlc-title">${esc(d.tipTitle || '')}</strong>${meta}${where}${branch}${usage}`;
 }
 function railLineCardShow(row) {
   if (!row?.isConnected || railPictureOnly || railProjectGesture) { railLineCardHide(); return; }
@@ -2280,9 +2281,18 @@ async function switchProject(id, { view, route:wanted, fresh = false } = {}) {
   if (transition !== navigationTransition) return;
   captureProjectPosition(); rememberProjectRoute();
   // A project this page has already read opens at once from what it has, and is read again right after (the look below).
+  const targetRoute = wanted || (view ? { view } : lastProjectRoute(id));
+  const qsLaunching = Boolean(S.qsLaunch && S.qsLaunch.projectId === id && targetRoute?.view === 'line' && (!targetRoute.line || S.qsLaunch.line === targetRoute.line));
   const known = !fresh && Boolean(S.data[id]);
-  if (!known) railGoing(id);
-  try { if (!known) await loadState(id, { force:true, route:wanted || (view ? { view } : lastProjectRoute(id)) }); else await holdFor(S.data[id], wanted || (view ? { view } : lastProjectRoute(id))); }
+  if (!known && !qsLaunching) railGoing(id);
+  try {
+    if (!known) {
+      const preloadAct = qsLaunching && !S.qsLaunch?.deferred && targetRoute?.view === 'line' && targetRoute.line && typeof loadActivity === 'function'
+        ? Promise.race([loadActivity({ id }, { slug:targetRoute.line }).catch(() => false), new Promise(resolve => setTimeout(resolve, 220))])
+        : null;
+      await Promise.all([loadState(id, { force:true, route:targetRoute }), preloadAct].filter(Boolean));
+    } else await holdFor(S.data[id], targetRoute);
+  }
   catch (error) {
     if (transition !== navigationTransition) return;
     railGoing(null);
@@ -2307,7 +2317,7 @@ async function switchProject(id, { view, route:wanted, fresh = false } = {}) {
   // Read again after switching so any in-progress transition finishes cleanly before redrawing.
   if (known) setTimeout(poll, Math.max(0, zoomEnds - performance.now()));
 }
-function rememberTabs() { try { localStorage.setItem('penecho-lines', JSON.stringify({ tabs:S.tabs, cur:S.cur, routes:S.routes })); } catch { /* Keep this visit's routes. */ } }
+function rememberTabs() { if (EMBED) return; try { localStorage.setItem('penecho-lines', JSON.stringify({ tabs:S.tabs, cur:S.cur, routes:S.routes })); } catch { /* Keep this visit's routes. */ } }
 ACT['open-switcher'] = () => openSwitcher();
 ACT['switch-project'] = el => {
   const s = summaryOf(el.dataset.p);

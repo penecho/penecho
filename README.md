@@ -58,8 +58,8 @@
       Splits big jobs, assigns each part to the best-value agent using real-task ratings and model pricing, and learns from every completed run to keep quality high at lower cost.
     </td>
     <td width="50%" valign="top">
-      <strong>4. Interactive AI Canvas</strong><br><br>
-      Interact with clickable prototypes, annotate or edit images directly, and work visually with AI on Canvas—your agents see your marks alongside your prompt and update in place.
+      <strong>4. Interactive AI Canvas &amp; Templates</strong><br><br>
+      Generate UI designs, 5-slide PPT decks, diagrams, and clickable prototypes from built-in templates—or annotate images on Canvas so your agents see your marks alongside your prompt and update in place.
     </td>
   </tr>
 </table>
@@ -99,7 +99,7 @@ Works with Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness
 
 Choose an access code, open a project folder, and add your agents in **Settings → Agents**. Use the agent plans you already pay for, your own API key, or PenEcho models.
 
-New in 1.5.1: embedded desktop browser per Line, Quick Start with a default-on Orchestrator and multi-folder projects, per-Work Stop & instant Archive, Copy to project & folder-wide read marks, LaTeX in Work results, Windows DeepSeek Harness detection with an Antigravity ACP/stream-json picker, Canvas View mode and Cloud/MCP polish, and faster loading on large projects. See the [changelog](CHANGELOG.md#151).
+New in 1.5.1: 20 UI Design & 13 5-slide PPT templates (4 color palettes each) with live showcases in a redesigned Quick Start gallery, embedded desktop browser per Line, default-on Orchestrator & multi-folder projects, unified Projects homepage with instant interactive Canvas examples, Windows system tray & in-Settings update check, per-Work Stop, Copy to project & agent avatars in Line rails, LaTeX in Work results, Windows DeepSeek Harness detection with an Antigravity ACP/stream-json picker, Canvas View mode & streamlined top bar, and faster loading on large projects. See the [changelog](CHANGELOG.md#151).
 
 ### Run from source
 

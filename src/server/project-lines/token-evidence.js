@@ -336,12 +336,12 @@ function observe(e, a, o, { threadId = "", turnId = "", at = Date.now() } = {}) 
     const t = o.part.tokens, out = known(t.output) ? t.output + (known(t.reasoning) ? t.reasoning : 0) : null;
     each(String(o.part.messageID || o.part.id || a.requests.length), normalize({ inputTokens:t.input, outputTokens:out, cacheReadTokens:t.cache?.read, cacheWriteTokens:t.cache?.write, totalTokens:t.total }, "harness"), openCodeModel(o.part) || openCodeModel(o), "OpenCode step usage");
   }
-  if (o.event === "step_update" && o.step_update?.usage && o.step_update.state === "DONE") {
+  if (o.event === "step_update" && o.step_update?.usage && (o.step_update.state === "DONE" || (o.step_update.state === "ERROR" && ((o.step_update.usage.input_tokens || 0) > 0 || (o.step_update.usage.output_tokens || 0) > 0 || (o.step_update.usage.cache_read_tokens || 0) > 0)))) {
     const s = o.step_update, u = s.usage, read = known(u.cache_read_tokens) ? u.cache_read_tokens : null;
     // Its input leaves out the cache reads, and its output holds the thinking.
     each(`${s.conversation_id || ""}:${s.step_index}`, normalize({ inputTokens:known(u.input_tokens) ? u.input_tokens + (read || 0) : null, outputTokens:u.output_tokens, cachedInputTokens:read }), "", "Antigravity step usage");
   }
-  if (o.type === "PLANNER_RESPONSE" && o.status === "DONE" && known(o.input_tokens)) {
+  if (o.type === "PLANNER_RESPONSE" && (o.status === "DONE" || (o.status === "ERROR" && ((o.input_tokens || 0) > 0 || (o.output_tokens || 0) > 0 || (o.cache_read_tokens || 0) > 0))) && known(o.input_tokens)) {
     const read = known(o.cache_read_tokens) ? o.cache_read_tokens : null;
     const model = String(o.model || "").replace(/-(?:minimal|low|medium|high|xhigh|max)$/i, "");
     const sid = o.conversation_id || a.sessionId || "";

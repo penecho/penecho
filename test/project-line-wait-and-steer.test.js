@@ -2582,8 +2582,9 @@ test("Req 1 & Req 2 UI: composer always Send to AI/Save as note across all state
   document.querySelector(".cmp-input").value = "Follow-up idea";
   c.sendComposer(liveForm);
   await new Promise(r => setImmediate(r));
-  assert.equal(requests.length, 1);
-  assert.ok(requests[0].url.endsWith("/unsent"), "Line composer submission posts to /unsent");
+  const submitRequests = requests.filter(r => !r.url.includes("/activity"));
+  assert.equal(submitRequests.length, 1);
+  assert.ok(submitRequests[0].url.endsWith("/unsent"), "Line composer submission posts to /unsent");
 
   // Req 2: Unsent Ask card defaults to Steer when same live agent/preset, switches to 'next' when changing agent OR preset, and 'next' for non-live runner
   c.presetById = id => presets.find(x => x.id === id) || null;

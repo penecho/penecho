@@ -3118,7 +3118,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       widgetDelete: "Delete widget",
       widgetAskAgent: "Ask Agent",
       canvasWelcomeTitle: "Start with a sketch, or try one of these",
-      canvasWelcomeBody: "Write or draw anywhere. Select your work and choose Run AI.",
+      canvasWelcomeBody: "Write or draw anywhere. Use Canvas AI right on the page, or Notes & AI to run a Line.",
       canvasBrowserWelcomeTitle: "Start sketching on your Cloud Canvas",
       canvasGuestWelcomeBody: "Draw or write here. Sign in to save your work.",
       canvasTrialWelcomeBody: "Draw anywhere. Your draft stays in this browser. Sign in to save it to your account.",
@@ -5625,6 +5625,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     renderConnectionLists();
     syncLocalConnectionSelection();
     canvasAgentConnectionDidChange();
+    window.PenEchoExamples?.refresh?.();
     void loadCanvasSettings();
   }
   window.PenEchoOpenSettingsPage = (page = "canvas") => {
@@ -5722,8 +5723,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function maybeStartOnboarding() {
     if (window.PENECHO_CONFIG?.runtime === "viewer" || settings.open) return false;
-    // PenEcho opened by itself may be on its way to a new Canvas in My Canvases (project-lines-bridge.js). That Canvas greets you; this page waits to know.
-    if (window.projectLinesAlone === true && projectLinesStayed !== true) { if (projectLinesStayed === null) void projectLinesStaying.then(stays => { if (stays) maybeStartOnboarding(); }); return false; }
     // Only the small first-use Canvas AI hint remains.
     maybeShowCanvasHint();
   }
@@ -5751,8 +5750,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function maybeShowCanvasHint() {
     const config = window.PENECHO_CONFIG || {};
     if (!canvasAiHint || !canvasHintDue() || config.runtime === "viewer" || config.browserDraftId || CANVAS_COMPANION_REQUESTED || state.viewMode) return false;
-    // Over PenEcho Lines' first page it waits until the Canvas itself is in front.
-    if (window.projectLinesWelcomeOpen) return false;
     canvasAiHint.hidden = false;
     placeCanvasHint();
     return !canvasAiHint.hidden;
@@ -5764,7 +5761,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   if (canvasAiHint) {
     document.querySelector("#canvasAiHintDone")?.addEventListener("click", doneCanvasHint);
     // The first stroke on the Canvas puts it away for good.
-    document.querySelector("#viewport")?.addEventListener("pointerdown", event => { if (!canvasAiHint.hidden && !event.target.closest?.("#projectLinesEntry, #canvasWelcomeExamples")) doneCanvasHint(); }, true);
+    document.querySelector("#viewport")?.addEventListener("pointerdown", event => { if (!canvasAiHint.hidden && !event.target.closest?.("#canvasWelcomeExamples")) doneCanvasHint(); }, true);
     window.addEventListener("resize", placeCanvasHint);
   }
   function autoDelayText() {
@@ -5773,26 +5770,26 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function updateAutoControl() {
     const button = document.querySelector("#auto"),
-      manualButton = document.querySelector("#manualAi"),
       badge = document.querySelector("#autoDelayBadge"),
       range = document.querySelector("#autoDelayRange"),
       value = document.querySelector("#autoDelayValue"),
-      disabled = state.mode === "hand" && state.auto;
+      pausedInHand = state.mode === "hand" && state.auto;
     button.classList.toggle("active", state.auto);
     button.setAttribute("aria-pressed", String(state.auto));
-    button.disabled = disabled;
-    button.setAttribute("aria-disabled", String(disabled));
-    if (manualButton) {
-      manualButton.classList.toggle("active", !state.auto);
-      manualButton.setAttribute("aria-pressed", String(!state.auto));
-    }
+    button.disabled = false;
+    button.setAttribute("aria-disabled", "false");
+    button.dataset.paused = pausedInHand ? "hand" : "false";
     const autoLabel = document.querySelector("#autoLabel");
-    if (autoLabel) autoLabel.textContent = t("aiModeAuto");
+    if (autoLabel) autoLabel.textContent = t(state.auto ? "aiModeAuto" : "aiModeManual");
     if (badge) {
       badge.hidden = !state.auto;
+      badge.disabled = false;
+      badge.setAttribute("aria-disabled", "false");
       badge.textContent = state.auto ? t("aiModeAutoDelay").replace("{delay}", autoDelayText()) : "";
     }
-    const autoTitle = t(state.auto ? "autoEnabled" : "autoAI").replace("{delay}", autoDelayText());
+    const autoTitle = pausedInHand
+      ? `${t("autoEnabled").replace("{delay}", autoDelayText())} · ${t("handAutoAIManual")}`
+      : t(state.auto ? "autoEnabled" : "autoAI").replace("{delay}", autoDelayText());
     button.setAttribute("title", autoTitle);
     button.setAttribute("aria-label", autoTitle);
     range.value = String(state.autoDelayMs / 1000);
@@ -5895,6 +5892,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     state.autoPopoverTimer = 0;
     document.querySelector("#autoDelayPopover").hidden = true;
     document.querySelector("#auto").setAttribute("aria-expanded", "false");
+    document.querySelector("#autoDelayBadge")?.setAttribute("aria-expanded", "false");
   }
   function keepAutoDelayControlOpen() {
     clearTimeout(state.autoPopoverTimer);
@@ -5903,6 +5901,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function showAutoDelayControl() {
     document.querySelector("#autoDelayPopover").hidden = false;
     document.querySelector("#auto").setAttribute("aria-expanded", "true");
+    document.querySelector("#autoDelayBadge")?.setAttribute("aria-expanded", "true");
     positionToolbarPopover("#autoControl", "#autoDelayPopover");
     requestAnimationFrame(positionOpenToolbarPopovers);
     keepAutoDelayControlOpen();
@@ -7029,6 +7028,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     return true;
   }
   function invokeAIAction(action, options = null) {
+    if (action === "auto" && !options?.fromSuggestBar && state.selection?.phase !== "active"
+      && typeof exampleCanvasesRunCurrent === "function" && exampleCanvasesRunCurrent()) {
+      return;
+    }
     cancelWidgetRefinement("manual-action");
     clearTimeout(state.timer);
     state.timer = 0;
@@ -12048,6 +12051,9 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     if (["select", "hand", "pen"].includes(state.mode) && !widget.pending && options.objectToolbarKey) items.push({
       key:`widget:${widget.id}:interact`, kind:"interact", label:t("widgetInteract"),
       baseWidth:widgetAssistChipWidth(t("widgetInteractShort")), iconOnly:false, activate:() => { enterWidgetInteraction(widget); },
+    }, {
+      key:`widget:${widget.id}:maximize`, kind:"maximize", label:t("widgetMaximize"),
+      baseWidth:28, iconOnly:true, activate:() => { enterWidgetInteraction(widget, { maximized:true }); },
     });
     if (options.copy && copyLabel) items.push({
       key:`widget:${widget.id}:tool-copy`,
@@ -12137,7 +12143,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     if (options.objectToolbarKey && !widget.pending) {
       if (typeof noteCardWidget === "function" && noteCardWidget(widget)) items.push(...noteCardToolbarItems(widget));
       items.push({key:`widget:${widget.id}:delete`, kind:"delete", label:t("widgetDelete"), baseWidth:28, iconOnly:true, activate:() => deleteWidget(widget)});
-      const order = ["interact", "suggest", "refine", "notecategory", "notebookmark", "notelibrary", "favorite", "copy", "echo", "share", "download", "pptx", "downloadpdf", "delete"];
+      const order = ["interact", "suggest", "refine", "notecategory", "notebookmark", "notelibrary", "favorite", "maximize", "copy", "echo", "share", "download", "pptx", "downloadpdf", "delete"];
       items.sort((a,b) => order.indexOf(a.kind)-order.indexOf(b.kind));
     }
     if (!items.length) return;
@@ -12938,7 +12944,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       maximize.type = "button";
       maximize.title = t("widgetMaximize");
       maximize.setAttribute("aria-label", t("widgetMaximize"));
-      maximize.innerHTML = OBJECT_CHROME_ICONS.interact;
+      maximize.innerHTML = OBJECT_CHROME_ICONS.maximize;
       maximize.addEventListener("click", () => {
         const current = state.widgets.find(item => item.id === state.interactingWidgetId);
         if (current) switchWidgetPresentation(current, true);
@@ -16276,7 +16282,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function resetCanvasDefaultMode() {
     const hasContent = tiles.size || state.images.length || state.textBoxes.length || state.preservedSnapshotAnimations.length || (pluginEnabled("animation") && state.animations.length) || visibleWidgets().length;
-    setCanvasMode(hasContent || (typeof window !== "undefined" && Boolean(window.projectLinesWelcomeOpen)) ? "hand" : "pen", {
+    setCanvasMode(hasContent ? "hand" : "pen", {
       preserveSelection:true,
       skipDraftFinalize:true,
       preserveWidgetRefinement:true,
@@ -16337,9 +16343,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     setStatusKey("newCanvasReady");
   }
   function openNewCanvasDialog() {
-    const open = () => requestCanvasTransition({ type:"new" });
-    // A new Canvas opens on the Canvas's own welcome, not on PenEcho Lines.
-    return window.projectLinesNewCanvas ? window.projectLinesNewCanvas(open) : open();
+    return requestCanvasTransition({ type:"new" });
   }
   async function completeNewCanvas(saveMode) {
     const name = document.querySelector("#newSnapshotName").value;
@@ -28212,11 +28216,10 @@ var canvasDocumentIdentity = (() => {
   let projectLinesTarget = (() => {
     const q = new URLSearchParams(location.search), project = q.get("linesProject"), source = q.get("linesCanvas");
     // Started before any Canvas is asked for (project-lines-cover.js): it waits to be told which.
-    if (window.projectLinesWaiting) return { project:"", source:"", doc:"", title:"", summary:"", back:"", seed:"", draft:true, originLine:"", originLabel:"", first:false, warm:true };
+    if (window.projectLinesWaiting) return { project:"", source:"", doc:"", title:"", summary:"", back:"", seed:"", draft:true, originLine:"", originLabel:"", fresh:false, warm:true };
     return project && source ? { project, source, doc:q.get("linesDoc") || "", title:q.get("linesTitle") || "", summary:q.get("linesSummary") || "", back:q.get("linesBack") || "", seed:q.get("linesSeed") || "", draft:q.get("linesDraft") === "1",
       originLine:q.get("linesOriginLine") || "", originLabel:q.get("linesOriginLabel") || "",
-      // first: PenEcho's first open. This new Canvas in My Canvases opens under the first page, until "Draw on a Canvas" or a stroke.
-      first:q.get("linesFirst") === "1" } : null;
+      fresh:q.get("linesFresh") === "1" } : null;
   })();
   function projectLinesDestination() {
     const target = `/projects.html${projectLinesTarget?.back ? `#${projectLinesTarget.back}` : projectLinesTarget ? `#${encodeURIComponent(projectLinesTarget.project)}` : ""}`;
@@ -28993,120 +28996,12 @@ var canvasDocumentIdentity = (() => {
     await projectLinesFlushAndDeactivate({ showCover:true });
     location.assign(projectLinesAddress(destination));
   }
-  // An empty Canvas shows "Start a project" and the example projects. Drawing still starts anywhere, and the panel goes away as soon as there is something on the Canvas.
-  async function projectLinesRenderEntry() {
-    const entry = document.querySelector("#projectLinesEntry"), side = document.querySelector("#projectLinesSide"), tools = window.PenEchoProjects;
-    if (!entry || !tools || !projectLinesLocal() || projectLinesTarget && !projectLinesTarget.first) {
-      if (entry) entry.hidden = true;
-      if (side) {
-        if (window.PenEchoCompanionProjectBridge?.enabled?.()) window.PenEchoCompanionProjectBridge.renderSidebar();
-        else side.hidden = true;
-      }
-      document.documentElement.classList.remove("pls-first");
-      return;
-    }
-    const lang = projectLinesZh() ? "zh" : "en";
-    try {
-      const { projects } = await tools.list();
-      // Put away, the Canvas is as it always was: its own welcome and examples on an empty one.
-      if (!window.projectLinesWelcomeOpen) { entry.hidden = true; projectLinesRenderSide(side, projects, lang); return; }
-      // The app start page opens on the hand tool so the intro stays visible unless you leave it or switch to pen.
-      // On a first open there is no Canvas to go back to: the second button says where it goes, the new Canvas in My Canvases underneath.
-      const fresh = Boolean(projectLinesTarget?.first);
-      tools.mount(entry, { lang, projects, drawHint:false, startButton:true, showModel:true, backToCanvas:!fresh, drawCanvas:fresh });
-      for (const button of entry.querySelectorAll("[data-pls-back], [data-pls-draw]")) button.addEventListener("click", () => { projectLinesPutAway(); void projectLinesRenderEntry(); });
-      entry.hidden = false;
-      // The rail beside it already lists the projects.
-      if (fresh) { if (side) side.hidden = true; } else projectLinesRenderSide(side, projects, lang);
-    } catch { entry.hidden = true; if (side) side.hidden = true; }
-    finally { document.documentElement.classList.remove("pls-first"); }
-  }
-  function projectLinesRenderSide(side, projects, lang) {
+  // Companion mode sidebar hook: render Projects in the companion drawer when enabled, otherwise keep #projectLinesSide hidden.
+  function projectLinesRenderEntry() {
+    const side = document.querySelector("#projectLinesSide");
     if (!side) return;
-    const tools = window.PenEchoProjects, list = side.querySelector("[data-project-lines-side-list]"), recent = [...projects].sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0));
-    side.querySelector("[data-project-lines-side-title]").textContent = lang === "zh" ? "项目" : "Projects";
-    side.querySelector("[data-project-lines-side-all]").textContent = lang === "zh" ? "全部" : "All";
-    list.replaceChildren(...recent.slice(0, 8).map(project => {
-      const row = document.createElement("a"), mark = document.createElement("span"), name = document.createElement("b"), state = document.createElement("em");
-      row.className = "project-lines-side-row"; mark.className = "project-lines-side-mark";
-      row.href = tools.projectUrl(project); row.title = project.name;
-      if (project.color) row.style.setProperty("--project-color", project.color);
-      mark.textContent = project.name.slice(0, 1); name.textContent = project.name;
-      const status = tools.statusText(project, lang);
-      if ((project.lines || []).length || project.missing) state.textContent = status;
-      row.append(mark, name, state);
-      row.addEventListener("click", event => {
-        if (!tools.plain(event)) return;
-        event.preventDefault();
-        projectLinesLeave(row.href).catch(error => setStatus(String(error.message || error)));
-      });
-      return row;
-    }));
-    side.hidden = !recent.length;
-  }
-  // PenEcho Lines is what you see first, every time PenEcho opens. A Canvas kept from last time waits underneath, one click or one stroke away.
-  function projectLinesPutAway() {
-    window.projectLinesWelcomeOpen = false;
-    // Once put away, the first page is done with: the address no longer asks for it.
-    if (projectLinesTarget?.first) {
-      projectLinesTarget.first = false;
-      const address = new URL(location.href);
-      address.searchParams.delete("linesFirst");
-      history.replaceState(history.state, "", address);
-    }
-    window.projectLinesWelcomeSync?.();
-    if (state.mode === "hand" && !state.viewMode) resetCanvasDefaultMode();
-    // The Canvas is in front now: the one hint by the AI button, on a new install.
-    if (typeof maybeShowCanvasHint === "function") requestAnimationFrame(() => maybeShowCanvasHint());
-  }
-  // New canvas is a Canvas you asked for, so it opens on the Canvas's own welcome and examples.
-  let projectLinesMakingCanvas = false;
-  window.projectLinesNewCanvas = open => {
-    if (projectLinesTarget || !projectLinesLocal()) return open();
-    projectLinesMakingCanvas = true;
-    projectLinesPutAway();
-    void projectLinesRenderEntry();
-    return Promise.resolve(open()).finally(() => requestAnimationFrame(() => { projectLinesMakingCanvas = false; }));
-  };
-  // The panel fades while a stroke is being drawn over it, and comes back if the Canvas is still empty afterwards.
-  function projectLinesBindDrawing() {
-    const welcome = document.querySelector("#canvasWelcome"), viewport = document.querySelector("#viewport");
-    if (!welcome || !viewport) return;
-    // A new empty Canvas shows the panel again, with the projects as they are now.
-    // So does a Canvas that turns out to be kept from last time once it has loaded.
-    let shown = !welcome.hidden, covering = welcome.classList.contains("pls-kept");
-    new MutationObserver(() => {
-      const nowShown = !welcome.hidden, nowCovering = welcome.classList.contains("pls-kept");
-      if (nowShown && !shown && !projectLinesTarget && !projectLinesMakingCanvas) window.projectLinesWelcomeOpen = true;
-      if (nowShown && (nowShown !== shown || nowCovering !== covering)) void projectLinesRenderEntry();
-      shown = nowShown; covering = nowCovering;
-    }).observe(welcome, { attributes:true, attributeFilter:["hidden", "class"] });
-    let putAway = false;
-    // Over a kept Canvas the panel still covers it, so scrolling there does not move a Canvas you cannot see.
-    viewport.addEventListener("wheel", event => { if (!welcome.hidden && welcome.classList.contains("pls-kept") && !welcome.classList.contains("pls-drawing")) { event.preventDefault(); event.stopImmediatePropagation(); } }, { capture:true, passive:false });
-    // The app start page stays on the hand tool so clicking or dragging does not draw or dismiss the intro.
-    // If the user explicitly switches to a drawing tool and starts drawing on the Canvas, the panel fades and leaves.
-    viewport.addEventListener("pointerdown", event => {
-      if (welcome.hidden || event.target.closest?.("#projectLinesEntry :is(a,button,input,label)")) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      const canvasSurface = event.target === screen || Boolean(event.target.closest?.(".placed-content-input-region, .canvas-widget"));
-      if (state.viewMode || state.mode === "hand" || state.spacePan || event.altKey) {
-        if (welcome.classList.contains("pls-kept") && !welcome.classList.contains("pls-drawing") && canvasSurface) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        }
-        return;
-      }
-      if (!canvasSurface) return;
-      welcome.classList.add("pls-drawing");
-      if (window.projectLinesWelcomeOpen) {
-        window.projectLinesWelcomeOpen = false;
-        putAway = true;
-      }
-    }, true);
-    const lift = () => { welcome.classList.remove("pls-drawing"); if (putAway) { putAway = false; window.projectLinesWelcomeSync?.(); } };
-    addEventListener("pointerup", lift, true);
-    addEventListener("pointercancel", lift, true);
+    if (window.PenEchoCompanionProjectBridge?.enabled?.()) window.PenEchoCompanionProjectBridge.renderSidebar();
+    else side.hidden = true;
   }
   // ---------- An agent's drawing on the open Canvas ----------
   // The Canvas file says which text each agent-made Widget was last drawn from. The page hands that back with every save,
@@ -29760,6 +29655,29 @@ var canvasDocumentIdentity = (() => {
       }
     }
   }
+  // Save an example's prompt as an unsent Ask on this Canvas's line so the person can review it and pick Run.
+  async function projectLinesSaveExampleAsk({ text, title = "" }) {
+    if (!projectLinesCanAsk()) throw Error(projectLinesZh() ? "这张画布不在项目里。" : "This Canvas is not in a project.");
+    const target = projectLinesTarget;
+    await canvasDocumentsSettleDraft(5000, { finalize:true });
+    if (projectLinesTarget === target) await projectLinesSave({ picture:true });
+    const answer = await projectLinesJson(`/api/lines/projects/${encodeURIComponent(target.project)}/unsent`, {
+      text,
+      title,
+      canvas:target.source,
+      canvasView:projectLinesSeenRect(),
+      topic:projectLinesContextLineSlug() || "new",
+    });
+    if (!answer?.slug) throw Error(answer?.error || (projectLinesZh() ? "没能把示例提示保存到工作线。" : "Could not save the example prompt to the Line."));
+    if (projectLinesTarget !== target) return answer;
+    projectLinesAdoptLine(answer.slug);
+    const panel = projectLinesPanel;
+    if (panel.element) {
+      panel.frame.src = projectLinesPanelAddress(answer.step || "");
+      projectLinesPanelShow(true);
+    }
+    return answer;
+  }
   async function projectLinesAskOnLine({ text, title = "", agent = "" }) {
     if (!projectLinesCanAsk()) throw Error(projectLinesZh() ? "这张画布不在项目里。" : "This Canvas is not in a project.");
     const target = projectLinesTarget;
@@ -30164,40 +30082,14 @@ var canvasDocumentIdentity = (() => {
     return true;
   }
 
-  // ---------- PenEcho opened by itself ----------
-  // The Canvas page opened with nothing in its address, in the local app, starts on a new, blank Canvas in My Canvases: it has the rail,
-  // and it is kept in My Canvases from its first stroke. Only when the Projects pages are on this server, and only when this browser keeps
-  // nothing of the plain Canvas: no draft, no open document, no chat. Anything else, and the page stays exactly as it always was.
+  // ---------- Working-copy tracking and My Canvases blank helper ----------
   const PROJECT_LINES_DOCS_KEY = "penecho-lines-docs", PROJECT_LINES_BLANK_KEY = "penecho-lines-blank";
-  const projectLinesAlone = window.projectLinesAlone === true && !projectLinesTarget && projectLinesLocal();
-  // Whether the opening stays on the Canvas welcome or continues to Projects.
-  // What greets you on a Canvas waits for it (maybeStartOnboarding in core.js): the Canvas this page lands on does the greeting.
-  let projectLinesStayed = projectLinesAlone ? null : true, projectLinesStays = null;
-  const projectLinesStaying = projectLinesAlone ? new Promise(resolve => { projectLinesStays = resolve; }) : Promise.resolve(true);
   function projectLinesKnownDocs() {
     try { const list = JSON.parse(localStorage.getItem(PROJECT_LINES_DOCS_KEY) || "[]"); return Array.isArray(list) ? list.filter(id => typeof id === "string") : []; } catch { return []; }
   }
   // The copy this browser holds of a project's Canvas is only its working copy: the Canvas itself is in the project's folder.
   function projectLinesRememberDoc(id) {
     try { localStorage.setItem(PROJECT_LINES_DOCS_KEY, JSON.stringify([id, ...projectLinesKnownDocs().filter(known => known !== id)].slice(0, 300))); } catch { /* It is then taken for a draft, and the page stays as it was. */ }
-  }
-  function projectLinesKeptInProject(doc, known) {
-    if (known.has(doc.id) || /^lines-/.test(String(doc.stored?.item?.id || ""))) return true;
-    try { return localStorage.getItem(`penecho-lines-unsaved:${doc.id}`) !== null; } catch { return false; }
-  }
-  function projectLinesWorkingOnCanvas() {
-    return canvasDocumentsDraftBusy() || mcpRuntime.wanted || mcpRuntime.socket || mcpRuntime.sessions.size ||
-      typeof canvasAgent !== "undefined" && (canvasAgent.running || canvasAgent.requestPending);
-  }
-  function projectLinesNothingKept() {
-    if (!canvasDocumentsDraft.ready || canvasDocumentsDraftHasContent() || projectLinesWorkingOnCanvas() || state.currentSnapshotId || state.currentSnapshotName) return false;
-    if (typeof canvasAgent !== "undefined" && canvasAgent.currentConversation?.items?.length) return false;
-    const known = new Set(projectLinesKnownDocs());
-    for (const doc of canvasDocuments.records.values()) {
-      if (canvasDocumentsIsActive(doc)) { if (doc.stored && !canvasDocumentsIsEmptyPlaceholder(doc) || doc.locator || doc.savedAt || doc.hasUserHistory || doc.agentDraft) return false; }
-      else if (!projectLinesKeptInProject(doc, known)) return false;
-    }
-    return true;
   }
   async function projectLinesJson(path, body) {
     const response = await projectLinesFetch(path, { method:body ? "POST" : "GET", credentials:"same-origin", headers:{ accept:"application/json", ...(body ? { "content-type":"application/json" } : {}) }, ...(body ? { body:JSON.stringify(body) } : {}) });
@@ -30236,43 +30128,6 @@ var canvasDocumentIdentity = (() => {
       if (button) button.disabled = false;
       setStatus(String(error?.message || error));
     }
-  }
-  async function projectLinesStartAlone() {
-    const opening = window.PenEchoOpening, desktopLaunch = opening?.desktopLaunch;
-    const startingUrl = location.href, startingCommit = canvasDocumentsDraft.commitVersion;
-    let address = "";
-    try {
-      const listed = await (window.projectLinesFirstAnswer || window.projectLinesFirstList);
-      if (listed && Array.isArray(listed.projects)) {
-        const own = listed.projects.some(p => !p.example && !p.myCanvases && !p.archived);
-        if (desktopLaunch) {
-          // Stored Canvas recovery stays available, independently of the desktop's starting page.
-          if (own) address = `/projects.html?${new URLSearchParams({ desktopLaunch })}`;
-        } else {
-          await canvasDocumentsStartDraft(true);
-          if (own && projectLinesNothingKept()) address = "/projects.html";
-        }
-      }
-    } catch { address = ""; }
-    // A slow project list or opening can finish after the user has started working on this Canvas.
-    if (address) {
-      await opening?.settled();
-      if (desktopLaunch && (location.href !== startingUrl || !window.projectLinesWelcomeOpen ||
-          canvasDocumentsDraft.commitVersion !== startingCommit || projectLinesWorkingOnCanvas())) address = "";
-    }
-    projectLinesStayed = !address;
-    projectLinesStays(projectLinesStayed);
-    if (address) location.replace(address);
-    else {
-      window.projectLinesCover?.lift();
-      if (desktopLaunch) opening.ready();
-    }
-  }
-  if (projectLinesAlone) {
-    // A tab that last showed a project's Canvas does not bring its working copy back as a plain Canvas: that Canvas is in its folder.
-    try { const key = canvasDocumentsDraftStorageKey(), last = sessionStorage.getItem(key); if (last && projectLinesKnownDocs().includes(last)) sessionStorage.removeItem(key); } catch { /* It is then taken for a draft, and the page stays as it was. */ }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void projectLinesStartAlone(); }, { once:true });
-    else void projectLinesStartAlone();
   }
 
   window.PenEchoCanvasNavGo = dir => {
@@ -30407,6 +30262,10 @@ var canvasDocumentIdentity = (() => {
         }
       }
       projectLinesRenderContextStrip();
+      const example = String(next.example || "");
+      if (example) {
+        requestAnimationFrame(() => { void window.PenEchoExamples?.open(example, { here:true }); });
+      }
     } catch (error) {
       if (stop.aborted) return;
       const banner = document.createElement("div"), message = document.createElement("span"), back = document.createElement("a"), retry = document.createElement("button");
@@ -30475,12 +30334,7 @@ var canvasDocumentIdentity = (() => {
     if (projectLinesTarget?.draft) document.body.classList.add("project-lines-draft");
     // A Canvas that belongs to a project has its line beside it, where the Agent was.
     if (projectLinesTarget) document.body.classList.add("project-lines-canvas");
-    // Opened on its own, not to draw something for a project: PenEcho Lines comes first. So it does on a first open.
-    window.projectLinesWelcomeOpen = (!projectLinesTarget || projectLinesTarget.first) && projectLinesLocal();
-    window.projectLinesWelcomeSync?.();
-    if (window.projectLinesWelcomeOpen && !state.viewMode && state.mode === "pen") resetCanvasDefaultMode();
-    void projectLinesRenderEntry();
-    projectLinesBindDrawing();
+    projectLinesRenderEntry();
     if (!projectLinesLocal()) { links.forEach(link => { link.hidden = true; }); window.projectLinesCover?.lift(); return; }
     // The rail is there from the start, so there is a way out even when the Canvas does not open.
     const railed = projectLinesBindRail();
@@ -30538,8 +30392,6 @@ var canvasDocumentIdentity = (() => {
   // The rail comes with the page, not once every picture on it has loaded: it is beside the Canvas from the first moment, as on the Projects page.
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { projectLinesBindRail(); }, { once:true });
   else projectLinesBindRail();
-  // PenEcho Lines is drawn as soon as the page is there, not once every picture has loaded.
-  if (document.documentElement.classList.contains("pls-first")) document.addEventListener("DOMContentLoaded", () => { void projectLinesRenderEntry(); }, { once:true });
   // Companion navigation selects a target for the next MCP attachment. It never
   // retargets an existing session or treats a background document show as consent.
   const companionCanvases = { status:null, busy:false, error:"", refresh:null, signature:"", timer:0, statusTimer:0 };
@@ -33562,11 +33414,7 @@ var canvasDocumentIdentity = (() => {
       saveCanvasLabel.textContent = t(snapshotSaveInProgress ? "snapshotSavingShort" : "saveCurrentSnapshot");
       // Sidebar and agent additions do not press the Canvas to dismiss its
       // welcome. Content itself must hide the empty-state examples.
-      // Opening PenEcho is the one exception: PenEcho Lines shows first, covering a Canvas kept from last time.
-      // Back to my Canvas, or a stroke, puts it away, and from then on content hides the welcome as above.
-      const coverKept = studioCanvasHasContent() && Boolean(window.projectLinesWelcomeOpen);
-      canvasWelcome.hidden = !active || state.viewMode || (studioCanvasHasContent() && !coverKept);
-      canvasWelcome.classList.toggle("pls-kept", !canvasWelcome.hidden && coverKept);
+      canvasWelcome.hidden = !active || state.viewMode || studioCanvasHasContent();
     }
     window.projectLinesWelcomeSync = () => updateStudioDocumentState();
     function finishCanvasDocumentRename({ focus = false } = {}) {
@@ -34934,7 +34782,7 @@ var canvasDocumentIdentity = (() => {
   function widgetPresentationFitZoom(widget) {
     const shell = widget.shell, style = getComputedStyle(shell),
       width = Math.max(1, shell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
-      available = Math.max(1, shell.clientHeight - widget.presentationToolbar.offsetHeight - parseFloat(style.paddingBottom)),
+      available = Math.max(1, shell.clientHeight - parseFloat(style.paddingBottom)),
       pageWidth = Math.max(widget.contentW, widget.presentationScrollContent?.width || 0);
     return Math.min(100, available / widget.contentH * pageWidth / width * 100);
   }
@@ -34978,8 +34826,7 @@ var canvasDocumentIdentity = (() => {
     if (widget.presentationAutoFit) updateWidgetPresentationZoomControls(widget, widgetPresentationFitZoom(widget));
     const shell = widget.shell, style = getComputedStyle(shell),
       scale = widgetPresentationScale(widget),
-      toolbar = widget.presentationToolbar.offsetHeight,
-      available = Math.max(1, shell.clientHeight - toolbar - parseFloat(style.paddingBottom)),
+      available = Math.max(1, shell.clientHeight - parseFloat(style.paddingBottom)),
       content = widget.presentationScrollContent,
       // A page taller than its Canvas box fills the window, rather than ending
       // at the box height above an empty band. Once filled it stays taller
@@ -34994,7 +34841,7 @@ var canvasDocumentIdentity = (() => {
     const declaration = widget.styleRule.style;
     declaration.setProperty("--widget-page-scale", String(scale));
     declaration.setProperty("--widget-presentation-frame-height", `${height}px`);
-    declaration.setProperty("--widget-presentation-frame-top", `${(toolbar - outside) / scale}px`);
+    declaration.setProperty("--widget-presentation-frame-top", `${-outside / scale}px`);
     // Keep the authored page viewport stable while fitting both axes. Reported
     // overflow extends scrolling, never the iframe height (which would feed the
     // viewport floor back into layouts using vh or percentage heights).
@@ -35092,6 +34939,7 @@ var canvasDocumentIdentity = (() => {
         const toolbar = document.createElement("div");
         toolbar.className = "widget-presentation-toolbar";
         toolbar.setAttribute("role", "toolbar");
+        toolbar.setAttribute("aria-label", widget.title || t("widgetMaximize"));
         const title = document.createElement("span");
         title.className = "widget-presentation-title";
         title.textContent = widget.title;
@@ -35308,7 +35156,7 @@ var canvasDocumentIdentity = (() => {
   // double-click, context menu). In the editor the Widget becomes live in
   // place without changing the current editing tool, including Lasso.
   // View mode keeps its own Select tool.
-  function enterWidgetInteraction(widget) {
+  function enterWidgetInteraction(widget, options) {
     if (!widget || widget.pending || !visibleWidgets().includes(widget)) return false;
     let entered;
     if (state.viewMode) {
@@ -35320,7 +35168,12 @@ var canvasDocumentIdentity = (() => {
       state.widgetInteractionReturnTool = null;
       entered = setWidgetInteraction(widget, { inPlace:true });
     }
-    if (entered) setWidgetMaximized(widget, widgetInteractionPresentation() === "maximized");
+    if (entered) {
+      const maximized = typeof options?.maximized === "boolean"
+        ? options.maximized
+        : widgetInteractionPresentation() === "maximized";
+      setWidgetMaximized(widget, maximized);
+    }
     return entered;
   }
   function canvasWidgetInteractionChromeTarget(target) {
@@ -35525,6 +35378,12 @@ var canvasDocumentIdentity = (() => {
     setWidgetInteraction(null);
     (state.viewMode ? document.querySelector('#canvasViewSelect') : document.querySelector('#lassoToolBtn'))?.focus({ preventScroll:true });
   });
+  document.querySelector('.topbar')?.addEventListener('pointerdown', (event) => {
+    if (!state.interactingWidgetId) return;
+    if (!event.target?.closest?.('button, a, input, select, summary, [role="button"]')) return;
+    const active = state.widgets.find(item => item.id === state.interactingWidgetId);
+    if (active?.maximized) setWidgetInteraction(null);
+  }, true);
   view.addEventListener('dblclick', (event) => {
     if (state.spacePan || state.interactingWidgetId) return;
     const tool = state.viewMode ? state.viewTool : state.mode;
@@ -38559,7 +38418,7 @@ var canvasDocumentIdentity = (() => {
     if (typeof clearPenGesture === "function") clearPenGesture("smart-suggestion");
     const execution=SMART_SUGGEST.suggestionExecution(id,target.routing),
       sketchInk=id === "animate_sketch" ? assistSketchInk(target) : null;
-    if ((SMART_SUGGEST.executionRoute(id, execution) === "sidebar_task" || id === "animate_sketch" && !sketchInk) && projectLinesCanAsk()) {
+    if ((!target.example && SMART_SUGGEST.executionRoute(id, execution) === "sidebar_task" || id === "animate_sketch" && !sketchInk) && projectLinesCanAsk()) {
       const label = SMART_SUGGEST.label(action, state.language, { illustrationStyle:state.illustrationStyle });
       if (await assistSaveSidebarTask(target, label, id)) smartSuggestRecent(`accepted ${id}`);
       return;
@@ -42739,6 +42598,7 @@ var canvasDocumentIdentity = (() => {
     exampleCoachTip = document.querySelector("#exampleCoachTip"),
     exampleCoachAll = document.querySelector("#exampleCoachAll"),
     exampleCoachHide = document.querySelector("#exampleCoachHide"),
+    exampleCoachRun = document.querySelector("#exampleCoachRun"),
     exampleCoachSetup = document.querySelector("#exampleCoachSetup"),
     exampleDone = document.querySelector("#exampleDone"),
     exampleDoneTitle = document.querySelector("#exampleDoneTitle"),
@@ -42774,19 +42634,15 @@ var canvasDocumentIdentity = (() => {
   function exampleRouteLabel(route) {
     return {
       instant:exampleCopy("Instant", "即时"),
-      ai:exampleCopy("Uses AI", "使用 AI"),
-      agent:exampleAgentLabel(),
+      ai:"Canvas AI",
+      agent:exampleCopy("Lines", "工作线"),
     }[route] || "";
   }
   // What each of the eight needs, as its badge says it.
   function exampleBadgeLabel(route) {
-    return route === "instant" ? exampleCopy("Works now", "现在就能用") : route === "ai" ? exampleCopy("Uses AI", "使用 AI") : exampleAgentLabel();
+    return route === "instant" ? exampleCopy("Works now", "现在就能用") : route === "ai" ? "Canvas AI" : exampleCopy("Lines", "工作线");
   }
-  function exampleAgentLabel() {
-    const agent = exampleCanvases.agent;
-    return agent ? exampleCopy(`Uses ${agent.name}`, `使用 ${agent.name}`) : exampleCopy("Uses an agent", "使用 Agent");
-  }
-  // The agents on this computer, as PenEcho Lines found them. The first one is the one an Ask goes to.
+  // Whether any local CLI agent is available on this computer for Lines examples.
   async function exampleFindAgent() {
     if (exampleCanvases.agent !== undefined) return exampleCanvases.agent;
     // PenEcho Lines' own script may not be there yet: nothing is known then, and the next look asks again.
@@ -42807,7 +42663,7 @@ var canvasDocumentIdentity = (() => {
       animation:exampleCopy("Animation", "动画"),
       diagram:exampleCopy("Diagrams", "图表"),
       explorer:"Visual Explorer",
-      agent:"PenEcho Agent",
+      agent:exampleCopy("Lines", "工作线"),
       cards:exampleCopy("Knowledge cards", "知识卡片"),
       notes:exampleCopy("Notes", "笔记"),
       homework:exampleCopy("Homework", "作业"),
@@ -42874,6 +42730,7 @@ var canvasDocumentIdentity = (() => {
   const EXAMPLE_BADGE_ICON = {
     instant:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></svg>',
     ai:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2L10 9Z"/></svg>',
+    agent:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v4A5.5 5.5 0 0 0 11.5 18h4"/></svg>',
   };
   function exampleCard(scenario, options = {}) {
     const tried = exampleProgress()?.tried.includes(scenario.id),
@@ -42894,10 +42751,10 @@ var canvasDocumentIdentity = (() => {
     title.textContent = exampleText(card ? card.title : scenario.title);
     description.textContent = exampleText(card ? card.description : scenario.description);
     if (options.badge) {
-      // One badge: what it needs. Works now, Uses AI, or the agent it uses.
+      // One badge: what it needs — Works now, Canvas AI, or Lines.
       meta.className = "example-badge";
       meta.dataset.route = scenario.route;
-      meta.innerHTML = EXAMPLE_BADGE_ICON[scenario.route === "instant" ? "instant" : "ai"];
+      meta.innerHTML = EXAMPLE_BADGE_ICON[scenario.route] || EXAMPLE_BADGE_ICON.ai;
       meta.append(canvasGuest() ? guestExampleLabel(scenario) : exampleBadgeLabel(scenario.route));
     } else {
       meta.className = "example-card-meta";
@@ -42943,7 +42800,7 @@ var canvasDocumentIdentity = (() => {
     if (!examplesDialog || !EXAMPLES) return;
     const total = EXAMPLES.SCENARIOS.length;
     examplesDialogTitle.textContent = exampleCopy(`Learn PenEcho in ${total} tries`, `${total} 个示例，快速上手 PenEcho`);
-    examplesDialogDescription.textContent = exampleCopy("Each example opens a ready canvas. Tap the highlighted suggestion and see the result. Most take under 30 seconds.", "每个示例都会打开一张准备好的画布。点击高亮的建议即可看到结果，大多不到 30 秒。");
+    examplesDialogDescription.textContent = exampleCopy("Each example opens a ready canvas with instant results, Canvas AI actions, or a Line prompt.", "每个示例都会打开一张准备好的画布，支持即时结果、Canvas AI 操作或工作线提示。");
     if (canvasGuest()) examplesDialogDescription.textContent = exampleCopy("Open a working example, explore a saved result, or use a starter sketch or photo on your own canvas.", "打开可交互的示例、查看示例成品，或在自己的画布上使用起始草图和图片。");
     examplesDialogProgress.textContent = exampleProgressText();
     examplesDialogMeter.max = EXAMPLES.SCENARIOS.length;
@@ -42977,6 +42834,7 @@ var canvasDocumentIdentity = (() => {
     renderExampleWelcome();
     if (examplesDialog?.open) renderExamplesDialog();
     if (exampleCoach && !exampleCoach.hidden) renderExampleCoach();
+    if (exampleSaved && !exampleSaved.hidden) renderExampleSaved();
   }
   function openExamplesDialog() {
     if (!examplesDialog || !examplesAvailable()) return;
@@ -42998,8 +42856,19 @@ var canvasDocumentIdentity = (() => {
     if (scenario.route === "agent") return Boolean(exampleCanvases.agent);
     return typeof hasSelectedAiConnection !== "function" || hasSelectedAiConnection();
   }
-  function openExampleAiSetup() {
+  function openExampleAiSetup(route = "ai") {
     closeExamplesDialog();
+    const target = route === "agent" ? "setup" : "providers";
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(target)) {
+      setStatus(route === "agent"
+        ? exampleCopy("Set up a local agent, then open this example again.", "请先设置本地 Agent，再重新打开此示例。")
+        : exampleCopy("Connect an API provider for Canvas AI, then try this example again.", "请先连接 Canvas AI 的 API 提供商，再重新体验此示例。"));
+      return;
+    }
+    if (route === "agent" && typeof projectLinesLeave === "function" && exampleOnLine()) {
+      projectLinesLeave("/projects.html#setup").catch(error => setStatus(String(error?.message || error)));
+      return;
+    }
     if (!settings.open) openSettings();
     requestAnimationFrame(() => document.querySelector("#settingsNavConnections")?.click());
     setStatus(exampleCopy("Connect an AI model, then tap the highlighted step again.", "请先连接 AI 模型，再点击高亮的步骤。"));
@@ -43147,7 +43016,7 @@ var canvasDocumentIdentity = (() => {
       exampleCanvases.coachHidden = false;
       centerExampleView(box);
       keepExampleCentred(box, session);
-      if (guest && scenario.route === "instant") await exampleCanvasesActionStarted(scenario.action, {box});
+      if (scenario.route === "instant") await exampleCanvasesActionStarted(scenario.action, { box });
       else if (!live && saved) await showExampleSavedResult(scenario, session, saved);
       else if (guest) {
         session.status = "done";
@@ -43193,7 +43062,7 @@ var canvasDocumentIdentity = (() => {
     }
     // Without a model this example cannot show its real result; set one up first.
     if (!exampleModelReady(scenario) && !(id === "plot" && scenario.graph) && !(id === "diagram" && scenario.architecture)) {
-      openExampleAiSetup();
+      openExampleAiSetup(scenario.route);
       return true;
     }
     session.status = "running";
@@ -43214,7 +43083,7 @@ var canvasDocumentIdentity = (() => {
         const widget = await insertAssistWidget(spec, { place:"beside", assertCurrent:() => assertExampleDocument(session.documentId) });
         if (!widget) throw Error(exampleCopy("The example could not be added. Try opening it again.", "未能添加示例。请重新打开。"));
         assertExampleDocument(session.documentId);
-        if (canvasGuest() && widget) {
+        if (widget) {
           session.framed = true;
           frameExampleResult(session.box, widgetBox(widget));
         }
@@ -43228,6 +43097,20 @@ var canvasDocumentIdentity = (() => {
     exampleSaveProgress(EXAMPLES.markTried(exampleProgress(), scenario.id));
     watchExampleResult(session);
     return false;
+  }
+  // Runs the active Canvas AI example's exact action directly (works even with Smart Suggestions off).
+  function exampleCanvasesRunCurrent() {
+    const session = exampleSessionCurrent(), scenario = session && EXAMPLES.get(session.id);
+    if (!session || session.status !== "waiting" || !scenario || scenario.route !== "ai") return false;
+    if (!exampleModelReady(scenario)) {
+      openExampleAiSetup("ai");
+      return true;
+    }
+    if (typeof executeAssistAction !== "function") return false;
+    const strokes = (smartSuggest.strokes || []).filter(record => state.history.includes(record.historyEntry));
+    const target = { box:{ ...session.box }, newBox:{ ...session.box }, strokes, routing:null, example:true };
+    void executeAssistAction({ id:scenario.action }, target);
+    return true;
   }
   function exampleSignature() {
     return [state.widgets.length, state.images.length, state.textBoxes.length, state.history.length, state.animations?.length || 0].join("|");
@@ -43260,18 +43143,24 @@ var canvasDocumentIdentity = (() => {
     showExampleDone(EXAMPLES.get(session.id));
   }
 
-  // ---------- An agent example: an Ask on the Canvas's line ----------
-  // The sketch is saved with the Canvas, the example's prompt goes to the agent as an Ask on this Canvas's line and runs at once,
-  // and the line opens beside the Canvas. What the agent draws lands on the Canvas as it does for any Ask.
+  // ---------- A Lines example: an unsent Ask on the Canvas's line ----------
+  // The sketch is saved with the Canvas, the example's prompt is saved as an unsent Ask on this Canvas's line,
+  // and Notes & AI opens beside the Canvas so the person can inspect the prompt, pick a preset or Auto, and click Run.
   async function runExampleOnLine(scenario, session) {
     session.status = "running";
     exampleSaveProgress(EXAMPLES.markTried(exampleProgress(), scenario.id));
+    const title = exampleText(scenario.card?.title || EXAMPLES.FIRST.find(card => card.id === scenario.id)?.title || scenario.title);
     try {
-      await projectLinesAskOnLine({ text:exampleText(scenario.prompt), title:exampleText(scenario.card?.title || EXAMPLES.FIRST.find(card => card.id === scenario.id)?.title || scenario.title) });
-      setStatus(exampleCopy(`Sent to ${exampleCanvases.agent?.name || "the agent"}. Its result lands on this Canvas.`, `已交给 ${exampleCanvases.agent?.name || "Agent"}，结果会出现在这张画布上。`));
+      if (typeof projectLinesSaveExampleAsk === "function") {
+        await projectLinesSaveExampleAsk({ text:exampleText(scenario.prompt), title });
+        setStatus(exampleCopy("Prompt saved on this Canvas's Line. Review it in Notes & AI and click Run.", "提示已保存到此画布的工作线。请在「笔记与 AI」中查看并点击运行。"));
+      } else {
+        await projectLinesAskOnLine({ text:exampleText(scenario.prompt), title });
+        setStatus(exampleCopy("Sent to this Canvas's Line. Its result lands on this Canvas.", "已发送到此画布的工作线，结果会出现在这张画布上。"));
+      }
       watchExampleResult(session, EXAMPLE_AGENT_TIMEOUT_MS);
     } catch (error) {
-      // The Ask could not go: the saved result shows instead, so the example still ends in something.
+      // The Ask could not be saved: the saved result shows instead, so the example still ends in something.
       setStatus(String(error?.message || error));
       const saved = EXAMPLES.savedResult(scenario.id);
       if (saved) await showExampleSavedResult(scenario, session, saved);
@@ -43337,9 +43226,19 @@ var canvasDocumentIdentity = (() => {
   }
   function renderExampleSaved() {
     if (!exampleSaved) return;
+    const route = exampleSaved.dataset.route || "ai";
     exampleSavedTitle.textContent = exampleCopy("This is the example's saved result.", "这是示例保存好的结果。");
-    exampleSavedBody.textContent = canvasGuest() ? exampleCopy("You can draw or write beside it.", "你可以在旁边继续书写或绘画。") : exampleCopy("To make your own from a sketch:", "要用自己的草图做一个：");
-    exampleSavedActions.innerHTML = canvasGuest() ? "" : window.PenEchoProjects?.toAskAIHTML?.(state.language === "zh" ? "zh" : "en") || "";
+    if (canvasGuest()) {
+      exampleSavedBody.textContent = exampleCopy("You can draw or write beside it.", "你可以在旁边继续书写或绘画。");
+      exampleSavedActions.innerHTML = "";
+    } else if (route === "ai") {
+      exampleSavedBody.textContent = exampleCopy("To run this live with Canvas AI:", "要用 Canvas AI 实时运行：");
+      exampleSavedActions.innerHTML = `<button type="button" class="primary" data-example-setup="providers">${exampleCopy("Set up Canvas AI", "设置 Canvas AI")}</button>`;
+    } else {
+      exampleSavedBody.textContent = exampleCopy("To run this on a Line with your own agent:", "要在工作线上用自己的 Agent 运行：");
+      exampleSavedActions.innerHTML = window.PenEchoProjects?.toAskAIHTML?.(state.language === "zh" ? "zh" : "en")
+        || `<button type="button" class="primary" data-pls-setup>${exampleCopy("Set up an agent", "设置 Agent")}</button>`;
+    }
     exampleSavedClose.setAttribute("aria-label", exampleCopy("Close", "关闭"));
     exampleSavedClose.title = exampleCopy("Close", "关闭");
   }
@@ -43356,6 +43255,7 @@ var canvasDocumentIdentity = (() => {
   }
   function showExampleSaved(session) {
     if (!exampleSaved) return;
+    exampleSaved.dataset.route = EXAMPLES.get(session.id)?.route || "ai";
     renderExampleSaved();
     exampleSaved.dataset.documentId = session.documentId;
     exampleSaved.dataset.widgetId = session.savedWidget || "";
@@ -43411,16 +43311,23 @@ var canvasDocumentIdentity = (() => {
   function renderExampleCoach() {
     const session = exampleCanvases.session, scenario = session && EXAMPLES.get(session.id);
     if (!scenario) return;
-    const group = EXAMPLES.ordered(scenario.category), number = group.indexOf(scenario) + 1,
-      suggestOff = scenario.route !== "agent" && !smartSuggestActive();
+    const group = EXAMPLES.ordered(scenario.category), number = group.indexOf(scenario) + 1;
     exampleCoachKicker.textContent = `${exampleGoalLabel(scenario.category)} · ${exampleCopy(`${number} of ${group.length}`, `${number}/${group.length}`)} · ${exampleFeatureLabel(scenario.feature)}`;
     exampleCoachTitle.textContent = exampleText(scenario.title);
     const needsModel = !exampleModelReady(scenario) && !scenario.graph && !scenario.architecture;
     exampleCoachBody.textContent = needsModel
-      ? exampleCopy("This example needs an AI model to produce the real result, and none is connected yet. Set one up, then try it.", "此示例需要 AI 模型才能生成真实结果，目前尚未连接。请先设置，再来体验。")
-      : suggestOff ? exampleCopy("Suggestions are turned off. Turn them on in Settings, or choose Run AI to try this example.", "建议已关闭。请在设置中开启，或点击「运行 AI」体验此示例。") : exampleText(scenario.coach);
+      ? exampleCopy("This example needs a Canvas AI model, and none is connected yet. Set up an API provider, then try it.", "此示例需要 Canvas AI 模型，目前尚未连接。请先设置 API 提供商，再来体验。")
+      : exampleText(scenario.coach);
+    const action = SMART_SUGGEST?.actionById?.(scenario.action);
+    const canRunDirect = !needsModel && scenario.route === "ai" && typeof executeAssistAction === "function";
+    if (exampleCoachRun) {
+      exampleCoachRun.hidden = !canRunDirect;
+      exampleCoachRun.textContent = action
+        ? SMART_SUGGEST.label(action, state.language, { illustrationStyle:state.illustrationStyle })
+        : exampleCopy("Run AI", "运行 AI");
+    }
     exampleCoachSetup.hidden = !needsModel;
-    exampleCoachSetup.textContent = exampleCopy("Set up AI", "设置 AI");
+    exampleCoachSetup.textContent = exampleCopy("Set up Canvas AI", "设置 Canvas AI");
     exampleCoachTip.textContent = exampleText(scenario.tip);
     exampleCoachTip.hidden = !scenario.tip || scenario.route === "agent";
     exampleCoachAll.textContent = exampleCopy("All examples", "全部示例");
@@ -43461,6 +43368,7 @@ var canvasDocumentIdentity = (() => {
   function startExampleCoach() {
     clearInterval(exampleCanvases.coachTimer);
     renderExampleCoach();
+    positionExampleCoach();
     exampleCanvases.coachTimer = setInterval(() => {
       if (!exampleCanvases.session || exampleCanvases.session.status !== "waiting") { hideExampleCoach(); return; }
       positionExampleCoach();
@@ -43495,7 +43403,11 @@ var canvasDocumentIdentity = (() => {
     });
     exampleCoachAll?.addEventListener("click", openExamplesDialog);
     exampleCoachHide?.addEventListener("click", () => { exampleCanvases.coachHidden = true; hideExampleCoach(); });
-    exampleCoachSetup?.addEventListener("click", openExampleAiSetup);
+    exampleCoachRun?.addEventListener("click", () => { exampleCanvasesRunCurrent(); });
+    exampleCoachSetup?.addEventListener("click", () => {
+      const scenario = exampleCanvases.session && EXAMPLES.get(exampleCanvases.session.id);
+      openExampleAiSetup(scenario?.route || "ai");
+    });
     exampleCoach?.addEventListener("keydown", event => { if (event.key === "Escape") { exampleCanvases.coachHidden = true; hideExampleCoach(); } });
     for (const element of [exampleCoach, exampleDone]) element?.addEventListener("pointerdown", event => event.stopPropagation());
     exampleDoneNext?.addEventListener("click", () => { const next = exampleDone.dataset.nextId; if (next) void openExampleCanvas(next); });
@@ -43503,12 +43415,17 @@ var canvasDocumentIdentity = (() => {
     exampleDoneClose?.addEventListener("click", hideExampleDone);
     exampleSavedClose?.addEventListener("click", hideExampleSaved);
     exampleSaved?.addEventListener("pointerdown", event => event.stopPropagation());
-    // Set up an agent is a page of its own: a project's Canvas is saved before it goes.
     exampleSaved?.addEventListener("click", event => {
+      const canvasSetup = event.target.closest?.("[data-example-setup]");
+      if (canvasSetup) {
+        event.preventDefault();
+        openExampleAiSetup("ai");
+        return;
+      }
       const setup = event.target.closest?.("[data-pls-setup]");
-      if (!setup || typeof projectLinesLeave !== "function" || !exampleOnLine()) return;
+      if (!setup) return;
       event.preventDefault();
-      projectLinesLeave("/projects.html#setup").catch(error => setStatus(String(error?.message || error)));
+      openExampleAiSetup("agent");
     });
     window.addEventListener("penecho:languagechange", renderExamples);
     renderExamples();
@@ -43517,6 +43434,7 @@ var canvasDocumentIdentity = (() => {
     open:(id, options) => openExampleCanvas(id, options),
     openDialog:openExamplesDialog,
     progress:() => ({ ...exampleProgress() }),
+    refresh:() => { exampleCanvases.agent = undefined; renderExamples(); },
   });
   // Keep existing Ink Lab widgets editable, undoable and exportable.
   // Creation tools and automatic suggestions have been removed from Canvas.
@@ -43591,9 +43509,10 @@ var PenEchoSlidesPptx = (() => {
     if (!raw || typeof raw !== "object" || !["bar", "line", "donut"].includes(raw.kind)) return null;
     const plot = raw.plot && ["x", "y", "w", "h"].every(key => Number.isFinite(raw.plot[key]) && raw.plot[key] >= -0.05 && raw.plot[key] <= 1.05) ? raw.plot : undefined;
     const format = value => typeof value === "string" ? value.slice(0, 40) : "{}";
+    const theme = raw.theme && typeof raw.theme === "object" ? { ink:raw.theme.ink, muted:raw.theme.muted, grid:raw.theme.grid, axis:raw.theme.axis, halo:raw.theme.halo } : null;
     if (raw.kind === "donut") {
       const items = Array.isArray(raw.items) ? raw.items.slice(0, 60).map(entry => ({ label:chartText(entry?.label), value:chartNumber(entry?.value), color:entry?.color })) : [];
-      return items.length && items.every(entry => entry.value != null && entry.value >= 0) ? { kind:"donut", items, inner:chartNumber(raw.inner), plot } : null;
+      return items.length && items.every(entry => entry.value != null && entry.value >= 0) ? { kind:"donut", items, inner:chartNumber(raw.inner), theme, plot } : null;
     }
     const categories = Array.isArray(raw.categories) ? raw.categories.slice(0, 400).map(chartText) : [];
     const series = Array.isArray(raw.series) ? raw.series.slice(0, 24).map(entry => ({ name:chartText(entry?.name), values:categories.map((_, index) => chartNumber(entry?.values?.[index])), color:entry?.color,
@@ -43604,7 +43523,7 @@ var PenEchoSlidesPptx = (() => {
     if (!main) return null;
     const refLines = Array.isArray(raw.refLines) ? raw.refLines.slice(0, 8).filter(ref => chartNumber(ref?.value) != null).map(ref => ({ value:chartNumber(ref.value), label:chartText(ref.label), color:ref.color,
       from:chartNumber(ref.from), to:chartNumber(ref.to), axis:ref.axis === "right" ? "right" : null })) : [];
-    const spec = { kind:raw.kind, categories, series, refLines, ...main, format:format(raw.format), decimals:chartNumber(raw.decimals) || 0, axis:raw.axis !== false, every:Math.max(1, Math.min(50, Math.round(chartNumber(raw.every) || 1))), plot };
+    const spec = { kind:raw.kind, categories, series, refLines, ...main, format:format(raw.format), decimals:chartNumber(raw.decimals) || 0, axis:raw.axis !== false, every:Math.max(1, Math.min(50, Math.round(chartNumber(raw.every) || 1))), theme, plot };
     if (raw.kind === "bar") {
       const line = raw.line && typeof raw.line === "object" ? { ...range(raw.line.lo, raw.line.hi, raw.line.step), name:chartText(raw.line.name), values:categories.map((_, index) => chartNumber(raw.line.values?.[index])), color:raw.line.color,
         format:format(raw.line.format), decimals:chartNumber(raw.line.decimals) || 0, title:chartText(raw.line.title) } : null;
@@ -43622,15 +43541,16 @@ var PenEchoSlidesPptx = (() => {
     return `${quote(parts[1])}#,##0${places > 0 ? "." + "0".repeat(places) : ""}${quote(parts[3])}`;
   }
   const tickDecimals = (lo, step) => [lo, step].filter(Number.isFinite).reduce((most, value) => Math.max(most, (/\.(\d+)/.exec(String(Math.round(value * 100) / 100))?.[1] || "").length), 0);
-  const CATEGORY_AXIS = { catAxisLabelFontFace:"Arial", catAxisLabelFontSize:9.5, catAxisLabelColor:"2B333B", catAxisLineShow:true, catAxisLineColor:"9AA3AB", catAxisMajorTickMark:"none", catGridLine:{ style:"none" } };
+  const hexOr = (value, fallback) => (/^#?([0-9a-f]{6})$/i.exec(String(value || ""))?.[1] || fallback).toUpperCase();
+  const categoryAxis = theme => ({ catAxisLabelFontFace:"Arial", catAxisLabelFontSize:9.5, catAxisLabelColor:hexOr(theme?.ink, "2B333B"), catAxisLineShow:true, catAxisLineColor:hexOr(theme?.axis, "9AA3AB"), catAxisMajorTickMark:"none", catGridLine:{ style:"none" } });
   function chartBase(item, box, spec) {
     // The legend is drawn over the chart where the slide had it, with the slide's own entries (highlights, ranges, dots).
-    return { ...box, layout:spec.plot, showLegend:false, ...CATEGORY_AXIS, catAxisLabelFontBold:item.catBold === true,
-      dataLabelFontFace:"Arial", dataLabelFontSize:9, dataLabelFontBold:true, dataLabelColor:"2B333B" };
+    return { ...box, layout:spec.plot, showLegend:false, ...categoryAxis(spec.theme), catAxisLabelFontBold:item.catBold === true,
+      dataLabelFontFace:"Arial", dataLabelFontSize:9, dataLabelFontBold:true, dataLabelColor:hexOr(spec.theme?.ink, "2B333B") };
   }
-  function valueAxis(lo, hi, step, format, decimals, hidden) {
+  function valueAxis(lo, hi, step, format, decimals, hidden, theme) {
     return { valAxisHidden:hidden, valAxisMinVal:lo, valAxisMaxVal:hi, ...(step ? { valAxisMajorUnit:step } : {}), valAxisLabelFormatCode:chartNumberFormat(String(format || "{}").replace(/\{\d?\}/, `{${tickDecimals(lo, step)}}`), decimals),
-      valAxisLabelFontFace:"Arial", valAxisLabelFontSize:9, valAxisLabelColor:"6B7680", valAxisLineShow:false, valAxisMajorTickMark:"none", valGridLine:hidden ? { style:"none" } : { color:"E6E8EA", size:0.75 } };
+      valAxisLabelFontFace:"Arial", valAxisLabelFontSize:9, valAxisLabelColor:hexOr(theme?.muted, "6B7680"), valAxisLineShow:false, valAxisMajorTickMark:"none", valGridLine:hidden ? { style:"none" } : { color:hexOr(theme?.grid, "E6E8EA"), size:0.75 } };
   }
   const lineType = (pptx, name, labels, values, color, options) => ({ type:pptx.ChartType.line, data:[{ name:name || " ", labels, values }], options:{ chartColors:[chartHex(color)], showValue:false, ...options } });
   function barChart(pptx, slide, item, box) {
@@ -43649,9 +43569,9 @@ var PenEchoSlidesPptx = (() => {
       const perBar = pick(bars[0].colors).map(value => chartHex(value || bars[0].color));
       if (new Set(perBar).size > 1) colors = perBar;
     }
-    const base = chartBase(item, box, spec), axis = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, !spec.axis),
+    const base = chartBase(item, box, spec), axis = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, !spec.axis, spec.theme),
       barOptions = { barDir:flip ? "bar" : "col", barGrouping:spec.stacked ? "stacked" : "clustered", barGapWidthPct:Math.max(0, Math.min(500, Number.isFinite(spec.gap) ? spec.gap : 50)), chartColors:colors,
-        showValue:Boolean(spec.nativeLabels || spec.segmentLabels), dataLabelFormatCode:code, dataLabelPosition:spec.stacked ? "ctr" : "outEnd", dataLabelColor:spec.stacked ? "FFFFFF" : "2B333B", dataLabelFontBold:true, dataLabelFontSize:9 },
+        showValue:Boolean(spec.nativeLabels || spec.segmentLabels), dataLabelFormatCode:code, dataLabelPosition:spec.stacked ? "ctr" : "outEnd", dataLabelColor:spec.stacked ? "FFFFFF" : hexOr(spec.theme?.ink, "2B333B"), dataLabelFontBold:true, dataLabelFontSize:9 },
       catOptions = { catAxisLabelPos:spec.catLabels ? "low" : "none", ...(spec.every > 1 ? { catAxisLabelFrequency:spec.every } : {}) },
       data = bars.map(series => ({ name:series.name || " ", labels:cats, values:pick(series.values) })),
       refs = flip ? [] : spec.refLines;
@@ -43661,30 +43581,30 @@ var PenEchoSlidesPptx = (() => {
     for (const ref of refs) types.push(lineType(pptx, ref.label, cats, cats.map((_, index) => (ref.from == null || index >= ref.from) && (ref.to == null || index <= ref.to) ? ref.value : null), ref.color, { lineSize:1.5, lineDash:"dash", lineDataSymbol:"none" }));
     if (!spec.line) { slide.addChart(types, { ...base, ...barOptions, ...axis, ...catOptions }); return true; }
     types.push(lineType(pptx, spec.line.name, cats, spec.line.values, spec.line.color, { lineSize:2, lineDataSymbol:"circle", lineDataSymbolSize:6, secondaryValAxis:true, secondaryCatAxis:true }));
-    const right = { ...valueAxis(spec.line.lo, spec.line.hi, spec.line.step, spec.line.format, spec.line.decimals, false), valGridLine:{ style:"none" },
-      ...(spec.line.title ? { showValAxisTitle:true, valAxisTitle:spec.line.title, valAxisTitleFontSize:9, valAxisTitleColor:"6B7680", valAxisTitleRotate:90 } : {}) };
-    slide.addChart(types, { ...base, ...barOptions, valAxes:[axis, right], catAxes:[{ ...CATEGORY_AXIS, ...catOptions, catAxisLabelFontBold:item.catBold === true }, { catAxisHidden:true }] });
+    const right = { ...valueAxis(spec.line.lo, spec.line.hi, spec.line.step, spec.line.format, spec.line.decimals, false, spec.theme), valGridLine:{ style:"none" },
+      ...(spec.line.title ? { showValAxisTitle:true, valAxisTitle:spec.line.title, valAxisTitleFontSize:9, valAxisTitleColor:hexOr(spec.theme?.muted, "6B7680"), valAxisTitleRotate:90 } : {}) };
+    slide.addChart(types, { ...base, ...barOptions, valAxes:[axis, right], catAxes:[{ ...categoryAxis(spec.theme), ...catOptions, catAxisLabelFontBold:item.catBold === true }, { catAxisHidden:true }] });
     return true;
   }
   function lineChart(pptx, slide, item, box) {
     const spec = item.spec, cats = spec.categories;
     // PowerPoint has no step line; such a chart keeps its picture.
     if (spec.series.some(series => series.step)) return false;
-    const base = chartBase(item, box, spec), left = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, false),
+    const base = chartBase(item, box, spec), left = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, false, spec.theme),
       common = { lineDataSymbol:spec.markers ? "circle" : "none", lineDataSymbolSize:6, lineSize:Math.max(1, Math.round((spec.width || 2.5) * 0.75 * 4) / 4), dataLabelPosition:"t" },
       catOptions = spec.every > 1 ? { catAxisLabelFrequency:spec.every } : {}, types = [];
     if (spec.area) types.push({ type:pptx.ChartType.area, data:[{ name:spec.series[0].name || " ", labels:cats, values:spec.series[0].values }], options:{ chartColors:[chartHex(spec.series[0].color)], chartColorsOpacity:12, showValue:false } });
     for (const series of spec.series) types.push(lineType(pptx, series.name, cats, series.values, series.color, { ...common, showValue:spec.pointLabels, dataLabelFormatCode:chartNumberFormat(series.axis === "right" ? spec.rightFormat : spec.format, series.axis === "right" ? spec.rightDecimals : spec.decimals),
       ...(series.dashed ? { lineDash:"dash" } : {}), ...(series.axis === "right" && spec.right ? { secondaryValAxis:true, secondaryCatAxis:true } : {}) }));
     for (const ref of spec.refLines) types.push(lineType(pptx, ref.label, cats, cats.map(() => ref.value), ref.color, { lineSize:1.5, lineDash:"dash", lineDataSymbol:"none", ...(ref.axis === "right" && spec.right ? { secondaryValAxis:true, secondaryCatAxis:true } : {}) }));
-    const right = spec.right ? valueAxis(spec.right.lo, spec.right.hi, spec.right.step, spec.rightFormat, spec.rightDecimals, false) : null;
-    slide.addChart(types, { ...base, ...(right ? { valAxes:[left, { ...right, valGridLine:{ style:"none" } }], catAxes:[{ ...CATEGORY_AXIS, ...catOptions }, { catAxisHidden:true }] } : { ...left, ...catOptions }) });
+    const right = spec.right ? valueAxis(spec.right.lo, spec.right.hi, spec.right.step, spec.rightFormat, spec.rightDecimals, false, spec.theme) : null;
+    slide.addChart(types, { ...base, ...(right ? { valAxes:[left, { ...right, valGridLine:{ style:"none" } }], catAxes:[{ ...categoryAxis(spec.theme), ...catOptions }, { catAxisHidden:true }] } : { ...left, ...catOptions }) });
     return true;
   }
   function donutChart(pptx, slide, item, box) {
     const spec = item.spec;
     slide.addChart(pptx.ChartType.doughnut, [{ name:" ", labels:spec.items.map(entry => entry.label), values:spec.items.map(entry => entry.value) }],
-      { ...box, layout:spec.plot, holeSize:Math.max(10, Math.min(90, Math.round((spec.inner || 0.58) * 100))), chartColors:spec.items.map(entry => chartHex(entry.color)), showLegend:false, showPercent:false, showValue:false, showLabel:false, dataBorder:{ pt:1.5, color:"FFFFFF" }, firstSliceAng:0 });
+      { ...box, layout:spec.plot, holeSize:Math.max(10, Math.min(90, Math.round((spec.inner || 0.58) * 100))), chartColors:spec.items.map(entry => chartHex(entry.color)), showLegend:false, showPercent:false, showValue:false, showLabel:false, dataBorder:{ pt:1.5, color:hexOr(spec.theme?.halo, "FFFFFF") }, firstSliceAng:0 });
     return true;
   }
   function addSlideChart(pptx, slide, item, scaleX, scaleY) {
@@ -45527,9 +45447,10 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
     if (state.auto) setAutoEnabled(false);
     else setAutoEnabled(true, true);
   };
-  const manualAiButton = document.querySelector("#manualAi");
-  if (manualAiButton) manualAiButton.onclick = () => {
-    if (state.auto) setAutoEnabled(false);
+  const autoDelayBadge = document.querySelector("#autoDelayBadge");
+  if (autoDelayBadge) autoDelayBadge.onclick = () => {
+    if (canvasGuestAiRestricted() || !state.auto) return;
+    if (document.querySelector("#autoDelayPopover").hidden) showAutoDelayControl();
     else hideAutoDelayControl();
   };
   document.querySelector("#autoDelayRange").oninput = (event) => {
@@ -46284,11 +46205,6 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
     if (canvasCompanionMinimal()) selectCanvasToolMode("hand");
     renderCanvasCompanionView();
   }
-  if (window.projectLinesWelcomeOpen && !state.viewMode) setCanvasMode("hand", {
-    preserveSelection:true,
-    skipDraftFinalize:true,
-    preserveWidgetRefinement:true,
-  });
   window.PenEchoCompanion = Object.freeze({
     requested:() => CANVAS_COMPANION_REQUESTED,
     view:() => canvasCompanionView,

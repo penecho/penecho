@@ -11,7 +11,8 @@ const TEMPLATES = require("../shared/slide-templates.js");
 const LIBRARY_FILE = path.join(__dirname, "../shared/slide-charts.js");
 const LIBRARY_TAG = /<script\b[^>]*\bsrc\s*=\s*["']?(?:\.\/)?penecho-slide-charts\.js["']?[^>]*>\s*<\/script>/gi;
 const SLIDE_MARK = /\bdata-penecho-slide\b/i;
-const TEMPLATE_ATTR = /\bdata-penecho-template\s*=\s*["']([a-z-]{1,40})["']/i;
+const TEMPLATE_ATTR = /\bdata-penecho-template\s*=\s*["']([a-z0-9-]{1,40})["']/i;
+const PALETTE_ATTR = /\bdata-(?:penecho-)?palette\s*=\s*["']([a-z0-9-]{1,40})["']/i;
 const MASTER_MARK = "data-penecho-master";
 const LIBRARY_MARK = "/* PenEcho slide charts";
 let library = null;
@@ -22,6 +23,7 @@ function slideChartsLibrary() {
 }
 function isSlideHtml(html) { return typeof html === "string" && SLIDE_MARK.test(html); }
 function slideTemplate(html) { return TEMPLATE_ATTR.exec(html || "")?.[1]?.toLowerCase() || ""; }
+function slidePalette(html) { return PALETTE_ATTR.exec(html || "")?.[1]?.toLowerCase() || ""; }
 // Models sometimes wrap a page in a Markdown code fence or send only the slide's body.
 function wholePage(html) {
   const text = html.trim().replace(/^```[a-z]*[ \t]*\r?\n/i, "").replace(/\r?\n```\s*$/, "");
@@ -57,7 +59,11 @@ function expandSlide(html) {
   page = page.replace(LIBRARY_TAG, "");
   if (wantsCharts && !page.includes(LIBRARY_MARK)) page = intoHead(page, `<script>\n${slideChartsLibrary()}\n</script>`);
   // The master goes first in <head>, so a slide's own <style> can still adjust it.
-  if (slide && !page.includes(MASTER_MARK)) page = intoHead(page, `<style ${MASTER_MARK}="${slideTemplate(page) || "base"}">\n${TEMPLATES.css(slideTemplate(page))}\n</style>`);
+  if (slide && !page.includes(MASTER_MARK)) {
+    const tpl = slideTemplate(page), pal = slidePalette(page);
+    const palAttr = pal ? ` data-penecho-palette="${pal}"` : "";
+    page = intoHead(page, `<style ${MASTER_MARK}="${tpl || "base"}"${palAttr}>\n${TEMPLATES.css(tpl, pal)}\n</style>`);
+  }
   return page;
 }
 // The slide rules an agent in a project folder reads (the same document the Canvas agent loads as ppt-slides guidance).
@@ -86,4 +92,4 @@ function installSlideRules(dir) {
   return keepCopy(path.join(dir, RULES_NAME), rules.text);
 }
 
-module.exports = { expandSlide, expandSlideCharts:expandSlide, isSlideHtml, slideTemplate, slideChartsLibrary, installSlideRules, SLIDE_MARK, RULES_NAME, TEMPLATE_NAMES:TEMPLATES.names };
+module.exports = { expandSlide, expandSlideCharts:expandSlide, isSlideHtml, slideTemplate, slidePalette, slideChartsLibrary, installSlideRules, SLIDE_MARK, RULES_NAME, TEMPLATE_NAMES:TEMPLATES.names };

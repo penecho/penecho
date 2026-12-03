@@ -6,7 +6,7 @@ const { randomUUID } = require("node:crypto");
 const { spawn } = require("node:child_process");
 const { fileURLToPath, pathToFileURL } = require("node:url");
 const {
-  app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, safeStorage, screen, shell, powerSaveBlocker,
+  app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, safeStorage, screen, shell, powerSaveBlocker, Tray,
 } = require("electron");
 const { menuCommandAllowed, createMenuTemplate, normalizeMenuState, canvasOwnsShortcut, boundsForDisplayMove } = require("./menu.js");
 const { createMcpPowerLease } = require("./mcp-power.js");
@@ -24,6 +24,7 @@ const { waitForSquirrelFirstRunExit } = require("./squirrel-first-run.js");
 const { reopenAfterSilentUpdate } = require("./windows-update.js");
 const { createWindowRecovery, keepsRunning } = require("./window-recovery.js");
 const { attachWindowCloseGuard, destroyHelperWindows } = require("./window-close.js");
+const { createDesktopTray } = require("./tray.js");
 const { createServerProcess } = require("./server-process.js");
 const { attachBrowserHost } = require("./browser-host.js");
 const { createEmbeddedBrowserHost, cleanChromeUserAgent } = require("./embedded-browser.js");
@@ -90,6 +91,7 @@ const ROOT = path.resolve(__dirname, ".."),
   UPDATE_WINDOW_PRELOAD = path.join(__dirname, "update-window-preload.js"),
   UPDATE_WINDOW_HTML = path.join(__dirname, "update-window.html"),
   WINDOW_ICON = path.join(ROOT, "build", "icons", "penecho.png"),
+  TRAY_ICON = path.join(ROOT, "public", "penecho-favicon.png"),
   HELP_URL = "https://github.com/penecho/penecho#quick-start",
   ISSUE_URL = "https://github.com/penecho/penecho/issues",
   WEBSITE_URL = "https://penecho.ai";
@@ -111,6 +113,7 @@ let mainWindow = null,
   openAgain = false,
   pageFailed = false,
   endNow = false,
+  desktopTray = null,
   desktopProjectStore = null,
   embeddedBrowserHost = null;
 
@@ -129,6 +132,7 @@ function shutdownServices() {
   servicesShutDown = true;
   mcpPowerLease.release();
   updateManager?.stop();
+  desktopTray?.destroy();
   void embeddedBrowserHost?.closeAll?.().catch(() => {});
   destroyHelperWindows(BrowserWindow.getAllWindows(), isPictureWindow);
   void serverProcess?.stop();
@@ -219,6 +223,7 @@ function restrictNavigation(window, allowed) {
 async function revealMainWindow(window, focus = false) {
   await squirrelFirstRunComplete;
   if (!window || window.isDestroyed()) return;
+  if (window.isMinimized?.()) window.restore();
   window.show();
   if (focus) window.focus();
 }
@@ -302,11 +307,25 @@ function createMainWindow(url) {
       fs.appendFileSync(file, JSON.stringify({ time:new Date().toISOString(), pid:process.pid, windowId:window.id, elapsedMs:Date.now() - startedAt, event, ...detail }) + "\n");
     } catch { /* Diagnostics must never prevent opening the app. */ }
   };
+  // On Windows the X keeps PenEcho in the notification area; it ends from the icon's menu or File > Exit.
+  if (process.platform === "win32") {
+    desktopTray ||= createDesktopTray({
+      Tray, Menu, nativeImage,
+      iconFile:fs.existsSync(TRAY_ICON) ? TRAY_ICON : WINDOW_ICON,
+      getLanguage:() => desktopLanguage,
+      open:() => void windowRecovery.reopen(),
+      quit:() => app.quit(),
+    });
+    try { desktopTray.show(); } catch { /* Without an icon the X closes PenEcho as before. */ }
+    // Windows shutting down or signing out: PenEcho ends instead of hiding.
+    mainWindow.on("session-end", () => { endNow = true; app.quit(); });
+  }
   const startupOptions = { window, app, gate:squirrelFirstRunComplete, isQuitting:() => quitting, onEvent:startupEvent };
   mainWindowVisibility = createInitialWindowVisibility(startupOptions);
   const initialLoad = watchInitialWindowLoad({
     ...startupOptions,
     load:() => window.loadURL(launch.href),
+    close:() => { endNow = true; app.quit(); },
     showDialog:(kind, signal) => dialog.showMessageBox(window, {
       type:kind === "failed" ? "error" : "warning",
       title:"PenEcho could not open",
@@ -331,6 +350,7 @@ function createMainWindow(url) {
     isQuitting:() => quitting,
     resetQuitting:stayOpen,
     shouldForceUnload:() => endNow || updateManager?.getState()?.status === "installing",
+    hideInstead:() => Boolean(desktopTray?.active()),
     showDialog:options => dialog.showMessageBox(window, options),
     showDialogSync:options => dialog.showMessageBoxSync(window, options),
   });
@@ -469,7 +489,7 @@ function showUpdateWindow() {
     updateWindow.on("closed", () => {
       updateWindow = null;
       updateDesktopUpdateUi();
-      if (process.platform !== "darwin" && !quitting && !keepsRunning(BrowserWindow.getAllWindows(), isPictureWindow)) {
+      if (process.platform !== "darwin" && !quitting && !desktopTray?.active() && !keepsRunning(BrowserWindow.getAllWindows(), isPictureWindow)) {
         destroyHelperWindows(BrowserWindow.getAllWindows(), isPictureWindow);
         app.quit();
       }
@@ -483,7 +503,12 @@ function showUpdateWindow() {
 
 // The Projects page and a Canvas each have their own menus; the page fills them in once it is ready.
 function menuPageFor(address) {
-  try { return new URL(address).pathname === "/projects.html" ? "projects" : "canvas"; } catch { return "canvas"; }
+  try {
+    const u = new URL(address);
+    if (u.pathname === "/projects.html") return "projects";
+    if (u.pathname === "/" && !u.searchParams.has("linesCanvas") && !u.searchParams.has("linesProject") && !u.searchParams.has("workspace") && !u.searchParams.has("playground") && u.searchParams.get("mode") !== "companion" && u.searchParams.get("shell") !== "1" && u.searchParams.get("mcp") !== "1") return "projects";
+    return "canvas";
+  } catch { return "canvas"; }
 }
 // Only a folder that exists is opened, in Finder or Explorer.
 function openMenuFolder(folder) {
@@ -629,6 +654,7 @@ function registerIpc() {
     if (desktopLanguage === language) return;
     desktopLanguage = language;
     installMenu();
+    desktopTray?.refresh();
     if (updateWindow && !updateWindow.isDestroyed()) updateWindow.setTitle(language === "zh" ? "PenEcho 更新" : "PenEcho Update");
     updateDesktopUpdateUi();
   });

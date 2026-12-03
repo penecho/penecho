@@ -39,15 +39,15 @@ function askFiles(ask, p = project(), pending = false) {
 }
 // Pictures you attached or marked up belong to your words, not to the result.
 function resultPictures(p, l) {
-  const yours = new Set([...l.ask.files, ...l.ask.later.flatMap(x => x.files || [])].map(f => f.path));
-  return l.pictures.filter(pic => fileEntry(p, pic.path) && !yours.has(pic.path));
+  const yours = new Set([...(l?.ask?.files || []), ...(l?.ask?.later || []).flatMap(x => x.files || [])].map(f => f.path));
+  return (l?.pictures || []).filter(pic => fileEntry(p, pic.path) && !yours.has(pic.path));
 }
-const resultFiles = (p, l) => { const yours = new Set([...l.ask.files, ...l.ask.later.flatMap(x => x.files || [])].map(f => f.path)), pics = new Set(l.pictures.map(pic => pic.path)); return topicFiles(p, l).filter(f => !yours.has(f.path) && !pics.has(f.path) && !/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.path)); };
+const resultFiles = (p, l) => { const yours = new Set([...(l?.ask?.files || []), ...(l?.ask?.later || []).flatMap(x => x.files || [])].map(f => f.path)), pics = new Set((l?.pictures || []).map(pic => pic.path)); return topicFiles(p, l).filter(f => !yours.has(f.path) && !pics.has(f.path) && !/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.path)); };
 const shortPath = path => String(path).replace(/^\/(?:Users|home)\/[^/]+/, '~');
 // What you put on a line yourself: an Ask, a note, a drawing. None of it is work.
 const isYours = LINE_STATUS.isYours;
 const isWork = LINE_STATUS.isWork;
-const isEnd = s => s.kind === 'merge' || s.kind === 'deliver';
+const isEnd = LINE_STATUS.isEnd;
 const latestWork = l => [...l.stations].reverse().find(x => isWork(x) && x.state !== 'todo' && x.state !== 'off');
 // Work you stopped, a stopped Work you discarded, or one carried on under your next Ask, stays greyed out and counts for nothing.
 const OFF_TEXT = { stopped:'Stopped by you', discarded:'Discarded', ended:'Stopped' };
@@ -272,9 +272,10 @@ function stopRow(p, l, s, curI, first = s.index === 0, last = s.index === l.stat
   const rvInfo = kind === 'orch-review' && !s.reviewing && !s.reviewStopped ? s.review : null;
   const rvUnverified = Boolean(rvInfo && typeof reviewVerdictOf === 'function' && reviewVerdictOf(rvInfo) === 'unverified');
   const rvIgnored = Boolean(rvInfo?.ignored);
+  // A Work's node is the agent who did it, so the rail says who at a glance and still says how it went through the ring.
+  const hasFace = kind === 'work' && Boolean(s.agent && s.agent !== 'you');
   const workMeta = kind === 'work' ? (() => {
-    const hasAgent = Boolean(s.agent && s.agent !== 'you');
-    const who = hasAgent ? `${av(s.agent, 14)}<span class="lps-agent">${esc(agentInfo(s.agent).name)}</span>` : '';
+    const who = hasFace ? `${av(s.agent, 14)}<span class="lps-agent">${esc(agentInfo(s.agent).name)}</span>` : '';
     const detail = s.took || (s.state === 'active' && s.now ? s.now : '');
     return who || detail ? `<span class="lps-meta">${who}${detail ? `<span class="lps-took">${esc(detail)}</span>` : ''}</span>` : '';
   })() : '';
@@ -285,7 +286,7 @@ function stopRow(p, l, s, curI, first = s.index === 0, last = s.index === l.stat
     : kind === 'work' ? `<span class="lps-row"><span class="lps-title">${esc(stepLabel(s))}</span>${workStopBadge(s)}</span>${workMeta}`
     : kind === 'orch-review' ? `<span class="lps-row"><span class="lps-title">Review</span>${orchReviewStopBadge(s)}</span><span class="lps-meta">${s.agent ? av(s.agent, 14) : ic('orchestrate', 13)}<span class="lps-agent">${esc(reviewStopMeta(s))}</span>${s.took ? `<span class="lps-took">${esc(s.took)}</span>` : ''}</span>`
     : `<span class="lps-end">${esc(words)}</span>`;
-  return `<button type="button" class="lps k-${kind} st-${s.state} ${s.isTodo ? 'is-todo' : ''} ${s.toReview ? 'to-review' : ''} ${isReviewed(s) ? 'is-reviewed' : ''} ${s.unsent ? 'is-unsent' : ''} ${rvUnverified ? 'is-unverified' : ''} ${rvIgnored ? 'is-ignored' : ''} ${(stopIdx ?? s.index) > curI ? 'after' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${S.lineSel?.id === s.id ? 'sel' : ''}" data-act="line-stop" data-line="${esc(l.id)}" data-step="${esc(s.id)}" aria-label="${esc(stepLabel(s))}, ${esc(stateWord(s))}${isReviewed(s) ? ', reviewed' : ''}: ${esc(plainOut(words))}"><span class="lps-node">${kind === 'ask' ? '' : kind === 'orch-review' && !s.reviewing && !s.reviewStopped ? ic('orchestrate', 11) : nodeIcon(s, s.kind === 'merge' && s.state === 'wait')}</span><span class="lps-txt">${text}</span></button>`;
+  return `<button type="button" class="lps k-${kind} st-${s.state} ${hasFace ? 'has-face' : ''} ${s.isTodo ? 'is-todo' : ''} ${s.toReview ? 'to-review' : ''} ${isReviewed(s) ? 'is-reviewed' : ''} ${s.unsent ? 'is-unsent' : ''} ${rvUnverified ? 'is-unverified' : ''} ${rvIgnored ? 'is-ignored' : ''} ${(stopIdx ?? s.index) > curI ? 'after' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${S.lineSel?.id === s.id ? 'sel' : ''}" data-act="line-stop" data-line="${esc(l.id)}" data-step="${esc(s.id)}" aria-label="${esc(stepLabel(s))}${hasFace ? esc(` by ${agentInfo(s.agent).name}`) : ''}, ${esc(stateWord(s))}${isReviewed(s) ? ', reviewed' : ''}: ${esc(plainOut(words))}"><span class="lps-node">${hasFace ? `${av(s.agent, 20)}${s.state === 'active' ? '<i class="spin"></i>' : ''}` : kind === 'ask' ? '' : kind === 'orch-review' && !s.reviewing && !s.reviewStopped ? ic('orchestrate', 11) : nodeIcon(s, s.kind === 'merge' && s.state === 'wait')}</span><span class="lps-txt">${text}</span></button>`;
 }
 function listHTML(p, l) {
   const stations = threadStations(l), curI = stations.indexOf(currentStation(l)), shown = stations.filter(s => s.kind !== 'ask' || askVisible(s));
@@ -1029,16 +1030,82 @@ function fvOpenScoped(p, path, scope) {
   return true;
 }
 function pageScope(p, el) {
-  const panelPics = el.closest?.('#lppResult .result-pics'), group = panelPics || el.closest?.('.lp-drawing') || el.parentElement;
+  const panelPages = el.closest?.('#lppResult .result-pages, #lppResult .result-pics');
+  const workPages = el.closest?.('.lp-page-cards');
+  const group = panelPages || workPages || el.closest?.('.lp-drawing') || el.parentElement;
   const panel = el.closest?.('#lpPanel[data-step]'), work = el.closest?.('[data-step]');
-  return { kind:'pages', container:panelPics ? 'panel' : 'drawing', line:S.route.line || '', step:panel?.dataset?.step || work?.dataset?.step || '', keys:fvScopeKeys(p, group ? $$('[data-act="open-page"]', group) : [el]) };
+  return { kind:'pages', container:panelPages ? 'panel' : workPages ? 'work' : 'drawing', line:S.route.line || '', step:panel?.dataset?.step || work?.dataset?.step || '', keys:fvScopeKeys(p, group ? $$('[data-act="open-page"]', group) : [el]) };
 }
 // A page an agent drew is a picture on its Canvas and stays a page, one you can use. Canvases & files lists it; so does the line it came from.
 const canvasPage = (p, c) => (c && p.files?.find(f => f.kind === 'page' && f.path === c.source.replace(/\.penecho\.json$/, '.explorer.html'))) || null;
 const pageButton = (p, c, cls = 'btn sm line-pic-edit') => { const f = canvasPage(p, c); return f ? `<button type="button" class="${cls} line-page-open" data-act="open-page" data-path="${esc(f.path)}" title="Open the page and use it">${ic('page', 14)}<span>Open page</span></button>` : ''; };
+// Standalone designed HTML pages (not slides and not .explorer.html already wrapped by a Canvas picture) show directly
+// as live visual preview cards on the Line detail page and open in the interactive popup viewer on click.
+function isStandalonePagePath(p, rel) {
+  if (!rel || !/\.html?$/i.test(rel) || /\.slide-\d{1,2}\.html$/i.test(rel)) return false;
+  if (/\.explorer\.html$/i.test(rel)) {
+    const src = rel.replace(/\.explorer\.html$/i, '.penecho.json');
+    if ((p.pictures || []).some(c => c.source === src)) return false;
+  }
+  return true;
+}
+function pagePreviewUrl(p, rel) {
+  const it = typeof fvItem === 'function' ? fvItem(p, rel) : null;
+  const entry = fileEntry(p, rel);
+  const base = it && typeof flPageUrl === 'function' ? flPageUrl(p, it) : fileUrl(p, rel);
+  const v = Math.round(it?.mtime || entry?.mtime || 0);
+  return v ? `${base}${base.includes('?') ? '&' : '?'}v=${v}` : base;
+}
+function pageTitleFor(p, rel, given = '') {
+  if (given && !given.includes('/') && given !== rel.split('/').pop()) return given;
+  const it = typeof fvItem === 'function' ? fvItem(p, rel) : null;
+  if (it?.title) return it.title;
+  const entry = fileEntry(p, rel);
+  if (entry?.title) return entry.title;
+  return rel.split('/').pop();
+}
+function pagePreviewCardHTML(p, l, page, { inPanel = false } = {}) {
+  const tr = typeof linesT === 'function' ? linesT : v => v;
+  const title = pageTitleFor(p, page.path, page.title || '');
+  const url = pagePreviewUrl(p, page.path);
+  const badge = tr('Open & interact');
+  const askAbout = inPanel && !l.archived && !l.closed
+    ? `<button type="button" class="link" data-act="conv-about" data-path="${esc(page.path)}">${esc(tr('Ask about this'))}</button>`
+    : '';
+  return `<figure class="lp-page-card${inPanel ? ' is-panel' : ''}">
+    <button type="button" class="lp-page-preview-btn" data-act="open-page" data-path="${esc(page.path)}" title="${esc(`${badge}: ${title}`)}" aria-label="${esc(`${badge}: ${title}`)}">
+      <span class="lp-page-stage">
+        <span class="fl-mark lp-page-fallback" aria-hidden="true">${ic('page', 24)}</span>
+        <div class="fl-page-preview" data-page-url="${esc(url)}" aria-hidden="true" inert></div>
+        <span class="lp-page-badge" aria-hidden="true">${ic('expand', 12)}<span>${esc(badge)}</span></span>
+      </span>
+    </button>
+    <figcaption class="lp-page-foot">
+      <span class="lp-page-meta"><strong title="${esc(title)}">${esc(title)}</strong><span class="lp-page-tag">${esc(tr('Live HTML'))}</span></span>
+      ${askAbout}
+    </figcaption>
+  </figure>`;
+}
+function workResultPages(p, l, s, links = []) {
+  const seen = new Set(), out = [];
+  const add = (rel, title = '') => {
+    if (!rel || seen.has(rel) || !isStandalonePagePath(p, rel) || !fileEntry(p, rel)) return;
+    seen.add(rel);
+    out.push({ path:rel, title:pageTitleFor(p, rel, title) });
+  };
+  for (const o of s?.outputs || []) if (o.kind === 'page' && !o.code) add(o.path, o.title);
+  for (const f of links || []) add(f.path, f.name);
+  if (latestWork(l) === s) {
+    for (const f of resultFiles(p, l)) add(f.path, f.title);
+  }
+  return out;
+}
 ACT['open-page'] = el => {
   const p = project(), path = el.dataset.path;
-  if (!fvOpenScoped(p, path, pageScope(p, el))) fvOpen(p, path);
+  if (!fvOpenScoped(p, path, pageScope(p, el))) {
+    if (typeof fvItem === 'function' && fvItem(p, path)) fvOpen(p, path);
+    else if (typeof openLightbox === 'function') openLightbox(p, path, { from:el });
+  }
 };
 function picButton(p, l, pic, cls) {
   const c = canvasByPath(p, pic.path);
@@ -1285,6 +1352,12 @@ function lineStation(l, id) {
   const work = l.stations?.find(s => s.id === m[1]);
   return work ? makeOrchReviewStation(l, work) : null;
 }
+const duplicateMergeStop = (prev, next) => Boolean(prev && next
+  && prev.kind === 'merge' && next.kind === 'merge'
+  && prev.state === 'done' && next.state === 'done'
+  && !prev.finished && !next.finished
+  && String(prev.out || '').trim()
+  && String(prev.out || '').trim() === String(next.out || '').trim());
 function threadStations(l) {
   const existing = new Set((l?.stations || []).filter(isOrchReview).map(s => s.id));
   const out = [];
@@ -1292,6 +1365,10 @@ function threadStations(l) {
     if (isOrchReview(s)) {
       if (!s.agent) s.agent = reviewAgentOf(s.review || s.reviewPending || s.reviewStopped);
       out.push(s);
+      continue;
+    }
+    if (duplicateMergeStop(out[out.length - 1], s)) {
+      out[out.length - 1] = s;
       continue;
     }
     out.push(s);
@@ -2136,9 +2213,12 @@ const outputName = (p, o) => o.title || (o.kind === 'line' ? lineById(p, o.line)
 const canvasPages = (p, s, pics) => pics.map(pic => canvasPage(p, canvasByPath(p, pic.path))).filter(f => f && !(s.outputs || []).some(o => o.path === f.path)).map(f => ({ kind:'page', path:f.path }));
 function outputsHTML(p, l, s, more = []) {
   const outs = [...more, ...(s.outputs || [])].filter(o => outputThere(p, o)); if (!outs.length) return '';
-  const pics = outs.filter(o => o.kind === 'picture'), rest = outs.filter(o => o.kind !== 'picture');
+  const pics = outs.filter(o => o.kind === 'picture');
+  const pages = outs.filter(o => o.kind === 'page' && !o.code && isStandalonePagePath(p, o.path) && fileEntry(p, o.path));
+  const pagePaths = new Set(pages.map(o => o.path));
+  const rest = outs.filter(o => o.kind !== 'picture' && !pagePaths.has(o.path));
   const card = o => { const name = outputName(p, o), away = o.kind === 'artifact' || o.code; return `<button type="button" class="lp-out" data-act="open-output" data-kind="${esc(o.kind)}" data-path="${esc(o.path)}"${o.line ? ` data-line="${esc(o.line)}"` : ''}${o.code ? ` data-code="1" data-topic="${esc(l.id)}" data-step="${esc(s.id)}"` : ''} title="${esc(o.code ? shortPath(o.path) : name)}"><span class="lp-out-ic">${ic(OUT_ICON[o.kind] || FILE_ICON(o.path), 17)}</span><strong>${esc(name)}</strong>${ic(away ? 'expand' : 'right', 14)}</button>`; };
-  return `${pics.length ? `<div class="lp-pics lp-out-pics">${pics.map(o => `<div class="lp-pic" title="${esc(outputName(p, o))}">${picturePreview(p, o.path, outputName(p, o))}</div>`).join('')}</div>` : ''}${rest.length ? `<div class="lp-outs">${rest.map(card).join('')}</div>` : ''}`;
+  return `${pics.length ? `<div class="lp-pics lp-out-pics">${pics.map(o => `<div class="lp-pic" title="${esc(outputName(p, o))}">${picturePreview(p, o.path, outputName(p, o))}</div>`).join('')}</div>` : ''}${pages.length ? `<div class="lp-page-cards${pages.length > 1 ? ' is-grid' : ''}" role="group" aria-label="Designed pages">${pages.map(o => pagePreviewCardHTML(p, l, { path:o.path, title:outputName(p, o) })).join('')}</div>` : ''}${rest.length ? `<div class="lp-outs">${rest.map(card).join('')}</div>` : ''}`;
 }
 // What a job and its parts made, as a row on the Orchestrator's card (orchestrator.js orchMadeHTML): each Canvas with its page, document,
 // deck, table, video, Artifact and prototype, newest first. The Line page lists none under its name: each Work shows its own.
@@ -2200,14 +2280,16 @@ ACT['open-output'] = el => {
 function endItem(p, l, s) {
   const line = esc(l.id), on = S.lineSel?.id === s.id;
   const readOnly = typeof HOSTED !== 'undefined' && HOSTED?.read;
-  const todoBtn = todoMark(l, p);
-  const showReview = !readOnly && !lineWorking(l) && (s.toReview || (s.isTodo && nextToReview(l)) || canMarkReviewed(l));
-  const subs = l.orchestratorRef && typeof subLinesOf === 'function' ? subLinesOf(p, l) : [];
+  const lastEnd = [...(l.stations || [])].reverse().find(isEnd) || null;
+  const isFinalEnd = !lastEnd || !(l.stations || []).includes(s) || s === lastEnd;
+  const todoBtn = isFinalEnd ? todoMark(l, p) : '';
+  const showReview = isFinalEnd && !readOnly && !lineWorking(l) && (s.toReview || (s.isTodo && nextToReview(l)) || canMarkReviewed(l));
+  const subs = isFinalEnd && l.orchestratorRef && typeof subLinesOf === 'function' ? subLinesOf(p, l) : [];
   const treePlan = subs.length && typeof reviewTreePlan === 'function' ? reviewTreePlan(p, l) : null;
-  const showTree = Boolean(treePlan && !readOnly && (treePlan.subMarkableCount > 0 || (!HOSTED && treePlan.subStoppedCount + treePlan.subWaitingCount > 0)));
+  const showTree = isFinalEnd && Boolean(treePlan && !readOnly && (treePlan.subMarkableCount > 0 || (!HOSTED && treePlan.subStoppedCount + treePlan.subWaitingCount > 0)));
   const treeSaving = Boolean(S.treeReviewSaving?.has(`${p.id}:${l.id}`));
   if (s.state === 'todo') {
-    if (l.archived || l.closed || lineWorking(l) || (!todoBtn && !showReview && !showTree)) return '';
+    if (!isFinalEnd || l.archived || l.closed || lineWorking(l) || (!todoBtn && !showReview && !showTree)) return '';
     const wait = lineNeedsYou(l), err = !wait && lineState(l) === 'error';
     const stateCls = wait ? 'is-wait' : err ? 'is-error' : '';
     const ndState = wait ? 'wait' : err ? 'error' : 'todo';
@@ -2219,7 +2301,7 @@ function endItem(p, l, s) {
     </div>`;
   }
   return `<article class="lp-work lp-end w-${s.state} ${s.isTodo ? 'is-todo' : ''} ${s.toReview ? 'to-review' : ''} ${on ? 'on' : ''}" id="item-${esc(s.id)}" data-step="${esc(s.id)}" data-act="line-work" data-line="${line}" tabindex="0" role="button" aria-pressed="${on}" aria-label="Open ${esc(stepLabel(s))}">
-    <header><span class="nd st-${s.state}" style="--c:${STATE_COLOR[lineState(l)] || 'var(--ink3)'}">${ic(s.isTodo ? 'box' : s.toReview ? 'eye' : 'check', 12)}</span><strong>${esc(stepLabel(s))}</strong>${s.when ? `<time>${esc(s.when)}</time>` : ''}
+    <header><span class="nd st-${s.state}" style="--c:${STATE_COLOR[isFinalEnd ? lineState(l) : 'landed'] || 'var(--ink3)'}">${ic(s.isTodo ? 'box' : s.toReview ? 'eye' : 'check', 12)}</span><strong>${esc(stepLabel(s))}</strong>${s.when ? `<time>${esc(s.when)}</time>` : ''}
       <span class="lp-end-actions">${todoBtn}${showReview ? `<button type="button" class="btn sm lp-all-reviewed" data-act="all-reviewed" data-line="${line}"${S.lineMarkSaving?.has(`${p.id}:${l.id}`) ? ' disabled aria-busy="true"' : ''}>${ic('check', 14)}Mark all reviewed</button>` : ''}${showTree ? `<button type="button" class="btn sm lp-tree-reviewed" data-act="review-tree-menu" data-line="${line}" aria-haspopup="dialog"${treeSaving ? ' disabled aria-busy="true"' : ''}>Mark with sub-Lines…</button>` : ''}</span>${s.state === 'done' && !s.finished ? nodeTools(l, s, [deleteTool(l, s)]) : ''}<span class="lp-open">${ic('right', 15)}</span></header>
   </article>`;
 }
@@ -2624,10 +2706,10 @@ function panelBody(p, l, s) {
   </footer>`;
 }
 const detailsOpen = s => Boolean(S.detailsShown?.[s.id] ?? (s.state === 'active' || s.state === 'error' || s.asked));
-// What the agent made that is not a picture. A prototype runs right here.
+// What the agent made that is not a picture or standalone HTML page (standalone HTML pages show as direct visual cards with the result).
 function panelMade(p, l) {
-  const proto = `files/${l.slug}/prototype.html`, hasProto = fileEntry(p, proto), files = resultFiles(p, l).filter(f => f.path !== proto), folders = topicFolders(p, l);
-  return `${hasProto ? `<div class="conv-proto pf"><div class="pf-bar"><i></i><i></i><i></i><span>prototype.html</span><a class="btn sm" href="${esc(fileUrl(p, proto, true))}">${ic('down', 14)}Download</a></div><iframe class="pf-frame" sandbox="allow-scripts" src="${esc(assetUrl(p, proto))}" title="Prototype"></iframe></div>` : ''}${files.length || folders.length ? `<div class="conv-files msg-files">${folders.map(folderChip).join('')}${files.map(fileChip).join('')}</div>` : ''}`;
+  const files = resultFiles(p, l).filter(f => !isStandalonePagePath(p, f.path)), folders = topicFolders(p, l);
+  return `${files.length || folders.length ? `<div class="conv-files msg-files">${folders.map(folderChip).join('')}${files.map(fileChip).join('')}</div>` : ''}`;
 }
 // What a Work's result holds, for showing and for copying alike.
 function resultParts(p, s, doc) {
@@ -2742,19 +2824,23 @@ ACT['sandbox-settings'] = el => {
 };
 function resultHTML(p, l, s, doc) {
   const { pics, text, stopped, links } = resultParts(p, s, doc), source = S.resultMode === 'source';
+  const pages = workResultPages(p, l, s, links);
+  const pagePaths = new Set(pages.map(pg => pg.path));
+  const otherLinks = links.filter(f => !pagePaths.has(f.path));
   const ask = typeof workAsking === 'function' ? workAsking(l, s) : (s?.asking || (l?.asking && (!l.asking.step || l.asking.step === s?.id) ? l.asking : null));
   if (ask?.kind === 'tool') return askedHTML(l, s);
   if (s.state === 'todo') return `<p class="muted lpp-empty">Not started yet.</p>`;
   const why = isWork(s) ? stopWhyWords(s) : '';
-  if (s.state === 'off' && !text && !pics.length && !stopped && !why) return `<p class="muted lpp-empty">${s.off === 'discarded' ? 'Discarded.' : 'Stopped before it started.'}</p>`;
+  if (s.state === 'off' && !text && !pics.length && !pages.length && !stopped && !why) return `<p class="muted lpp-empty">${s.off === 'discarded' ? 'Discarded.' : 'Stopped before it started.'}</p>`;
   // An error says what went wrong under its plain words; a limit or your Stop says all there is in them.
   const raw = stopped && (!why || stopWhyOf(s) === 'error') ? stopped : '';
   const panelChooser = topicChooserHTML(p, l, s, { inPanel:true });
   const reviewBtn = l.archived || l.closed ? '' : workReviewButtonHTML(p, l, s);
   return `${sandboxHintHTML(s)}${stopped || why ? `<div class="at-error ${s.state === 'off' ? 'is-off' : ''}" role="alert">${ic('hint', 16)}<span>${why ? `<strong>${esc(why)}</strong>` : ''}${raw ? `${why ? '<br>' : ''}${esc(raw)}` : ''}</span></div>` : ''}
     ${pics.length ? `<div class="result-pics">${pics.map(pic => `<figure class="lpp-fig">${picButton(p, l, pic, 'result-pic')}<figcaption><span>${esc(pic.title)}</span>${l.archived || l.closed ? '' : `<button type="button" class="link" data-act="conv-about" data-path="${esc(pic.path)}">Ask about this</button>`}</figcaption></figure>`).join('')}</div>` : ''}
-    ${text ? `<div class="result-text">${source ? `<div class="src">${highlightSource(text)}</div>` : `<div class="at-say">${sayHTML(withoutShownPictures(p, s, pics, text), (label, href) => workFileAnchor(label, href, p, doc || { path:s.detail }))}</div>`}</div>` : !pics.length && !stopped && s.state === 'done' ? '<p class="muted lpp-empty">The agent left no message for this one.</p>' : ''}
-    ${links.length ? `<div class="result-files">${links.map(f => fileChip({ path:f.path, workPreview:true })).join('')}</div>` : ''}
+    ${pages.length ? `<div class="result-pages${pages.length > 1 ? ' is-grid' : ''}" role="group" aria-label="Designed pages">${pages.map(pg => pagePreviewCardHTML(p, l, pg, { inPanel:true })).join('')}</div>` : ''}
+    ${text ? `<div class="result-text">${source ? `<div class="src">${highlightSource(text)}</div>` : `<div class="at-say">${sayHTML(withoutShownPictures(p, s, pics, text), (label, href) => workFileAnchor(label, href, p, doc || { path:s.detail }))}</div>`}</div>` : !pics.length && !pages.length && !stopped && s.state === 'done' ? '<p class="muted lpp-empty">The agent left no message for this one.</p>' : ''}
+    ${otherLinks.length ? `<div class="result-files">${otherLinks.map(f => fileChip({ path:f.path, workPreview:true })).join('')}</div>` : ''}
     ${panelChooser}
     ${reviewBtn ? `<div class="lpp-actions" role="group" aria-label="Review actions">${reviewBtn}</div>` : ''}
     ${orchRateCardHTML(s, l)}
@@ -2812,6 +2898,7 @@ async function fillPanel(p, l, s) {
         host.dataset.h = next;
         host.innerHTML = next;
         if (scroller && prevTop) scroller.scrollTop = prevTop;
+        if (typeof flPreviewMount === 'function') flPreviewMount();
       }
     };
     paint(first);
@@ -2863,7 +2950,7 @@ async function fillPanel(p, l, s) {
   }).catch(() => {});
   const whole = $('#stepDiff');
   if (whole) api(topicApi(p, l, 'diff')).then(data => { if (stillHere() && $('#stepDiff')) $('#stepDiff').innerHTML = diffHTML(data.files) + (data.truncated ? '<p class="muted">This change is too large to show in full.</p>' : ''); }).catch(() => {});
-  if ($('#lppRows')) { await loadActivity(p, l).catch(() => {}); if (stillHere()) paintRows(p, l, s); }
+  if ($('#lppRows')) { await loadActivity(p, l).catch(() => {}); if (stillHere()) { if (S.flying) S.flyMissed = true; else paintRows(p, l, s); } }
 }
 function panelInto(p, l, s) {
   const panel = $('#lpPanel'), page = $('#linePage'); if (!panel || !page) return;
@@ -2914,20 +3001,35 @@ function panelInto(p, l, s) {
       }
     });
   }
+  // Paint the live activity area synchronously on Frame 1 when the Work is active (or activity was pre-fetched),
+  // so the right panel glides in already populated with zero empty-box pop-in.
+  if ($('#lppRows')) {
+    const a = activityOf(p, l);
+    if (a.loaded || stepLive(a, s, l)) paintRows(p, l, s);
+  }
   fillPanel(p, l, s);
 }
 
 // ---------- What the agent did ----------
 const ACTIVITY = {};
-const activityOf = (p, l) => ACTIVITY[`${p.id}:${l.slug}`] ||= { rows:new Map(), seq:0, running:false, started:0, now:'', loaded:false };
+const activityInFlight = new Map();
+const activityOf = (p, l) => ACTIVITY[`${p.id}:${l.slug}`] ||= { rows:new Map(), seq:0, running:false, started:0, heardAt:0, heardAts:{}, now:'', nows:{}, loaded:false };
 async function loadActivity(p, l) {
   // A line still being saved has no file yet, so nothing has run on it.
   if (typeof isSaving === 'function' && isSaving(l.slug)) return false;
-  const a = activityOf(p, l), data = await api(topicApi(p, l, `activity?after=${a.seq}`));
-  for (const row of data.rows) a.rows.set(row.i, row);
-  const changed = data.seq !== a.seq || data.running !== a.running || !a.loaded;
-  a.seq = data.seq; a.running = data.running; a.started = data.started; a.now = data.now; a.reviews = data.reviews || {}; a.loaded = true;
-  return changed;
+  const key = `${p.id}:${l.slug}`;
+  if (activityInFlight.has(key)) return activityInFlight.get(key);
+  const a = activityOf(p, l);
+  const req = api(topicApi(p, l, `activity?after=${a.seq}`)).then(data => {
+    for (const row of data.rows) a.rows.set(row.i, row);
+    const changed = data.seq !== a.seq || data.running !== a.running || !a.loaded;
+    a.seq = data.seq; a.running = data.running; a.started = data.started; a.heardAt = data.heardAt || 0; a.heardAts = data.heardAts || {}; a.now = data.now; a.nows = data.nows || {}; a.reviews = data.reviews || {}; a.loaded = true;
+    return changed;
+  }).finally(() => {
+    if (activityInFlight.get(key) === req) activityInFlight.delete(key);
+  });
+  activityInFlight.set(key, req);
+  return req;
 }
 // Enough Markdown for what agents say: paragraphs, lists, code, math and tables stay readable, and nothing from it can run.
 function inlineSay(text) {
@@ -3018,11 +3120,21 @@ function toolRow(row, l) {
     ? `<details class="at s-${esc(row.state)}" data-row="${row.i}"><summary>${head}</summary><div class="at-body">${body}</div></details>`
     : `<div class="at s-${esc(row.state)}" data-row="${row.i}">${head}</div>`;
 }
+const activityPicSrc = (l, name) => apiUrl(topicApi(project(), l, `activity-picture?name=${encodeURIComponent(name)}`));
+// Small pictures beside a step: each opens the picture viewer over the page (not the step), ← and → go round all of them.
+// The viewer names a picture after the file the agent read, when it read one.
+function activityPics(row, l) {
+  const base = String(describeToolRow(row, l).detail || '').split('/').pop();
+  return (row.pictures || []).map(name => [name, /\.(?:png|jpe?g|gif|webp|bmp|svg)$/i.test(base) ? base : `Picture${name.slice(name.lastIndexOf('.'))}`]);
+}
+function activityThumbsHTML(kind, pics, l, max) {
+  const shown = pics.slice(0, max).map(([name]) => name), extra = pics.length - shown.length;
+  const btn = (i, inner, cls, label) => `<button type="button" class="${cls}" data-act="view-activity-pic" data-line="${esc(l.id)}" data-i="${i}" aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
+  const more = extra > 0 ? btn(shown.length, `+${extra}`, 'at-group-more', `Open ${extra} more pictures`) : '';
+  return `<span class="at-${kind}-thumbs" data-pics="${esc(JSON.stringify(pics))}">${more}${shown.map((name, i) => btn(i, `<img class="at-${kind}-thumb" src="${esc(activityPicSrc(l, name))}" alt="" loading="lazy">`, 'at-thumb', 'Open picture')).join('')}</span>`;
+}
 function toolRowThumbsHTML(row, l) {
-  if (!row.pictures?.length) return '';
-  const shown = row.pictures.slice(0, 2), extra = row.pictures.length - shown.length;
-  const src = name => apiUrl(topicApi(project(), l, `activity-picture?name=${encodeURIComponent(name)}`));
-  return `<span class="at-row-thumbs" aria-hidden="true">${extra > 0 ? `<span class="at-group-more">+${extra}</span>` : ''}${shown.map(name => `<img class="at-row-thumb" src="${esc(src(name))}" alt="" loading="lazy">`).join('')}</span>`;
+  return row.pictures?.length ? activityThumbsHTML('row', activityPics(row, l), l, 2) : '';
 }
 function toolRowTargetHTML(row, info) {
   if (!info.detail) return '';
@@ -3321,7 +3433,8 @@ function activityBriefHTML(rows, l) {
   }
   return `<section class="at-brief" aria-label="Work progress summary">${sections.join('')}</section>`;
 }
-function liveFooterText(rows, l, a, s, reviewStep) {
+const LIVE_QUIET_MS = 3 * 60000;
+function liveFooterText(rows, l, a, s, reviewStep, nowMs = Date.now()) {
   const running = rows.filter(r => r.kind === 'tool' && r.state === 'running');
   if (running.length > 1) return `Running ${running.length} steps in parallel`;
   if (running.length === 1) {
@@ -3329,17 +3442,29 @@ function liveFooterText(rows, l, a, s, reviewStep) {
     return [info.verb, info.detail].filter(Boolean).join(' · ') || stepNow(a, s);
   }
   const last = rows[rows.length - 1];
-  if (last?.kind === 'retry' && last.text) return last.text;
-  if (reviewStep) return stepNow(a, s);
-  if (rows.some(r => r.kind === 'tool')) return 'Thinking…';
-  return stepNow(a, s);
+  const base = last?.kind === 'retry' && last.text ? last.text
+    : reviewStep ? stepNow(a, s)
+    : rows.some(r => r.kind === 'tool' || (r.kind === 'say' && r.thinking)) ? 'Thinking…'
+    : stepNow(a, s);
+  if (reviewStep) return base;
+  const heardAt = (s?.id && a?.heardAts?.[s.id]) || a?.heardAt || 0;
+  const quietMs = heardAt > 0 ? nowMs - heardAt : 0;
+  if (quietMs >= LIVE_QUIET_MS) return `${base} · no new output for ${Math.floor(quietMs / 60000)}m`;
+  return base;
 }
 // What the agent saw when it read a picture, as its own app shows it.
 function toolPictures(row, l) {
   if (!row.pictures?.length) return '';
-  const src = name => apiUrl(topicApi(project(), l, `activity-picture?name=${encodeURIComponent(name)}`));
-  return `<div class="at-pictures">${row.pictures.map(name => `<a href="${esc(src(name))}" target="_blank" rel="noopener"><img src="${esc(src(name))}" alt="" loading="lazy"></a>`).join('')}</div>`;
+  return `<div class="at-pictures" data-pics="${esc(JSON.stringify(activityPics(row, l)))}">${row.pictures.map((name, i) => `<a href="${esc(activityPicSrc(l, name))}" target="_blank" rel="noopener" data-act="view-activity-pic" data-line="${esc(l.id)}" data-i="${i}" aria-label="Open picture"><img src="${esc(activityPicSrc(l, name))}" alt="" loading="lazy"></a>`).join('')}</div>`;
 }
+ACT['view-activity-pic'] = el => {
+  const p = project(), l = p && lineById(p, el.dataset.line);
+  let pics = [];
+  try { pics = JSON.parse(el.closest('[data-pics]')?.dataset.pics || '[]'); } catch {}
+  if (!l || !pics.length || typeof openLightbox !== 'function') return;
+  const list = pics.map(([name, title]) => ({ id:`activity:${name}`, name:title, url:activityPicSrc(l, name) }));
+  openLightbox(p, list[Math.min(+el.dataset.i || 0, list.length - 1)], { list, from:el });
+};
 // Agents report real paths, and a folder can be reached through a link (macOS's /var and /private/var), so both spellings count.
 const samePrefix = (text, folder) => [folder, `/private${folder}`].find(x => x && (text === x || text.startsWith(`${x}/`)));
 function shortTarget(target, l) {
@@ -3404,11 +3529,8 @@ function toolGroupSummaryHTML(rows, l, live) {
   return shown.length ? toolGroupCap(shown.join(', ')) : `${rows.length} ${rows.length === 1 ? 'step' : 'steps'}`;
 }
 function toolGroupThumbsHTML(rows, l) {
-  const pics = rows.flatMap(r => r.pictures || []);
-  if (!pics.length) return '';
-  const shown = pics.slice(0, 3), extra = pics.length - shown.length;
-  const src = name => apiUrl(topicApi(project(), l, `activity-picture?name=${encodeURIComponent(name)}`));
-  return `<span class="at-group-thumbs" aria-hidden="true">${extra > 0 ? `<span class="at-group-more">+${extra}</span>` : ''}${shown.map(name => `<img class="at-group-thumb" src="${esc(src(name))}" alt="" loading="lazy">`).join('')}</span>`;
+  const pics = rows.flatMap(r => activityPics(r, l));
+  return pics.length ? activityThumbsHTML('group', pics, l, 3) : '';
 }
 function toolGroup(rows, l, live) {
   const hasRunning = Boolean(live && rows.some(r => r.state === 'running'));
@@ -3418,8 +3540,8 @@ function toolGroup(rows, l, live) {
   return `<details class="at-group${hasRunning ? ' is-running' : ''}${hasFailed ? ' has-failed' : ''}" data-group="g${rows[0].i}"><summary><span class="at-group-main">${hasRunning ? '<i class="spin" aria-hidden="true"></i>' : ''}<span class="at-group-label">${summary}<span class="at-group-chev" aria-hidden="true">${ic('right', 12)}</span></span></span>${thumbs}</summary><div class="at-group-body">${rows.map(row => toolRow(row, l)).join('')}</div></details>`;
 }
 // A review is not one of the Line's runs: it is live while its reviewer reads, from when it started, saying what it does now.
-const stepLive = (a, s) => (isOrchReview(s) ? Boolean(s.reviewing) : a.running && s.state === 'active');
-const stepStarted = (a, s) => (isOrchReview(s) ? Date.parse(s.reviewPending?.startedAt || '') || a.started : a.started);
+const stepLive = (a, s, l = null) => (isOrchReview(s) ? Boolean(s.reviewing) : (a.running || (!a.loaded && Boolean(l?.running))) && s.state === 'active');
+const stepStarted = (a, s, l = null) => (isOrchReview(s) ? Date.parse(s.reviewPending?.startedAt || '') || a.started : (a.started || (!a.loaded && l?.running ? (l.lastActivityAt || l.updatedAt || Date.now()) : 0)));
 const stepNow = (a, s) => (isOrchReview(s) ? a.reviews?.[s.id] || 'Reviewing' : a.now || 'Working');
 function rowsOfStep(a, s) {
   const rows = [...a.rows.values()].filter(row => row.step === s.id && row.kind !== 'me').sort((x, y) => x.i - y.i);
@@ -3433,7 +3555,7 @@ function rowsOfStep(a, s) {
   return rows;
 }
 function rowsHTML(p, l, a, s) {
-  const rows = rowsOfStep(a, s), live = stepLive(a, s) || (a.running && s.asked), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
+  const rows = rowsOfStep(a, s), live = stepLive(a, s, l) || (a.running && s.asked), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
   const parts = [];
   let lastSay = null;
   if (!live && !reviewStep) {
@@ -3466,8 +3588,8 @@ function rowsHTML(p, l, a, s) {
 const elapsed = started => { const s = Math.max(0, Math.round((Date.now() - started) / 1000)); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`; };
 function paintRows(p, l, s) {
   const host = $('#lppRows'); if (!host || S.lineSel?.id !== s.id) return;
-  const a = activityOf(p, l), rows = rowsOfStep(a, s), live = stepLive(a, s), started = stepStarted(a, s), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
-  const sig = `${a.seq}|${live}|${s.state}|${s.id}`, count = $('#lppCount'), n = rows.filter(row => row.kind === 'tool').length;
+  const a = activityOf(p, l), rows = rowsOfStep(a, s), live = stepLive(a, s, l), started = stepStarted(a, s, l), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
+  const sig = `${a.loaded ? 1 : 0}|${a.seq}|${live}|${s.state}|${s.id}`, count = $('#lppCount'), n = rows.filter(row => row.kind === 'tool').length;
   const nonStart = rows.filter(row => row.kind !== 'start').length;
   // The picture of what it is doing, while it runs (live.js).
   const band = $('#lppLive');
@@ -3513,6 +3635,7 @@ if (typeof ACT === 'object' && ACT) {
 }
 async function pollActivity() {
   const r = S.route, p = project(); if (!p || document.hidden || r.view !== 'line' || S.activityBusy) return;
+  if (S.flying) { S.flyMissed = true; return; }
   const l = lineById(p, r.line); if (!l) return;
   S.activityBusy = true;
   try {
@@ -3524,7 +3647,7 @@ async function pollActivity() {
     // The agent or a background review just started or stopped, so the rest of the page should say so now.
     const liveReviewing = Object.keys(a.reviews || {}).length > 0;
     const stateReviewing = Boolean(l.stations?.some(x => x.reviewing));
-    if (a.running !== Boolean(l.running) || liveReviewing !== stateReviewing) poll();
+    if (a.loaded && (a.running !== Boolean(l.running) || liveReviewing !== stateReviewing)) poll();
     if (a.running && a.now) $$('.lp-work.w-active').forEach(work => { const now = $('.lp-sum', work), nows = a.nows || {}, said = nows[work.dataset.step] || (Object.keys(nows).length ? '' : a.now); if (now && said) now.innerHTML = inlineSay(said); });
   } catch { /* The main poll reports a lost connection. */ } finally { S.activityBusy = false; }
 }
@@ -3762,15 +3885,11 @@ function lineHTML(p, r) {
   if (typeof fvBackTo === 'function') fvBackTo(`${p.id}:line`);
   const s = selectedStep(l, r);
   S.lineSel = s;
-  const backParent = typeof lineParentOrigin === 'function' ? lineParentOrigin(p.id, l.id) : null;
-  const backOrch = !backParent && lineOrchestratorOrigin(p.id, l.id);
-  const backLabel = backParent ? (backParent.fromCode || backParent.fromTitle || p.name) : backOrch ? 'Orchestrator' : p.name;
-  const backTitle = backParent ? `Back to ${backParent.fromTitle || backParent.fromCode}` : '';
   const subsHtml = typeof subLinesHTML === 'function' ? subLinesHTML(p, l) : '';
   const subsRouteOnly = Boolean(subsHtml && !(typeof subLinesOf === 'function' && subLinesOf(p, l).length));
   return `<div class="lp ${S.lineFolded ? 'folded' : ''} ${s ? 'has-panel' : ''}" id="linePage" style="--c:${STATE_COLOR[(typeof isReviewPending === 'function' ? isReviewPending(l) : typeof LINE_STATUS !== 'undefined' && LINE_STATUS.isReviewPending?.(l)) ? 'working' : lineState(l)] || 'var(--ink2)'}">
     <aside class="lp-side" id="lpSide" aria-label="The line">
-      <div class="lp-side-top">${projectsToggleHTML()}<button type="button" class="ghost lp-back" data-act="line-back" data-line="${esc(l.id)}"${backTitle ? ` title="${esc(backTitle)}"` : ''}>${ic('left', 16)}<span>${esc(backLabel)}</span></button>${reviewProgress(l)}<button type="button" class="icon-btn lp-fold" data-act="line-fold" aria-label="${S.lineFolded ? 'Expand the line' : 'Fold the line'}" title="${S.lineFolded ? 'Expand the line' : 'Fold the line'}" aria-pressed="${Boolean(S.lineFolded)}">${ic('panel', 18)}</button></div>
+      <div class="lp-side-top">${projectsToggleHTML()}<div class="lp-side-acts">${reviewProgress(l)}<button type="button" class="icon-btn lp-fold" data-act="line-fold" aria-label="${S.lineFolded ? 'Expand the line' : 'Fold the line'}" title="${S.lineFolded ? 'Expand the line' : 'Fold the line'}" aria-pressed="${Boolean(S.lineFolded)}">${ic('panel', 18)}</button></div></div>
       <div class="lp-list" id="lpList">${listHTML(p, l)}</div>
       <div class="lp-topic-side" id="lpTopicSide"></div>
     </aside>
@@ -3793,7 +3912,7 @@ function newLineHTML(p) {
   if (EMBED) {
     return `<div class="lp is-new" id="linePage">
       <aside class="lp-side" aria-label="The line">
-        <div class="lp-side-top">${projectsToggleHTML()}<button type="button" class="ghost lp-back" data-act="line-back">${ic('left', 16)}<span>${esc(p.name)}</span></button></div>
+        <div class="lp-side-top">${projectsToggleHTML()}</div>
         <div class="lp-list"><div class="lps is-empty first last" aria-hidden="true"><span class="lps-node"></span><span class="lps-txt"></span></div></div>
       </aside>
       <header class="lp-head">${projectsToggleHTML()}<h1>This Canvas</h1></header>
@@ -3803,28 +3922,43 @@ function newLineHTML(p) {
       </main>
     </div>`;
   }
+  const freshEntry = typeof document === 'undefined' || !document.querySelector('#view .qs-page');
   if (!HOSTED && typeof quickStartHTML === 'function') {
     if (typeof QS === 'object' && QS) {
       if (QS.projectId !== p.id) { QS.branchTarget = null; QS.triedProject = ''; }
       QS.projectId = p.id;
       QS.explicitNone = false;
+      if (typeof qsReadOrchSaved === 'function') QS.orchOn = qsReadOrchSaved();
+      if (freshEntry && typeof qsConsumeFirstVisitAddOpen === 'function') QS.addOpen = qsConsumeFirstVisitAddOpen();
     }
     return quickStartHTML();
   }
+  const open = typeof QS === 'object' && QS
+    ? (freshEntry && typeof qsConsumeFirstVisitAddOpen === 'function' ? (QS.addOpen = qsConsumeFirstVisitAddOpen()) : Boolean(QS.addOpen))
+    : false;
   const pathText = p.code || p.docsPath || '';
-  const shownPath = pathText ? (typeof shortPath === 'function' ? shortPath(pathText) : pathText) : '';
+  const shownPath = pathText ? (typeof shortPath === 'function' ? shortPath(pathText) : pathText) : p.name;
   return `<div class="page qs-page" id="qsRoot">
     <div class="qs-stage">
       <header class="qs-hero">
-        <div class="qs-mark" aria-hidden="true">${brandMark()}</div>
         <h1 class="qs-title">What should we work on?</h1>
-        <p class="qs-subtitle">${glyph(p, 16)}<strong class="qs-sub-proj">${esc(p.name)}</strong>${shownPath ? `<span class="qs-sub-sep" aria-hidden="true">·</span><code class="qs-sub-path" title="${esc(pathText)}">${esc(shownPath)}</code>` : ''}</p>
       </header>
       <div class="qs-dock">
-        <div class="qs-context-bar" role="toolbar" aria-label="Line destination">
-          <span class="qs-ctx-local">${glyph(p, 16)}<span class="qs-proj-name">${esc(p.name)}</span></span>
-        </div>
         ${composerHTML('home-' + p.id, { placeholder:'Start a new line. Type / for quick starts.', preview:true, on:'newline' })}
+        <div class="qs-panel-shell" id="qsAddShell" data-open="${open}" aria-hidden="${!open}"${open ? '' : ' inert'}>
+          <div class="qs-panel-inner">
+            <section class="qs-add" id="qsAdd" aria-label="Add to this request"></section>
+          </div>
+        </div>
+        <div class="qs-how-shell" id="qsHowShell" data-open="${!open}" aria-hidden="${open}"${open ? ' inert' : ''}>
+          <div class="qs-how-inner">
+            <div class="qs-under-bar" role="toolbar" aria-label="Line destination">
+              <div class="qs-under-left">
+                <span class="qs-meta-btn qs-meta-static" title="${esc(shownPath)}">${glyph(p, 17)}<span class="qs-proj-name">${esc(p.name)}</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>`;
@@ -4005,6 +4139,7 @@ function mountLine(p, r) {
   if (typeof fvPendingTry === 'function') (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fvPendingTry) : fvPendingTry());
   attachPanelOutsideClose();
   if (typeof mountLineBrowser === 'function') mountLineBrowser();
+  if (typeof flPreviewMount === 'function') flPreviewMount();
 }
 function unmountLine() {
   detachPanelOutsideClose();
@@ -4110,6 +4245,7 @@ function refreshLine() {
     if (ta && ta.placeholder !== ph) { ta.placeholder = ph; ta.setAttribute('aria-label', ph); }
     syncComposer(dockForm);
   }
+  if (typeof flPreviewMount === 'function') flPreviewMount();
 }
 function pickStep(l, s, { scroll = true } = {}) {
   const p = project();
@@ -6091,6 +6227,222 @@ function flightToHome(lineId, interrupted) {
     const row = $(`.hl-row[data-row="${CSS.escape(lineId)}"]`);
     hideForFlight($('.hl-track', row));
     flyLine(l, from, to, { title:flipTitle($('.hl-title', row), from.title) });
+  };
+}
+// From Quick Start ("What should we work on?") into the Line it just started:
+// the page never feels left behind — the prompt card morphs smoothly into the Ask while the
+// Line's rail, header, Work card, live panel, and bottom composer glide smoothly into place around it.
+function flightFromQuickStart(lineId) {
+  if (reducedMotion()) return null;
+  const qsRoot = $('#qsRoot'), viewEl = $('#view');
+  const compEl = qsRoot && $('.qs-composer, .qs-dock > .composer', qsRoot);
+  if (!qsRoot || !viewEl || !compEl || typeof viewEl.animate !== 'function') return null;
+  const viewRect = flightRect(viewEl), compRect = flightRect(compEl);
+  if (!viewRect?.width || !compRect?.width) return null;
+  const heroEl = $('.qs-hero', qsRoot), heroRect = heroEl ? flightRect(heroEl) : null;
+  const ctxEl = $('.qs-under-bar, .qs-context-bar', qsRoot), ctxRect = ctxEl ? flightRect(ctxEl) : null;
+  const footEl = $('.qs-foot-hint', qsRoot), footRect = footEl ? flightRect(footEl) : null;
+  const barEl = $('#projbar'), wasBareBar = Boolean(barEl?.classList?.contains('bare'));
+  const barTitleEl = wasBareBar ? $('.projbar-title', barEl) : null, barTitleRect = barTitleEl ? flightRect(barTitleEl) : null;
+
+  const stripIds = node => {
+    node.removeAttribute('id');
+    node.querySelectorAll?.('[id]').forEach(el => el.removeAttribute('id'));
+  };
+  const stage = document.createElement('div');
+  stage.className = 'fly-ghost qs-fly-stage';
+  stage.inert = true;
+  stage.style.cssText = `position:fixed;left:${viewRect.left}px;top:${viewRect.top}px;width:${viewRect.width}px;height:${viewRect.height}px;overflow:hidden;pointer-events:none;z-index:38;`;
+
+  const placePart = (src, rect, cls = '') => {
+    if (!src || !rect || !rect.width || !rect.height) return null;
+    const g = src.cloneNode(true);
+    stripIds(g);
+    if (cls) g.classList.add(...cls.split(' ').filter(Boolean));
+    g.style.position = 'absolute';
+    g.style.left = `${rect.left - viewRect.left}px`;
+    g.style.top = `${rect.top - viewRect.top}px`;
+    g.style.width = `${rect.width}px`;
+    g.style.height = `${rect.height}px`;
+    g.style.margin = '0';
+    g.style.boxSizing = 'border-box';
+    stage.append(g);
+    return g;
+  };
+
+  const ctxGhost = placePart(ctxEl, ctxRect, 'qs-fly-part');
+  const heroGhost = placePart(heroEl, heroRect, 'qs-fly-part');
+  const compGhost = placePart(compEl, compRect, 'qs-fly-part qs-fly-comp qs-composer');
+  const footGhost = placePart(footEl, footRect, 'qs-fly-part');
+  if (compGhost) {
+    compGhost.removeAttribute('data-comp');
+    const srcTa = $('textarea', compEl), dstTa = $('textarea', compGhost);
+    if (srcTa && dstTa) {
+      dstTa.value = srcTa.value;
+      dstTa.style.height = `${flightRect(srcTa).height || srcTa.offsetHeight}px`;
+      dstTa.scrollTop = srcTa.scrollTop;
+    }
+    compGhost.querySelectorAll?.('img').forEach(img => img.classList.add('is-loaded'));
+  }
+
+  let barGhost = null;
+  if (barTitleEl && barTitleRect && barTitleRect.width > 0) {
+    barGhost = barTitleEl.cloneNode(true);
+    stripIds(barGhost);
+    barGhost.classList.add('fly-ghost', 'qs-bar-ghost');
+    barGhost.inert = true;
+    barGhost.style.cssText = `position:fixed;left:${barTitleRect.left}px;top:${barTitleRect.top}px;width:${barTitleRect.width}px;height:${barTitleRect.height}px;margin:0;pointer-events:none;z-index:42;display:flex;align-items:center;`;
+    document.body.append(barGhost);
+    flightCleanups.push(() => barGhost.remove());
+  }
+
+  document.body.append(stage);
+  flightCleanups.push(() => stage.remove());
+
+  return () => {
+    const page = $('#linePage');
+    if (!page) { cleanFlight(); return; }
+    S.flying = true;
+    S.flyMissed = false;
+    if (typeof zoomEnds === 'number') zoomEnds = Math.max(zoomEnds, performance.now() + 620);
+    const anims = [];
+    const play = (el, keyframes, opts) => {
+      if (!el?.animate) return null;
+      const a = el.animate(keyframes, opts);
+      anims.push(a);
+      return a;
+    };
+    let done = false, timer = 0;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      for (const a of anims) { try { a.cancel(); } catch {} }
+      page.classList.remove('qs-entering');
+      cleanFlight();
+      S.flying = false;
+      S.flightEnd = null;
+      if (S.flyMissed) {
+        S.flyMissed = false;
+        refreshAfterChange();
+        pollActivity();
+      }
+    };
+    S.flightEnd = finish;
+    page.classList.add('qs-entering');
+
+    const EASE_OUT_EXPO = 'cubic-bezier(.16, 1, .3, 1)';
+    const EASE_SOFT = 'cubic-bezier(.22, 1, .36, 1)';
+
+    // 1. Pic 1's hero, context strip, foot hint, and standalone bar title clear cleanly away on the same canvas.
+    play(heroGhost, [
+      { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      { opacity:0, transform:'translate3d(0,-28px,0) scale(.95)' },
+    ], { duration:190, easing:'cubic-bezier(.4, 0, .2, 1)', fill:'forwards' });
+    play(ctxGhost, [
+      { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      { opacity:0, transform:'translate3d(0,-14px,0) scale(.975)' },
+    ], { duration:150, easing:'cubic-bezier(.4, 0, .2, 1)', fill:'forwards' });
+    play(footGhost, [
+      { opacity:1, transform:'translate3d(0,0,0)' },
+      { opacity:0, transform:'translate3d(0,12px,0)' },
+    ], { duration:140, easing:'ease-out', fill:'forwards' });
+    play(barGhost, [
+      { opacity:1, transform:'translate3d(0,0,0)' },
+      { opacity:0, transform:'translate3d(-10px,0,0)' },
+    ], { duration:125, easing:'ease-out', fill:'forwards' });
+    if (wasBareBar && $('#projbar')) {
+      $$('#projbar .project-name, #projbar .subnav, #projbar .bar-right').forEach((el, i) => {
+        play(el, [
+          { opacity:0, transform:'translate3d(8px,0,0)' },
+          { opacity:1, transform:'translate3d(0,0,0)' },
+        ], { duration:300, delay:95 + i * 25, easing:EASE_SOFT, fill:'backwards' });
+      });
+    }
+
+    // 2. Hero continuity: pic 1's composer and pic 2's Ask travel on the EXACT same easing curve and vector,
+    // so your words stay locked together as the white composer card seamlessly morphs into the Ask bubble.
+    const thread = $('#lpThread', page);
+    const askEl = thread && $('.lp-ask, .lp-note, [data-step]', thread);
+    const askRect = askEl ? flightRect(askEl) : null;
+    if (askEl && askRect && askRect.width > 0) {
+      const dx = clamp(compRect.left - askRect.left, -260, 260);
+      const dy = clamp(compRect.top - askRect.top, -220, 420);
+      const cmpBar = compGhost && $('.qs-cmp-bar, .cmp-bar', compGhost);
+      play(cmpBar, [{ opacity:1 }, { opacity:0 }], { duration:90, easing:'ease-out', fill:'forwards' });
+      play(compGhost, [
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+        { opacity:0.45, offset:0.24, transform:`translate3d(${(-dx * 0.56).toFixed(1)}px,${(-dy * 0.56).toFixed(1)}px,0) scale(.985)` },
+        { opacity:0, offset:0.44, transform:`translate3d(${(-dx * 0.84).toFixed(1)}px,${(-dy * 0.84).toFixed(1)}px,0) scale(.98)` },
+        { opacity:0, transform:`translate3d(${(-dx).toFixed(1)}px,${(-dy).toFixed(1)}px,0) scale(.98)` },
+      ], { duration:440, easing:EASE_OUT_EXPO, fill:'forwards' });
+      play(askEl, [
+        { opacity:0, transform:`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(1.01)` },
+        { opacity:0.65, offset:0.24, transform:`translate3d(${(dx * 0.44).toFixed(1)}px,${(dy * 0.44).toFixed(1)}px,0) scale(1.004)` },
+        { opacity:1, offset:0.46, transform:`translate3d(${(dx * 0.16).toFixed(1)}px,${(dy * 0.16).toFixed(1)}px,0) scale(1)` },
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      ], { duration:440, easing:EASE_OUT_EXPO, fill:'backwards' });
+      const askKl = askEl.previousElementSibling?.classList?.contains('lp-kl') ? askEl.previousElementSibling : null;
+      play(askKl, [
+        { opacity:0, transform:'translate3d(0,12px,0)' },
+        { opacity:1, transform:'translate3d(0,0,0)' },
+      ], { duration:300, delay:145, easing:EASE_SOFT, fill:'backwards' });
+    } else {
+      play(compGhost, [
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+        { opacity:0, transform:'translate3d(0,-18px,0) scale(.97)' },
+      ], { duration:220, easing:'ease-out', fill:'forwards' });
+    }
+
+    const dockEl = $('.lp-dock', page), dockRect = dockEl ? flightRect(dockEl) : null;
+    if (dockEl && dockRect && dockRect.height > 0) {
+      const dockDy = clamp(compRect.top - dockRect.top, -170, -24);
+      play(dockEl, [
+        { opacity:0, transform:`translate3d(0,${dockDy.toFixed(1)}px,0) scale(.985)` },
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      ], { duration:450, delay:115, easing:EASE_OUT_EXPO, fill:'backwards' });
+    }
+
+    // 3. Pic 2's workspace panels glide smoothly outward from the edges & underneath the Ask.
+    play($('#lpSide', page), [
+      { opacity:0, transform:'translate3d(-26px,0,0)' },
+      { opacity:1, transform:'translate3d(0,0,0)' },
+    ], { duration:400, delay:65, easing:EASE_OUT_EXPO, fill:'backwards' });
+    play($('#lpHead', page), [
+      { opacity:0, transform:'translate3d(0,-18px,0)' },
+      { opacity:1, transform:'translate3d(0,0,0)' },
+    ], { duration:370, delay:60, easing:EASE_OUT_EXPO, fill:'backwards' });
+    for (const el of [$('#lpFilters', page), $('#lpSubLines', page)]) {
+      if (el && !el.hidden) {
+        play(el, [
+          { opacity:0, transform:'translate3d(0,-8px,0)' },
+          { opacity:1, transform:'translate3d(0,0,0)' },
+        ], { duration:310, delay:140, easing:EASE_SOFT, fill:'backwards' });
+      }
+    }
+    if (thread) {
+      let afterAsk = !askEl, idx = 0;
+      for (const child of [...thread.children]) {
+        if (child === askEl) { afterAsk = true; continue; }
+        if (!afterAsk || child.id === 'lpAsks' && !child.children.length) continue;
+        play(child, [
+          { opacity:0, transform:'translate3d(0,22px,0) scale(.985)' },
+          { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+        ], { duration:420, delay:Math.min(280, 145 + idx * 35), easing:EASE_OUT_EXPO, fill:'backwards' });
+        idx += 1;
+      }
+    }
+    const panel = $('#lpPanel', page);
+    if (panel && !panel.hidden) {
+      play(panel, [
+        { opacity:0, transform:'translate3d(44px,0,0) scale(.99)' },
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      ], { duration:470, delay:135, easing:EASE_OUT_EXPO, fill:'backwards' });
+    }
+
+    timer = setTimeout(finish, 660);
+    if (anims.length) Promise.allSettled(anims.map(a => a.finished)).then(finish);
+    else finish();
   };
 }
 

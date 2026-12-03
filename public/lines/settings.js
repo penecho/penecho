@@ -740,6 +740,72 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); e.target.closest('.sys-picker').querySelector('.pk-tile:not([hidden])')?.click(); }
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (e.target.value) { e.target.value = ''; keyFindApply(e.target); } else ACT['key-pick-close'](); }
 });
+// Found models open in a list of our own: a datalist's popup cannot scroll in the Windows app and runs off the window.
+function keyModelBoxHTML(k, s) {
+  const models = k.models || [];
+  return `<span class="sys-combo"><input name="model" value="${esc(k.model)}" placeholder="${esc(s.model || 'model name')}" autocomplete="off" autocapitalize="off" spellcheck="false" required${models.length ? ' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sysKeyModels"' : ''}>${models.length ? `<button type="button" class="sys-combo-open" tabindex="-1" aria-label="Show models">${ic('down', 14)}</button><ul id="sysKeyModels" class="sys-models" role="listbox" hidden>${models.map((m, i) => `<li id="sysKeyModel${i}" role="option" aria-selected="false" data-model="${esc(m)}" title="${esc(m)}">${esc(m)}</li>`).join('')}</ul>` : ''}</span>`;
+}
+// Typing narrows the list; opening it any other way shows every model, the one in the box marked.
+function keyModelsShow(combo, typed = false) {
+  const input = combo.querySelector('input'), list = combo.querySelector('.sys-models'); if (!list) return;
+  const q = typed ? input.value.trim().toLowerCase() : '';
+  let first = null;
+  for (const li of list.children) {
+    li.hidden = Boolean(q) && !li.dataset.model.toLowerCase().includes(q);
+    li.classList.toggle('is-on', li.dataset.model === input.value.trim());
+    if (!li.hidden && !first) first = li;
+  }
+  list.hidden = !first;
+  input.setAttribute('aria-expanded', String(!list.hidden));
+  keyModelsMark(combo, typed ? first : list.querySelector('li.is-on:not([hidden])'));
+}
+function keyModelsMark(combo, li) {
+  const input = combo.querySelector('input');
+  combo.querySelectorAll('.sys-models li[aria-selected="true"]').forEach(x => x.setAttribute('aria-selected', 'false'));
+  if (li) { li.setAttribute('aria-selected', 'true'); li.scrollIntoView({ block:'nearest' }); input.setAttribute('aria-activedescendant', li.id); }
+  else input.removeAttribute('aria-activedescendant');
+}
+function keyModelsHide(combo) {
+  const list = combo?.querySelector('.sys-models'); if (!list || list.hidden) return;
+  list.hidden = true;
+  combo.querySelector('input').setAttribute('aria-expanded', 'false');
+  keyModelsMark(combo, null);
+}
+function keyModelsPick(combo, li) {
+  const input = combo.querySelector('input');
+  input.value = li.dataset.model;
+  if (SET.key) SET.key.model = li.dataset.model;
+  keyModelsHide(combo);
+  input.focus();
+}
+document.addEventListener('focusin', e => { const combo = e.target.closest?.('.sys-combo'); if (combo && e.target.matches('input')) keyModelsShow(combo); });
+document.addEventListener('focusout', e => { const combo = e.target.closest?.('.sys-combo'); if (combo && !combo.contains(e.relatedTarget)) keyModelsHide(combo); });
+document.addEventListener('input', e => { const combo = e.target.closest?.('.sys-combo'); if (combo) keyModelsShow(combo, true); });
+// The list sits inside the Model label, so a click there must not reach the label or the form.
+document.addEventListener('mousedown', e => { if (e.target.closest?.('.sys-combo .sys-models, .sys-combo-open')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const combo = e.target.closest?.('.sys-combo'); if (!combo) return;
+  const li = e.target.closest('.sys-models li');
+  if (li) { e.preventDefault(); keyModelsPick(combo, li); return; }
+  if (e.target.closest('.sys-combo-open')) {
+    e.preventDefault();
+    const input = combo.querySelector('input');
+    if (combo.querySelector('.sys-models').hidden) { keyModelsShow(combo); input.focus(); } else keyModelsHide(combo);
+    return;
+  }
+  if (e.target.matches('input') && combo.querySelector('.sys-models')?.hidden) keyModelsShow(combo);
+});
+document.addEventListener('keydown', e => {
+  const combo = e.target.closest?.('.sys-combo'), list = combo?.querySelector('.sys-models'); if (!list || e.isComposing) return;
+  const shown = [...list.children].filter(li => !li.hidden), at = list.querySelector('li[aria-selected="true"]');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (list.hidden) { keyModelsShow(combo); return; }
+    const i = shown.indexOf(at), step = e.key === 'ArrowDown' ? 1 : -1;
+    keyModelsMark(combo, shown[i < 0 ? (step > 0 ? 0 : shown.length - 1) : Math.min(shown.length - 1, Math.max(0, i + step))]);
+  } else if (e.key === 'Enter' && !list.hidden && at) { e.preventDefault(); keyModelsPick(combo, at); }
+  else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); keyModelsHide(combo); }
+});
 function keyFormHTML() {
   const k = SET.key;
   if (k.picking) return keyPickerHTML();
@@ -750,7 +816,7 @@ function keyFormHTML() {
       ${s.id === 'custom' ? seg('key-format', 'format', [['openai', 'OpenAI format'], ['anthropic', 'Anthropic format']]) : s.regions.length > 1 ? seg('key-region', 'region', s.regions.map((r, i) => [i, r.label])) : ''}
       <span class="sys-gap"></span><button type="button" class="link" data-act="key-change">Change</button></div>
     <label class="sys-wide"><span>Address</span><input name="url" value="${esc(k.url)}" placeholder="https://…/v1" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
-    <label><span>Model</span><span class="sys-inline"><input name="model" list="sysKeyModels" value="${esc(k.model)}" placeholder="${esc(s.model || 'model name')}" autocomplete="off" autocapitalize="off" spellcheck="false" required><datalist id="sysKeyModels">${(k.models || []).map(m => `<option value="${esc(m)}"></option>`).join('')}</datalist><button type="button" class="btn sm" data-act="key-models" ${k.busy ? 'disabled' : ''}>List models</button></span></label>
+    <label><span>Model</span><span class="sys-inline">${keyModelBoxHTML(k, s)}<button type="button" class="btn sm" data-act="key-models" ${k.busy ? 'disabled' : ''}>List models</button></span></label>
     ${local ? '' : `<label class="sys-wide"><span>API key</span><span class="sys-inline"><input name="key" type="password" value="${esc(k.key)}" placeholder="${k.id && k.hasKey ? 'Saved. Type a new one to replace it.' : 'Paste your key'}" autocomplete="off" ${k.id && k.hasKey ? '' : 'required'}>${keyUrl ? `<a class="sys-get-key" href="${esc(keyUrl)}" target="_blank" rel="noopener noreferrer">Get a key ↗</a>` : ''}</span></label>`}
     ${k.id ? '' : `<label class="sys-check sys-wide"><input type="checkbox" name="useNow" ${k.useNow ? 'checked' : ''}><span>Use for Canvas AI right away</span></label>`}
     ${k.said ? `<p class="sys-said ${k.ok ? 'ok' : 'bad'}" role="status">${k.ok ? ic('check', 14) : ''}${esc(k.said)}</p>` : ''}
@@ -1014,9 +1080,14 @@ async function keyBusy(fn) {
   const k = SET.key; if (!k || k.busy) return;
   k.busy = true; k.said = ''; settingsRender();
   try { await fn(k); } catch (error) { k.said = error.message; k.ok = false; }
-  if (SET.key === k) { k.busy = false; settingsRender(); }
+  if (SET.key !== k) return;
+  k.busy = false; settingsRender();
+  // Found models open at once under Model, ready to pick.
+  const combo = k.showModels && $('.sys-form[data-form="key"] .sys-combo');
+  if (combo) { combo.querySelector('input').focus(); keyModelsShow(combo); }
+  k.showModels = false;
 }
-ACT['key-models'] = () => { const connection = keyFormRead(); keyBusy(async k => { const r = await settingsCall('/connections/models', { id:k.id, connection }); k.models = r.models || []; k.said = `${k.models.length} models found. Pick one in Model.`; k.ok = true; }); };
+ACT['key-models'] = () => { const connection = keyFormRead(); keyBusy(async k => { const r = await settingsCall('/connections/models', { id:k.id, connection }); k.models = r.models || []; k.said = `${k.models.length} models found. Pick one in Model.`; k.ok = true; k.showModels = k.models.length > 0; }); };
 ACT['key-test'] = () => { const connection = keyFormRead(); keyBusy(async k => { const r = await settingsCall('/connections/test', { id:k.id, connection }); k.said = r.message || 'It answered.'; k.ok = true; }); };
 function keySave() {
   const connection = keyFormRead();
@@ -1739,7 +1810,9 @@ function sysNavHTML(now) {
   const tabs = sysTabs();
   return SYS_GROUPS.map(([group, label]) => {
     const list = tabs.filter(t => t.group === group);
-    return list.length ? `<div class="sysm-group" role="presentation"><div class="sysm-group-label" aria-hidden="true">${label}</div>${list.map(t => `<button type="button" id="sysTab-${t.id}" role="tab" aria-selected="${t.id === now}" aria-controls="sysPanel" tabindex="${t.id === now ? 0 : -1}" data-act="settings-tab" data-tab="${t.id}"${t.title ? ` title="${t.title}"` : ''}>${ic(t.icon, 16)}<span>${t.label}</span>${sysNavBadgeHTML(t.id)}</button>`).join('')}</div>` : '';
+    // The desktop app's Check for updates closes the App group: the Windows app shows no menu bar, so this is its way in.
+    const more = group === 'app' && typeof desktopUpdateNavHTML === 'function' ? desktopUpdateNavHTML() : '';
+    return list.length ? `<div class="sysm-group" role="presentation"><div class="sysm-group-label" aria-hidden="true">${label}</div>${list.map(t => `<button type="button" id="sysTab-${t.id}" role="tab" aria-selected="${t.id === now}" aria-controls="sysPanel" tabindex="${t.id === now ? 0 : -1}" data-act="settings-tab" data-tab="${t.id}"${t.title ? ` title="${t.title}"` : ''}>${ic(t.icon, 16)}<span>${t.label}</span>${sysNavBadgeHTML(t.id)}</button>`).join('')}${more}</div>` : '';
   }).join('');
 }
 // Drawn into a layer of its own over the page. Each part is written only when it changed, so a button you are on stays put,

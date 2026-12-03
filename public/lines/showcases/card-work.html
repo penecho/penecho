@@ -1,0 +1,296 @@
+<!doctype html>
+<!-- MIT License · PenEcho Showcase -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PenEcho · Work Notes</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#f4f6fa;color:#1d2330;-webkit-font-smoothing:antialiased;
+  font:400 16px/1.55 Inter,-apple-system,"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif}
+.stage{position:fixed;inset:0;display:flex;flex-direction:column;background-color:#f4f6fa;
+  background-image:radial-gradient(120% 80% at 50% -14%,#fbfcfe 0%,rgba(251,252,254,0) 62%),
+    radial-gradient(circle,#cbd5e1 1px,transparent 1.5px);
+  background-size:100% 100%,18px 18px;background-position:0 0,3px 3px}
+/* floating canvas bar */
+.bar{position:absolute;z-index:9;top:15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;
+  max-width:calc(100% - 24px);padding:8px 12px 8px 12px;border:1px solid #e4e9f1;border-radius:999px;background:rgba(255,255,255,.95);
+  box-shadow:0 1px 2px rgba(15,23,42,.05),0 16px 32px -22px rgba(15,23,42,.55);font-size:12.5px;line-height:1;color:#64748b;white-space:nowrap}
+.bar .dot{width:9px;height:9px;border-radius:3px;background:linear-gradient(135deg,#db2777,#ea580c);transform:rotate(45deg);flex:none}
+.bar b{color:#0f172a;font-weight:650;letter-spacing:.01em}
+.bar .sep{width:1px;height:13px;background:#e2e8f0;flex:none}
+.pill{display:inline-flex;align-items:center;gap:.35em;padding:5px 10px 5px 11px;border-radius:999px;background:#f1f5f9;
+  color:#475569;font-weight:600;font-size:11.5px;font-variant-numeric:tabular-nums;transition:background .2s ease}
+.pill b{color:#0f172a;font-weight:700}
+.pill.is-full{background:#e7f6ef;color:#0f766e}
+.pill.is-full b{color:#0b5f5a}
+.deck{--pad:40px;--gap:26px;--cardH:min(calc(100vh - 130px),calc((100vw - 106px) / 2 / .75));
+  flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:var(--gap);padding:0 var(--pad)}
+/* the note card */
+.nc{position:relative;flex:none;display:flex;flex-direction:column;width:calc(var(--cardH) * .75);height:var(--cardH);
+  font-size:calc(var(--cardH) * .0262);line-height:1.5;color:var(--ink);border-radius:1.4em;
+  overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.05),0 24px 48px -30px rgba(15,23,42,.5),0 0 0 1px rgba(15,23,42,.045);
+  transition:transform .25s ease,box-shadow .25s ease}
+.nc{--ink:#1d2330;--muted:#6b7280;--line:#eae7e1;--paper:#fff}
+.nc:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,42,.05),0 30px 56px -32px rgba(15,23,42,.55),0 0 0 1px rgba(15,23,42,.05)}
+.nc--note{background:linear-gradient(180deg,#ffffff 0%,var(--paper) 55%,#fdfcfb 100%);border-radius:1.4em}
+.nc--note::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--accent);z-index:2}
+/* head = date badge + label + title */
+.head{position:relative;flex:none;display:grid;grid-template-columns:auto 1fr;gap:.88em;
+  padding:1.35em 1.65em .28em calc(1.65em + 8px)}
+.date{display:grid;place-items:center;width:3.15em;padding:.44em 0 .5em;border-radius:.72em;
+  background:var(--accent-soft);color:var(--accent-deep);box-shadow:inset 0 0 0 1.5px var(--accent-line);text-align:center}
+.date b{display:block;font:700 1.66em/1 Inter,-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.date span{display:block;margin-top:.22em;font:700 .66em/1 inherit;letter-spacing:.16em;text-transform:uppercase}
+.headtext{min-width:0;padding-top:.1em}
+.kicker{display:flex;align-items:center;gap:.5em;min-height:1.7em;font-size:.74em;font-weight:650;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:.34em;padding:.2em .72em .2em .52em;border-radius:999px;
+  box-shadow:inset 0 0 0 1.5px var(--accent-line);color:var(--accent-deep);font-size:1em;font-weight:700;
+  letter-spacing:.03em;text-transform:none;background:#fff}
+.chip i{font-style:normal;font-size:1.06em;line-height:1}
+.kind{margin-left:auto;letter-spacing:.1em}
+.title{margin:.36em 0 0;font:750 1.48em/1.15 Inter,-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.02em;color:#141a27;overflow-wrap:break-word}
+/* body */
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:.65em;padding:.4em 1.65em .5em calc(1.65em + 8px);overflow:hidden}
+.lead{margin:0;font-size:.9em;line-height:1.5;color:#4a5262}
+.lead b{font-weight:650;color:var(--accent-deep)}
+.lead .sep-dot{color:#c3cad6;padding:0 .34em 0 .16em}
+section{display:flex;flex-direction:column;gap:.4em;min-height:0}
+h3{margin:0;display:flex;align-items:center;gap:.6em;font:700 .73em/1.2 Inter,-apple-system,"SF Pro Text",
+  "Helvetica Neue",Arial,sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#8b93a3}
+h3::after{content:"";flex:1;height:1.5px;border-radius:2px;background:linear-gradient(90deg,var(--accent-line),rgba(255,255,255,0))}
+.count{order:3;font-size:1.02em;letter-spacing:.02em;text-transform:none;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+/* numbered decisions */
+.points ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.36em}
+.points li{display:flex;gap:.6em;font-size:.9em;line-height:1.42;color:#2b3140}
+.points .num{flex:none;display:grid;place-items:center;width:1.62em;height:1.62em;margin-top:.02em;border-radius:50%;
+  background:var(--accent-soft);color:var(--accent-deep);box-shadow:inset 0 0 0 1.5px var(--accent-line);
+  font:700 .82em/1 Inter,-apple-system,"SF Pro Text",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.points b{font-weight:650;color:#141a27}
+/* checkable items */
+.checklist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.1em}
+.item{--padY:.3em;position:relative;display:flex;align-items:flex-start;gap:.62em;
+  padding:var(--padY) .45em var(--padY) .3em;border-radius:.5em;
+  font-size:.9em;line-height:1.38;color:#2b3140;cursor:pointer;transition:background .15s ease}
+.roomy .item{--padY:.6em}
+.item:hover{background:#faf8f5}
+.item input{position:absolute;left:0;top:var(--padY);width:1.5em;height:1.5em;margin:0;opacity:0;cursor:pointer;z-index:1}
+.sub{display:block;margin-top:.14em;font-size:.92em;color:#98a1ae}
+.box{flex:none;display:grid;place-items:center;width:1.2em;height:1.2em;margin-top:.06em;border-radius:.32em;
+  background:#fff;box-shadow:inset 0 0 0 1.6px #cbd2dc;color:transparent;
+  transition:background .16s ease,box-shadow .16s ease,color .16s ease}
+.box::after{content:"✓";font:700 .82em/1 Inter,-apple-system,Arial,sans-serif;transform:translateY(-.02em)}
+.item input:checked+.box{background:var(--accent);box-shadow:inset 0 0 0 1.6px var(--accent);color:#fff}
+.item input:focus-visible+.box{outline:2px solid var(--accent-deep);outline-offset:2px}
+.txt{min-width:0}
+.item input:checked~.txt{color:#9aa3af;text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:#c3cad6}
+.item .who{color:#8b93a3;font-weight:600}
+.item input:checked~.txt .who{color:#b3bac4}
+/* callouts */
+.callout{border-radius:.7em;border-left:.28em solid var(--tone);background:var(--wash);padding:.62em .85em .68em;
+  font-size:.85em;line-height:1.45;flex:none}
+.callout b{display:block;font-size:.82em;letter-spacing:.11em;text-transform:uppercase;color:var(--tone);margin-bottom:.24em}
+.callout p{margin:0;color:#3d4352}
+.callout code,.checklist code{font:.88em/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(15,23,42,.06);
+  padding:.08em .32em;border-radius:.3em;color:#1f2937;white-space:nowrap}
+.callout code{background:rgba(255,255,255,.72)}
+.tone-open{--tone:#db2777;--wash:#fcebf3}
+.tone-warning{--tone:#d97706;--wash:#fdf4e7}
+/* exit criteria strip */
+.criteria{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.3em .55em;padding:.55em .7em;border-radius:.6em;
+  background:#faf9f7;box-shadow:inset 0 0 0 1.5px #efece6;font-size:.78em;line-height:1.35;color:#4a5262}
+.criteria .lbl{font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.88em;color:#8b93a3}
+.criteria span.val{display:inline-flex;align-items:center;gap:.35em;font-variant-numeric:tabular-nums;color:#2b3140;font-weight:600}
+.criteria span.val::before{content:"";width:.42em;height:.42em;border-radius:50%;background:var(--accent);opacity:.55}
+/* foot */
+.foot{flex:none;display:flex;align-items:center;gap:.7em;padding:.66em 1.65em .78em calc(1.65em + 8px);border-top:1px solid var(--line);
+  font-size:.68em;letter-spacing:.07em;text-transform:uppercase;color:#64748b}
+.brand{display:flex;align-items:center;gap:.5em;font-weight:700;letter-spacing:.16em;color:#6b7280}
+.brand i{width:.62em;height:.62em;border-radius:.16em;background:var(--accent);transform:rotate(45deg)}
+.tags{flex:1;display:flex;justify-content:center;gap:.65em;min-width:0;overflow:hidden;white-space:nowrap}
+.tags span::before{content:"#";color:var(--accent)}
+.stamp{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  html,body{height:auto;min-height:100%;overflow:auto}
+  .stage{position:relative;min-height:100vh}
+  .bar{position:fixed;top:10px;font-size:11px;gap:7px;padding:6px 10px;box-shadow:0 2px 4px rgba(15,23,42,.06),0 10px 22px -14px rgba(15,23,42,.5)}
+  .deck{flex:none;flex-direction:column;gap:16px;padding:56px 14px 20px;
+    --cardH:min(600px,calc((100vw - 28px) / .75))}
+  .nc{width:calc(var(--cardH) * .75);height:var(--cardH);font-size:calc(var(--cardH) * .0262)}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bar" role="status">
+    <span class="dot" aria-hidden="true"></span>
+    <b>Work Notes</b>
+    <span class="sep" aria-hidden="true"></span>
+    <span>Click a checkbox to tick it off</span>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="pill" id="prog" aria-live="polite"><b id="progNum">5 / 11</b> done</span>
+  </div>
+
+  <main class="deck">
+    <article class="nc nc--note" id="workA"
+      style="--accent:#db2777;--accent-deep:#a3185a;--accent-soft:#fcebf3;--accent-line:#f6c2da">
+      <header class="head">
+        <div class="date" aria-label="3 December"><b>03</b><span>Dec</span></div>
+        <div class="headtext">
+          <div class="kicker">
+            <span class="chip"><i aria-hidden="true">◷</i>Meeting</span>
+            <span class="kind">Note</span>
+          </div>
+          <h1 class="title">Q4 Launch Readiness Sync</h1>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead"><b>Thu 3 Dec</b><span class="sep-dot">·</span>10:00–10:45
+          <span class="sep-dot">·</span>Launch room — design, growth, support, release.</p>
+
+        <section class="points">
+          <h3>Decided</h3>
+          <ol>
+            <li><b class="num" aria-hidden="true">1</b><span>Launch stays on <b>8 December</b>; any further slip needs a
+              written risk note from the owner.</span></li>
+            <li><b class="num" aria-hidden="true">2</b><span>Pricing page ships behind a flag to <b>10% of traffic</b>
+              before it goes wide.</span></li>
+            <li><b class="num" aria-hidden="true">3</b><span>Support covers launch week with <b>two extra agents</b> on
+              the early shift.</span></li>
+          </ol>
+        </section>
+
+        <section class="checklist-wrap">
+          <h3>Action items <span class="count" id="countA">3 / 5</span></h3>
+          <ul class="checklist" id="listA">
+            <li><label class="item"><input type="checkbox" checked>
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Lock pricing-page copy with legal <span class="who">· Leah</span></span></label></li>
+            <li><label class="item"><input type="checkbox" checked>
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Run the migration dry-run on staging <span class="who">· Priya</span></span></label></li>
+            <li><label class="item"><input type="checkbox" checked>
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Brief support on the refund macro <span class="who">· Sam</span></span></label></li>
+            <li><label class="item"><input type="checkbox">
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Cut the <b>4.2.0</b> release branch <span class="who">· you</span></span></label></li>
+            <li><label class="item"><input type="checkbox">
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Send the launch note to all-hands <span class="who">· you</span></span></label></li>
+          </ul>
+        </section>
+
+        <aside class="callout tone-open">
+          <b>Still open</b>
+          <p>Finance sign-off on the paid test budget is outstanding — needed before the spend starts on 5 Dec.</p>
+        </aside>
+      </div>
+      <footer class="foot">
+        <span class="brand"><i aria-hidden="true"></i>PenEcho</span>
+        <span class="tags"><span>launch</span><span>planning</span></span>
+        <span class="stamp">Updated 03 Dec</span>
+      </footer>
+    </article>
+
+    <article class="nc nc--note" id="workB"
+      style="--accent:#ea580c;--accent-deep:#b3430a;--accent-soft:#fdf0e7;--accent-line:#f8cba9">
+      <header class="head">
+        <div class="date" aria-label="4 December"><b>04</b><span>Dec</span></div>
+        <div class="headtext">
+          <div class="kicker">
+            <span class="chip"><i aria-hidden="true">☑</i>To-do</span>
+            <span class="kind">Note</span>
+          </div>
+          <h1 class="title">Release Rollout Checklist</h1>
+        </div>
+      </header>
+      <div class="body">
+        <p class="lead">Ship <b>4.2.0</b><span class="sep-dot">·</span>Fri 14:00 UTC
+          <span class="sep-dot">·</span>owner: release-ops</p>
+
+        <section class="checklist-wrap">
+          <h3>Rollout tasks <span class="count" id="countB">2 / 6</span></h3>
+          <ul class="checklist roomy" id="listB">
+            <li><label class="item"><input type="checkbox" checked>
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Tag <b>4.2.0-rc2</b> and freeze <code>main</code></span></label></li>
+            <li><label class="item"><input type="checkbox" checked>
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Run the migration on staging with prod-sized data</span></label></li>
+            <li><label class="item"><input type="checkbox">
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Open the canary to <b>5%</b> of traffic and start the hold timer
+                <span class="sub">Deploy bot: /canary 5</span></span></label></li>
+            <li><label class="item"><input type="checkbox">
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Watch error rate and p95 latency dashboards</span></label></li>
+            <li><label class="item"><input type="checkbox">
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Post in <code>#release-notes</code> and refresh the docs
+                <span class="sub">Changelog + the API diff page</span></span></label></li>
+            <li><label class="item"><input type="checkbox">
+              <span class="box" aria-hidden="true"></span>
+              <span class="txt">Promote to <b>100%</b> once the hold window passes</span></label></li>
+          </ul>
+        </section>
+
+        <div class="criteria">
+          <span class="lbl">Done when</span>
+          <span class="val">p95 &lt; 400 ms</span>
+          <span class="val">errors &lt; 1%</span>
+          <span class="val">no rollback</span>
+        </div>
+
+        <aside class="callout tone-warning">
+          <b>Warning</b>
+          <p>30-minute canary hold: do not promote early. Roll back if the error rate crosses 1% at any point.</p>
+        </aside>
+      </div>
+      <footer class="foot">
+        <span class="brand"><i aria-hidden="true"></i>PenEcho</span>
+        <span class="tags"><span>release</span><span>ops</span></span>
+        <span class="stamp">Draft 04 Dec</span>
+      </footer>
+    </article>
+  </main>
+</div>
+<script>
+(function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.checklist input[type="checkbox"]'));
+  var prog = document.getElementById('prog');
+  var progNum = document.getElementById('progNum');
+  var countA = document.getElementById('countA');
+  var countB = document.getElementById('countB');
+
+  function tally(list) {
+    var items = list.querySelectorAll('input[type="checkbox"]');
+    var done = 0;
+    Array.prototype.forEach.call(items, function (box) { if (box.checked) done++; });
+    return [done, items.length];
+  }
+
+  function sync() {
+    var a = tally(document.getElementById('listA'));
+    var b = tally(document.getElementById('listB'));
+    var done = a[0] + b[0];
+    var total = a[1] + b[1];
+    var allText = done + ' / ' + total;
+    progNum.textContent = allText;
+    countA.textContent = a[0] + ' / ' + a[1];
+    countB.textContent = b[0] + ' / ' + b[1];
+    prog.classList.toggle('is-full', done === total);
+    prog.setAttribute('aria-label', allText + ' action items done');
+  }
+
+  boxes.forEach(function (box) { box.addEventListener('change', sync); });
+  sync();
+})();
+</script>
+</body>
+</html>

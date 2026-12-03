@@ -556,7 +556,7 @@ class Store {
     const prefix = (title.match(/[A-Za-z0-9]/g) || ["T"]).slice(0, 2).join("").toUpperCase().padEnd(2, "T");
     const memory = path.join(docs, "MEMORY.md");
     if (!skipMemory && !fs.existsSync(memory)) writeAtomic(memory, Memory.initialMemory(title, prefix, L.versionOf(docs)));
-    try { if (!skipMemory) Memory.installTool(docs); require("../slides.js").installSlideRules(path.join(docs, Memory.TOOL_DIR)); require("../prototype-rules.js").installPrototypeRules(path.join(docs, Memory.TOOL_DIR)); require("./agent-help.js").install(path.join(docs, Memory.TOOL_DIR)); } catch { /* Put in place again on the next look at the folder. */ }
+    try { if (!skipMemory) Memory.installTool(docs); require("../slides.js").installSlideRules(path.join(docs, Memory.TOOL_DIR)); require("../slide-templates-catalog.js").installSlideTemplateRules(path.join(docs, Memory.TOOL_DIR)); require("../prototype-rules.js").installPrototypeRules(path.join(docs, Memory.TOOL_DIR)); require("../ui-templates.js").installUiTemplateRules(path.join(docs, Memory.TOOL_DIR)); require("./agent-help.js").install(path.join(docs, Memory.TOOL_DIR)); } catch { /* Put in place again on the next look at the folder. */ }
     const project = {
       id:`p${crypto.randomBytes(6).toString("hex")}`, name:title, color:COLORS[this.projects.length % COLORS.length], docsPath:docs, codePaths:code ? [code] : [],
       pinned:false, createdAt:Date.now(), lastOpenedAt:Date.now(), prefix, seq:1, defaultAgent:"", roles:{}, autoWake:true, offerSkill:true,
@@ -1211,7 +1211,7 @@ class Store {
   }
   ensureMemory(project) {
     if (!this.exists(project, "MEMORY.md")) this.writeText(project, "MEMORY.md", Memory.initialMemory(project.name, project.prefix, this.layoutOf(project)));
-    try { Memory.installTool(project.docsPath); require("../slides.js").installSlideRules(path.join(project.docsPath, Memory.TOOL_DIR)); require("../prototype-rules.js").installPrototypeRules(path.join(project.docsPath, Memory.TOOL_DIR)); require("./agent-help.js").install(path.join(project.docsPath, Memory.TOOL_DIR)); } catch { /* A folder it cannot write to is left alone. */ }
+    try { Memory.installTool(project.docsPath); require("../slides.js").installSlideRules(path.join(project.docsPath, Memory.TOOL_DIR)); require("../slide-templates-catalog.js").installSlideTemplateRules(path.join(project.docsPath, Memory.TOOL_DIR)); require("../prototype-rules.js").installPrototypeRules(path.join(project.docsPath, Memory.TOOL_DIR)); require("../ui-templates.js").installUiTemplateRules(path.join(project.docsPath, Memory.TOOL_DIR)); require("./agent-help.js").install(path.join(project.docsPath, Memory.TOOL_DIR)); } catch { /* A folder it cannot write to is left alone. */ }
   }
   // What a Line's Work files say about questions: whether any is open, whether any is ticked, and each Work's file as it was read.
   // Kept for as long as the watcher names none of the files it was made from (the Line's file, each Work's file, wherever it is, and the
@@ -1343,6 +1343,8 @@ class Store {
         const toolDir = path.join(project.docsPath, Memory.TOOL_DIR);
         require("../slides.js").installSlideRules(toolDir);
         require("../prototype-rules.js").installPrototypeRules(toolDir);
+        require("../slide-templates-catalog.js").installSlideTemplateRules(toolDir);
+        require("../ui-templates.js").installUiTemplateRules(toolDir);
         require("./agent-help.js").install(toolDir);
       } catch { /* A folder it cannot write to is left alone. */ }
     }

@@ -58,8 +58,8 @@
       큰 작업을 나누고 실제 작업 평가와 모델 가격을 기준으로 각 부분을 가장 경제적인 에이전트에 배정하며, 완료된 실행마다 학습해 더 낮은 비용으로 품질을 유지합니다.
     </td>
     <td width="50%" valign="top">
-      <strong>4. 인터랙티브 AI Canvas</strong><br><br>
-      클릭 가능한 프로토타입을 조작하고, 이미지에 직접 주석을 달거나 편집하며, Canvas에서 AI와 시각적으로 작업하세요. 에이전트가 프롬프트와 함께 당신의 표시를 보고 그 자리에서 업데이트합니다.
+      <strong>4. 인터랙티브 AI Canvas 및 템플릿</strong><br><br>
+      내장 템플릿으로 UI 디자인, 5장 구성 PPT 슬라이드, 다이어그램, 클릭 가능한 프로토타입을 생성하거나 Canvas에서 이미지에 직접 표시하세요. 에이전트가 프롬프트와 함께 표시를 보고 그 자리에서 업데이트합니다.
     </td>
   </tr>
 </table>
@@ -100,7 +100,7 @@ Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp 및 P
 
 액세스 코드를 정하고 프로젝트 폴더를 연 뒤, **설정 → Agents**에서 에이전트를 추가하세요. 이미 구독 중인 에이전트 플랜, 개인 API 키, 또는 PenEcho 모델을 사용할 수 있습니다.
 
-1.5.1 새 기능: Line별 데스크톱 내장 브라우저, 기본으로 켜지고 기억되는 Orchestrator가 포함된 빠른 시작, 다중 코드 폴더 프로젝트, Work별 중지 및 즉시 보관, 프로젝트로 복사와 문서 폴더별 읽음 표시, Work 결과의 LaTeX, Windows DeepSeek Harness 감지와 Antigravity ACP/stream-json 선택, Canvas 보기 모드 및 Cloud와 Canvas/MCP 개선, 대규모 프로젝트 로딩 속도 향상. 자세한 내용은 [변경 로그](../../CHANGELOG.md#151)를 확인하세요.
+1.5.1 새 기능: 새롭게 개편된 빠른 시작 `+` 갤러리의 20종 UI 디자인 템플릿 및 13종 5장 PPT 템플릿(각 4가지 색상 팔레트)과 라이브 쇼케이스, Line별 데스크톱 내장 브라우저, 기본 활성화 Orchestrator 및 다중 코드 폴더 프로젝트, 통합 프로젝트 홈과 즉시 실행되는 인터랙티브 Canvas 예제, Windows 시스템 트레이 및 설정 내 업데이트 확인, Work별 중지, 프로젝트로 복사 및 Line 레일의 에이전트 아바타, Work 결과의 LaTeX, Windows DeepSeek Harness 감지와 Antigravity ACP/stream-json 선택, Canvas 보기 모드 및 간소화된 상단 바, 대규모 프로젝트 로딩 속도 향상. 자세한 내용은 [변경 로그](../../CHANGELOG.md#151)를 확인하세요.
 
 ### 소스에서 실행하기
 

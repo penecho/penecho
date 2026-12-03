@@ -1,0 +1,547 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="terracotta-linen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa Solis — Stay where the light lingers</title>
+<style>
+:root,html[data-palette="terracotta-linen"]{
+  --bg:#F8F4EE;--surface:#FFFFFF;--surface-2:#F2EBE1;--surface-3:#E9DFD2;
+  --ink:#231E1A;--ink-2:#584D45;--ink-3:#73665C;--line:#E6DCCF;--line-2:#D3C5B4;
+  --accent:#B55D3B;--accent-text:#9C4A2B;--btn:#B55D3B;--on-btn:#FFFFFF;--accent-soft:rgba(181,93,59,.10);--accent-mid:rgba(181,93,59,.28);
+  --ok:#4D6B3A;--nav:rgba(248,244,238,.86);
+  --sky1:#F3D9BF;--sky2:#FBEFE2;--sun:#E89A5B;--far:#E2C3A6;--mid:#D19D7A;--near:#B9774F;
+  --wall:#FBF6EF;--wall2:#EBDDCB;--shade:#8C4A30;--roof:#B55D3B;--water:#C9B8A4;--glow:#F6C27E;
+  --shadow:0 1px 2px rgba(35,30,26,.05),0 18px 40px -24px rgba(35,30,26,.28);
+  color-scheme:light;
+}
+html[data-palette="coastal-slate"]{
+  --bg:#F4F7F8;--surface:#FFFFFF;--surface-2:#E8EFF1;--surface-3:#DAE5E8;
+  --ink:#172226;--ink-2:#44555B;--ink-3:#5C6E74;--line:#DCE5E8;--line-2:#C3D1D6;
+  --accent:#2B6B7C;--accent-text:#235C6B;--btn:#2B6B7C;--on-btn:#FFFFFF;--accent-soft:rgba(43,107,124,.10);--accent-mid:rgba(43,107,124,.28);
+  --ok:#2E6B4A;--nav:rgba(244,247,248,.86);
+  --sky1:#CFE2E8;--sky2:#EEF5F7;--sun:#F0C27A;--far:#B9D0D7;--mid:#8DB0BA;--near:#5E8D9A;
+  --wall:#FFFFFF;--wall2:#E1EAED;--shade:#2B5A67;--roof:#2B6B7C;--water:#7FA8B4;--glow:#F4D59C;
+  --shadow:0 1px 2px rgba(23,34,38,.05),0 18px 40px -24px rgba(23,34,38,.28);
+  color-scheme:light;
+}
+html[data-palette="olive-villa"]{
+  --bg:#F6F6F0;--surface:#FFFFFF;--surface-2:#ECEDE2;--surface-3:#E0E2D3;
+  --ink:#1E2219;--ink-2:#4A5240;--ink-3:#626B57;--line:#E1E3D6;--line-2:#CACDB9;
+  --accent:#5C6F47;--accent-text:#4E5F3C;--btn:#5C6F47;--on-btn:#FFFFFF;--accent-soft:rgba(92,111,71,.11);--accent-mid:rgba(92,111,71,.30);
+  --ok:#5C6F47;--nav:rgba(246,246,240,.86);
+  --sky1:#E6E4CC;--sky2:#F6F5EA;--sun:#E3B866;--far:#CFD1B5;--mid:#A7AE88;--near:#7A8761;
+  --wall:#FBFAF3;--wall2:#E7E5D4;--shade:#4A5937;--roof:#8E6E4B;--water:#AEB79A;--glow:#EFD08E;
+  --shadow:0 1px 2px rgba(30,34,25,.05),0 18px 40px -24px rgba(30,34,25,.28);
+  color-scheme:light;
+}
+html[data-palette="twilight-amber"]{
+  --bg:#141210;--surface:#1F1C18;--surface-2:#28241F;--surface-3:#332E27;
+  --ink:#F5EFE6;--ink-2:#CFC5B7;--ink-3:#A79C8D;--line:#2F2A24;--line-2:#433C33;
+  --accent:#D4954B;--accent-text:#E3AA66;--btn:#D4954B;--on-btn:#1A140D;--accent-soft:rgba(212,149,75,.13);--accent-mid:rgba(212,149,75,.32);
+  --ok:#A9C48A;--nav:rgba(20,18,16,.86);
+  --sky1:#3A2A26;--sky2:#6B4433;--sun:#E8A658;--far:#4A3A33;--mid:#382D27;--near:#2A221D;
+  --wall:#594A3D;--wall2:#463A30;--shade:#1B1612;--roof:#8C5A33;--water:#2E3438;--glow:#F2B866;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 44px -22px rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+:root{--serif:ui-serif,serif;--sans:ui-sans-serif,system-ui,sans-serif;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{font:15px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background .3s,color .3s}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+svg{display:block}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.serif{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+
+.nav{position:sticky;top:0;z-index:20;background:var(--nav);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:36px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font:500 21px var(--serif);letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.brand svg{width:28px;height:28px}
+.tabs{display:flex;gap:26px}
+.tabs button{position:relative;font-size:14px;font-weight:550;color:var(--ink-3);padding:6px 0;letter-spacing:.01em}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-current=page]{color:var(--ink)}
+.tabs button[aria-current=page]:after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--accent);border-radius:2px}
+.nav-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;font-weight:600;font-size:14px;transition:background .2s,transform .15s,box-shadow .2s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn-p{background:var(--btn);color:var(--on-btn)}
+.btn-p:hover{box-shadow:0 10px 24px -10px var(--accent)}
+.btn-g{border:1px solid var(--line-2);background:var(--surface)}
+.btn-g:hover{border-color:var(--ink-3)}
+.btn-s{height:36px;padding:0 16px;font-size:13px}
+.lnk{font-size:14px;font-weight:550;color:var(--ink-2)}
+.lnk:hover{color:var(--ink)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1fr 1.08fr;gap:56px;align-items:center;padding:64px 0 0}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-text);font-weight:600}
+.hero h1{font:400 clamp(46px,5.6vw,76px)/1.02 var(--serif);letter-spacing:-.025em;margin:18px 0 22px}
+.hero h1 i{color:var(--accent-text)}
+.hero p{font-size:17.5px;color:var(--ink-2);max-width:460px}
+.hero-art{border-radius:220px 220px var(--r) var(--r);overflow:hidden;aspect-ratio:5/5.6;box-shadow:var(--shadow);background:var(--surface-2)}
+.hero-art svg{width:100%;height:100%}
+.stats{display:flex;gap:34px;margin-top:34px}
+.stats b{display:block;font:400 30px var(--serif)}
+.stats span{font-size:13px;color:var(--ink-3)}
+
+/* search */
+.search{position:relative;z-index:2;margin:-58px 0 0;display:grid;grid-template-columns:1.4fr 1fr 1fr auto;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:8px}
+.fld{padding:12px 20px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld:nth-child(3){border:0}
+.fld label,.fld .lb{font-size:11.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.fld select{border:0;background:none;font-size:16px;font-weight:550;outline:0;cursor:pointer;padding:2px 0;width:100%}
+.fld select option{background:var(--surface);color:var(--ink)}
+.step{display:flex;align-items:center;gap:12px}
+.step b{font-size:16px;font-weight:550;min-width:68px}
+.step button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-size:17px;line-height:1;color:var(--ink-2);transition:.15s}
+.step button:hover:not(:disabled){border-color:var(--accent);color:var(--accent-text)}
+.step button:disabled{opacity:.35;cursor:default}
+.search .btn{height:100%;min-height:58px;border-radius:16px;padding:0 30px;font-size:15px}
+.search .btn svg{width:18px;height:18px}
+
+/* collection */
+.col-h{display:flex;align-items:flex-end;gap:24px;padding:84px 0 26px;flex-wrap:wrap}
+.col-h h2{font:400 40px/1.1 var(--serif);letter-spacing:-.02em}
+.col-h p{color:var(--ink-3);margin-top:6px;font-size:14.5px}
+.filters{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.fchip{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);font-size:14px;font-weight:550;color:var(--ink-2);transition:.15s}
+.fchip svg{width:16px;height:16px}
+.fchip:hover{border-color:var(--ink-3);color:var(--ink)}
+.fchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fchip .c{font-size:12px;opacity:.7}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 22px;padding-bottom:88px}
+.card{display:flex;flex-direction:column;text-align:left;animation:up .5s both}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card .art{position:relative;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3;background:var(--surface-2);box-shadow:var(--shadow)}
+.card .art svg{width:100%;height:100%;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.card:hover .art svg{transform:scale(1.04)}
+.badge{position:absolute;top:12px;left:12px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--surface);color:var(--ink)}
+.badge.hot{background:var(--btn);color:var(--on-btn)}
+.card .body{padding:16px 4px 0;display:grid;grid-template-columns:1fr auto;gap:2px 14px}
+.card h3{font:400 22px/1.2 var(--serif);letter-spacing:-.01em}
+.card .pl{font-size:13.5px;color:var(--ink-3)}
+.card .rate{text-align:right;grid-row:span 2}
+.card .rate b{font-size:18px;font-weight:650}
+.card .rate s{font-size:13px;color:var(--ink-3);margin-right:5px}
+.card .rate span{display:block;font-size:12.5px;color:var(--ink-3)}
+.tags{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.tag{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
+.tags .go{margin-left:auto;font-size:13px;font-weight:650;color:var(--accent-text);display:flex;align-items:center;gap:4px}
+.card:hover .go{text-decoration:underline;text-underline-offset:3px}
+.flash{animation:rate .6s}
+@keyframes rate{0%{color:var(--accent-text)}100%{color:inherit}}
+.empty{grid-column:1/-1;padding:56px;text-align:center;border:1px dashed var(--line-2);border-radius:var(--r);color:var(--ink-3)}
+
+/* reserve */
+.back{display:inline-flex;align-items:center;gap:8px;margin:34px 0 18px;font-size:14px;font-weight:550;color:var(--ink-2)}
+.back:hover{color:var(--ink)}
+.back svg{width:16px;height:16px}
+.rhead{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+.rhead h1{font:400 clamp(36px,4.2vw,54px)/1.05 var(--serif);letter-spacing:-.02em}
+.rhead p{color:var(--ink-3);margin-top:6px}
+.rhead .switch{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
+.rhead select{height:40px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);padding:0 14px;font-weight:550;font-size:14px;color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:40px;align-items:start;padding-bottom:90px}
+.view{position:relative;border-radius:var(--r);overflow:hidden;aspect-ratio:16/10;background:var(--surface-2);box-shadow:var(--shadow)}
+.view svg{width:100%;height:100%}
+.view .ctl{position:absolute;bottom:14px;right:14px;display:flex;gap:6px}
+.view .ctl button{width:38px;height:38px;border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow)}
+.view .ctl svg{width:16px;height:16px}
+.view .cap{position:absolute;left:14px;bottom:14px;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--surface);color:var(--ink)}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.thumbs button{border-radius:12px;overflow:hidden;aspect-ratio:16/10;border:2px solid transparent;background:var(--surface-2);opacity:.75;transition:.2s;position:relative}
+.thumbs button:hover{opacity:1}
+.thumbs button[aria-pressed=true]{border-color:var(--accent);opacity:1}
+.thumbs svg{width:100%;height:100%}
+.plan .rm{fill:var(--surface);stroke:var(--ink-3);stroke-width:2;transition:fill .2s;cursor:pointer}
+.plan .rm:hover,.plan .rm.on{fill:var(--accent-soft)}
+.plan text{fill:var(--ink-2);font:600 12px var(--sans);pointer-events:none}
+.plan text.m{fill:var(--ink-3);font-weight:400;font-size:11px}
+.plan .dr{stroke:var(--surface);stroke-width:4}
+.plan .fx{fill:none;stroke:var(--line-2);stroke-width:1.5}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:28px 0}
+.facts div{background:var(--surface);padding:14px 16px}
+.facts b{display:block;font:400 22px var(--serif)}
+.facts span{font-size:12.5px;color:var(--ink-3)}
+.desc{font:400 19px/1.6 var(--serif);color:var(--ink-2);max-width:640px}
+.am-h{font:400 24px var(--serif);margin:36px 0 14px}
+.am{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:4px 28px}
+.am li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.am svg{width:20px;height:20px;color:var(--accent-text);flex:none}
+.book{position:sticky;top:92px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:24px}
+.book-h{display:flex;align-items:baseline;gap:6px;margin-bottom:18px}
+.book-h b{font:400 30px var(--serif)}
+.book-h span{color:var(--ink-3);font-size:14px}
+.book-h em{margin-left:auto;font-style:normal;font-size:13px;color:var(--ink-2)}
+.dates{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line-2);border-radius:14px;overflow:hidden}
+.dates>div{padding:10px 14px}
+.dates>div+div{border-left:1px solid var(--line-2)}
+.dates .wide{grid-column:1/-1;border-left:0!important;border-top:1px solid var(--line-2);display:flex;justify-content:space-between;align-items:center}
+.dates .lb{font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.dates input{display:block;width:100%;border:0;background:none;font-size:15px;font-weight:550;outline:0;color-scheme:inherit}
+.dates .co{display:block;font-size:15px;font-weight:550;white-space:nowrap;padding-top:1px}
+.dates>div:not(.wide) .lb{display:block}
+.addons{display:grid;gap:8px;margin:18px 0}
+.add{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;text-align:left;transition:.15s}
+.add:hover{border-color:var(--line-2)}
+.add[aria-checked=true]{border-color:var(--accent);background:var(--accent-soft)}
+.add .bx{width:20px;height:20px;border-radius:6px;border:2px solid var(--line-2);display:grid;place-items:center}
+.add[aria-checked=true] .bx{background:var(--btn);border-color:var(--btn)}
+.add .bx svg{width:12px;height:12px;color:var(--on-btn);opacity:0}
+.add[aria-checked=true] .bx svg{opacity:1}
+.add b{font-size:14px;display:block}
+.add span{font-size:12.5px;color:var(--ink-3)}
+.add .p{font-size:13.5px;font-weight:600}
+.lines{list-style:none;display:grid;gap:8px;font-size:14px;color:var(--ink-2);padding:16px 0;border-top:1px solid var(--line)}
+.lines li{display:flex;justify-content:space-between;gap:12px}
+.lines .dsc{color:var(--ok)}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 18px;border-top:1px solid var(--line);font-weight:650}
+.total b{font:400 30px var(--serif)}
+.book .btn{width:100%;height:52px;font-size:15px}
+.fine{font-size:12.5px;color:var(--ink-3);text-align:center;margin-top:10px}
+.conf{text-align:center;padding:10px 4px 4px}
+.conf .ok{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent-text)}
+.conf .ok svg{width:30px;height:30px}
+.conf h3{font:400 28px var(--serif);margin-bottom:6px}
+.conf p{color:var(--ink-2);font-size:14px}
+.conf dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;text-align:left;margin:20px 0;padding:16px;border-radius:14px;background:var(--surface-2);font-size:14px}
+.conf dt{color:var(--ink-3)}
+.conf dd{text-align:right;font-weight:600}
+.conf .btn+.btn{margin-top:8px}
+footer{border-top:1px solid var(--line);padding:30px 0 44px;font-size:13px;color:var(--ink-3)}
+footer .wrap{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+footer nav{margin-left:auto;display:flex;gap:20px}
+footer a{color:var(--ink-2);text-decoration:none}
+.page{animation:fade .45s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+@media (max-width:1060px){
+  .rgrid{grid-template-columns:1fr}
+  .book{position:static}
+  .grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:880px){
+  .wrap{padding:0 22px}
+  .nav .wrap{gap:22px}
+  .nav-r .lnk{display:none}
+  .hero{grid-template-columns:1fr 1fr;gap:32px;padding-top:44px}
+  .hero h1{font-size:46px}
+  .stats{gap:22px}
+  .search{grid-template-columns:1fr 1fr;margin-top:32px}
+  .fld:nth-child(1){grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line)}
+  .fld:nth-child(2){border-right:1px solid var(--line)}
+  .search .btn{grid-column:1/-1;margin-top:6px}
+  .col-h{padding-top:60px}
+  .filters{margin-left:0}
+  .facts{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:620px){
+  .hero{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  .am{grid-template-columns:1fr}
+  .tabs{gap:16px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+    <linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset=".75" style="stop-color:var(--sky2)"/><stop offset="1" style="stop-color:var(--water)"/></linearGradient>
+    <radialGradient id="gSun"><stop offset="0" style="stop-color:var(--glow);stop-opacity:.9"/><stop offset="1" style="stop-color:var(--glow);stop-opacity:0"/></radialGradient>
+  </defs>
+  <symbol id="i-sea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><circle cx="12" cy="7" r="3"/></symbol>
+  <symbol id="i-mtn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 20l7-12 4 6 3-4 6 10z"/></symbol>
+  <symbol id="i-dune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="16" cy="7" r="3"/><path d="M2 18c4-5 8-5 12 0M10 18c3-3 8-4 12-1"/></symbol>
+  <symbol id="i-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-q" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#stays" data-go="stays"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="13" r="6" fill="var(--accent)"/><path d="M3 22h22M6 25.5h16" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/><path d="M14 2.5v2.5M4.5 6.5l1.8 1.8M23.5 6.5l-1.8 1.8" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/></svg>Casa Solis</a>
+    <nav class="tabs" aria-label="Pages">
+      <button data-go="stays" aria-current="page">Stays</button>
+      <button data-go="reserve">Reserve</button>
+    </nav>
+    <div class="nav-r">
+      <button class="lnk">Sign in</button>
+      <button class="btn btn-p btn-s" data-go="reserve">Book a suite</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="stays" class="page">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">Six houses · Three landscapes</div>
+        <h1>Stay where the light <i>lingers.</i></h1>
+        <p>Sun-washed suites on quiet coasts, stone lodges above the pines and adobe courtyards under desert stars. Slow mornings come standard.</p>
+        <div class="stats"><div><b>4.96</b><span>Guest rating</span></div><div><b>14</b><span>Suites in total</span></div><div><b>3 nights</b><span>Ideal first stay</span></div></div>
+      </div>
+      <div class="hero-art" id="heroArt"></div>
+    </div>
+
+    <form class="search" id="search" aria-label="Find a stay">
+      <div class="fld"><label for="sDest">Destination</label>
+        <select id="sDest"><option value="all">Anywhere warm</option><option value="coast">Coast</option><option value="mountain">Mountain</option><option value="desert">Desert</option></select></div>
+      <div class="fld"><span class="lb" id="lbN">Nights</span>
+        <div class="step" role="group" aria-labelledby="lbN"><button type="button" data-st="n" data-d="-1" aria-label="Fewer nights">−</button><b class="num" id="sN">3 nights</b><button type="button" data-st="n" data-d="1" aria-label="More nights">+</button></div></div>
+      <div class="fld"><span class="lb" id="lbG">Guests</span>
+        <div class="step" role="group" aria-labelledby="lbG"><button type="button" data-st="g" data-d="-1" aria-label="Fewer guests">−</button><b class="num" id="sG">2 guests</b><button type="button" data-st="g" data-d="1" aria-label="More guests">+</button></div></div>
+      <button class="btn btn-p" type="submit"><svg><use href="#i-q"/></svg>Search stays</button>
+    </form>
+
+    <div class="col-h" id="collection">
+      <div><h2 class="serif">The houses</h2><p id="colSum"></p></div>
+      <div class="filters" role="group" aria-label="Landscape" id="filters"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section id="reserve" class="page" hidden>
+  <div class="wrap">
+    <button class="back" data-go="stays"><svg><use href="#i-l"/></svg>All houses</button>
+    <div class="rhead">
+      <div><h1 id="rName"></h1><p id="rPlace"></p></div>
+      <label class="switch">Suite<select id="rSel" aria-label="Choose suite"></select></label>
+    </div>
+    <div class="rgrid">
+      <div>
+        <div class="view" id="view" aria-live="polite"></div>
+        <div class="thumbs" id="thumbs" role="group" aria-label="Views"></div>
+        <div class="facts" id="facts"></div>
+        <p class="desc" id="rDesc"></p>
+        <h2 class="am-h">In the suite</h2>
+        <ul class="am" id="amen"></ul>
+      </div>
+      <aside class="book" id="book" aria-label="Reservation"></aside>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Casa Solis Hospitality</span>
+    <nav><a href="#stays" data-go="stays">Stays</a><a href="#reserve" data-go="reserve">Reserve</a><a href="#stays">Gift a stay</a><a href="#stays">Contact</a></nav>
+  </div>
+</footer>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const eur=n=>"€"+Math.round(n).toLocaleString("en-US");
+
+/* data */
+const S=[
+  {id:"mares",n:"Marés Sea Terrace",pl:"Alentejo coast, Portugal",k:"coast",rate:320,sl:2,m2:54,bed:"1 king",v:0,tags:["Sea view","Plunge pool"],left:2,d:"A whitewashed suite stepped into the dune line, with a lime-plaster terrace that faces the Atlantic and a plunge pool warmed by the afternoon sun."},
+  {id:"brisa",n:"Cala Brisa Villa",pl:"Menorca, Spain",k:"coast",rate:460,sl:4,m2:96,bed:"2 queens",v:1,tags:["Private cove","Kitchen"],d:"Two arched bedrooms around a shaded loggia, a short stone path from a cove you will mostly have to yourself."},
+  {id:"pinar",n:"Pinar Stone Lodge",pl:"Sierra de Gredos, Spain",k:"mountain",rate:280,sl:3,m2:62,bed:"1 king + daybed",v:0,tags:["Fireplace","Forest trail"],left:1,d:"Granite walls, oak beams and a deep window seat above the pines. The trail to the high lakes starts at your door."},
+  {id:"alta",n:"Alta Larch Suite",pl:"South Tyrol, Italy",k:"mountain",rate:390,sl:2,m2:48,bed:"1 king",v:1,tags:["Sauna","Peak view"],d:"A larch-clad suite with a private sauna and a gable window framing the peaks at first light."},
+  {id:"duna",n:"Patio Duna",pl:"Erg Chebbi, Morocco",k:"desert",rate:240,sl:2,m2:44,bed:"1 king",v:0,tags:["Courtyard","Star deck"],d:"Rammed-earth rooms around a cool courtyard, with a rooftop deck for watching the dunes turn copper at dusk."},
+  {id:"adobe",n:"Adobe Court House",pl:"Atacama, Chile",k:"desert",rate:350,sl:5,m2:110,bed:"2 kings + bunk",v:1,tags:["Hot spring","Telescope"],d:"A whole adobe house for families and friends, with its own thermal pool and a telescope set up for the clearest skies on earth."}
+];
+const KIND={coast:["Coast","i-sea"],mountain:["Mountain","i-mtn"],desert:["Desert","i-dune"]};
+const AMEN={all:[["Linen bedding & local soaps","M4 18V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9M4 14h16M6 18v2M18 18v2"],["Morning coffee, roasted nearby","M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"],["Rain shower","M6 4h12M12 4v3M8 10v2M12 10v4M16 10v2M10 16v2M14 16v2"],["Fast, quiet Wi-Fi","M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 19.5h.01"]],
+  coast:[["Sea-facing terrace","M3 17c3 0 3-2 6-2s3 2 6 2 3-2 6-2M12 3v8M8 7h8"],["Plunge pool","M4 14h16v5H4zM8 14V6a2 2 0 0 1 4 0M12 9h4"]],
+  mountain:[["Wood-burning fireplace","M12 3c3 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"],["Boot room & trail maps","M7 4h5v9l5 3v4H7z"]],
+  desert:[["Shaded courtyard","M4 20V10a8 8 0 0 1 16 0v10M9 20v-6a3 3 0 0 1 6 0v6"],["Rooftop star deck","M12 3l2.2 5 5.3.5-4 3.6 1.2 5.2L12 14.8 7.3 17.3l1.2-5.2-4-3.6 5.3-.5z"]]};
+const ADD=[["transfer","Airport transfer","Private car, both ways",80,"stay"],["table","Morning table","Breakfast on your terrace",26,"guestNight"],["spa","Spa pass","Hammam, pool & one massage",55,"guest"]];
+
+const st={k:"all",n:3,g:2,sel:"mares",view:0,date:null,add:{transfer:false,table:true,spa:false},booked:null};
+const today=new Date();today.setHours(0,0,0,0);
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+st.date=new Date(today.getTime()+24*864e5);
+const fmtD=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const suite=()=>S.find(s=>s.id===st.sel);
+const nightly=s=>s.rate*(st.n>=7?.88:1)+Math.max(0,st.g-2)*35;
+
+/* scenes */
+const sky=(v,sx,sy,sr)=>`<rect width="400" height="300" fill="url(#gSky)"/><circle cx="${sx}" cy="${sy}" r="${sr*2.6}" fill="url(#gSun)"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="var(--sun)"/>`;
+function coast(v){
+  const sx=v?96:300;
+  return sky(v,sx,92,30)+`<rect y="190" width="400" height="110" fill="var(--water)"/><path d="M0 190h400" stroke="var(--wall)" stroke-opacity=".6"/>
+  <path d="M0 232c70-10 140-6 210 6s130 10 190 2v60H0z" fill="var(--far)"/>
+  <g transform="translate(${v?170:40} 0)">
+    <rect x="20" y="118" width="170" height="104" fill="var(--wall)"/><rect x="190" y="118" width="28" height="104" fill="var(--wall2)"/>
+    <rect x="60" y="80" width="90" height="38" fill="var(--wall)"/><rect x="150" y="80" width="16" height="38" fill="var(--wall2)"/>
+    ${[38,86,134].map(x=>`<path d="M${x} 222v-44a19 19 0 0 1 38 0v44z" fill="var(--shade)" opacity=".85"/>`).join("")}
+    <path d="M84 118v-18a10 10 0 0 1 20 0v18z" fill="var(--shade)" opacity=".8"/>
+    <path d="M190 222h40l14 22h-40z" fill="var(--wall2)"/>
+  </g>
+  <path d="M0 252c90-14 180-12 260 0s100 10 140 4v44H0z" fill="var(--mid)"/>`;
+}
+function mountain(v){
+  return sky(v,v?110:290,v?118:104,26)+`<path d="M0 190l70-80 50 50 70-96 80 96 40-34 90 64v110H0z" fill="var(--far)"/>
+  <path d="M190 64l22 26-14-4-8 10-10-12-14 6z" fill="var(--wall)" opacity=".8"/>
+  <path d="M0 230l90-62 70 40 80-56 160 78v70H0z" fill="var(--mid)"/>
+  <g transform="translate(${v?210:70} 0)">
+    <path d="M10 150l70-56 70 56z" fill="var(--roof)"/><rect x="22" y="148" width="116" height="84" fill="var(--wall2)"/>
+    <path d="M80 104l46 40H34z" fill="var(--shade)" opacity=".85"/>
+    <path d="M58 140h44M80 112v32M58 126h44" stroke="var(--glow)" stroke-width="2" opacity=".7"/>
+    <rect x="34" y="172" width="34" height="36" fill="var(--glow)" opacity=".85"/><rect x="92" y="172" width="34" height="60" fill="var(--shade)" opacity=".85"/>
+    <path d="M51 172v36M34 190h34" stroke="var(--wall2)" stroke-width="3"/>
+  </g>
+  <path d="M0 262c80-12 160-14 240-2s120 8 160 0v40H0z" fill="var(--near)"/>
+  ${[30,52,340,362,384].map((x,i)=>`<path d="M${x} ${262-i%2*6}l10-34 10 34z" fill="var(--near)"/>`).join("")}`;
+}
+function desert(v){
+  return sky(v,v?300:120,v?100:120,40)+`<path d="M0 214c60-30 120-36 200-10s140 18 200-6v102H0z" fill="var(--far)"/>
+  <g transform="translate(${v?40:160} 0)">
+    <path d="M10 236V128q0-10 10-10h40q4-14 20-14t20 14h80q10 0 10 10v108z" fill="var(--wall)"/>
+    <path d="M180 128v108h22V140q0-12-22-12z" fill="var(--wall2)"/>
+    <path d="M62 236v-60a32 32 0 0 1 64 0v60z" fill="var(--shade)" opacity=".9"/>
+    <circle cx="94" cy="190" r="16" fill="var(--glow)" opacity=".7"/>
+    <rect x="28" y="146" width="16" height="16" rx="2" fill="var(--shade)" opacity=".85"/><rect x="146" y="146" width="16" height="16" rx="2" fill="var(--shade)" opacity=".85"/>
+    ${[22,40,148,166].map(x=>`<rect x="${x}" y="112" width="3" height="10" fill="var(--wall2)"/>`).join("")}
+  </g>
+  <path d="M0 256c70-22 150-26 230-6s120 14 170 0v50H0z" fill="var(--mid)"/>
+  <path d="M${v?352:44} 258v-40m0 14c-8 0-10-6-10-14m10 6c8 0 10-6 10-12" stroke="var(--near)" stroke-width="6" stroke-linecap="round" fill="none"/>`;
+}
+const SC={coast,mountain,desert};
+const scene=(k,v,a="")=>`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" ${a}>${SC[k](v)}</svg>`;
+function interior(s,bath){
+  const w=bath?`<path d="M60 250h170v-34H60z" fill="var(--wall)"/><path d="M60 216h170" stroke="var(--line-2)" stroke-width="3"/><path d="M200 216v-40h18" stroke="var(--ink-3)" stroke-width="4" fill="none"/>`
+    :`<rect x="40" y="214" width="220" height="40" rx="6" fill="var(--wall)"/><rect x="40" y="200" width="220" height="18" rx="6" fill="var(--wall2)"/><rect x="58" y="188" width="56" height="20" rx="8" fill="var(--surface)"/><rect x="124" y="188" width="56" height="20" rx="8" fill="var(--surface)"/><rect x="150" y="214" width="110" height="40" fill="var(--accent)" opacity=".85"/><rect x="40" y="150" width="220" height="40" rx="4" fill="var(--wall2)" opacity=".6"/>`;
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="var(--wall2)"/><rect y="254" width="400" height="46" fill="var(--far)"/>
+  <defs><clipPath id="cw${bath?1:0}"><path d="M270 254V110a52 52 0 0 1 104 0v144z"/></clipPath></defs>
+  <g clip-path="url(#cw${bath?1:0})"><g transform="translate(220 50) scale(.48)">${SC[s.k](s.v)}</g></g>
+  <path d="M270 254V110a52 52 0 0 1 104 0v144" fill="none" stroke="var(--wall)" stroke-width="10"/>
+  <path d="M322 58v196M270 170h104" stroke="var(--wall)" stroke-width="4"/>
+  <path d="M374 254l26 46H244l26-46z" fill="var(--glow)" opacity=".28"/>${w}${bath?`<rect x="70" y="120" width="70" height="56" rx="4" fill="var(--wall)" opacity=".7"/>`:`<path d="M120 0v96M104 110a16 16 0 0 1 32 0z" stroke="var(--ink-3)" stroke-width="2" fill="var(--roof)"/><path d="M60 300l20-34h160l20 34z" fill="var(--mid)" opacity=".45"/>`}</svg>`;
+}
+function plan(s){
+  const big=s.m2>80,t=s.k==="coast"?"Sea terrace":s.k==="mountain"?"Fire nook":"Courtyard";
+  const R=[["bed","Bedroom",20,20,200,150,big?"22 m²":"18 m²"],["bath","Bath",220,20,110,90,"7 m²"],["live","Living",220,110,160,150,big?"34 m²":"16 m²"],["ter",t,20,170,200,90,big?"24 m²":"13 m²"]];
+  if(big)R.push(["bed2","Bedroom 2",330,20,50,90,"14 m²"]);
+  return `<svg class="plan" viewBox="0 0 400 280" role="img" aria-label="Floorplan, ${s.m2} square metres"><rect width="400" height="280" fill="var(--surface-2)"/>${R.map(r=>`<rect class="rm" data-rm="${r[0]}" x="${r[2]}" y="${r[3]}" width="${r[4]}" height="${r[5]}"/><text x="${r[2]+12}" y="${r[3]+24}">${r[1]}</text><text class="m" x="${r[2]+12}" y="${r[3]+40}">${r[6]}</text>`).join("")}
+  <path class="dr" d="M150 170h40M220 60v28M240 110h40M220 200v36"/><rect class="fx" x="40" y="70" width="120" height="80" rx="6"/><circle class="fx" cx="300" cy="70" r="16"/><rect class="fx" x="250" y="180" width="100" height="46" rx="8"/></svg>`;
+}
+
+/* hero art */
+$("#heroArt").innerHTML=`<svg viewBox="0 0 400 448" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="448" fill="url(#gSky)"/><circle cx="200" cy="262" r="130" fill="url(#gSun)"/><circle cx="200" cy="262" r="46" fill="var(--sun)"/>
+<path d="M0 316c60-14 120-16 200-6s140 8 200-2v40H0z" fill="var(--far)"/><rect y="330" width="400" height="80" fill="var(--water)"/><path d="M0 330h400" stroke="var(--wall)" stroke-opacity=".7"/>
+<path fill-rule="evenodd" fill="var(--wall)" d="M0 0H400V448H0z${[22,152,282].map(x=>`M${x} 400V258a48 48 0 0 1 96 0V400z`).join("")}"/>
+${[22,152,282].map(x=>`<path d="M${x} 400V258a48 48 0 0 1 48-48v14a34 34 0 0 0-34 34v142z" fill="var(--wall2)"/>`).join("")}
+<rect y="400" width="400" height="48" fill="var(--far)"/>
+${[22,152,282].map(x=>`<path d="M${x} 400h96l-34 48H${x-46}z" fill="var(--glow)" opacity=".35"/>`).join("")}
+<rect y="118" width="400" height="10" fill="var(--wall2)"/><rect y="400" width="400" height="5" fill="var(--wall2)"/>
+<g fill="var(--near)"><path d="M188 400h24l-4 -26h-16z"/><path d="M200 376c-12-8-16-22-10-34 4 12 8 18 10 34zM200 376c12-8 16-22 10-34-4 12-8 18-10 34zM200 376c-2-16 0-28 0-40 2 12 4 24 0 40z"/></g></svg>`;
+
+/* collection */
+function filtersDraw(){
+  const items=[["all","All","i-all"],...Object.entries(KIND).map(([k,[n,i]])=>[k,n,i])];
+  $("#filters").innerHTML=items.map(([k,n,i])=>`<button class="fchip" data-k="${k}" aria-pressed="${st.k===k}"><svg><use href="#${i}"/></svg>${n}<span class="c">${S.filter(s=>(k==="all"||s.k===k)&&s.sl>=st.g).length}</span></button>`).join("");
+}
+function gridDraw(anim){
+  const list=S.filter(s=>(st.k==="all"||s.k===st.k)&&s.sl>=st.g);
+  $("#colSum").textContent=`${list.length} ${list.length===1?"house":"houses"} for ${st.g} ${st.g===1?"guest":"guests"} · ${st.n} ${st.n===1?"night":"nights"}`;
+  $("#grid").innerHTML=list.length?list.map((s,i)=>{
+    const r=nightly(s),base=s.rate+Math.max(0,st.g-2)*35;
+    return `<button class="card" data-id="${s.id}" style="animation-delay:${anim?i*60:0}ms;${anim?"":"animation:none"}"><div class="art">${scene(s.k,s.v,'aria-hidden="true"')}${s.left?`<span class="badge hot">${s.left} left this month</span>`:`<span class="badge">${KIND[s.k][0]}</span>`}</div>
+    <div class="body"><h3>${s.n}</h3><div class="rate num"><div>${r<base?`<s>${eur(base)}</s>`:""}<b class="rt">${eur(r)}</b></div><span>night · ${eur(r*st.n)} total</span></div><div class="pl">${s.pl} · sleeps ${s.sl}</div>
+    <div class="tags">${s.tags.map(t=>`<span class="tag">${t}</span>`).join("")}<span class="go">Reserve <svg width="14" height="14"><use href="#i-r"/></svg></span></div></div></button>`;
+  }).join(""):`<div class="empty">No house sleeps ${st.g} in this landscape yet. Try fewer guests or another landscape.</div>`;
+  filtersDraw();
+}
+$("#filters").addEventListener("click",e=>{const b=e.target.closest(".fchip");if(!b)return;st.k=b.dataset.k;$("#sDest").value=st.k;gridDraw(1);});
+$("#grid").addEventListener("click",e=>{const c=e.target.closest(".card");if(!c)return;st.sel=c.dataset.id;st.view=0;st.booked=null;resDraw();go("reserve",1);});
+$("#sDest").addEventListener("change",e=>{st.k=e.target.value;gridDraw(1);});
+function stepDraw(){
+  $("#sN").textContent=`${st.n} ${st.n===1?"night":"nights"}`;$("#sG").textContent=`${st.g} ${st.g===1?"guest":"guests"}`;
+  $$('[data-st="n"]')[0].disabled=st.n<=1;$$('[data-st="n"]')[1].disabled=st.n>=21;
+  $$('[data-st="g"]')[0].disabled=st.g<=1;$$('[data-st="g"]')[1].disabled=st.g>=6;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-st]");if(!b)return;
+  const d=+b.dataset.d;
+  if(b.dataset.st==="n")st.n=Math.min(21,Math.max(1,st.n+d));
+  else{const max=b.closest(".book")?suite().sl:6;st.g=Math.min(max,Math.max(1,st.g+d));}
+  stepDraw();gridDraw(0);$$(".rt").forEach(x=>{x.classList.remove("flash");void x.offsetWidth;x.classList.add("flash");});
+  if(b.closest(".book"))bookDraw();
+});
+$("#search").addEventListener("submit",e=>{e.preventDefault();st.k=$("#sDest").value;gridDraw(1);$("#collection").scrollIntoView({behavior:"smooth",block:"start"});});
+
+/* reserve */
+const VIEWS=["Terrace","Suite","Bath","Floorplan"];
+$("#rSel").innerHTML=S.map(s=>`<option value="${s.id}">${s.n}</option>`).join("");
+$("#rSel").addEventListener("change",e=>{st.sel=e.target.value;st.view=0;st.booked=null;st.g=Math.min(st.g,suite().sl);stepDraw();resDraw();});
+function viewArt(s,i){return i===0?scene(s.k,s.v):i===3?plan(s):interior(s,i===2);}
+function viewDraw(){
+  const s=suite();
+  $("#view").innerHTML=viewArt(s,st.view)+`<span class="cap">${VIEWS[st.view]}${st.view===3?` · ${s.m2} m²`:""}</span><div class="ctl"><button data-nv="-1" aria-label="Previous view"><svg><use href="#i-l"/></svg></button><button data-nv="1" aria-label="Next view"><svg><use href="#i-r"/></svg></button></div>`;
+  $$("#thumbs button").forEach((b,i)=>b.setAttribute("aria-pressed",i===st.view));
+}
+$("#view").addEventListener("click",e=>{
+  const b=e.target.closest("[data-nv]");if(b){st.view=(st.view+ +b.dataset.nv+4)%4;viewDraw();return;}
+  const r=e.target.closest(".rm");if(r){$$(".rm").forEach(x=>x.classList.toggle("on",x===r));}
+});
+$("#thumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.view=+b.dataset.v;viewDraw();}});
+function resDraw(){
+  const s=suite();$("#rSel").value=s.id;
+  $("#rName").textContent=s.n;$("#rPlace").textContent=`${s.pl} · ★ 4.9${s.v?"7":"5"} · ${KIND[s.k][0]}`;
+  $("#thumbs").innerHTML=VIEWS.map((v,i)=>`<button data-v="${i}" aria-label="${v}" aria-pressed="${i===st.view}">${viewArt(s,i).replace(/id="cw/g,'id="tw'+i).replace(/url\(#cw/g,"url(#tw"+i)}</button>`).join("");
+  viewDraw();
+  $("#facts").innerHTML=[[s.m2+" m²","Indoor & outdoor"],[s.sl,"Sleeps"],[s.bed,"Beds"],["15:00","Check-in"]].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join("");
+  $("#rDesc").textContent=s.d;
+  $("#amen").innerHTML=[...AMEN[s.k],...AMEN.all].map(([t,p])=>`<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>${t}</li>`).join("");
+  bookDraw();
+}
+function bookDraw(){
+  const s=suite(),r=nightly(s),base=s.rate+Math.max(0,st.g-2)*35,out=new Date(st.date.getTime()+st.n*864e5);
+  const addC=([id,,,p,u])=>u==="stay"?p:u==="guest"?p*st.g:p*st.g*st.n;
+  const sub=base*st.n,disc=(base-r)*st.n,adds=ADD.filter(a=>st.add[a[0]]),addT=adds.reduce((t,a)=>t+addC(a),0),tax=(sub-disc+addT)*.08,tot=sub-disc+addT+tax;
+  if(st.booked){
+    const b=st.booked;
+    $("#book").innerHTML=`<div class="conf"><div class="ok"><svg><use href="#i-ck"/></svg></div><h3>Your suite is held</h3><p>A confirmation is on its way. Pay nothing until 14 days before arrival.</p>
+    <dl><dt>Reference</dt><dd class="num">${b.ref}</dd><dt>Suite</dt><dd>${s.n}</dd><dt>Dates</dt><dd>${fmtD(st.date)} – ${fmtD(out)}</dd><dt>Guests</dt><dd>${st.g}</dd><dt>Total</dt><dd class="num">${eur(b.tot)}</dd></dl>
+    <button class="btn btn-g" id="bEdit">Change reservation</button><button class="btn btn-p" data-go="stays">Explore more houses</button></div>`;
+    $("#bEdit").addEventListener("click",()=>{st.booked=null;bookDraw();});
+    return;
+  }
+  $("#book").innerHTML=`<div class="book-h"><b class="num">${eur(r)}</b><span>/ night</span><em>★ 4.9${s.v?"7":"5"}</em></div>
+  <div class="dates"><div><span class="lb">Check-in</span><input type="date" id="bDate" value="${iso(st.date)}" min="${iso(today)}" aria-label="Check-in date"></div><div><span class="lb">Check-out</span><span class="co">${fmtD(out)}</span></div>
+  <div class="wide"><span class="lb" id="bN">Nights</span><div class="step" role="group" aria-labelledby="bN"><button type="button" data-st="n" data-d="-1" aria-label="Fewer nights" ${st.n<=1?"disabled":""}>−</button><b class="num">${st.n}</b><button type="button" data-st="n" data-d="1" aria-label="More nights" ${st.n>=21?"disabled":""}>+</button></div></div>
+  <div class="wide"><span class="lb" id="bG">Guests</span><div class="step" role="group" aria-labelledby="bG"><button type="button" data-st="g" data-d="-1" aria-label="Fewer guests" ${st.g<=1?"disabled":""}>−</button><b class="num">${st.g}</b><button type="button" data-st="g" data-d="1" aria-label="More guests" ${st.g>=s.sl?"disabled":""}>+</button></div></div></div>
+  <div class="addons" role="group" aria-label="Add-ons">${ADD.map(a=>`<button class="add" role="checkbox" data-add="${a[0]}" aria-checked="${st.add[a[0]]}"><span class="bx"><svg><use href="#i-ck"/></svg></span><span><b>${a[1]}</b><span>${a[2]}</span></span><span class="p num">${eur(addC(a))}</span></button>`).join("")}</div>
+  <ul class="lines num"><li><span>${eur(base)} × ${st.n} ${st.n===1?"night":"nights"}</span><span>${eur(sub)}</span></li>${disc?`<li class="dsc"><span>Long-stay saving</span><span>−${eur(disc)}</span></li>`:""}${adds.map(a=>`<li><span>${a[1]}</span><span>${eur(addC(a))}</span></li>`).join("")}<li><span>Taxes & city fee</span><span>${eur(tax)}</span></li></ul>
+  <div class="total"><span>Total</span><b class="num">${eur(tot)}</b></div>
+  <button class="btn btn-p" id="bGo">Reserve ${s.n.split(" ")[0]}</button>
+  <p class="fine">${st.n>=7?"Long-stay rate applied. ":"Stay 7 nights to save 12%. "}Free cancellation until 14 days before.</p>`;
+  $("#bDate").addEventListener("change",e=>{const v=e.target.value;if(v){const [y,m,d]=v.split("-").map(Number);st.date=new Date(y,m-1,d);bookDraw();}});
+  $("#bGo").addEventListener("click",()=>{const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let ref="CS-";for(let i=0;i<6;i++)ref+=c[Math.floor(Math.random()*c.length)];st.booked={ref,tot};bookDraw();$("#book").scrollIntoView({behavior:"smooth",block:"nearest"});});
+}
+$("#book").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b){st.add[b.dataset.add]=!st.add[b.dataset.add];bookDraw();}});
+
+/* pages */
+let page="stays";
+function go(p,smooth){
+  if(p!=="stays"&&p!=="reserve")p="stays";page=p;
+  $$(".page").forEach(s=>s.hidden=s.id!==p);
+  $$(".tabs button").forEach(b=>b.dataset.go===p?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  try{history.replaceState(null,"","#"+p);}catch{}
+  window.scrollTo({top:0,behavior:smooth?"smooth":"auto"});
+}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-go]");if(!t)return;e.preventDefault();go(t.dataset.go,1);});
+
+stepDraw();gridDraw(1);resDraw();
+go(location.hash.slice(1)||"stays");
+})();
+(()=>{const a=p=>{if(p)document.documentElement.setAttribute("data-palette",p);};const q=new URLSearchParams(location.search).get("palette");if(q)a(q);window.addEventListener("message",e=>{if(e?.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")a(e.data.palette);});})();
+</script>
+</body>
+</html>

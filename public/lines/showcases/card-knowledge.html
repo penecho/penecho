@@ -1,0 +1,292 @@
+<!doctype html>
+<!-- MIT License · PenEcho Showcase -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PenEcho · Knowledge Cards</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#f4f6fa;color:#1d2330;-webkit-font-smoothing:antialiased;
+  font:400 16px/1.55 Inter,-apple-system,"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif}
+.stage{position:fixed;inset:0;display:flex;flex-direction:column;background-color:#f4f6fa;
+  background-image:radial-gradient(120% 80% at 50% -14%,#fbfcfe 0%,rgba(251,252,254,0) 62%),
+    radial-gradient(circle,#cbd5e1 1px,transparent 1.5px);
+  background-size:100% 100%,18px 18px;background-position:0 0,3px 3px}
+/* floating canvas bar */
+.bar{position:absolute;z-index:9;top:15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;
+  max-width:calc(100% - 24px);padding:8px 15px 8px 12px;border:1px solid #e4e9f1;border-radius:999px;background:rgba(255,255,255,.95);
+  box-shadow:0 1px 2px rgba(15,23,42,.05),0 16px 32px -22px rgba(15,23,42,.55);font-size:12.5px;line-height:1;color:#64748b;white-space:nowrap}
+.bar .dot{width:9px;height:9px;border-radius:3px;background:linear-gradient(135deg,#2563eb,#0d9488);transform:rotate(45deg);flex:none}
+.bar b{color:#0f172a;font-weight:650;letter-spacing:.01em}
+.bar .sep{width:1px;height:13px;background:#e2e8f0;flex:none}
+.deck{--pad:40px;--gap:26px;--cardH:min(calc(100vh - 130px),calc((100vw - 106px) / 2 / .75));
+  flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:var(--gap);padding:0 var(--pad)}
+/* the note card */
+.nc{position:relative;flex:none;display:flex;flex-direction:column;width:calc(var(--cardH) * .75);height:var(--cardH);
+  font-size:calc(var(--cardH) * .0262);line-height:1.5;color:var(--ink);border-radius:1.4em;
+  background:linear-gradient(180deg,#fffefc 0%,var(--paper-end) 42%,#fbfaf7 100%);
+  overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.05),0 24px 48px -30px rgba(15,23,42,.5),0 0 0 1px rgba(15,23,42,.045);
+  transition:transform .25s ease,box-shadow .25s ease}
+.nc:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,42,.05),0 30px 56px -32px rgba(15,23,42,.55),0 0 0 1px rgba(15,23,42,.05)}
+.nc{--ink:#1d2330;--muted:#6b7280;--line:#ebe8e2;--paper-end:#fdfcfa}
+.nc--card::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:var(--accent);z-index:2}
+/* bookmark ribbon */
+.ribbon{position:absolute;z-index:4;top:0;right:1.7em;width:1.55em;height:2.3em;padding:.5em 0 0;border:0;cursor:pointer;
+  display:flex;justify-content:center;align-items:flex-start;background:var(--rb,var(--accent));color:#fff;
+  font:400 1em/1 inherit;transition:background .18s ease,color .18s ease}
+.ribbon::after{content:"";position:absolute;left:0;top:2.3em;width:0;height:0;border-style:solid;
+  border-width:0 .775em .45em;border-color:transparent var(--rb,var(--accent)) transparent var(--rb,var(--accent))}
+.nc:not(.is-bookmarked) .ribbon{--rb:#e7e4de;color:#9aa1ad}
+.ribbon:hover{filter:brightness(1.07)}
+.ribbon:focus-visible{outline:2px solid var(--accent-deep);outline-offset:2px}
+/* head */
+.head{position:relative;flex:none;padding:1.6em 2.2em .3em}
+.kicker{display:flex;align-items:center;gap:.5em;min-height:1.7em;font-size:.74em;font-weight:650;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.nc:has(.ribbon) .kicker{padding-right:2.7em}
+.chip{display:inline-flex;align-items:center;gap:.34em;padding:.2em .72em .2em .52em;border-radius:999px;
+  box-shadow:inset 0 0 0 1.5px var(--accent-line);color:var(--accent-deep);font-size:1em;font-weight:700;
+  letter-spacing:.03em;text-transform:none;background:#fff}
+.chip i{font-style:normal;font-size:1.06em;line-height:1}
+.kind{margin-left:auto;letter-spacing:.1em}
+.title{margin:.5em 0 0;font:700 1.95em/1.14 "Iowan Old Style","Palatino Linotype","Songti SC",Palatino,Georgia,serif;
+  letter-spacing:-.012em;color:#141a27;overflow-wrap:break-word}
+/* body */
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:.82em;padding:.4em 2.2em .5em;overflow:hidden}
+.lead{margin:0;font-size:.92em;line-height:1.5;color:#2b3140}
+.lead b{font-weight:650;color:var(--accent-deep)}
+.formula{display:flex;align-items:center;justify-content:center;gap:.45em;padding:.85em .7em;border-radius:.9em;background:#fff;
+  border-left:.28em solid var(--accent);box-shadow:inset 0 0 0 1.5px var(--line);
+  font:italic 400 1.38em/1.12 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color:#141a27;white-space:nowrap}
+.formula .op{font-style:normal;color:var(--muted);font-size:.92em}
+.frac{display:inline-flex;flex-direction:column;align-items:center;font-size:.95em}
+.frac span{padding:0 .34em}
+.frac .num{border-bottom:.08em solid #141a27;padding-bottom:.12em}
+.frac .den{padding-top:.12em}
+.points h3{margin:0 0 .5em;font-size:.76em;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-deep)}
+.points ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5em}
+.points li{display:flex;gap:.62em;align-items:flex-start;font-size:.9em;line-height:1.42;color:#2b3140}
+.points .num{flex:none;width:1.75em;height:1.75em;margin-top:.02em;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;background:#fff;color:var(--accent-deep);box-shadow:inset 0 0 0 2px var(--accent);
+  font-size:.82em;font-weight:750;line-height:1}
+.points b{font-weight:700;color:#141a27}
+code{font:500 .88em/1.4 "SF Mono",Menlo,Consolas,monospace;background:rgba(15,23,42,.05);
+  padding:.06em .3em;border-radius:.32em;white-space:nowrap}
+.callout{padding:.72em .95em;border-radius:.85em;background:var(--wash);border-left:.32em solid var(--tone);
+  font-size:.86em;line-height:1.45;color:#2b3140}
+.callout b{display:block;margin-bottom:.22em;font-size:.8em;font-weight:750;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--tone)}
+.callout p{margin:0}
+.tone-definition{--tone:#7c3aed;--wash:#f3eefe}
+.tone-warning{--tone:#d97706;--wash:#fdf4e7}
+.tone-question{--tone:#db2777;--wash:#fcebf3}
+/* table */
+.tbl{border-collapse:collapse;width:100%;background:#fff;font-size:.74em;font-variant-numeric:tabular-nums}
+.tbl caption{caption-side:top;text-align:left;padding:0 0 .45em;font-size:.82em;font-weight:700;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.tbl th,.tbl td{border:1.5px solid var(--line);padding:.26em .55em;vertical-align:middle}
+.tbl thead th{background:var(--accent-soft);color:var(--accent-deep);font-weight:700;text-align:center}
+.tbl thead th:first-child{background:#fff}
+.tbl tbody th{text-align:left;font-weight:650;color:#3f4655;white-space:nowrap}
+.tbl tbody td{text-align:center;color:#2b3140}
+.tbl tbody td.hit{color:var(--accent-deep);font-weight:750;background:var(--accent-soft)}
+/* plot */
+.plot{margin:0;padding:.55em .45em .35em;border-radius:.85em;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.plot svg{display:block;width:100%;height:auto;font:500 8.6px Inter,system-ui,sans-serif;fill:#94a3b8}
+.plot .grid path{fill:none;stroke:#eef1f6;stroke-width:1}
+.plot .axes path{fill:none;stroke:#64748b;stroke-width:1.2}
+.plot .curve{fill:none;stroke:var(--accent);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.plot .guides{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:2 2.4;opacity:.55}
+.plot .marker{fill:#fff;stroke:var(--accent);stroke-width:2.3}
+.plot .anno{fill:var(--accent-deep);font-weight:700;font-size:9px}
+.plot figcaption{margin-top:.1em;text-align:center;font-size:.66em;color:var(--muted)}
+/* q&a */
+.qa{border-radius:.85em;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden;font-size:.86em}
+.qa-front{display:flex;flex-wrap:wrap;gap:.2em .58em;align-items:flex-start;width:100%;padding:.55em .62em;
+  border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.qa-front:hover{background:#fbfaf8}
+.qa-front:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.qa-badge{flex:none;width:1.7em;height:1.7em;border-radius:.42em;display:flex;align-items:center;justify-content:center;
+  background:var(--accent);color:#fff;font-size:.92em;font-weight:800;line-height:1}
+.qa-text{flex:1;min-width:0;font-weight:600;color:#1f2533;line-height:1.4}
+.qa-hint{flex:0 0 100%;padding-left:2.35em;font-size:.78em;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--accent-deep)}
+.qa-back{display:none;gap:.58em;padding:.55em .62em .6em;border-top:2px dashed var(--line);background:#f7f6f3}
+.qa.is-open .qa-back{display:flex}
+.qa.is-open .qa-hint{opacity:.55}
+.qa-back .qa-badge{background:var(--accent-deep)}
+.qa-back .qa-text{font-weight:400;color:#333a49}
+.qa-back p{margin:0}
+.qa-back b{color:var(--accent-deep)}
+/* foot */
+.foot{flex:none;display:flex;align-items:center;gap:.5em;margin:0 3.05em;padding:.5em 0 1.05em;
+  border-top:1.5px solid var(--line);font-size:.72em;color:var(--muted)}
+.brand{display:inline-flex;align-items:center;gap:.35em;font-weight:750;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--accent-deep);white-space:nowrap}
+.brand i{width:.6em;height:.6em;border-radius:.18em;background:var(--accent);transform:rotate(45deg)}
+.tags{flex:1;display:flex;justify-content:center;gap:.65em;min-width:0;overflow:hidden;white-space:nowrap}
+.tags span::before{content:"#";color:var(--accent)}
+.stamp{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  html,body{height:auto;min-height:100%;overflow:auto}
+  .stage{position:relative;min-height:100vh}
+  .bar{position:fixed;top:10px;font-size:11px;gap:7px;padding:6px 11px;box-shadow:0 2px 4px rgba(15,23,42,.06),0 10px 22px -14px rgba(15,23,42,.5)}
+  .deck{flex:none;flex-direction:column;gap:16px;padding:56px 14px 20px;
+    --cardH:min(600px,calc((100vw - 28px) / .75))}
+  .nc{width:calc(var(--cardH) * .75);height:var(--cardH);font-size:calc(var(--cardH) * .0262)}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bar" role="status">
+    <span class="dot" aria-hidden="true"></span>
+    <b>Interactive Canvas Cards</b>
+    <span class="sep" aria-hidden="true"></span>
+    <span>Click Q&amp;A or bookmark</span>
+  </div>
+
+  <main class="deck">
+    <article class="nc nc--card is-bookmarked" id="cardA"
+      style="--accent:#2563eb;--accent-deep:#1e4cb2;--accent-soft:#e9effd;--accent-line:#bed0f9">
+      <button class="ribbon" id="ribbon" type="button" aria-pressed="true" aria-label="Remove bookmark">★</button>
+      <header class="head">
+        <div class="kicker">
+          <span class="chip"><i aria-hidden="true">∑</i>Formula</span>
+          <span class="kind">Card</span>
+        </div>
+        <h1 class="title">Bayes’ Theorem &amp; Posterior Updating</h1>
+      </header>
+      <div class="body">
+        <p class="lead">A rule for changing your mind: start from the <b>prior</b>, weight new evidence by the
+          <b>likelihood</b>, then normalize.</p>
+        <div class="formula" role="math" aria-label="P of H given E equals P of E given H times P of H, divided by P of E">
+          <span>P(H | E)</span><span class="op">=</span>
+          <span class="frac"><span class="num">P(E | H) · P(H)</span><span class="den">P(E)</span></span>
+        </div>
+        <section class="points">
+          <h3>Key points</h3>
+          <ol>
+            <li><b class="num" aria-hidden="true">1</b><span><b>Prior</b> — <code>P(H)</code>: what you believed
+              before the test, set by base rates.</span></li>
+            <li><b class="num" aria-hidden="true">2</b><span><b>Likelihood</b> — <code>P(E|H)</code>: how well the
+              hypothesis predicts the evidence.</span></li>
+            <li><b class="num" aria-hidden="true">3</b><span><b>Evidence</b> — <code>P(E)</code>: the chance of the
+              evidence under every hypothesis, summed.</span></li>
+          </ol>
+        </section>
+        <aside class="callout tone-definition">
+          <b>Definition</b>
+          <p>Posterior — <code>P(H|E)</code>. The belief after seeing evidence; feed it back in as the next prior.</p>
+        </aside>
+      </div>
+      <footer class="foot">
+        <span class="brand"><i aria-hidden="true"></i>PenEcho</span>
+        <span class="tags"><span>probability</span><span>statistics</span></span>
+        <span class="stamp">03 Dec 2024</span>
+      </footer>
+    </article>
+
+    <article class="nc nc--card" id="cardB"
+      style="--accent:#0d9488;--accent-deep:#0c6f6b;--accent-soft:#e7f4f3;--accent-line:#b6dfdb">
+      <header class="head">
+        <div class="kicker">
+          <span class="chip"><i aria-hidden="true">✎</i>Worked example</span>
+          <span class="kind">Card</span>
+        </div>
+        <h1 class="title">Diagnostic Screening Example</h1>
+      </header>
+      <div class="body">
+        <p class="lead">Prevalence <b>1%</b> · sensitivity <b>99%</b> · specificity <b>95%</b>.</p>
+        <table class="tbl">
+          <caption>Per 10,000 people screened</caption>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">Condition +</th><th scope="col">Condition −</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Test +</th><td class="hit">99</td><td class="hit">495</td></tr>
+            <tr><th scope="row">Test −</th><td>1</td><td>9,405</td></tr>
+          </tbody>
+        </table>
+        <figure class="plot">
+          <svg id="plotSvg" viewBox="0 0 340 100" role="img"
+            aria-label="Posterior probability of the condition rises steeply with prevalence; at one percent prevalence it reaches sixteen point seven percent">
+            <g class="grid"><path d="M32 4H328M32 42H328M32 80H328M32 4V80M180 4V80M328 4V80"/></g>
+            <g class="axes"><path d="M32 4V80H328"/></g>
+            <g class="ticks">
+              <text x="32" y="93" text-anchor="middle">0%</text>
+              <text x="180" y="93" text-anchor="middle">25%</text>
+              <text x="328" y="93" text-anchor="middle">50%</text>
+              <text x="27" y="7" text-anchor="end">100%</text>
+              <text x="27" y="45" text-anchor="end">50%</text>
+              <text x="27" y="83" text-anchor="end">0</text>
+            </g>
+            <path id="curve" class="curve" d=""/>
+            <path class="guides" d="M32 67.3H37.9V80"/>
+            <circle class="marker" cx="37.9" cy="67.3" r="3.1"/>
+            <text class="anno" x="46" y="72">16.7%</text>
+          </svg>
+          <figcaption>Posterior after a positive result, by prevalence</figcaption>
+        </figure>
+        <section class="qa">
+          <button class="qa-front" type="button" aria-expanded="false">
+            <span class="qa-badge" aria-hidden="true">Q</span>
+            <span class="qa-text">Why is the answer only 16.7%?</span>
+            <span class="qa-hint">Click to reveal answer</span>
+          </button>
+          <div class="qa-back">
+            <span class="qa-badge" aria-hidden="true">A</span>
+            <div class="qa-text"><p>Rare condition: <b>495 false positives</b> sit next to just
+              <b>99 true ones</b>, so 99 ÷ 594 ≈ <b>16.7%</b>.</p></div>
+          </div>
+        </section>
+      </div>
+      <footer class="foot">
+        <span class="brand"><i aria-hidden="true"></i>PenEcho</span>
+        <span class="tags"><span>diagnostics</span><span>bayes</span></span>
+        <span class="stamp">03 Dec 2024</span>
+      </footer>
+    </article>
+  </main>
+</div>
+<script>
+(function () {
+  var cardA = document.getElementById('cardA');
+  var ribbon = document.getElementById('ribbon');
+  function bookmark(on) {
+    cardA.classList.toggle('is-bookmarked', on);
+    ribbon.setAttribute('aria-pressed', on ? 'true' : 'false');
+    ribbon.setAttribute('aria-label', on ? 'Remove bookmark' : 'Bookmark this card');
+    ribbon.textContent = on ? '★' : '☆';
+  }
+  ribbon.addEventListener('click', function () {
+    bookmark(!cardA.classList.contains('is-bookmarked'));
+  });
+  bookmark(true);
+
+  Array.prototype.forEach.call(document.querySelectorAll('.qa'), function (qa) {
+    var btn = qa.querySelector('.qa-front');
+    var hint = qa.querySelector('.qa-hint');
+    btn.addEventListener('click', function () {
+      var open = qa.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      hint.textContent = open ? 'Click to hide answer' : 'Click to reveal answer';
+    });
+  });
+
+  var curve = document.getElementById('curve');
+  if (curve) {
+    var x0 = 32, y0 = 4, w = 296, h = 76, sens = 0.99, fpr = 0.05, maxP = 0.5, pts = [];
+    for (var i = 0; i <= 80; i++) {
+      var p = maxP * i / 80;
+      var post = sens * p / (sens * p + fpr * (1 - p));
+      pts.push((x0 + w * p / maxP).toFixed(2) + ' ' + (y0 + h - h * post).toFixed(2));
+    }
+    curve.setAttribute('d', 'M' + pts.join('L'));
+  }
+})();
+</script>
+</body>
+</html>

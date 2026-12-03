@@ -16,7 +16,7 @@ const search = `?${new URLSearchParams({ linesProject:target.project, linesCanva
 const response = (data, status = 200) => ({ ok:status < 400, status, json:async () => data });
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const prefetchSource = source => source.slice(0, source.indexOf("// Opened on its own"));
+const prefetchSource = source => source.slice(0, source.indexOf("// Hosted inside the persistent Projects shell"));
 const cacheSource = source => source.slice(source.indexOf("  // Bounded on-demand cache of opened Canvases"), source.indexOf("  const projectLinesUnsavedKey"));
 const requestSource = source => source.slice(source.indexOf("  async function projectLinesRequest("), source.indexOf("  // A picture from a project"));
 const openSource = source => source.slice(source.indexOf("  async function projectLinesOpen("), source.indexOf("  // The picture a new Canvas"));

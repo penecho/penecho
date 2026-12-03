@@ -512,9 +512,10 @@ test("Select exposes one focused object toolbar, drags from its surface, and exp
     assert.match(app, new RegExp(`${key}:`));
     assert.match(zh, new RegExp(`${key}:`));
   }
-  assert.match(autoControl, /disabled = state\.mode === "hand" && state\.auto/);
-  assert.match(autoControl, /button\.disabled = disabled/);
-  assert.match(autoControl, /button\.setAttribute\("aria-disabled", String\(disabled\)\)/);
+  assert.match(autoControl, /pausedInHand = state\.mode === "hand" && state\.auto/);
+  assert.match(autoControl, /button\.disabled = false/);
+  assert.match(autoControl, /button\.setAttribute\("aria-disabled", "false"\)/);
+  assert.match(autoControl, /button\.dataset\.paused = pausedInHand \? "hand" : "false"/);
   assert.match(handStatusHint, /state\.mode !== "hand" \|\| state\.busy/);
   assert.match(handStatusHint, /statusHintRotation\.get\(action\)[\s\S]*?% candidates\.length/);
   assert.match(handStatusHint, /setStatusKey\(candidates\[index\]\)/);
@@ -3502,9 +3503,7 @@ test("Studio title bar exposes document identity, explicit save state, and a bla
   assert.match(updateDocument, /currentCanvasDisplayName\(\) \|\| t\("canvasUntitledName"\)/);
   assert.match(updateDocument, /canvasHasUnsavedChanges\(\) \|\| Boolean\(state\.currentCanvasSuggestedName\)/);
   assert.match(updateDocument, /snapshotSaveInProgress \? "saving" : !saved \? "unsaved" : edited \? "edited" : "saved"/);
-  assert.match(updateDocument, /canvasWelcome\.hidden = !active \|\| state\.viewMode \|\| \(studioCanvasHasContent\(\) && !coverKept\)/);
-  // Opening PenEcho shows PenEcho Lines first, over a Canvas kept from last time; once put away, content hides the welcome.
-  assert.match(updateDocument, /coverKept = studioCanvasHasContent\(\) && Boolean\(window\.projectLinesWelcomeOpen\)[\s\S]*?classList\.toggle\("pls-kept", !canvasWelcome\.hidden && coverKept\)/);
+  assert.match(updateDocument, /canvasWelcome\.hidden = !active \|\| state\.viewMode \|\| studioCanvasHasContent\(\)/);
   assert.match(css, /\.canvas-document-name-editor\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 28px/);
   assert.match(css, /\.canvas-document-name-confirm\s*\{[^}]*grid-area:\s*1 \/ 2[^}]*margin:\s*0/);
   assert.match(functionSource(navigator, "beginCanvasDocumentRename"), /canvasDocumentName\.hidden = true[\s\S]*?canvasDocumentNameEditor\.hidden = false[\s\S]*?canvasDocumentNameInput\.hidden = false[\s\S]*?select\(\)/);
@@ -3608,9 +3607,9 @@ test("PNG export crops to all ink with one tile of padding at 1.5x browser-local
 test("Auto AI exposes a persisted zero-to-ten-second delay control", () => {
   const html = read("public/index.html"), app = read("public/app.js"), css = read("public/style.css");
   assert.match(html, /id="auto"[^>]*aria-pressed="false"/);
-  assert.match(html, /id="manualAi"[^>]*aria-pressed="true"/);
+  assert.doesNotMatch(html, /id="manualAi"/);
   assert.match(html, /id="autoLabel">Auto<\/span>/);
-  assert.match(html, /id="autoDelayBadge"[^>]*hidden/);
+  assert.match(html, /<button id="autoDelayBadge"[^>]*hidden/);
   assert.match(html, /id="settingsAutoToggle"[^>]*aria-checked="true"/);
   assert.match(html, /id="autoDelayRange"[^>]*min="0"[^>]*max="10"[^>]*step="0\.1"[^>]*value="5"/);
   assert.match(app, /DEFAULT_AUTO_DELAY = 5000/);
@@ -4968,18 +4967,16 @@ test("a Cloud guest's title row ends with Sign in and Sign up, and Sign up is it
   assert.match(css, /:root\[data-penecho-guest-ai="true"\] body\[data-theme="studio"\] \.topbar #shareCanvasBtn \{[^}]*background: transparent;/);
 });
 
-test("app start page defaults to hand tool and keeps the intro visible on hand clicks or drags", () => {
+test("empty Canvas defaults to pen tool while Canvas with content defaults to hand, with standalone homepage removed", () => {
   const persistence = read("src/client/app/persistence.js");
   const bridge = read("src/client/app/project-lines-bridge.js");
-  const boot = read("src/client/app/ui-bootstrap.js");
+  const indexHtml = read("public/index.html");
 
-  // 1. resetCanvasDefaultMode picks hand while the app start page is open, and pen on an empty Canvas once closed.
   const modes = [];
-  const win = { projectLinesWelcomeOpen: true, projectLinesWelcomeSync: () => {} };
   const tiles = new Map();
-  const state = { mode: "pen", viewMode: false, spacePan: false, images: [], textBoxes: [], preservedSnapshotAnimations: [], animations: [] };
+  const state = { mode: "hand", viewMode: false, spacePan: false, images: [], textBoxes: [], preservedSnapshotAnimations: [], animations: [] };
   const reset = vm.runInNewContext(`(${functionSource(persistence, "resetCanvasDefaultMode")})`, {
-    window: win,
+    window: {},
     tiles,
     state,
     pluginEnabled: () => true,
@@ -4987,87 +4984,11 @@ test("app start page defaults to hand tool and keeps the intro visible on hand c
     setCanvasMode: (mode) => { state.mode = mode; modes.push(mode); },
   });
   reset();
-  assert.equal(state.mode, "hand", "empty Canvas under app start page defaults to hand");
-  win.projectLinesWelcomeOpen = false;
-  reset();
-  assert.equal(state.mode, "pen", "empty Canvas without app start page defaults to pen");
+  assert.equal(state.mode, "pen", "empty Canvas defaults to pen");
   tiles.set("0,0", {});
   reset();
   assert.equal(state.mode, "hand", "Canvas with content defaults to hand");
 
-  // 2. Startup and leaving the start page both sync the tool mode.
-  assert.match(boot, /if \(window\.projectLinesWelcomeOpen && !state\.viewMode\) setCanvasMode\("hand"/);
-  assert.match(bridge, /if \(window\.projectLinesWelcomeOpen && !state\.viewMode && state\.mode === "pen"\) resetCanvasDefaultMode\(\);/);
-  assert.match(functionSource(bridge, "projectLinesPutAway"), /window\.projectLinesWelcomeOpen = false;[\s\S]*?window\.projectLinesWelcomeSync\?\.\(\);[\s\S]*?if \(state\.mode === "hand" && !state\.viewMode\) resetCanvasDefaultMode\(\);/);
-
-  // 3. projectLinesBindDrawing keeps the intro visible in hand mode (both empty and pls-kept) and hides it only when drawing in a drawing mode.
-  const classes = new Set();
-  const welcome = {
-    hidden: false,
-    classList: {
-      add: (c) => classes.add(c),
-      remove: (c) => classes.delete(c),
-      contains: (c) => classes.has(c),
-    },
-  };
-  const screen = { closest: () => null };
-  const viewportListeners = new Map();
-  const windowListeners = new Map();
-  let syncCalls = 0;
-  win.projectLinesWelcomeOpen = true;
-  win.projectLinesWelcomeSync = () => { syncCalls++; };
-  state.mode = "hand";
-  let selectToolCalls = 0;
-  const bind = vm.runInNewContext(`(${functionSource(bridge, "projectLinesBindDrawing")})`, {
-    window: win,
-    state,
-    screen,
-    projectLinesTarget: null,
-    projectLinesMakingCanvas: false,
-    projectLinesRenderEntry: () => {},
-    selectCanvasToolMode: (m) => { selectToolCalls++; state.mode = m; },
-    MutationObserver: class { observe() {} },
-    document: {
-      querySelector: (sel) => sel === "#canvasWelcome" ? welcome : sel === "#viewport" ? {
-        addEventListener: (type, fn) => viewportListeners.set(type, fn),
-      } : null,
-    },
-    addEventListener: (type, fn) => windowListeners.set(type, fn),
-  });
-  bind();
-  const pointerdown = viewportListeners.get("pointerdown");
-  const pointerup = windowListeners.get("pointerup");
-
-  // Hand click on empty start page: stays in hand mode, no pls-drawing, intro stays open.
-  let prevented = false, stopped = false;
-  pointerdown({ target: screen, pointerType: "mouse", button: 0, altKey: false, preventDefault() { prevented = true; }, stopImmediatePropagation() { stopped = true; } });
-  pointerup();
-  assert.equal(state.mode, "hand");
-  assert.equal(selectToolCalls, 0);
-  assert.equal(classes.has("pls-drawing"), false);
-  assert.equal(win.projectLinesWelcomeOpen, true);
-  assert.equal(syncCalls, 0);
-  assert.equal(prevented, false);
-
-  // Hand click on kept-Canvas start page: still stays in hand mode, intro stays open, and hidden canvas underneath is shielded.
-  classes.add("pls-kept");
-  pointerdown({ target: screen, pointerType: "mouse", button: 0, altKey: false, preventDefault() { prevented = true; }, stopImmediatePropagation() { stopped = true; } });
-  pointerup();
-  assert.equal(state.mode, "hand");
-  assert.equal(selectToolCalls, 0);
-  assert.equal(classes.has("pls-drawing"), false);
-  assert.equal(win.projectLinesWelcomeOpen, true);
-  assert.equal(syncCalls, 0);
-  assert.equal(prevented, true);
-  assert.equal(stopped, true);
-
-  // Explicit switch to pen + draw on screen: fades intro during stroke and puts it away on lift.
-  state.mode = "pen";
-  prevented = false; stopped = false;
-  pointerdown({ target: screen, pointerType: "mouse", button: 0, altKey: false, preventDefault() { prevented = true; }, stopImmediatePropagation() { stopped = true; } });
-  assert.equal(classes.has("pls-drawing"), true);
-  assert.equal(win.projectLinesWelcomeOpen, false);
-  pointerup();
-  assert.equal(classes.has("pls-drawing"), false);
-  assert.equal(syncCalls, 1);
+  assert.doesNotMatch(indexHtml, /id="projectLinesEntry"/, "standalone homepage overlay removed from index.html");
+  assert.doesNotMatch(bridge, /projectLinesStartAlone|projectLinesWelcomeOpen/, "standalone homepage redirect removed from bridge");
 });

@@ -211,7 +211,7 @@
   grid-area: stage;
   justify-self: center;
   justify-content: center;
-  width: min(760px, 100%);
+  width: min(696px, 100%);
   max-height: 100%;
   min-height: 0;
   padding: clamp(20px, 5vh, 56px) clamp(16px, 4vw, 32px) clamp(28px, 6vh, 64px);

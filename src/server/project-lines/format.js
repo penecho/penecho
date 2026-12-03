@@ -2,8 +2,11 @@
 // The Markdown format of a PenEcho project. Everything here works on plain text,
 // so a file edited by hand or by any agent is read the same way as one PenEcho wrote.
 const crypto = require("node:crypto");
+const fs = require("node:fs");
 const path = require("node:path");
 const L = require("./layout.js");
+const UI_TEMPLATES = require("../ui-templates.js");
+const SLIDE_TEMPLATES = require("../slide-templates-catalog.js");
 
 const KIND_LABELS = {
   ask:"Ask", note:"Note", canvas:"Canvas", meeting:"Meeting", work:"Work", grill:"Grill me", prototype:"Prototype", review:"Review", "orch-review":"Orchestrator review", merge:"Merge", sketch:"Sketch",
@@ -374,28 +377,44 @@ const isCanvasLine = line => ON_CANVAS.test(line);
 //   > Make · Slides · Investor update
 const MAKE_KINDS = {
   diagram:{ label:"Diagram", subs:{ auto:"AI picks", architecture:"Architecture", workflow:"Workflow", sequence:"Sequence" } },
-  explorer:{ label:"Explorer", subs:{ explain:"Explain", try:"Let me try", prototype:"Prototype" } },
-  slides:{ label:"Slides", subs:{ auto:"AI picks", healthcare:"Healthcare report", investor:"Investor update", market:"Market chartbook" } },
+  explorer:{ label:"Explorer", subs:{ explain:"System breakdown", process:"Process & flow", try:"Interactive model", prototype:"Prototype" } },
+  slides:{ label:"Slides", subs:SLIDE_TEMPLATES.SLIDE_TEMPLATE_SUBS },
   card:{ label:"Note card", subs:{ knowledge:"Knowledge card", flashcards:"Flashcards", work:"Work note" } },
+  ui:{ label:"UI Design", subs:UI_TEMPLATES.UI_TEMPLATE_SUBS },
 };
-const MAKE = /^>\s*Make · ([^·\n]+?)(?: · ([^·\n]+?))?\s*$/;
+const MAKE = /^>\s*Make · ([^·\n]+?)(?: · ([^·\n]+?))?(?: · ([^·\n]+?))?\s*$/;
 const isMakeLine = line => MAKE.test(line);
+function paletteForMake(kind, sub, color) {
+  if (!color || sub === "auto") return null;
+  if (kind === "ui") return UI_TEMPLATES.paletteById(sub, color);
+  if (kind === "slides") return SLIDE_TEMPLATES.paletteById(sub, color);
+  return null;
+}
 function cleanMake(make) {
   const kind = MAKE_KINDS[make?.kind] ? make.kind : "", subs = kind ? MAKE_KINDS[kind].subs : {};
-  return kind ? { kind, sub:Object.hasOwn(subs, make.sub) ? make.sub : Object.keys(subs)[0] } : null;
+  if (!kind) return null;
+  const sub = Object.hasOwn(subs, make.sub) ? make.sub : Object.keys(subs)[0];
+  const pal = paletteForMake(kind, sub, make?.color);
+  if (pal) return { kind, sub, color:pal.id };
+  return { kind, sub };
 }
 function makeLine(make) {
   const m = cleanMake(make);
-  return m ? `> Make · ${MAKE_KINDS[m.kind].label} · ${MAKE_KINDS[m.kind].subs[m.sub]}` : "";
+  if (!m) return "";
+  const pal = paletteForMake(m.kind, m.sub, m.color);
+  return `> Make · ${MAKE_KINDS[m.kind].label} · ${MAKE_KINDS[m.kind].subs[m.sub]}${pal ? ` · ${pal.label}` : ""}`;
 }
+const EXPLORER_LEGACY_SUBS = { explain:"explain", "let me try":"try" };
 function makeOfBody(body) {
   const m = String(body || "").split("\n").map(line => line.match(MAKE)).find(Boolean); if (!m) return null;
   const kind = Object.keys(MAKE_KINDS).find(k => MAKE_KINDS[k].label.toLowerCase() === m[1].trim().toLowerCase()); if (!kind) return null;
-  const subs = MAKE_KINDS[kind].subs, sub = Object.keys(subs).find(k => subs[k].toLowerCase() === String(m[2] || "").trim().toLowerCase()) || Object.keys(subs)[0];
-  return { kind, sub, label:MAKE_KINDS[kind].label, subLabel:subs[sub] };
+  const subs = MAKE_KINDS[kind].subs, rawSub = String(m[2] || "").trim().toLowerCase();
+  const sub = Object.keys(subs).find(k => subs[k].toLowerCase() === rawSub) || (kind === "explorer" && EXPLORER_LEGACY_SUBS[rawSub]) || Object.keys(subs)[0];
+  const pal = paletteForMake(kind, sub, m[3]);
+  return { kind, sub, label:MAKE_KINDS[kind].label, subLabel:subs[sub], ...(pal ? { color:pal.id, colorLabel:pal.label } : {}) };
 }
 // The one instruction a choice turns into: exactly one kind of file, so the Canvas makes what was chosen.
-function makeSay(make, dir, slideRules, noteContract = "", prototypeRules = "") {
+function makeSay(make, dir, slideRules, noteContract = "", prototypeRules = "", uiRules = "") {
   const m = cleanMake(make); if (!m) return "";
   const where = `in ${dir}`, only = "That is what they chose to get back, so make that and no other kind of picture.";
   if (m.kind === "diagram") return m.sub === "auto"
@@ -407,11 +426,44 @@ function makeSay(make, dir, slideRules, noteContract = "", prototypeRules = "") 
       const readProto = protoRules ? `Read ${protoRules} first, then write` : "Write";
       return `They chose a clickable prototype. ${readProto} it as one name.explorer.html ${where}, marked with <html data-penecho-prototype> and self-contained with no network requests, that they can click through like the real thing. Say when it is ready and stop, because the person looks at it first. ${only}`;
     }
-    return m.sub === "try"
-      ? `They chose a Visual Explorer they can try. Write one name.explorer.html ${where}, self-contained with no network requests, with controls (sliders, buttons, inputs) that change what it shows, so they learn by trying. ${only}`
-      : `They chose a Visual Explorer that explains it. Write one name.explorer.html ${where}, self-contained with no network requests, that explains it step by step with pictures. ${only}`;
+    const veLayout = "Design it as a PenEcho Visual Explorer modular analytical infographic (title + key facts, Level 1 global overview, Level 2 detailed A/B/C mechanism panels, and Level 3 summary table/micro details on a crisp light surface with semantic colors, not a generic web dashboard).";
+    if (m.sub === "process") return `They chose a Process & flow Visual Explorer. Write one name.explorer.html ${where}, self-contained with no network requests. ${veLayout} Trace the stages, handoffs, rules, and timing step by step with light interactive inspection. ${only}`;
+    if (m.sub === "try") return `They chose an Interactive model Visual Explorer. Write one name.explorer.html ${where}, self-contained with no network requests. ${veLayout} Include compact live controls (sliders, toggles, inputs) inside the analytical panels so they can test parameters and see outcomes react. ${only}`;
+    return `They chose a System breakdown Visual Explorer. Write one name.explorer.html ${where}, self-contained with no network requests. ${veLayout} Break down the architecture, key mechanisms, formulas/dimensions, and trade-offs at a glance with light interactive inspection. ${only}`;
   }
-  if (m.kind === "slides") return `They chose slides${m.sub === "auto" ? ", with the template left to you: pick the closest and say which" : ` in the ${m.sub} template`}. Read ${slideRules} first, then write name.slide-01.html, name.slide-02.html, … ${where}. Use only their data. ${only}`;
+  if (m.kind === "ui") {
+    const uiGuide = uiRules || (typeof slideRules === "string" && /ppt-slides\.md$/.test(slideRules) ? slideRules.replace(/ppt-slides\.md$/, "ui-templates.md") : "");
+    const readGuide = uiGuide ? `Read ${uiGuide} first` : "Follow the UI design template";
+    const outputRule = `If they asked to edit project code, apply this design directly in their app; otherwise design standalone self-contained HTML page(s) directly as name.html ${where} (plain .html with no external network requests — do NOT use .explorer.html and do NOT put the HTML on a Canvas unless they explicitly asked to design on Canvas). Link each page in your result so it opens directly in the Line detail page for interactive viewing.`;
+    if (m.sub === "auto") {
+      return `They chose a UI design, with the visual template left to you. ${readGuide}, pick the closest template for their requirement, inspect its reference HTML file, and say which template you chose. Apply its exact visual language (palette, typography, surfaces, spacing, borders, and interaction feel) using real content for their request (no placeholder or meta labels). ${outputRule}`;
+    }
+    const tpl = UI_TEMPLATES.templateById(m.sub);
+    const tplFile = tpl ? UI_TEMPLATES.templateFile(tpl.id) : "";
+    const inspectRef = tplFile && fs.existsSync(tplFile) ? ` and inspect the reference template HTML at ${tplFile}` : "";
+    const label = MAKE_KINDS.ui.subs[m.sub];
+    const pal = (m.color && UI_TEMPLATES.paletteById(m.sub, m.color)) || UI_TEMPLATES.defaultPalette(m.sub);
+    const colorNote = pal ? ` Use the "${pal.label}" color palette (data-palette="${pal.id}"; bg ${pal.swatches[0]}, surface ${pal.swatches[1]}, ink ${pal.swatches[2]}, accent ${pal.swatches[3]}).` : "";
+    return `They chose the "${label}" UI design template (id: "${m.sub}").${colorNote} ${readGuide}${inspectRef} so you match its exact visual language (palette, typography, surfaces, spacing, borders, and interaction feel). Replace all demo content with real content for their requirement — let the UI itself speak without meta labels, third-party brands, or duplicate filler. ${outputRule}`;
+  }
+  if (m.kind === "slides") {
+    const slideDir = typeof slideRules === "string" && /ppt-slides\.md$/.test(slideRules) ? slideRules.replace(/\/?ppt-slides\.md$/, "") : "";
+    const slideGuide = slideDir ? `${slideDir}/${SLIDE_TEMPLATES.RULES_NAME}` : "";
+    if (m.sub === "auto") {
+      const catalogNote = slideGuide ? ` Also check ${slideGuide} to pick from all 13 master-CSS slide templates (each has a compact card in ${slideDir}/${SLIDE_TEMPLATES.CARDS_DIR_NAME}/<id>.md).` : "";
+      return `They chose slides, with the template left to you: pick the closest and say which. Read ${slideRules} first, then write name.slide-01.html, name.slide-02.html, … ${where}.${catalogNote} Use only their data. ${only}`;
+    }
+    const tpl = SLIDE_TEMPLATES.templateById(m.sub);
+    const pal = (m.color && SLIDE_TEMPLATES.paletteById(m.sub, m.color)) || SLIDE_TEMPLATES.defaultPalette(m.sub);
+    const cardPath = tpl && slideDir ? `${slideDir}/${SLIDE_TEMPLATES.CARDS_DIR_NAME}/${tpl.id}.md` : "";
+    const colorNote = pal
+      ? ` Use data-penecho-template="${m.sub}" data-penecho-palette="${pal.id}" ("${pal.label}": bg ${pal.swatches[0]}, surface ${pal.swatches[1]}, ink ${pal.swatches[2]}, accent ${pal.swatches[3]}) — PenEcho auto-injects the Master CSS and palette tokens.`
+      : ` Use data-penecho-template="${m.sub}" — PenEcho auto-injects its Master CSS.`;
+    const refNote = cardPath
+      ? ` Read its compact design card at ${cardPath} for the 5-page semantic HTML skeletons (do not read the large gallery HTML).`
+      : (slideGuide ? ` Also check ${slideGuide} for style tokens.` : "");
+    return `They chose slides in the ${m.sub} template. Read ${slideRules} first, then write name.slide-01.html, name.slide-02.html, … ${where}.${colorNote}${refNote} Use only their data and replace all sample text with their real content (no third-party brands). ${only}`;
+  }
   const style = m.sub === "work" ? "a work note: one note object with \"style\":\"note\"" : m.sub === "flashcards" ? "flashcards: {\"cards\":[…]} with one note object per card, each with \"style\":\"card\" and a qa block (question and answer)" : "a knowledge card: one note object with \"style\":\"card\"";
   return `They chose ${style}. Write it as one name.note.json ${where}. ${noteContract ? `${noteContract} ` : ""}${only}`;
 }
@@ -1059,7 +1111,7 @@ function pictureFormats(slideRules = "ppt-slides.md in this skill's folder", pro
     "  Architecture node types are only frontend, backend, database, cloud, security, messagebus and external, and a node may have no type. Workflow node types are only start, process, decision, fork, join and end. Edge kinds are only call, data, config, optional and return.",
     `- name.explorer.html for a Visual Explorer: one self-contained HTML page with no network requests, that explains something or lets it be tried. For ordinary Explorers, the Canvas gives every page a large default text size on html and body, after the page's own styles, so a body font-size is overridden: put the layout and sizes in px on your own wrapper element. Only when asked to design or revise a clickable UI prototype or mockup, read ${protoRules} first (marked <html data-penecho-prototype> pages preserve normal typography and backgrounds).`,
     '- name.note.json for note cards (a knowledge card, flashcards or a work note): {"title":"T","style":"card","blocks":[{"type":"markdown","text":"…"}]} ("style":"note" for a work note), or {"cards":[…]} for several cards side by side, such as flashcards with {"type":"qa","question","answer"} blocks. Block types: markdown, formula, keypoints, callout, qa, checklist, code, quote, table, divider. PenEcho draws each card; never write HTML for it.',
-    `- name.slide-01.html, name.slide-02.html, … for slides (a deck, PPT, a presentation, a report made from data such as an Excel table): one 1280x720 HTML page per slide, all with the same name. Read ${slideRules} first: it has the page format, the templates and the chart library. PenEcho puts the slides on one Canvas, where they can be downloaded as PowerPoint.`,
+    `- name.slide-01.html, name.slide-02.html, … for slides (a deck, PPT, a presentation, a report made from data such as an Excel table): one 1280x720 HTML page per slide, all with the same name. Read ${slideRules} first: it has the page format, the templates, the chart library and the size limit (200,000 characters per slide, inline base64 pictures included). PenEcho puts the slides on one Canvas, where they can be downloaded as PowerPoint.`,
   ].join("\n");
 }
 function pictureHelp(dir, slideRules = "ppt-slides.md in this skill's folder", prototypeRules = "") {
@@ -1142,7 +1194,7 @@ Tell the person it is on their Canvas in PenEcho. There is nothing else to open,
 function statusBlock(doc, trunk) {
   // A background Orchestrator review is not the Line's own work: the service reads the current step the same way (service.js curIndex).
   const cur = doc.steps.find(s => !s.done && s.kind !== "orch-review"), who = cur?.who && cur.who !== "you" ? ` · @${cur.who}` : "", status = doc.status, label = cur?.label || "", why = doc.front.why;
-  const head = isOutdated(doc) ? "Outdated and archived: no longer valid, or replaced by newer work" : status === "landed" ? `Landed on ${trunk || "main"}${doc.front.commit ? ` as ${doc.front.commit}` : ""}` : status === "closed" ? "Closed" : status === "done" ? "Done, in the docs folder"
+  const head = isOutdated(doc) ? "Outdated and archived: no longer valid, or replaced by newer work" : status === "landed" ? `Landed on ${trunk || "main"}${doc.front.commit ? ` as ${doc.front.commit}` : ""}` : status === "closed" ? "Closed" : status === "done" ? (doc.front.commit ? `Merged into ${doc.front.base || trunk || "main"} as ${doc.front.commit}` : "Done, in the docs folder")
     : status === "not-started" ? "Not started" : status === "ready" ? `Finished. The changes are on ${doc.front.branch || "their branch"}, not merged` : status === "waiting" ? `${label || "This"} needs you` : status === "stopped" ? `${label || "This"} stopped${who}` : status === "notes" ? "Notes and drawings, nothing sent to an agent" : `Working on ${label}${who}`;
   return `<!-- status: PenEcho keeps this current -->\n> [!status] ${head}${why && ["waiting", "stopped"].includes(status) ? `\n> ${why}` : ""}\n<!-- /status -->`;
 }

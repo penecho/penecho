@@ -48,6 +48,7 @@
 :root[data-mode="dark"] :is(.hollow, .sd i) { border-color: #5b6575; }
 :root[data-mode="dark"] .sd i { background: var(--paper); }
 :root[data-mode="dark"] :is(.lps.st-todo .lps-node, .lps.k-end.st-todo .lps-node, .lps.k-work.st-todo .lps-node::before) { box-shadow: inset 0 0 0 2px #5b6575; }
+:root[data-mode="dark"] .lps.k-work.has-face.st-todo .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px #5b6575; }
 :root[data-mode="dark"] :is(.lp-work, .lp-end-pending) .nd.st-todo::before { border-color: #5b6575; }
 :root[data-mode="dark"] .lps.is-empty .lps-node { border-color: #5b6575; }
 :root[data-mode="dark"] .lp-tick { border-color: #6b7585; }
@@ -154,7 +155,24 @@
   --lv-sonar: rgba(96, 165, 250, .26); --lv-say-bg: var(--raised); --lv-label-halo: var(--paper);
 }
 
-/* Quick Start page: crisp contrast between the attached top context strip and the composer card in dark mode. */
-:root[data-mode="dark"] .qs-context-bar { background: var(--raised); border-color: var(--line); }
-:root[data-mode="dark"] .qs-ctx-btn.is-picked { background: var(--soft); }
-:root[data-mode="dark"] .qs-composer { background: var(--paper); border-color: var(--line2); }
+/* Quick Start page: calm composer contrast and segmented/compact controls in dark mode. */
+:root[data-mode="dark"] .qs-composer,
+:root[data-mode="dark"] .qs-dock > .composer { background: var(--paper); border-color: var(--line2); }
+:root[data-mode="dark"] .qs-composer:focus-within,
+:root[data-mode="dark"] .qs-dock > .composer:focus-within { border-color: rgba(96, 165, 250, .45); box-shadow: 0 0 0 3px rgba(59, 130, 246, .16), var(--float-shadow); }
+:root[data-mode="dark"] .qs-composer .orch-picker .av { background: color-mix(in srgb, var(--av, var(--accent)) 22%, var(--paper)); color: color-mix(in srgb, var(--av, var(--accent)) 55%, #ffffff); }
+:root[data-mode="dark"] .qs-seg-group.is-on,
+:root[data-mode="dark"] .qs-seg-btn.is-on { box-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 0 0 .5px rgba(226, 232, 240, .08); }
+:root[data-mode="dark"] .qs-composer .qs-send-split { background: #212936; border-color: rgba(226, 232, 240, .12); color: var(--ink2); }
+:root[data-mode="dark"] .qs-composer .qs-send-split.is-ready:not(.is-note) { background: #e2e8f0; color: #0f172a; border-color: transparent; box-shadow: 0 1px 2px rgba(0, 0, 0, .28); }
+:root[data-mode="dark"] .qs-composer .qs-send-split.is-ready:not(.is-note) .qs-split-main:hover,
+:root[data-mode="dark"] .qs-composer .qs-send-split.is-ready:not(.is-note) .qs-split-pick:hover { background: rgba(15, 23, 42, .08); color: #0f172a; }
+:root[data-mode="dark"] .qs-composer .qs-send-split.is-ready:not(.is-note) .qs-split-pick { border-left-color: rgba(15, 23, 42, .16); }
+:root[data-mode="dark"] .qs-composer .qs-send-split.is-note { background: var(--raised); color: var(--ink2); border-color: var(--line2); }
+:root[data-mode="dark"] .qs-composer .qs-send-split.is-note.is-ready { color: var(--ink); border-color: rgba(226, 232, 240, .28); }
+:root[data-mode="dark"] .menu.qs-mode-menu button.on .menu-key { background: rgba(96, 165, 250, .14); border-color: rgba(96, 165, 250, .28); }
+:root[data-mode="dark"] .qs-page { --mk-bg: #111720; --mk-card: #1b2330; --mk-soft: #283344; }
+:root[data-mode="dark"] .qs-add { box-shadow: 0 2px 6px rgba(0, 0, 0, .35), 0 16px 40px rgba(0, 0, 0, .42); }
+:root[data-mode="dark"] .qs-card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+:root[data-mode="dark"] .qs-swatch { border-color: rgba(255, 255, 255, .24); }
+:root[data-mode="dark"] .lp-page-card:hover { box-shadow: 0 6px 20px rgba(0, 0, 0, .32); }

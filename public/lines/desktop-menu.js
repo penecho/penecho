@@ -64,11 +64,7 @@
       case 'new-project': ACT['new-project'](); return;
       case 'new-line':
         leaveOverlays();
-        if (onProject() && !project().myCanvases && !project().quickLines && typeof openQuickStart === 'function') {
-          void openQuickStart({ projectId:project().id });
-        } else {
-          ACT['open-quick-start']?.();
-        }
+        ACT['open-quick-start']?.();
         return;
       case 'open-settings': ACT['open-settings'](); return;
       case 'open-agents': openAgents(); return;

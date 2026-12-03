@@ -1,0 +1,476 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="obsidian-violet">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vektor Cloud — Venture Pitch</title>
+<style>
+:root,html[data-palette="obsidian-violet"]{--bg:#090A10;--surface:#131520;--surface-2:#1A1D2C;--ink:#F5F6FA;--muted:#A4AAC2;--faint:#858DA8;--accent:#7C5CFF;--accent-2:#38BDF8;--on-accent:#FFFFFF;--ok:#34D399;--warn:#F87171;--stage-bg:#05060B;--card-shadow:0 18px 48px rgba(0,0,0,.42);color-scheme:dark}html[data-palette="obsidian-violet"] .mile-fte{color:#A78BFA}html[data-palette="chalk-electric"]{--bg:#FAFBFD;--surface:#FFFFFF;--surface-2:#F1F5F9;--ink:#0F172A;--muted:#475569;--faint:#5A687B;--accent:#2563EB;--accent-2:#0891B2;--on-accent:#FFFFFF;--ok:#047857;--warn:#DC2626;--stage-bg:#E2E8F0;--card-shadow:0 14px 36px rgba(15,23,42,.08);color-scheme:light}html[data-palette="emerald-velocity"]{--bg:#070D0B;--surface:#101B17;--surface-2:#162620;--ink:#F0F7F4;--muted:#9AB3A9;--faint:#7C988D;--accent:#10B981;--accent-2:#34D399;--on-accent:#04130D;--ok:#34D399;--warn:#FB7185;--stage-bg:#040806;--card-shadow:0 18px 48px rgba(0,0,0,.45);color-scheme:dark}html[data-palette="coral-spark"]{--bg:#FFFBF9;--surface:#FFFFFF;--surface-2:#F8EFEA;--ink:#1B1412;--muted:#5D4C45;--faint:#6F5D55;--accent:#C83519;--accent-2:#B45309;--on-accent:#FFFFFF;--ok:#047857;--warn:#DC2626;--stage-bg:#EBE2DC;--card-shadow:0 14px 36px rgba(27,20,18,.08);color-scheme:light}html{--line:color-mix(in srgb,var(--ink) 11%,transparent);--line-2:color-mix(in srgb,var(--ink) 20%,transparent);--wash:color-mix(in srgb,var(--accent) 11%,transparent);--wash-soft:color-mix(in srgb,var(--accent) 6%,transparent);--warn-wash:color-mix(in srgb,var(--warn) 11%,transparent);--ok-wash:color-mix(in srgb,var(--ok) 13%,transparent);--sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--stage-bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease}.viewport{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 24px 76px}html[data-embed="1"] .viewport{padding:16px}html[data-thumb="1"] .viewport{padding:0}.stage-frame{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.35),0 0 0 1px var(--line);background:var(--bg)}html[data-thumb="1"] .stage-frame{border-radius:0;box-shadow:none}.stage-scale{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0}.deck{position:relative;width:1280px;height:720px}.slide{position:relative;width:1280px;height:720px;overflow:hidden;display:none;background:var(--bg);color:var(--ink);padding:44px 56px 40px;flex-direction:column}.slide.is-active{display:flex}.aura-cover{position:absolute;inset:0;pointer-events:none;background:radial-gradient(640px 520px at 84% 42%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 72%),radial-gradient(480px 360px at 14% 12%,color-mix(in srgb,var(--accent-2) 9%,transparent),transparent 70%)}.aura-soft{position:absolute;inset:0;pointer-events:none;background:radial-gradient(760px 420px at 86% 8%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 68%),radial-gradient(520px 340px at 8% 92%,color-mix(in srgb,var(--accent-2) 6%,transparent),transparent 70%)}.z1{position:relative;z-index:1}.mono,.sm{font-family:var(--mono);font-variant-numeric:tabular-nums}.accent{color:var(--accent)}.top-bar{display:flex;align-items:center;justify-content:space-between;padding-bottom:15px;margin-bottom:20px;border-bottom:1px solid var(--line);flex-shrink:0}.brand-mark{display:flex;align-items:center;gap:11px;font-size:14px;font-weight:650;letter-spacing:-.01em}.brand-mark .sep{color:var(--faint);font-weight:400}.eyebrow{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}.meta-right{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--faint)}.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;background:var(--wash);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}.pill .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}.pill-muted{background:var(--surface-2);color:var(--muted);border-color:var(--line)}.slide-head{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin-bottom:20px;flex-shrink:0}.slide-head h2{margin:0;font-size:31px;line-height:1.12;font-weight:700;letter-spacing:-.03em}.slide-head p{margin:0;font-size:14.5px;line-height:1.44;color:var(--muted);max-width:440px;text-align:right}.s1-top{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}.s1-brand{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;letter-spacing:-.02em}.s1-main{flex:1;display:grid;grid-template-columns:1.18fr .82fr;gap:32px;align-items:center;min-height:0}.s1-copy h1{margin:18px 0 20px;font-size:62px;line-height:1.03;font-weight:760;letter-spacing:-.04em}.s1-copy p{margin:0 0 28px;font-size:19px;line-height:1.5;color:var(--muted);max-width:560px}.s1-tags{display:flex;gap:10px;flex-wrap:wrap}.s1-tag{padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:550;background:var(--surface);border:1px solid var(--line);color:var(--muted)}.s1-tag strong{color:var(--ink);font-weight:650}.s1-visual{display:flex;align-items:center;justify-content:center;height:100%}.s1-visual svg{width:430px;height:430px;display:block}.s1-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-top:22px;border-top:1px solid var(--line);flex-shrink:0}.s1-kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 20px;box-shadow:var(--card-shadow)}.s1-kpi .k-lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}.s1-kpi .k-val{display:flex;align-items:baseline;gap:10px;margin-top:6px}.s1-kpi strong{font-size:27px;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.s1-kpi .k-sub{font-family:var(--mono);font-size:11.5px;color:var(--accent);font-weight:600}.s2-chart-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 24px 14px;box-shadow:var(--card-shadow);flex:1;display:flex;flex-direction:column;min-height:0}.s2-chart-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.s2-chart-bar .legend{display:flex;align-items:center;gap:20px;font-size:12.5px;color:var(--muted)}.legend-item{display:inline-flex;align-items:center;gap:8px}.leg-swatch{width:16px;height:3px;border-radius:2px;background:var(--accent)}.leg-swatch.dash{background:none;border-top:2.5px dashed var(--accent-2);height:0}.s2-svg-wrap{flex:1;min-height:0;display:flex;align-items:center}.s2-svg-wrap svg{width:100%;height:100%;display:block}.s2-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px;flex-shrink:0}.stat-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 20px;display:flex;flex-direction:column;gap:4px}.stat-card .stat-top{display:flex;align-items:center;justify-content:space-between}.stat-card .stat-lbl{font-size:12.5px;font-weight:600;color:var(--muted)}.stat-card .stat-badge{font-family:var(--mono);font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ok-wash);color:var(--ok)}.stat-card .stat-num{font-size:34px;font-weight:760;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums;margin:4px 0 2px}.stat-card .stat-note{font-size:12px;color:var(--faint)}.s3-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:22px;min-height:0}.thesis-col{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 22px 18px;display:flex;flex-direction:column;box-shadow:var(--card-shadow);position:relative;overflow:hidden}.thesis-col.new-arch{border-color:color-mix(in srgb,var(--accent) 42%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 7%,var(--surface)) 0%,var(--surface) 44%)}.col-bar{position:absolute;top:0;left:0;right:0;height:3px;background:var(--line-2)}.thesis-col.new-arch .col-bar{background:linear-gradient(90deg,var(--accent),var(--accent-2))}.col-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.col-tag{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:6px}.col-tag.old{background:var(--warn-wash);color:var(--warn)}.col-tag.new{background:var(--wash);color:var(--accent)}.col-sub{font-family:var(--mono);font-size:11px;color:var(--faint)}.col-quote{font-size:18.5px;line-height:1.28;font-weight:660;letter-spacing:-.02em;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--line)}.thesis-list{display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between}.thesis-item{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;padding:10px 13px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}.thesis-col.new-arch .thesis-item{background:color-mix(in srgb,var(--accent) 5%,var(--surface-2));border-color:color-mix(in srgb,var(--accent) 20%,transparent)}.ti-num{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11.5px;font-weight:700;background:var(--bg);color:var(--muted);border:1px solid var(--line)}.thesis-col.new-arch .ti-num{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.ti-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:3px}.ti-top strong{font-size:15px;font-weight:680;letter-spacing:-.01em}.ti-metric{font-family:var(--mono);font-size:11px;font-weight:650;white-space:nowrap}.ti-metric.bad{color:var(--warn)}.ti-metric.good{color:var(--ok)}.thesis-item p{margin:0;font-size:13px;line-height:1.38;color:var(--muted)}.s3-foot{margin-top:14px;padding:11px 20px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);flex-shrink:0}.s3-foot strong{color:var(--ink);font-weight:650}.s4-split{flex:1;display:grid;grid-template-columns:1.04fr .96fr;gap:26px;min-height:0}.s4-visual-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 22px 16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;justify-content:space-between}.s4-visual-card svg{width:100%;height:386px;display:block}.s4-math{padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--muted)}.s4-math b{color:var(--accent);font-weight:700}.s4-gtm{display:flex;flex-direction:column;justify-content:space-between;gap:14px}.gtm-step{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;box-shadow:var(--card-shadow)}.gtm-step.featured{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface))}.gtm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.gtm-phase{display:inline-flex;align-items:center;gap:9px}.gtm-idx{font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--wash);color:var(--accent)}.gtm-step h3{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em}.gtm-acv{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink);padding:4px 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}.gtm-step p{margin:0 0 10px;font-size:13.5px;line-height:1.45;color:var(--muted)}.gtm-meta{display:flex;gap:16px;font-family:var(--mono);font-size:11px;color:var(--faint)}.gtm-meta span strong{color:var(--accent);font-weight:650}.s5-alloc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 26px 22px;box-shadow:var(--card-shadow);margin-bottom:18px;flex-shrink:0}.s5-alloc-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}.s5-ask-num{display:flex;align-items:baseline;gap:14px}.s5-ask-num strong{font-size:36px;font-weight:780;letter-spacing:-.035em;color:var(--accent);font-variant-numeric:tabular-nums}.s5-ask-num span{font-size:14.5px;color:var(--muted)}.s5-runway{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);padding:6px 12px;border-radius:8px}.s5-runway b{color:var(--ink)}.alloc-bar{height:22px;border-radius:8px;overflow:hidden;display:flex;gap:3px;background:var(--bg);padding:2px;border:1px solid var(--line)}.alloc-seg{height:100%;border-radius:5px}.seg-1{width:48%;background:var(--accent)}.seg-2{width:28%;background:var(--accent-2)}.seg-3{width:14%;background:var(--ok)}.seg-4{width:10%;background:var(--faint)}.alloc-legend{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:14px}.al-item{display:flex;align-items:flex-start;gap:10px}.al-dot{width:10px;height:10px;border-radius:3px;margin-top:4px;flex-shrink:0}.al-item strong{display:block;font-size:14px;font-weight:680}.al-item span{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px}.s5-road{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 26px 22px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;min-height:0}.road-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.road-head h3{margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em}.road-rail{position:relative;height:24px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;margin-bottom:12px}.road-line{position:absolute;left:14px;right:14px;top:50%;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent-2),var(--ok));opacity:.55;transform:translateY(-50%)}.road-node-cell{position:relative;z-index:1;display:flex;align-items:center;gap:10px}.road-dot{width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid var(--accent);box-shadow:0 0 0 4px var(--surface)}.road-node-cell.done .road-dot{background:var(--accent)}.road-node-cell.final .road-dot{border-color:var(--ok);background:var(--ok)}.road-q{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink);background:var(--surface);padding:0 8px 0 2px}.road-grid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.mile-card{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;justify-content:flex-start}.mile-card.target{border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 9%,var(--surface-2)),var(--surface-2))}.mile-metrics{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}.mile-arr{font-size:22px;font-weight:760;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.mile-fte{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:650}.mile-card.target .mile-fte{color:var(--ok)}.mile-points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:12.5px;line-height:1.38;color:var(--muted)}.mile-points li{display:flex;gap:8px;align-items:flex-start}.mile-bullet{width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:6px;flex-shrink:0}.mile-card.target .mile-bullet{background:var(--ok)}.hud{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line-2);box-shadow:0 12px 32px rgba(0,0,0,.28);backdrop-filter:blur(12px)}html[data-embed="1"] .hud,html[data-thumb="1"] .hud{display:none !important}.hud-nav,.hud-num{border:0;background:transparent;color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:12px;padding:0;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;transition:color .15s,background-color .15s}.hud-nav:hover:not(:disabled){background:var(--wash);color:var(--accent)}.hud-nav:disabled{opacity:.35;cursor:default}.hud-slides{display:flex;align-items:center;gap:4px}.hud-num{font-weight:600}.hud-num:hover{color:var(--ink);background:var(--surface-2)}.hud-num[aria-current="true"]{background:var(--accent);color:var(--on-accent)}.hud-sep{width:1px;height:18px;background:var(--line-2);margin:0 2px}.hud-title{font-size:12px;color:var(--muted);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}.hud-pals{display:flex;align-items:center;gap:7px}.hud-pal{width:20px;height:20px;padding:0;border-radius:50%;cursor:pointer;border:1.5px solid var(--line-2);background:linear-gradient(135deg,var(--p-bg) 50%,var(--p-ac) 50%);transition:transform .15s}.hud-pal:hover{transform:scale(1.1)}.hud-pal[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="viewport">
+ <div class="stage-frame" id="stageFrame">
+  <div class="stage-scale" id="stageScale">
+  <div class="deck" id="deck">
+  <!-- SLIDE 1: COVER -->
+  <section class="slide is-active" data-slide="1" data-slide-title="Cover">
+  <div class="aura-cover"></div>
+  <header class="s1-top z1">
+  <div class="s1-brand">
+  <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+  <rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="var(--wash)" stroke="var(--accent)" stroke-width="1.5"/>
+  <path d="M8.5 9.5L15 21.5L21.5 9.5" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="15" cy="9.5" r="2.2" fill="var(--ink)"/>
+  </svg>
+  <span>Vektor Cloud</span>
+  </div>
+  <div class="pill"><span class="dot"></span>Series A · Q3 2026</div>
+  </header>
+  <div class="s1-main z1">
+  <div class="s1-copy">
+  <div class="eyebrow">Autonomous Freight Infrastructure</div>
+  <h1>The operating kernel for <span class="accent">real-time</span> mid-mile logistics.</h1>
+  <p>Vektor replaces brittle batch dispatch software with sub-second corridor routing, unified fleet telemetry, and automated lane settlement.</p>
+  <div class="s1-tags">
+  <div class="s1-tag"><strong>142</strong> Enterprise Fleets</div>
+  <div class="s1-tag"><strong>48M</strong> Routed Miles</div>
+  <div class="s1-tag"><strong>&lt;120ms</strong> Re-plan SLA</div>
+  </div>
+  </div>
+  <div class="s1-visual" aria-hidden="true">
+  <svg viewBox="0 0 430 430" fill="none">
+  <defs>
+  <radialGradient id="vpAura" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" style="stop-color:var(--accent);stop-opacity:.34"/>
+  <stop offset="58%" style="stop-color:var(--accent-2);stop-opacity:.10"/>
+  <stop offset="100%" style="stop-color:var(--accent);stop-opacity:0"/>
+  </radialGradient>
+  </defs>
+  <circle cx="215" cy="215" r="198" fill="url(#vpAura)"/>
+  <circle cx="215" cy="215" r="182" stroke="var(--line-2)" stroke-width="1" stroke-dasharray="4 6"/>
+  <circle cx="215" cy="215" r="136" stroke="var(--line-2)" stroke-width="1.2"/>
+  <circle cx="215" cy="215" r="88" stroke="var(--accent)" stroke-opacity=".42" stroke-width="1.3"/>
+  <circle cx="215" cy="215" r="42" fill="var(--wash)" stroke="var(--accent)" stroke-width="1.5"/>
+  <ellipse cx="215" cy="215" rx="176" ry="68" transform="rotate(-24 215 215)" stroke="var(--accent)" stroke-opacity=".45" stroke-width="1.2"/>
+  <ellipse cx="215" cy="215" rx="164" ry="56" transform="rotate(34 215 215)" stroke="var(--accent-2)" stroke-opacity=".42" stroke-width="1.2"/>
+  <path d="M84 268 Q154 150 215 215 T350 156" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M108 118 Q210 144 215 215 T326 306" stroke="var(--accent-2)" stroke-width="1.8" stroke-dasharray="5 5"/>
+  <line x1="215" y1="22" x2="215" y2="408" stroke="var(--line)" stroke-width="1"/>
+  <line x1="22" y1="215" x2="408" y2="215" stroke="var(--line)" stroke-width="1"/>
+  <circle cx="215" cy="215" r="11" fill="var(--accent)"/>
+  <circle cx="215" cy="215" r="20" stroke="var(--accent)" stroke-opacity=".55" stroke-width="1.5"/>
+  <circle cx="84" cy="268" r="6" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
+  <circle cx="350" cy="156" r="7" fill="var(--accent-2)"/>
+  <circle cx="108" cy="118" r="5.5" fill="var(--surface)" stroke="var(--accent-2)" stroke-width="2.2"/>
+  <circle cx="326" cy="306" r="6" fill="var(--ok)"/>
+  <circle cx="274" cy="108" r="4.5" fill="var(--ink)" fill-opacity=".8"/>
+  <rect x="278" y="64" width="122" height="32" rx="7" fill="var(--surface)" stroke="var(--line-2)"/>
+  <text x="290" y="84" class="sm" fill="var(--ink)" font-size="11" font-weight="600">CORRIDOR · 99.8%</text>
+  <rect x="26" y="316" width="136" height="32" rx="7" fill="var(--surface)" stroke="var(--line-2)"/>
+  <text x="38" y="336" class="sm" fill="var(--accent)" font-size="11" font-weight="600">SOLVER · 94ms P99</text>
+  </svg>
+  </div>
+  </div>
+  <footer class="s1-strip z1">
+  <div class="s1-kpi"><div class="k-lbl">Target Round</div><div class="k-val"><strong>$18M</strong><span class="k-sub">Series A</span></div></div>
+  <div class="s1-kpi"><div class="k-lbl">Annualized ARR</div><div class="k-val"><strong>$4.8M</strong><span class="k-sub">+290% YoY</span></div></div>
+  <div class="s1-kpi"><div class="k-lbl">Active Freight Volume</div><div class="k-val"><strong>1.9M</strong><span class="k-sub">loads / yr</span></div></div>
+  <div class="s1-kpi"><div class="k-lbl">Net Dollar Retention</div><div class="k-val"><strong>138%</strong><span class="k-sub">Top decile</span></div></div>
+  </footer>
+  </section>
+  <!-- SLIDE 2: VISUAL / ARR TRAJECTORY & UNIT ECONOMICS -->
+  <section class="slide" data-slide="2" data-slide-title="Traction & Unit Economics">
+  <div class="aura-soft"></div>
+  <header class="top-bar z1">
+  <div class="brand-mark">
+  <svg width="20" height="20" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+  <rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="var(--wash)" stroke="var(--accent)" stroke-width="1.8"/>
+  <path d="M8.5 9.5L15 21.5L21.5 9.5" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span>Vektor Cloud</span><span class="sep">/</span><span class="eyebrow">Traction &amp; Efficiency</span>
+  </div>
+  <div class="meta-right"><span>Q1 2024 – Q4 2026E</span><span>02 / 05</span></div>
+  </header>
+  <div class="slide-head z1">
+  <h2>Compounding ARR with elite unit economics</h2>
+  <p>3.9× year-over-year revenue expansion driven by usage-tiered routing volume and zero enterprise logo churn.</p>
+  </div>
+  <div class="s2-chart-card z1">
+  <div class="s2-chart-bar">
+  <div class="eyebrow">Annual Recurring Revenue ($M)</div>
+  <div class="legend">
+  <span class="legend-item"><span class="leg-swatch"></span>Actual ARR ($0.4M → $4.8M)</span>
+  <span class="legend-item"><span class="leg-swatch dash"></span>Committed Pipeline Forecast ($8.6M)</span>
+  </div>
+  </div>
+  <div class="s2-svg-wrap">
+  <svg viewBox="0 0 1120 315" fill="none" role="img" aria-label="ARR trajectory from $0.4M in Q1 2024 to $4.8M in Q2 2026 and $8.6M projected in Q4 2026">
+  <defs>
+  <linearGradient id="arrFill" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" style="stop-color:var(--accent);stop-opacity:.32"/>
+  <stop offset="100%" style="stop-color:var(--accent);stop-opacity:.01"/>
+  </linearGradient>
+  <linearGradient id="projFill" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" style="stop-color:var(--accent-2);stop-opacity:.18"/>
+  <stop offset="100%" style="stop-color:var(--accent-2);stop-opacity:0"/>
+  </linearGradient>
+  </defs>
+  <g stroke="var(--line)" stroke-width="1">
+  <line x1="64" y1="270" x2="1080" y2="270"/>
+  <line x1="64" y1="222" x2="1080" y2="222" stroke-dasharray="4 5"/>
+  <line x1="64" y1="174" x2="1080" y2="174" stroke-dasharray="4 5"/>
+  <line x1="64" y1="126" x2="1080" y2="126" stroke-dasharray="4 5"/>
+  <line x1="64" y1="78" x2="1080" y2="78" stroke-dasharray="4 5"/>
+  <line x1="64" y1="30" x2="1080" y2="30" stroke-dasharray="4 5"/>
+  </g>
+  <g class="sm" fill="var(--faint)" font-size="11.5" text-anchor="end">
+  <text x="52" y="274">$0M</text><text x="52" y="226">$2M</text><text x="52" y="178">$4M</text>
+  <text x="52" y="130">$6M</text><text x="52" y="82">$8M</text><text x="52" y="34">$10M</text>
+  </g>
+  <line x1="888" y1="22" x2="888" y2="270" stroke="var(--accent)" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <rect x="836" y="10" width="104" height="22" rx="6" fill="var(--wash)" stroke="var(--accent)" stroke-opacity=".4"/>
+  <text x="888" y="25" class="sm" fill="var(--accent)" font-size="10.5" font-weight="700" text-anchor="middle">TODAY · $4.8M</text>
+  <path d="M64 260.4 L155.5 255.6 L247 248.4 L338.6 241.2 L430.1 229.2 L521.7 212.4 L613.2 195.6 L704.8 178.8 L796.3 166.8 L888 154.8 L888 270 L64 270 Z" fill="url(#arrFill)"/>
+  <path d="M888 154.8 L984 114 L1080 63.6 L1080 270 L888 270 Z" fill="url(#projFill)"/>
+  <path d="M64 260.4 L155.5 255.6 L247 248.4 L338.6 241.2 L430.1 229.2 L521.7 212.4 L613.2 195.6 L704.8 178.8 L796.3 166.8 L888 154.8" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M888 154.8 L984 114 L1080 63.6" stroke="var(--accent-2)" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>
+  <g fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5">
+  <circle cx="64" cy="260.4" r="4.5"/><circle cx="155.5" cy="255.6" r="4"/><circle cx="247" cy="248.4" r="4"/>
+  <circle cx="338.6" cy="241.2" r="4.5"/><circle cx="430.1" cy="229.2" r="4"/><circle cx="521.7" cy="212.4" r="4.5"/>
+  <circle cx="613.2" cy="195.6" r="4"/><circle cx="704.8" cy="178.8" r="4.5"/><circle cx="796.3" cy="166.8" r="4"/>
+  </g>
+  <circle cx="888" cy="154.8" r="7" fill="var(--accent)"/>
+  <circle cx="888" cy="154.8" r="13" stroke="var(--accent)" stroke-opacity=".35" stroke-width="2"/>
+  <circle cx="984" cy="114" r="4.5" fill="var(--surface)" stroke="var(--accent-2)" stroke-width="2.5"/>
+  <circle cx="1080" cy="63.6" r="6.5" fill="var(--accent-2)"/>
+  <g class="sm" font-size="11">
+  <rect x="278" y="198" width="122" height="24" rx="5" fill="var(--surface-2)" stroke="var(--line)"/>
+  <text x="339" y="214" fill="var(--muted)" text-anchor="middle">Seed · $1.2M</text>
+  <rect x="456" y="168" width="134" height="24" rx="5" fill="var(--surface-2)" stroke="var(--line)"/>
+  <text x="523" y="184" fill="var(--muted)" text-anchor="middle">v2 API · $2.4M</text>
+  <rect x="646" y="136" width="118" height="24" rx="5" fill="var(--surface-2)" stroke="var(--line)"/>
+  <text x="705" y="152" fill="var(--ink)" font-weight="600" text-anchor="middle">Q4'25 · $3.8M</text>
+  <rect x="974" y="24" width="112" height="26" rx="6" fill="var(--surface-2)" stroke="var(--accent-2)" stroke-opacity=".6"/>
+  <text x="1030" y="41" fill="var(--accent-2)" font-weight="700" text-anchor="middle">FY26E · $8.6M</text>
+  </g>
+  <g class="sm" fill="var(--faint)" font-size="11" text-anchor="middle">
+  <text x="64" y="296">Q1'24</text><text x="155.5" y="296">Q2'24</text><text x="247" y="296">Q3'24</text>
+  <text x="338.6" y="296">Q4'24</text><text x="430.1" y="296">Q1'25</text><text x="521.7" y="296">Q2'25</text>
+  <text x="613.2" y="296">Q3'25</text><text x="704.8" y="296">Q4'25</text><text x="796.3" y="296">Q1'26</text>
+  <text x="888" y="296" fill="var(--accent)" font-weight="700">Q2'26</text>
+  <text x="984" y="296">Q3'26E</text>
+  <text x="1080" y="296" fill="var(--accent-2)" font-weight="700">Q4'26E</text>
+  </g>
+  </svg>
+  </div>
+  </div>
+  <div class="s2-stats z1">
+  <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Net Dollar Retention</span><span class="stat-badge">+14 pts</span></div><div class="stat-num accent">138%</div><div class="stat-note">Cohort expansion at 12 months</div></div>
+  <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Gross Margin</span><span class="stat-badge">SaaS Core</span></div><div class="stat-num">84.2%</div><div class="stat-note">Usage-tiered routing + platform fee</div></div>
+  <div class="stat-card"><div class="stat-top"><span class="stat-lbl">CAC Payback</span><span class="stat-badge">0.9× Magic</span></div><div class="stat-num">7.4 mo</div><div class="stat-note">API self-serve land to fleet expansion</div></div>
+  <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Enterprise Fleets</span><span class="stat-badge">0% Churn</span></div><div class="stat-num">142</div><div class="stat-note">$33.8k avg ACV, rising to $92k in top 25</div></div>
+  </div>
+  </section>
+  <!-- SLIDE 3: NARRATIVE / ARCHITECTURE THESIS -->
+  <section class="slide" data-slide="3" data-slide-title="Architecture Thesis">
+  <div class="aura-soft"></div>
+  <header class="top-bar z1">
+  <div class="brand-mark">
+  <svg width="20" height="20" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+  <rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="var(--wash)" stroke="var(--accent)" stroke-width="1.8"/>
+  <path d="M8.5 9.5L15 21.5L21.5 9.5" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span>Vektor Cloud</span><span class="sep">/</span><span class="eyebrow">The Platform Shift</span>
+  </div>
+  <div class="meta-right"><span>PRODUCT THESIS</span><span>03 / 05</span></div>
+  </header>
+  <div class="slide-head z1">
+  <h2>Why batch logistics software fails autonomous velocity</h2>
+  <p>Mid-mile freight moves continuously, yet incumbent transport suites still schedule lanes in overnight static runs.</p>
+  </div>
+  <div class="s3-grid z1">
+  <article class="thesis-col">
+  <div class="col-bar"></div>
+  <div class="col-head"><span class="col-tag old">Legacy Bottleneck</span><span class="col-sub">STATIC BATCH TMS · 2010s</span></div>
+  <p class="col-quote">Built for overnight spreadsheets, not millisecond corridor rerouting.</p>
+  <div class="thesis-list">
+  <div class="thesis-item"><div class="ti-num">01</div><div><div class="ti-top"><strong>15–45 min Re-plan Latency</strong><span class="ti-metric bad">18% empty miles</span></div><p>Dock congestion and weather disruptions cascade across regional corridors long before dispatchers intervene.</p></div></div>
+  <div class="thesis-item"><div class="ti-num">02</div><div><div class="ti-top"><strong>Fragmented EDI &amp; Yard Glue</strong><span class="ti-metric bad">6 mo onboarding</span></div><p>Every carrier, yard gate, and telematics vendor requires brittle custom parsers and manual exception queues.</p></div></div>
+  <div class="thesis-item"><div class="ti-num">03</div><div><div class="ti-top"><strong>Post-Facto Margin Leakage</strong><span class="ti-metric bad">4.2% unbilled loss</span></div><p>Detention fees, accessorials, and fuel variances settle weeks after delivery via disputed PDF invoices.</p></div></div>
+  </div>
+  </article>
+  <article class="thesis-col new-arch">
+  <div class="col-bar"></div>
+  <div class="col-head"><span class="col-tag new">Vektor Architecture</span><span class="col-sub">EVENT-DRIVEN KERNEL · LIVE</span></div>
+  <p class="col-quote">One live state graph from sensor telemetry to programmatic lane settlement.</p>
+  <div class="thesis-list">
+  <div class="thesis-item"><div class="ti-num">01</div><div><div class="ti-top"><strong>&lt;120 ms Continuous Solver</strong><span class="ti-metric good">-29% deadhead</span></div><p>Streaming constraint engine re-balances tractor assignments and relay handoffs dynamically as live ETAs shift.</p></div></div>
+  <div class="thesis-item"><div class="ti-num">02</div><div><div class="ti-top"><strong>Universal Telemetry Fabric</strong><span class="ti-metric good">&lt;10 days to live</span></div><p>Single typed RPC and REST SDK unifies human fleets, yard sensors, and autonomous rigs without rip-and-replace.</p></div></div>
+  <div class="thesis-item"><div class="ti-num">03</div><div><div class="ti-top"><strong>Real-Time Margin Ledger</strong><span class="ti-metric good">99.4% invoice match</span></div><p>Verified geofence and proof-of-delivery events reconcile line-haul pricing and detention automatically on arrival.</p></div></div>
+  </div>
+  </article>
+  </div>
+  <footer class="s3-foot z1">
+  <span><strong>Customer Proof:</strong> Validated across 48M routed miles on North American freight corridors</span>
+  <span class="mono"><strong class="accent">3.1× ROI</strong> within 90 days of deployment</span>
+  </footer>
+  </section>
+  <!-- SLIDE 4: VISUAL + TEXT / MARKET SIZING & GTM -->
+  <section class="slide" data-slide="4" data-slide-title="Market & GTM Wedge">
+  <div class="aura-soft"></div>
+  <header class="top-bar z1">
+  <div class="brand-mark">
+  <svg width="20" height="20" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+  <rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="var(--wash)" stroke="var(--accent)" stroke-width="1.8"/>
+  <path d="M8.5 9.5L15 21.5L21.5 9.5" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span>Vektor Cloud</span><span class="sep">/</span><span class="eyebrow">Market &amp; Go-To-Market</span>
+  </div>
+  <div class="meta-right"><span>BOTTOM-UP SIZING</span><span>04 / 05</span></div>
+  </header>
+  <div class="slide-head z1">
+  <h2>$84B freight software shift, captured bottom-up</h2>
+  <p>We enter through developer telemetry APIs in days, then expand into the core dispatch and settlement layer.</p>
+  </div>
+  <div class="s4-split z1">
+  <div class="s4-visual-card">
+  <svg viewBox="0 0 540 390" fill="none" role="img" aria-label="Concentric market sizing showing $84B TAM, $21.5B SAM, and $2.8B SOM">
+  <defs>
+  <radialGradient id="somGlow" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" style="stop-color:var(--accent);stop-opacity:.42"/>
+  <stop offset="100%" style="stop-color:var(--accent);stop-opacity:.14"/>
+  </radialGradient>
+  </defs>
+  <line x1="196" y1="16" x2="196" y2="374" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 5"/>
+  <line x1="20" y1="198" x2="372" y2="198" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 5"/>
+  <circle cx="196" cy="198" r="170" fill="var(--surface-2)" stroke="var(--line-2)" stroke-width="1.5"/>
+  <circle cx="196" cy="236" r="118" fill="var(--wash-soft)" stroke="var(--accent-2)" stroke-opacity=".55" stroke-width="1.6"/>
+  <circle cx="196" cy="276" r="66" fill="url(#somGlow)" stroke="var(--accent)" stroke-width="2.2"/>
+  <text x="196" y="76" class="sm" fill="var(--muted)" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1.2">TAM</text>
+  <text x="196" y="102" fill="var(--ink)" font-size="25" font-weight="760" text-anchor="middle">$84.0B</text>
+  <text x="196" y="160" class="sm" fill="var(--accent-2)" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1.2">SAM</text>
+  <text x="196" y="186" fill="var(--ink)" font-size="23" font-weight="760" text-anchor="middle">$21.5B</text>
+  <text x="196" y="266" class="sm" fill="var(--accent)" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1.2">SOM</text>
+  <text x="196" y="294" fill="var(--ink)" font-size="24" font-weight="780" text-anchor="middle">$2.8B</text>
+  <circle cx="332" cy="96" r="4" fill="var(--muted)"/>
+  <path d="M336 96 L382 96" stroke="var(--line-2)" stroke-width="1.3"/>
+  <text x="392" y="92" fill="var(--ink)" font-size="13" font-weight="700">Global Freight OS</text>
+  <text x="392" y="110" fill="var(--muted)" font-size="11.5">Orchestration, yard</text>
+  <text x="392" y="125" fill="var(--muted)" font-size="11.5">&amp; telemetry software</text>
+  <circle cx="305" cy="196" r="4" fill="var(--accent-2)"/>
+  <path d="M309 196 L382 196" stroke="var(--accent-2)" stroke-opacity=".6" stroke-width="1.3"/>
+  <text x="392" y="192" fill="var(--ink)" font-size="13" font-weight="700">NA &amp; EU Mid-Mile</text>
+  <text x="392" y="210" fill="var(--muted)" font-size="11.5">Dedicated &amp; hybrid</text>
+  <text x="392" y="225" fill="var(--muted)" font-size="11.5">corridor fleets</text>
+  <circle cx="262" cy="284" r="4.5" fill="var(--accent)"/>
+  <path d="M267 284 L382 284" stroke="var(--accent)" stroke-width="1.5"/>
+  <text x="392" y="280" fill="var(--accent)" font-size="13" font-weight="700">5-Year Core Target</text>
+  <text x="392" y="298" fill="var(--muted)" font-size="11.5">3,200 tech-forward</text>
+  <text x="392" y="313" fill="var(--muted)" font-size="11.5">carriers &amp; 3PLs</text>
+  </svg>
+  <div class="s4-math"><span>BOTTOM-UP SOM</span><span>3,200 fleets × $875k mature ACV = <b>$2.8B</b></span></div>
+  </div>
+  <div class="s4-gtm">
+  <div class="gtm-step">
+  <div class="gtm-head"><div class="gtm-phase"><span class="gtm-idx">STEP 01 · LAND</span><h3>Developer Telemetry &amp; ETA API</h3></div><span class="gtm-acv">$45K ACV</span></div>
+  <p>Self-serve SDK replaces brittle EDI webhooks and gives engineering teams live shipment visibility in one sprint.</p>
+  <div class="gtm-meta"><span>Cycle: <strong>21 days</strong></span><span>Buyer: <strong>VP Engineering</strong></span><span>Zero rip-and-replace</span></div>
+  </div>
+  <div class="gtm-step">
+  <div class="gtm-head"><div class="gtm-phase"><span class="gtm-idx">STEP 02 · EXPAND</span><h3>Dynamic Dispatch &amp; Yard Kernel</h3></div><span class="gtm-acv">$210K ACV</span></div>
+  <p>Operations activates automated corridor optimization across regional hubs, cutting empty miles and dwell time.</p>
+  <div class="gtm-meta"><span>Expansion: <strong>4.6×</strong></span><span>Buyer: <strong>COO / Fleet Ops</strong></span><span>Usage-tiered pricing</span></div>
+  </div>
+  <div class="gtm-step featured">
+  <div class="gtm-head"><div class="gtm-phase"><span class="gtm-idx">STEP 03 · PLATFORM</span><h3>Autonomous Corridor Network</h3></div><span class="gtm-acv">$650K+ ACV</span></div>
+  <p>Cross-fleet capacity pooling, autonomous rig orchestration, and instant programmatic lane settlement lock in network effects.</p>
+  <div class="gtm-meta"><span>Driver: <strong>138% NRR</strong></span><span>Take rate: <strong>0.65% GMV</strong></span><span>Multi-year lock-in</span></div>
+  </div>
+  </div>
+  </div>
+  </section>
+  <!-- SLIDE 5: THE ASK & 18-MONTH ROADMAP -->
+  <section class="slide" data-slide="5" data-slide-title="The Ask & Roadmap">
+  <div class="aura-soft"></div>
+  <header class="top-bar z1">
+  <div class="brand-mark">
+  <svg width="20" height="20" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+  <rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="var(--wash)" stroke="var(--accent)" stroke-width="1.8"/>
+  <path d="M8.5 9.5L15 21.5L21.5 9.5" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span>Vektor Cloud</span><span class="sep">/</span><span class="eyebrow">Capital Plan &amp; Execution</span>
+  </div>
+  <div class="meta-right"><span>SERIES A · 18-MONTH PLAN</span><span>05 / 05</span></div>
+  </header>
+  <div class="slide-head z1">
+  <h2>Raising $18M to scale from $4.8M to $16.5M ARR</h2>
+  <p>Focused capital deployment into autonomy solvers and enterprise corridor expansion with 24 months of runway.</p>
+  </div>
+  <div class="s5-alloc z1">
+  <div class="s5-alloc-top">
+  <div class="s5-ask-num"><strong>$18.0M</strong><span>Series A Primary Equity · Use of Proceeds</span></div>
+  <div class="s5-runway">Runway: <b>24 months</b> · Cash-flow optionality at $16M ARR</div>
+  </div>
+  <div class="alloc-bar" aria-label="Capital allocation: 48% Engineering, 28% Enterprise GTM, 14% Edge Infrastructure, 10% Ops and Compliance">
+  <div class="alloc-seg seg-1"></div><div class="alloc-seg seg-2"></div><div class="alloc-seg seg-3"></div><div class="alloc-seg seg-4"></div>
+  </div>
+  <div class="alloc-legend">
+  <div class="al-item"><span class="al-dot" style="background:var(--accent)"></span><div><strong>48% · Engineering &amp; Autonomy</strong><span>$8.6M · +28 routing &amp; systems hires</span></div></div>
+  <div class="al-item"><span class="al-dot" style="background:var(--accent-2)"></span><div><strong>28% · Enterprise GTM</strong><span>$5.0M · +16 AEs, SEs &amp; corridor reps</span></div></div>
+  <div class="al-item"><span class="al-dot" style="background:var(--ok)"></span><div><strong>14% · Edge Infrastructure</strong><span>$2.5M · Multi-region telemetry &amp; SOC2</span></div></div>
+  <div class="al-item"><span class="al-dot" style="background:var(--faint)"></span><div><strong>10% · Ops &amp; Compliance</strong><span>$1.9M · Legal, finance &amp; EU licensing</span></div></div>
+  </div>
+  </div>
+  <div class="s5-road z1">
+  <div class="road-head">
+  <h3>18-Month Hiring &amp; ARR Milestone Timeline</h3>
+  <span class="pill pill-muted">34 FTE → 88 FTE · 3.4× ARR</span>
+  </div>
+  <div class="road-rail">
+  <div class="road-line"></div>
+  <div class="road-node-cell done"><span class="road-dot"></span><span class="road-q">Q3 2026 · NOW</span></div>
+  <div class="road-node-cell"><span class="road-dot"></span><span class="road-q">Q4 2026 · +6 MO</span></div>
+  <div class="road-node-cell"><span class="road-dot"></span><span class="road-q">Q2 2027 · +12 MO</span></div>
+  <div class="road-node-cell final"><span class="road-dot"></span><span class="road-q">Q4 2027 · +18 MO</span></div>
+  </div>
+  <div class="road-grid">
+  <div class="mile-card">
+  <div class="mile-metrics"><span class="mile-arr">$4.8M</span><span class="mile-fte">34 FTE</span></div>
+  <ul class="mile-points">
+  <li><span class="mile-bullet"></span><span>Close Series A &amp; ship Corridor Solver v3</span></li>
+  <li><span class="mile-bullet"></span><span>Open Midwest &amp; Southwest field hubs</span></li>
+  <li><span class="mile-bullet"></span><span>142 active enterprise fleets live</span></li>
+  </ul>
+  </div>
+  <div class="mile-card">
+  <div class="mile-metrics"><span class="mile-arr">$8.6M</span><span class="mile-fte">52 FTE</span></div>
+  <ul class="mile-points">
+  <li><span class="mile-bullet"></span><span>Autonomous rig telemetry SDK GA</span></li>
+  <li><span class="mile-bullet"></span><span>Complete SOC 2 Type II &amp; ISO 27001</span></li>
+  <li><span class="mile-bullet"></span><span>Scale to 220 enterprise fleets</span></li>
+  </ul>
+  </div>
+  <div class="mile-card">
+  <div class="mile-metrics"><span class="mile-arr">$12.4M</span><span class="mile-fte">71 FTE</span></div>
+  <ul class="mile-points">
+  <li><span class="mile-bullet"></span><span>Launch EU corridors (DACH &amp; Benelux)</span></li>
+  <li><span class="mile-bullet"></span><span>Cross-carrier capacity exchange beta</span></li>
+  <li><span class="mile-bullet"></span><span>Average top-50 ACV passes $180k</span></li>
+  </ul>
+  </div>
+  <div class="mile-card target">
+  <div class="mile-metrics"><span class="mile-arr" style="color:var(--ok)">$16.5M</span><span class="mile-fte">88 FTE</span></div>
+  <ul class="mile-points">
+  <li><span class="mile-bullet"></span><span>360+ fleets &amp; 85%+ gross margin</span></li>
+  <li><span class="mile-bullet"></span><span>Automated settlement at 0.65% GMV</span></li>
+  <li><span class="mile-bullet"></span><span>Series B metrics locked (&gt;3× YoY)</span></li>
+  </ul>
+  </div>
+  </div>
+  </div>
+  </section>
+  </div>
+  </div>
+ </div>
+</div>
+<nav class="hud" id="hud" aria-label="Presentation controls">
+ <button class="hud-nav" id="prevBtn" type="button" aria-label="Previous slide">&#8592;</button>
+ <div class="hud-slides">
+  <button class="hud-num" type="button" data-go="1" aria-label="Slide 1">1</button>
+  <button class="hud-num" type="button" data-go="2" aria-label="Slide 2">2</button>
+  <button class="hud-num" type="button" data-go="3" aria-label="Slide 3">3</button>
+  <button class="hud-num" type="button" data-go="4" aria-label="Slide 4">4</button>
+  <button class="hud-num" type="button" data-go="5" aria-label="Slide 5">5</button>
+ </div>
+ <button class="hud-nav" id="nextBtn" type="button" aria-label="Next slide">&#8594;</button>
+ <span class="hud-sep"></span>
+ <span class="hud-title" id="hudTitle">Cover</span>
+ <span class="hud-sep"></span>
+ <div class="hud-pals" role="group" aria-label="Color palette">
+  <button class="hud-pal" type="button" data-pal="obsidian-violet" title="Obsidian Violet" style="--p-bg:#090A10;--p-ac:#7C5CFF"></button>
+  <button class="hud-pal" type="button" data-pal="chalk-electric" title="Chalk Electric" style="--p-bg:#FAFBFD;--p-ac:#2563EB"></button>
+  <button class="hud-pal" type="button" data-pal="emerald-velocity" title="Emerald Velocity" style="--p-bg:#070D0B;--p-ac:#10B981"></button>
+  <button class="hud-pal" type="button" data-pal="coral-spark" title="Coral Spark" style="--p-bg:#FFFBF9;--p-ac:#EA4C2D"></button>
+ </div>
+</nav>
+<script>
+(() => {
+ const PALETTES = ["obsidian-violet", "chalk-electric", "emerald-velocity", "coral-spark"];
+ const slides = Array.from(document.querySelectorAll(".slide"));
+ const total = slides.length;
+ const frame = document.getElementById("stageFrame");
+ const scaleEl = document.getElementById("stageScale");
+ const hudTitle = document.getElementById("hudTitle");
+ const prevBtn = document.getElementById("prevBtn");
+ const nextBtn = document.getElementById("nextBtn");
+ const numBtns = Array.from(document.querySelectorAll(".hud-num"));
+ const palBtns = Array.from(document.querySelectorAll(".hud-pal"));
+ let activeSlide = 1;
+ let activePalette = document.documentElement.dataset.palette || PALETTES[0];
+ const params = new URLSearchParams(location.search);
+ const isEmbed = params.get("embed") === "1";
+ const isThumb = params.get("thumb") === "1";
+ if (isEmbed) document.documentElement.dataset.embed = "1";
+ if (isThumb) document.documentElement.dataset.thumb = "1";
+ function notifyParent() {
+  const cur = slides[activeSlide - 1];
+  try {
+  window.parent?.postMessage({
+  type: "penecho-slide-state", slide: activeSlide, total,
+  title: cur?.dataset.slideTitle || "", palette: activePalette
+  }, "*");
+  } catch {}
+ }
+ function setPalette(p) {
+  if (!p || !PALETTES.includes(p)) return;
+  activePalette = p;
+  document.documentElement.dataset.palette = p;
+  palBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pal === p)));
+  notifyParent();
+ }
+ function goSlide(n) {
+  const target = Math.max(1, Math.min(total, Number(n) || 1));
+  activeSlide = target;
+  slides.forEach((s, i) => s.classList.toggle("is-active", i + 1 === target));
+  numBtns.forEach((b, i) => b.setAttribute("aria-current", String(i + 1 === target)));
+  prevBtn.disabled = target <= 1;
+  nextBtn.disabled = target >= total;
+  hudTitle.textContent = slides[target - 1]?.dataset.slideTitle || "";
+  notifyParent();
+ }
+ function fitStage() {
+  const padX = isThumb ? 0 : (isEmbed ? 32 : 48);
+  const padY = isThumb ? 0 : (isEmbed ? 32 : 96);
+  const s = Math.min(Math.max(160, window.innerWidth - padX) / 1280, Math.max(90, window.innerHeight - padY) / 720);
+  frame.style.width = Math.round(1280 * s) + "px";
+  frame.style.height = Math.round(720 * s) + "px";
+  scaleEl.style.transform = `scale(${s})`;
+ }
+ prevBtn.addEventListener("click", () => goSlide(activeSlide - 1));
+ nextBtn.addEventListener("click", () => goSlide(activeSlide + 1));
+ numBtns.forEach(b => b.addEventListener("click", () => goSlide(Number(b.dataset.go))));
+ palBtns.forEach(b => b.addEventListener("click", () => setPalette(b.dataset.pal)));
+ window.addEventListener("keydown", e => {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goSlide(activeSlide + 1); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goSlide(activeSlide - 1); }
+  else if (e.key >= "1" && e.key <= String(total)) { goSlide(Number(e.key)); }
+ });
+ window.addEventListener("message", e => {
+  const d = e?.data;
+  if (!d || typeof d !== "object") return;
+  if ((d.type === "penecho-slide-palette" || d.type === "penecho-ui-palette") && typeof d.palette === "string") setPalette(d.palette);
+  else if (d.type === "penecho-slide-go") goSlide(d.slide);
+  else if (d.type === "penecho-slide-step") goSlide(activeSlide + (Number(d.delta) || 0));
+ });
+ window.addEventListener("resize", fitStage);
+ const qPal = params.get("palette"), qSlide = params.get("slide");
+ setPalette(PALETTES.includes(qPal) ? qPal : activePalette);
+ goSlide(isThumb && !qSlide ? 1 : (qSlide ? Number(qSlide) : 1));
+ fitStage();
+})();
+</script>
+</body>
+</html>

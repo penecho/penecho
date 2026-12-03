@@ -1,0 +1,292 @@
+<!doctype html>
+<!-- MIT License · PenEcho Showcase -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PenEcho · Flashcards</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#f4f6fa;color:#1d2330;-webkit-font-smoothing:antialiased;
+  font:400 16px/1.55 Inter,-apple-system,"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif}
+.stage{position:fixed;inset:0;display:flex;flex-direction:column;background-color:#f4f6fa;
+  background-image:radial-gradient(120% 80% at 50% -14%,#fbfcfe 0%,rgba(251,252,254,0) 62%),
+    radial-gradient(circle,#cbd5e1 1px,transparent 1.5px);
+  background-size:100% 100%,18px 18px;background-position:0 0,3px 3px}
+/* floating deck bar */
+.bar{position:absolute;z-index:9;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;
+  max-width:calc(100% - 24px);padding:7px 9px 7px 13px;border:1px solid #e4e9f1;border-radius:999px;background:rgba(255,255,255,.95);
+  box-shadow:0 1px 2px rgba(15,23,42,.05),0 16px 32px -22px rgba(15,23,42,.55);font-size:12.5px;line-height:1;color:#64748b;white-space:nowrap}
+.bar .dot{width:9px;height:9px;border-radius:3px;background:linear-gradient(135deg,#4f46e5,#0d9488);transform:rotate(45deg);flex:none}
+.bar .deckname{color:#0f172a;font-weight:650;letter-spacing:.01em}
+.bar .sub{color:#64748b}
+.bar .sep{width:1px;height:14px;background:#e2e8f0;flex:none}
+.btn{appearance:none;border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:999px;cursor:pointer;
+  font:600 11.5px/1 inherit;padding:6px 11px;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{background:#f8fafc;border-color:#cbd5e1;color:#0f172a}
+.btn:active{transform:translateY(.5px)}
+.btn:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+.prog{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;background:#f1f5f9;color:#475569;
+  font:600 11.5px/1 inherit;font-variant-numeric:tabular-nums}
+.prog b{color:#0f172a;font-weight:700}
+.track{width:44px;height:4px;border-radius:2px;background:#e2e8f0;overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#4f46e5,#0d9488);transition:width .3s ease}
+
+.deck{--pad:34px;--gap:22px;--cardH:min(calc(100vh - 130px),calc((100vw - 100px) / 3 / .75));
+  flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:var(--gap);padding:0 var(--pad)}
+
+/* the note card */
+.nc{--ink:#1d2330;--muted:#6b7280;--line:#ebe8e2;--paper-end:#fdfcfa;
+  position:relative;flex:none;display:flex;flex-direction:column;width:calc(var(--cardH) * .75);height:var(--cardH);
+  font-size:calc(var(--cardH) * .0262);line-height:1.5;color:var(--ink);border-radius:1.4em;
+  background:linear-gradient(180deg,#fffefc 0%,var(--paper-end) 42%,#fbfaf7 100%);
+  overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.05),0 24px 48px -30px rgba(15,23,42,.5),0 0 0 1px rgba(15,23,42,.045);
+  transition:transform .25s ease,box-shadow .25s ease}
+.nc:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,42,.05),0 30px 56px -32px rgba(15,23,42,.55),0 0 0 1px rgba(15,23,42,.05)}
+.nc--card::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:var(--accent);z-index:2}
+.nc-head{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5em;padding:2.5em 2.1em 0}
+.nc-chip{display:inline-flex;align-items:center;gap:.4em;padding:.36em .68em;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent-deep);font:650 .7em/1.15 inherit;letter-spacing:.02em;white-space:nowrap}
+.nc-chip .ico{font-size:1.05em;line-height:1}
+.nc-kicker{font:650 .6em/1 inherit;letter-spacing:.15em;text-transform:uppercase;color:#64748b;white-space:nowrap}
+.nc-title{flex:1 0 100%;margin:.5em 0 0;font:400 2em/1.12 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:-.01em;color:#111827}
+.nc-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:.75em;padding:1em 2.1em .9em;overflow:hidden}
+
+/* reveal card */
+.qa{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;cursor:pointer;user-select:none;
+  padding:1em 1.05em 2.5em;border-radius:1em;background:#fff;border:1px solid var(--line);border-left:.3em solid var(--accent);
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 24px -20px rgba(15,23,42,.5);
+  transition:box-shadow .2s ease,border-color .2s ease}
+.qa:hover{box-shadow:0 1px 2px rgba(15,23,42,.05),0 16px 28px -20px rgba(15,23,42,.6)}
+.qa:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.qline{display:flex;gap:.7em;align-items:flex-start}
+.qbadge{flex:none;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;
+  background:var(--accent);color:#fff;font:700 .72em/1 inherit;letter-spacing:.04em;margin-top:.12em}
+.qtext{font:500 1.02em/1.42 inherit;color:#1f2937;letter-spacing:-.002em}
+.hint{position:absolute;left:3.35em;right:1.05em;bottom:1em;display:flex;align-items:center;gap:.35em;margin:0;
+  font:650 .6em/1 inherit;letter-spacing:.13em;text-transform:uppercase;color:var(--accent-deep)}
+.hint .car{display:inline-flex;align-items:center;justify-content:center;width:1.1em;height:1.1em;transition:transform .2s ease;font-size:1.15em;line-height:1}
+.qa.is-open .hint .car{transform:rotate(180deg)}
+.qa-back{max-height:0;opacity:0;overflow:hidden;transition:max-height .3s ease,opacity .22s ease,margin .3s ease}
+.qa.is-open .qa-back{max-height:13em;opacity:1;margin-top:.8em}
+.a-box{display:flex;gap:.7em;align-items:flex-start;padding:.8em .85em;border-radius:.7em;
+  background:var(--accent-soft);border-left:.24em solid var(--accent)}
+.abadge{flex:none;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;
+  background:#fff;color:var(--accent-deep);font:700 .72em/1 inherit;letter-spacing:.04em;box-shadow:inset 0 0 0 1px var(--accent-line)}
+.atx{font:400 .92em/1.45 inherit;color:#293241}
+.atx b{font-weight:650;color:#111827}
+
+/* leitner rating */
+.rate{display:flex;flex-direction:column;gap:.4em}
+.rate .lbl{font:650 .58em/1 inherit;letter-spacing:.13em;text-transform:uppercase;color:#64748b}
+.pills{display:flex;gap:.4em}
+.pill{flex:1;appearance:none;cursor:pointer;padding:.52em .2em;border-radius:.65em;border:1px solid #e5e7eb;background:#fff;
+  color:#64748b;font:650 .72em/1 inherit;letter-spacing:.01em;transition:all .16s ease}
+.pill:hover{border-color:var(--accent-line);color:var(--accent-deep);background:var(--accent-soft)}
+.pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pill[aria-pressed="true"]{border-color:transparent;color:#fff;background:var(--tone);box-shadow:0 6px 12px -8px var(--tone)}
+.fc[data-rated="again"]{--tone:#e11d48}
+.fc[data-rated="good"]{--tone:var(--accent)}
+.fc[data-rated="easy"]{--tone:#059669}
+.fc[data-rated] .qa{border-left-color:var(--tone)}
+
+.nc-foot{display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.85em 2.1em 1em;
+  border-top:1px solid var(--line);font-size:.7em;line-height:1.2;color:#64748b}
+.nc-brand{display:flex;align-items:center;gap:.45em;font:700 .95em/1 inherit;letter-spacing:.16em;text-transform:uppercase;color:#475569}
+.nc-brand .mark{width:.62em;height:.62em;border-radius:.16em;background:var(--accent);transform:rotate(45deg)}
+.nc-tags{display:flex;gap:.9em;color:#64748b;font-weight:500}
+.nc-tags span::before{content:"#";color:var(--accent);font-weight:700}
+
+@media (max-width:1060px){
+  .deck{--pad:18px;--gap:14px;--cardH:min(calc(100vh - 108px),calc((100vw - 64px) / 3 / .75))}
+}
+@media (max-width:760px){
+  html,body{height:auto;min-height:100%;overflow:auto}
+  .stage{position:relative;min-height:100vh}
+  .bar{position:fixed;top:10px;font-size:11px;gap:6px;padding:6px 8px 6px 10px}
+  .bar .sub,.bar .sep{display:none}
+  .deck{flex:none;flex-direction:column;gap:18px;padding:62px 14px 26px;
+    --cardH:min(600px,calc((100vw - 28px) / .75))}
+  .nc{width:calc(var(--cardH) * .75);height:var(--cardH);font-size:calc(var(--cardH) * .0262)}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bar" role="toolbar" aria-label="Flashcard deck controls">
+    <span class="dot" aria-hidden="true"></span>
+    <span class="deckname">Cell Biology</span><span class="sub">· Chapter 3</span>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="btn" type="button" id="revealAll">Reveal all</button>
+    <button class="btn" type="button" id="hideAll">Hide all</button>
+    <button class="btn" type="button" id="reset">Reset</button>
+    <span class="prog" id="prog" aria-live="polite"><span class="track" aria-hidden="true"><i id="progBar"></i></span><b id="progNum">0</b><span>/ 3 reviewed</span></span>
+  </div>
+
+  <main class="deck">
+    <!-- 1 -->
+    <article class="nc nc--card fc" id="fc1" style="--accent:#4f46e5;--accent-deep:#3730a3;--accent-soft:#eef0ff;--accent-line:#c7cbfb">
+      <header class="nc-head">
+        <span class="nc-chip"><span class="ico" aria-hidden="true">◔</span>Cell cycle</span>
+        <span class="nc-kicker">Card 1 / 3</span>
+        <h2 class="nc-title">Mitosis Phases</h2>
+      </header>
+      <div class="nc-body">
+        <div class="qa" role="button" tabindex="0" aria-expanded="false">
+          <div class="qline"><span class="qbadge" aria-hidden="true">Q</span>
+            <span class="qtext">Chromosomes condense and line up <b>singly</b> along the cell equator. Which phase is this — and what happens immediately after?</span>
+          </div>
+          <div class="hint"><span class="hintx">Click to reveal answer</span><span class="car" aria-hidden="true">▾</span></div>
+          <div class="qa-back">
+            <div class="a-box"><span class="abadge" aria-hidden="true">A</span>
+              <span class="atx"><b>Metaphase.</b> Single-file alignment means the spindle has captured each chromatid. Next comes <b>anaphase</b>: cohesin is cut and sister chromatids are pulled to opposite poles.</span>
+            </div>
+          </div>
+        </div>
+        <div class="rate" role="group" aria-label="Rate recall for Mitosis Phases">
+          <span class="lbl">Rate recall</span>
+          <div class="pills">
+            <button class="pill" type="button" data-rate="again" aria-pressed="false">Again</button>
+            <button class="pill" type="button" data-rate="good" aria-pressed="false">Good</button>
+            <button class="pill" type="button" data-rate="easy" aria-pressed="false">Easy</button>
+          </div>
+        </div>
+      </div>
+      <footer class="nc-foot">
+        <span class="nc-brand"><span class="mark" aria-hidden="true"></span>PenEcho</span>
+        <span class="nc-tags"><span>cellcycle</span><span>mitosis</span></span>
+      </footer>
+    </article>
+
+    <!-- 2 — starts revealed so the deck shows both states -->
+    <article class="nc nc--card fc" id="fc2" style="--accent:#0d9488;--accent-deep:#0f766e;--accent-soft:#e6f7f4;--accent-line:#a7e3da">
+      <header class="nc-head">
+        <span class="nc-chip"><span class="ico" aria-hidden="true">⚡</span>Bioenergetics</span>
+        <span class="nc-kicker">Card 2 / 3</span>
+        <h2 class="nc-title">ATP Synthase</h2>
+      </header>
+      <div class="nc-body">
+        <div class="qa is-open" role="button" tabindex="0" aria-expanded="true">
+          <div class="qline"><span class="qbadge" aria-hidden="true">Q</span>
+            <span class="qtext">What actually turns the rotor of ATP synthase, and roughly how many protons does one ATP cost?</span>
+          </div>
+          <div class="hint"><span class="hintx">Click to hide answer</span><span class="car" aria-hidden="true">▾</span></div>
+          <div class="qa-back">
+            <div class="a-box"><span class="abadge" aria-hidden="true">A</span>
+              <span class="atx"><b>Protons</b> falling down their gradient from the intermembrane space into the matrix. About <b>4 H⁺ per ATP</b> — three to turn the rotor, one more to import phosphate.</span>
+            </div>
+          </div>
+        </div>
+        <div class="rate" role="group" aria-label="Rate recall for ATP Synthase">
+          <span class="lbl">Rate recall</span>
+          <div class="pills">
+            <button class="pill" type="button" data-rate="again" aria-pressed="false">Again</button>
+            <button class="pill" type="button" data-rate="good" aria-pressed="false">Good</button>
+            <button class="pill" type="button" data-rate="easy" aria-pressed="false">Easy</button>
+          </div>
+        </div>
+      </div>
+      <footer class="nc-foot">
+        <span class="nc-brand"><span class="mark" aria-hidden="true"></span>PenEcho</span>
+        <span class="nc-tags"><span>mitochondria</span><span>gradients</span></span>
+      </footer>
+    </article>
+
+    <!-- 3 -->
+    <article class="nc nc--card fc" id="fc3" style="--accent:#b45309;--accent-deep:#92400e;--accent-soft:#fdf3e3;--accent-line:#f0d3a6">
+      <header class="nc-head">
+        <span class="nc-chip"><span class="ico" aria-hidden="true">◍</span>Transport</span>
+        <span class="nc-kicker">Card 3 / 3</span>
+        <h2 class="nc-title">Osmosis vs. Diffusion</h2>
+      </header>
+      <div class="nc-body">
+        <div class="qa" role="button" tabindex="0" aria-expanded="false">
+          <div class="qline"><span class="qbadge" aria-hidden="true">Q</span>
+            <span class="qtext">Water crosses a membrane toward the side with <b>more solute</b>. Which process is that — and how is it different from plain diffusion?</span>
+          </div>
+          <div class="hint"><span class="hintx">Click to reveal answer</span><span class="car" aria-hidden="true">▾</span></div>
+          <div class="qa-back">
+            <div class="a-box"><span class="abadge" aria-hidden="true">A</span>
+              <span class="atx"><b>Osmosis</b> — water only, and only across a semipermeable membrane. Plain <b>diffusion</b> moves any solute down its own gradient, with or without a membrane.</span>
+            </div>
+          </div>
+        </div>
+        <div class="rate" role="group" aria-label="Rate recall for Osmosis vs. Diffusion">
+          <span class="lbl">Rate recall</span>
+          <div class="pills">
+            <button class="pill" type="button" data-rate="again" aria-pressed="false">Again</button>
+            <button class="pill" type="button" data-rate="good" aria-pressed="false">Good</button>
+            <button class="pill" type="button" data-rate="easy" aria-pressed="false">Easy</button>
+          </div>
+        </div>
+      </div>
+      <footer class="nc-foot">
+        <span class="nc-brand"><span class="mark" aria-hidden="true"></span>PenEcho</span>
+        <span class="nc-tags"><span>transport</span><span>osmosis</span></span>
+      </footer>
+    </article>
+  </main>
+</div>
+<script>
+(function(){
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.fc'));
+  var total = cards.length;
+  var progNum = document.getElementById('progNum');
+  var progBar = document.getElementById('progBar');
+  var progPill = document.getElementById('prog');
+
+  function setOpen(card, open){
+    var qa = card.querySelector('.qa');
+    qa.classList.toggle('is-open', open);
+    qa.setAttribute('aria-expanded', open ? 'true' : 'false');
+    qa.querySelector('.hintx').textContent = open ? 'Click to hide answer' : 'Click to reveal answer';
+  }
+  function updateProgress(){
+    var done = cards.filter(function(c){ return c.hasAttribute('data-rated'); }).length;
+    progNum.textContent = done;
+    progBar.style.width = (done / total * 100) + '%';
+    progPill.setAttribute('aria-label', done + ' of ' + total + ' cards reviewed');
+  }
+  cards.forEach(function(card){
+    var qa = card.querySelector('.qa');
+    function toggle(){ setOpen(card, !qa.classList.contains('is-open')); }
+    qa.addEventListener('click', toggle);
+    qa.addEventListener('keydown', function(e){
+      if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); toggle(); }
+    });
+    card.querySelectorAll('.pill').forEach(function(pill){
+      pill.addEventListener('click', function(){
+        var value = pill.getAttribute('data-rate');
+        var was = card.getAttribute('data-rated');
+        card.querySelectorAll('.pill').forEach(function(p){ p.setAttribute('aria-pressed', 'false'); });
+        if (was === value){
+          card.removeAttribute('data-rated');
+        } else {
+          card.setAttribute('data-rated', value);
+          pill.setAttribute('aria-pressed', 'true');
+        }
+        updateProgress();
+      });
+    });
+  });
+  document.getElementById('revealAll').addEventListener('click', function(){
+    cards.forEach(function(c){ setOpen(c, true); });
+  });
+  document.getElementById('hideAll').addEventListener('click', function(){
+    cards.forEach(function(c){ setOpen(c, false); });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    cards.forEach(function(c){
+      setOpen(c, false);
+      c.removeAttribute('data-rated');
+      c.querySelectorAll('.pill').forEach(function(p){ p.setAttribute('aria-pressed', 'false'); });
+    });
+    updateProgress();
+  });
+  setOpen(cards[1], true);
+  updateProgress();
+})();
+</script>
+</body>
+</html>

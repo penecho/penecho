@@ -77,6 +77,7 @@ function panelHarness({ apiImpl, workFileEntry = null } = {}) {
     stopWhyOf:() => '',
     latestWork:() => l.stations[l.stations.length - 1],
     resultFiles:() => [],
+    workResultPages:() => [],
     askOnly:x => x,
     askedHTML:() => '',
     topicChooserHTML:() => '',

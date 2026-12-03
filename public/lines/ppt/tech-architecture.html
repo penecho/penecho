@@ -1,0 +1,540 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="blueprint-cyan">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helios Mesh v3 — Tech Architecture RFC-042</title>
+<style>
+:root,html[data-palette="blueprint-cyan"]{--bg:#0B111B;--surface:#131C2B;--surface-2:#1A263A;--ink:#E6EFFA;--muted:#9EB3CE;--faint:#849CB9;--accent:#38BDF8;--accent-2:#818CF8;--on-accent:#05131F;--ok:#34D399;--warn:#FBBF24;--err:#F87171;--stage-bg:#06090F;--grid-dot:rgba(148,184,232,.12);--grid-line:rgba(148,184,232,.055);color-scheme:dark}html[data-palette="paper-slate"]{--bg:#F8FAFC;--surface:#FFFFFF;--surface-2:#F1F5F9;--ink:#0F172A;--muted:#475569;--faint:#58677A;--accent:#0369A1;--accent-2:#4F46E5;--on-accent:#FFFFFF;--ok:#047857;--warn:#B45309;--err:#DC2626;--stage-bg:#E2E8F0;--grid-dot:rgba(15,23,42,.11);--grid-line:rgba(15,23,42,.05);color-scheme:light}html[data-palette="terminal-emerald"]{--bg:#0A0E0C;--surface:#121916;--surface-2:#19241F;--ink:#E7F3EC;--muted:#99B3A5;--faint:#80A292;--accent:#34D399;--accent-2:#38BDF8;--on-accent:#04130C;--ok:#34D399;--warn:#FBBF24;--err:#FB7185;--stage-bg:#050806;--grid-dot:rgba(134,239,172,.11);--grid-line:rgba(134,239,172,.048);color-scheme:dark}html[data-palette="amber-ops"]{--bg:#0E0C09;--surface:#191510;--surface-2:#241E17;--ink:#F6EFE4;--muted:#BFB19D;--faint:#A6957E;--accent:#F59E0B;--accent-2:#FB923C;--on-accent:#140F07;--ok:#34D399;--warn:#FBBF24;--err:#F87171;--stage-bg:#070604;--grid-dot:rgba(245,198,120,.12);--grid-line:rgba(245,198,120,.05);color-scheme:dark}html{--line:color-mix(in srgb,var(--ink) 12%,transparent);--line-2:color-mix(in srgb,var(--ink) 22%,transparent);--wash:color-mix(in srgb,var(--accent) 12%,transparent);--ok-wash:color-mix(in srgb,var(--ok) 13%,transparent);--err-wash:color-mix(in srgb,var(--err) 14%,transparent);--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--stage-bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease}.viewport{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 24px 76px}html[data-embed="1"] .viewport{padding:16px}html[data-thumb="1"] .viewport{padding:0}.stage-frame{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.38),0 0 0 1px var(--line-2);background:var(--bg)}html[data-thumb="1"] .stage-frame{border-radius:0;box-shadow:none}.stage-scale{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0}.deck{position:relative;width:1280px;height:720px}.slide{position:relative;width:1280px;height:720px;overflow:hidden;display:none;flex-direction:column;padding:36px 48px 34px;background-color:var(--bg);color:var(--ink);background-image:radial-gradient(var(--grid-dot) 1px,transparent 1px),linear-gradient(to right,var(--grid-line) 1px,transparent 1px),linear-gradient(to bottom,var(--grid-line) 1px,transparent 1px);background-size:24px 24px,96px 96px,96px 96px}.slide.is-active{display:flex}.z1{position:relative;z-index:1}.mono,.sm{font-family:var(--mono);font-variant-numeric:tabular-nums}.accent{color:var(--accent)}.ok{color:var(--ok)}.bp-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:13px;margin-bottom:18px;border-bottom:1px solid var(--line-2);flex-shrink:0}.bp-id{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase}.bp-chip{padding:3px 9px;border-radius:4px;background:var(--wash);border:1px solid color-mix(in srgb,var(--accent) 36%,transparent);color:var(--accent);font-weight:700}.bp-chip.ok-chip{background:var(--ok-wash);border-color:color-mix(in srgb,var(--ok) 36%,transparent);color:var(--ok)}.bp-chip.muted-chip{background:var(--surface);border-color:var(--line);color:var(--muted);font-weight:600}.bp-path{color:var(--muted)}.bp-coord{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:11.5px;color:var(--faint)}.bp-title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px;flex-shrink:0}.bp-title-row h2{margin:0;font-size:29px;line-height:1.15;font-weight:700;letter-spacing:-.025em}.bp-title-row p{margin:0;font-size:14px;color:var(--muted);max-width:450px;text-align:right;line-height:1.4}.c1-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--line-2);flex-shrink:0}.c1-tags{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em}.c1-main{flex:1;display:grid;grid-template-columns:1.08fr .92fr;gap:24px;align-items:center;min-height:0}.c1-eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}.c1-copy h1{margin:14px 0 18px;font-size:56px;line-height:1.04;font-weight:760;letter-spacing:-.035em}.c1-copy p{margin:0 0 24px;font-size:17.5px;line-height:1.52;color:var(--muted);max-width:550px}.c1-spec-row{display:flex;flex-wrap:wrap;gap:10px}.c1-spec{font-family:var(--mono);font-size:11.5px;padding:7px 12px;border-radius:5px;background:var(--surface);border:1px solid var(--line-2);color:var(--muted)}.c1-spec strong{color:var(--ink);font-weight:700}.c1-diagram{display:flex;align-items:center;justify-content:center}.c1-diagram svg{width:500px;height:410px;display:block}.c1-sla{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding-top:18px;border-top:1px solid var(--line-2);flex-shrink:0}.sla-cell{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:13px 16px}.sla-cell .s-k{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}.sla-cell .s-v{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px}.sla-cell strong{font-family:var(--mono);font-size:24px;font-weight:750;letter-spacing:-.02em}.sla-cell span{font-family:var(--mono);font-size:11px;color:var(--accent)}.s2-canvas{flex:1;background:var(--surface);border:1px solid var(--line-2);border-radius:8px;padding:12px 16px;display:flex;flex-direction:column;min-height:0}.s2-canvas-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--muted)}.s2-leg{display:flex;align-items:center;gap:18px}.s2-leg-i{display:inline-flex;align-items:center;gap:7px}.ln-solid{width:18px;height:2px;background:var(--accent)}.ln-async{width:18px;height:0;border-top:2px dashed var(--accent-2)}.ln-ctrl{width:18px;height:0;border-top:2px dotted var(--ok)}.s2-svg-box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.s2-svg-box svg{width:100%;height:100%;display:block}.s2-foot{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;flex-shrink:0}.tele-pill{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 14px;font-family:var(--mono);font-size:11px;display:flex;flex-direction:column;gap:3px}.tele-pill span{color:var(--faint);font-size:10px;letter-spacing:.07em}.tele-pill strong{color:var(--ink);font-weight:650}.adr-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;min-height:0}.adr-card{background:var(--surface);border:1px solid var(--line-2);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between}.adr-card.highlight{border-color:color-mix(in srgb,var(--accent) 48%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 8%,var(--surface)),var(--surface) 58%)}.adr-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}.adr-num{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}.adr-tag{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}.adr-card h3{margin:0 0 8px;font-size:18px;font-weight:700;letter-spacing:-.015em}.adr-card p{margin:0;font-size:13.5px;line-height:1.48;color:var(--muted)}.adr-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.adr-list li{display:grid;grid-template-columns:14px 1fr;gap:8px;font-size:13px;line-height:1.4;color:var(--muted)}.adr-list strong{color:var(--ink);font-weight:650}.adr-mark{width:6px;height:6px;border-radius:1px;background:var(--accent);margin-top:6px}.adr-mark.warn-m{background:var(--warn)}.adr-mark.ok-m{background:var(--ok)}.adr-kv{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;gap:18px;font-family:var(--mono);font-size:11px;color:var(--faint)}.adr-kv b{color:var(--ink);font-weight:700}.s4-layout{flex:1;display:grid;grid-template-columns:1.32fr .68fr;gap:20px;min-height:0}.bench-panel{background:var(--surface);border:1px solid var(--line-2);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;min-height:0}.bench-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-family:var(--mono);font-size:11px;color:var(--muted)}.bench-leg{display:flex;gap:16px}.b-sw{display:inline-flex;align-items:center;gap:6px}.b-box{width:10px;height:10px;border-radius:2px}.bench-panel svg{width:100%;flex:1;min-height:0;display:block}.opt-stack{display:flex;flex-direction:column;justify-content:space-between;gap:14px}.opt-card{flex:1;background:var(--surface);border:1px solid var(--line-2);border-top:2px solid var(--accent);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;justify-content:center}.opt-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.opt-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent)}.opt-gain{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;background:var(--ok-wash);color:var(--ok)}.opt-card h3{margin:0 0 6px;font-size:16.5px;font-weight:700;letter-spacing:-.015em}.opt-card p{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}.phases-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;flex-shrink:0}.phase-card{background:var(--surface);border:1px solid var(--line-2);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}.phase-card.final{border-color:color-mix(in srgb,var(--ok) 48%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 9%,var(--surface)),var(--surface))}.ph-top{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px}.ph-step{color:var(--accent);font-weight:700}.phase-card.final .ph-step{color:var(--ok)}.ph-wk{color:var(--faint);padding:2px 7px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line)}.phase-card h3{margin:2px 0 0;font-size:15.5px;font-weight:700}.phase-card p{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted)}.ph-gate{margin-top:4px;padding-top:7px;border-top:1px dashed var(--line);font-family:var(--mono);font-size:10.5px;color:var(--faint)}.ph-gate b{color:var(--ink)}.slo-box{flex:1;background:var(--surface);border:1px solid var(--line-2);border-radius:8px;padding:14px 20px 12px;display:flex;flex-direction:column;min-height:0}.slo-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.slo-top h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}.slo-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.slo-table th{text-align:left;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:9px 12px;border-bottom:1px solid var(--line-2);background:var(--surface-2)}.slo-table td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}.slo-table tbody tr:last-child td{border-bottom:0}.slo-table td.sig{font-weight:650;color:var(--ink)}.slo-table td.m{font-family:var(--mono);font-size:12.5px;color:var(--muted)}.slo-badge{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:4px}.slo-badge.pass{background:var(--ok-wash);color:var(--ok)}.slo-badge.abort{background:var(--err-wash);color:var(--err)}.hud{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line-2);box-shadow:0 12px 32px rgba(0,0,0,.3);backdrop-filter:blur(12px)}html[data-embed="1"] .hud,html[data-thumb="1"] .hud{display:none !important}.hud-nav,.hud-num{border:0;background:transparent;color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:12px;padding:0;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;transition:color .15s,background-color .15s}.hud-nav:hover:not(:disabled){background:var(--wash);color:var(--accent)}.hud-nav:disabled{opacity:.35;cursor:default}.hud-slides{display:flex;align-items:center;gap:4px}.hud-num{font-weight:600}.hud-num:hover{color:var(--ink);background:var(--surface-2)}.hud-num[aria-current="true"]{background:var(--accent);color:var(--on-accent)}.hud-sep{width:1px;height:18px;background:var(--line-2);margin:0 2px}.hud-title{font-family:var(--mono);font-size:11.5px;color:var(--muted);max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}.hud-pals{display:flex;align-items:center;gap:7px}.hud-pal{width:20px;height:20px;padding:0;border-radius:50%;cursor:pointer;border:1.5px solid var(--line-2);background:linear-gradient(135deg,var(--p-bg) 50%,var(--p-ac) 50%);transition:transform .15s}.hud-pal:hover{transform:scale(1.1)}.hud-pal[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="viewport">
+ <div class="stage-frame" id="stageFrame">
+  <div class="stage-scale" id="stageScale">
+  <div class="deck" id="deck">
+  <!-- SLIDE 1: RFC COVER -->
+  <section class="slide is-active" data-slide="1" data-slide-title="RFC-042 Cover">
+  <header class="c1-top z1">
+  <div class="c1-tags">
+  <span class="bp-chip">RFC-042</span>
+  <span class="bp-chip ok-chip">STATUS: APPROVED</span>
+  <span class="bp-chip muted-chip">HELIOS MESH v3.4</span>
+  </div>
+  <div class="bp-coord"><span>CORE SYSTEMS ARCHITECTURE</span><span>REV 3.4.2 · 2026-Q3</span></div>
+  </header>
+  <div class="c1-main z1">
+  <div class="c1-copy">
+  <div class="c1-eyebrow">Multi-Region Service Mesh &amp; Data Plane</div>
+  <h1>Deterministic <span class="accent">Zero-Copy</span> Routing Plane</h1>
+  <p>Architecture blueprint for replacing per-pod user-space proxies with a node-shared kernel-bypass forwarding mesh, lock-free IPC rings, and locality-aware Raft metadata quorums.</p>
+  <div class="c1-spec-row">
+  <div class="c1-spec"><strong>Protocol:</strong> QUIC + mTLS 1.3</div>
+  <div class="c1-spec"><strong>Regions:</strong> 6 Active-Active</div>
+  <div class="c1-spec"><strong>Blast Radius:</strong> Single AZ</div>
+  </div>
+  </div>
+  <div class="c1-diagram" aria-hidden="true">
+  <svg viewBox="0 0 500 410" fill="none">
+  <defs>
+  <linearGradient id="isoTop" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" style="stop-color:var(--accent);stop-opacity:.28"/>
+  <stop offset="100%" style="stop-color:var(--accent);stop-opacity:.06"/>
+  </linearGradient>
+  <linearGradient id="isoMid" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" style="stop-color:var(--accent-2);stop-opacity:.24"/>
+  <stop offset="100%" style="stop-color:var(--accent-2);stop-opacity:.05"/>
+  </linearGradient>
+  </defs>
+  <path d="M16 32 V18 H30 M468 18 H482 V32 M16 378 V392 H30 M468 392 H482 V378" stroke="var(--line-2)" stroke-width="1.5"/>
+  <g stroke="var(--accent)" stroke-opacity=".42" stroke-width="1.4" stroke-dasharray="4 4">
+  <line x1="196" y1="98" x2="196" y2="306"/><line x1="114" y1="138" x2="114" y2="296"/><line x1="278" y1="138" x2="278" y2="296"/>
+  </g>
+  <polygon points="196,248 338,306 196,364 54,306" fill="var(--surface)" stroke="var(--line-2)" stroke-width="1.5"/>
+  <polygon points="196,264 302,306 196,348 90,306" fill="var(--surface-2)" stroke="var(--ok)" stroke-opacity=".55" stroke-width="1.2"/>
+  <circle cx="150" cy="306" r="5" fill="var(--ok)"/><circle cx="196" cy="288" r="5" fill="var(--ok)"/><circle cx="242" cy="306" r="5" fill="var(--ok)"/>
+  <path d="M150 306 L196 288 L242 306 Z" stroke="var(--ok)" stroke-width="1.2"/>
+  <polygon points="196,148 338,206 196,264 54,206" fill="url(#isoMid)" stroke="var(--accent-2)" stroke-width="1.6"/>
+  <rect x="134" y="191" width="38" height="26" rx="3" fill="var(--surface)" stroke="var(--accent-2)" stroke-width="1.3"/>
+  <rect x="180" y="191" width="38" height="26" rx="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+  <rect x="226" y="191" width="38" height="26" rx="3" fill="var(--surface)" stroke="var(--accent-2)" stroke-width="1.3"/>
+  <line x1="172" y1="204" x2="180" y2="204" stroke="var(--accent)" stroke-width="1.5"/>
+  <line x1="218" y1="204" x2="226" y2="204" stroke="var(--accent)" stroke-width="1.5"/>
+  <polygon points="196,48 338,106 196,164 54,106" fill="url(#isoTop)" stroke="var(--accent)" stroke-width="1.8"/>
+  <circle cx="196" cy="106" r="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+  <circle cx="196" cy="106" r="5" fill="var(--accent)"/>
+  <circle cx="130" cy="106" r="5.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8"/>
+  <circle cx="262" cy="106" r="5.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8"/>
+  <line x1="136" y1="106" x2="182" y2="106" stroke="var(--accent)" stroke-width="1.6"/>
+  <line x1="210" y1="106" x2="256" y2="106" stroke="var(--accent)" stroke-width="1.6"/>
+  <g class="sm" font-size="10.5">
+  <line x1="338" y1="106" x2="360" y2="106" stroke="var(--accent)" stroke-width="1.2"/>
+  <text x="368" y="102" fill="var(--accent)" font-weight="700">L1 · EDGE</text>
+  <text x="368" y="117" fill="var(--muted)">38 Anycast PoPs</text>
+  <line x1="338" y1="206" x2="360" y2="206" stroke="var(--accent-2)" stroke-width="1.2"/>
+  <text x="368" y="202" fill="var(--ink)" font-weight="700">L2 · MESH</text>
+  <text x="368" y="217" fill="var(--muted)">Zero-Copy Rings</text>
+  <line x1="338" y1="306" x2="360" y2="306" stroke="var(--ok)" stroke-width="1.2"/>
+  <text x="368" y="302" fill="var(--ok)" font-weight="700">L3 · STATE</text>
+  <text x="368" y="317" fill="var(--muted)">3× Raft Quorum</text>
+  </g>
+  </svg>
+  </div>
+  </div>
+  <footer class="c1-sla z1">
+  <div class="sla-cell"><div class="s-k">Availability SLO</div><div class="s-v"><strong>99.995%</strong><span>&lt;26m / yr</span></div></div>
+  <div class="sla-cell"><div class="s-k">P99 Hop Latency</div><div class="s-v"><strong class="accent">4.2 ms</strong><span>-71% vs v2.8</span></div></div>
+  <div class="sla-cell"><div class="s-k">Cluster Throughput</div><div class="s-v"><strong>1.4M rps</strong><span>42% CPU</span></div></div>
+  <div class="sla-cell"><div class="s-k">Regional Failover</div><div class="s-v"><strong class="ok">&lt;800 ms</strong><span>Auto-drain</span></div></div>
+  </footer>
+  </section>
+  <!-- SLIDE 2: SYSTEM ARCHITECTURE DIAGRAM -->
+  <section class="slide" data-slide="2" data-slide-title="System Topology">
+  <header class="bp-header z1">
+  <div class="bp-id"><span class="bp-chip">RFC-042</span><span class="bp-path">HELIOS MESH v3 // DATA &amp; CONTROL PLANE TOPOLOGY</span></div>
+  <div class="bp-coord"><span>SCALE: 1.4M REQ/S</span><span>02 / 05</span></div>
+  </header>
+  <div class="bp-title-row z1">
+  <h2>End-to-end distributed request lifecycle across five domains</h2>
+  <p>Strict separation of stateless kernel-bypass data forwarding from asynchronous event durability and Raft state.</p>
+  </div>
+  <div class="s2-canvas z1">
+  <div class="s2-canvas-top">
+  <span>TOPOLOGY DIAGRAM · ACTIVE-ACTIVE REGIONAL CELL (US-EAST / EU-WEST / AP-NORTH)</span>
+  <div class="s2-leg">
+  <span class="s2-leg-i"><span class="ln-solid"></span>Sync Data Path</span>
+  <span class="s2-leg-i"><span class="ln-async"></span>Async Event Stream</span>
+  <span class="s2-leg-i"><span class="ln-ctrl"></span>Control &amp; Telemetry</span>
+  </div>
+  </div>
+  <div class="s2-svg-box">
+  <svg viewBox="0 0 1140 390" fill="none" role="img" aria-label="Distributed system architecture diagram connecting Edge PoP, Anycast Router, Compute Mesh, Event Bus, and Tiered Storage above a Control Plane">
+  <defs>
+  <marker id="arrAcc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="var(--accent)"/></marker>
+  <marker id="arrAsync" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="var(--accent-2)"/></marker>
+  <marker id="arrCtrl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="var(--ok)"/></marker>
+  </defs>
+  <!-- 1. EDGE POP -->
+  <rect x="14" y="42" width="166" height="202" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.6"/>
+  <rect x="14" y="42" width="166" height="30" rx="8" fill="var(--wash)"/>
+  <text x="26" y="61" class="sm" fill="var(--accent)" font-size="11" font-weight="700">01 · EDGE PoP</text>
+  <text x="26" y="96" fill="var(--ink)" font-size="14" font-weight="700">Ingress Gateway</text>
+  <rect x="26" y="110" width="142" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="36" y="128" class="sm" fill="var(--muted)" font-size="10.5">QUIC / TLS 1.3 Term</text>
+  <rect x="26" y="146" width="142" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="36" y="164" class="sm" fill="var(--muted)" font-size="10.5">Token Bucket Limiter</text>
+  <rect x="26" y="182" width="142" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="36" y="200" class="sm" fill="var(--muted)" font-size="10.5">DDoS Packet Scrub</text>
+  <text x="26" y="232" class="sm" fill="var(--accent)" font-size="10.5" font-weight="700">38 PoPs · 0.9ms avg</text>
+  <line x1="180" y1="142" x2="246" y2="142" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrAcc)"/>
+  <rect x="184" y="113" width="60" height="20" rx="4" fill="var(--bg)" stroke="var(--accent)" stroke-opacity=".5"/>
+  <text x="214" y="127" class="sm" fill="var(--accent)" font-size="9.5" font-weight="700" text-anchor="middle">1.4M rps</text>
+  <!-- 2. ROUTER -->
+  <rect x="252" y="42" width="174" height="202" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.6"/>
+  <rect x="252" y="42" width="174" height="30" rx="8" fill="var(--wash)"/>
+  <text x="264" y="61" class="sm" fill="var(--accent)" font-size="11" font-weight="700">02 · ROUTER</text>
+  <text x="264" y="96" fill="var(--ink)" font-size="14" font-weight="700">Kernel L4/L7 Mesh</text>
+  <rect x="264" y="110" width="150" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="274" y="128" class="sm" fill="var(--muted)" font-size="10.5">Consistent Hash Ring</text>
+  <rect x="264" y="146" width="150" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="274" y="164" class="sm" fill="var(--muted)" font-size="10.5">Adaptive Circuit Brk</text>
+  <rect x="264" y="182" width="150" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="274" y="200" class="sm" fill="var(--muted)" font-size="10.5">Zero-Copy DMA Pass</text>
+  <text x="264" y="232" class="sm" fill="var(--accent)" font-size="10.5" font-weight="700">P99: 0.4ms · mTLS</text>
+  <line x1="426" y1="142" x2="494" y2="142" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrAcc)"/>
+  <rect x="430" y="113" width="60" height="20" rx="4" fill="var(--bg)" stroke="var(--line-2)"/>
+  <text x="460" y="127" class="sm" fill="var(--ink)" font-size="9.5" font-weight="700" text-anchor="middle">IPC Ring</text>
+  <!-- 3. COMPUTE MESH -->
+  <rect x="500" y="34" width="194" height="218" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.8"/>
+  <rect x="500" y="34" width="194" height="30" rx="8" fill="var(--wash)"/>
+  <text x="512" y="53" class="sm" fill="var(--accent)" font-size="11" font-weight="700">03 · COMPUTE MESH</text>
+  <text x="512" y="86" fill="var(--ink)" font-size="14" font-weight="700">Stateless Worker Pool</text>
+  <rect x="512" y="98" width="170" height="36" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-opacity=".4"/>
+  <text x="522" y="114" class="sm" fill="var(--ink)" font-size="10.5" font-weight="700">AZ-A · 64 Nodes</text>
+  <text x="522" y="127" class="sm" fill="var(--muted)" font-size="9.5">Thread-per-Core · 41% CPU</text>
+  <rect x="512" y="140" width="170" height="36" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-opacity=".4"/>
+  <text x="522" y="156" class="sm" fill="var(--ink)" font-size="10.5" font-weight="700">AZ-B · 64 Nodes</text>
+  <text x="522" y="169" class="sm" fill="var(--muted)" font-size="9.5">Thread-per-Core · 43% CPU</text>
+  <rect x="512" y="182" width="170" height="36" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-opacity=".4"/>
+  <text x="522" y="198" class="sm" fill="var(--ink)" font-size="10.5" font-weight="700">AZ-C · 64 Nodes</text>
+  <text x="522" y="211" class="sm" fill="var(--muted)" font-size="9.5">Hot Standby · Active Drain</text>
+  <text x="512" y="241" class="sm" fill="var(--ok)" font-size="10.5" font-weight="700">P99 Compute: 1.9ms</text>
+  <path d="M694 104 H752 V82 H772" stroke="var(--accent-2)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrAsync)"/>
+  <rect x="702" y="54" width="66" height="20" rx="4" fill="var(--bg)" stroke="var(--accent-2)" stroke-opacity=".6"/>
+  <text x="735" y="68" class="sm" fill="var(--accent-2)" font-size="9.5" font-weight="700" text-anchor="middle">48 GB/s</text>
+  <path d="M694 188 H772" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrAcc)"/>
+  <rect x="702" y="160" width="66" height="20" rx="4" fill="var(--bg)" stroke="var(--accent)" stroke-opacity=".5"/>
+  <text x="735" y="174" class="sm" fill="var(--accent)" font-size="9.5" font-weight="700" text-anchor="middle">2.1ms P99</text>
+  <!-- 4. EVENT BUS -->
+  <rect x="778" y="24" width="348" height="106" rx="8" fill="var(--surface-2)" stroke="var(--accent-2)" stroke-width="1.6"/>
+  <rect x="778" y="24" width="348" height="28" rx="8" fill="color-mix(in srgb, var(--accent-2) 16%, transparent)"/>
+  <text x="790" y="42" class="sm" fill="var(--accent-2)" font-size="11" font-weight="700">04 · EVENT BUS (ASYNC STREAM)</text>
+  <text x="1114" y="42" class="sm" fill="var(--ink)" font-size="10.5" font-weight="700" text-anchor="end">128 SHARDS</text>
+  <rect x="790" y="64" width="156" height="52" rx="5" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="800" y="84" fill="var(--ink)" font-size="12.5" font-weight="700">Partitioned Log</text>
+  <text x="800" y="102" class="sm" fill="var(--muted)" font-size="9.5">14d Replay · Zero-Loss</text>
+  <rect x="958" y="64" width="156" height="52" rx="5" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="968" y="84" fill="var(--ink)" font-size="12.5" font-weight="700">Stream Consumers</text>
+  <text x="968" y="102" class="sm" fill="var(--muted)" font-size="9.5">Billing · Audit · Metrics</text>
+  <!-- 5. TIERED STORAGE -->
+  <rect x="778" y="144" width="348" height="114" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.6"/>
+  <rect x="778" y="144" width="348" height="28" rx="8" fill="var(--wash)"/>
+  <text x="790" y="162" class="sm" fill="var(--accent)" font-size="11" font-weight="700">05 · TIERED STORAGE</text>
+  <text x="1114" y="162" class="sm" fill="var(--ok)" font-size="10.5" font-weight="700" text-anchor="end">3× RAFT QUORUM</text>
+  <rect x="790" y="184" width="156" height="60" rx="5" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="800" y="204" fill="var(--ink)" font-size="12.5" font-weight="700">NVMe Hot KV Tier</text>
+  <text x="800" y="220" class="sm" fill="var(--muted)" font-size="9.5">Local AZ Lease Reads</text>
+  <text x="800" y="235" class="sm" fill="var(--accent)" font-size="9.5" font-weight="700">98.4% Cache Hit</text>
+  <rect x="958" y="184" width="156" height="60" rx="5" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="968" y="204" fill="var(--ink)" font-size="12.5" font-weight="700">Durable State Ledger</text>
+  <text x="968" y="220" class="sm" fill="var(--muted)" font-size="9.5">Multi-Raft Consensus</text>
+  <text x="968" y="235" class="sm" fill="var(--ok)" font-size="9.5" font-weight="700">RPO = 0 · Sync WAL</text>
+  <!-- CONTROL PLANE -->
+  <rect x="14" y="302" width="1112" height="72" rx="8" fill="var(--surface-2)" stroke="var(--ok)" stroke-opacity=".55" stroke-width="1.4"/>
+  <text x="28" y="324" class="sm" fill="var(--ok)" font-size="11" font-weight="700">OUT-OF-BAND CONTROL PLANE &amp; TELEMETRY FABRIC (FAIL-STATIC)</text>
+  <rect x="28" y="334" width="250" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="40" y="352" class="sm" fill="var(--muted)" font-size="10.5">Atomic Route Table Compiler</text>
+  <rect x="292" y="334" width="250" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="304" y="352" class="sm" fill="var(--muted)" font-size="10.5">Workload mTLS Cert Authority (60m)</text>
+  <rect x="556" y="334" width="268" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="568" y="352" class="sm" fill="var(--muted)" font-size="10.5">Distributed Trace &amp; Metrics Sink</text>
+  <rect x="838" y="334" width="274" height="28" rx="4" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="850" y="352" class="sm" fill="var(--muted)" font-size="10.5">Auto-Canary &amp; Rollback Controller</text>
+  <g stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="3 4" marker-end="url(#arrCtrl)">
+  <line x1="96" y1="302" x2="96" y2="250"/><line x1="338" y1="302" x2="338" y2="250"/>
+  <line x1="596" y1="302" x2="596" y2="258"/><line x1="952" y1="302" x2="952" y2="264"/>
+  </g>
+  <text x="348" y="282" class="sm" fill="var(--ok)" font-size="9.5">Snapshot Push &lt;500ms</text>
+  <text x="606" y="282" class="sm" fill="var(--ok)" font-size="9.5">Health + Telemetry</text>
+  </svg>
+  </div>
+  </div>
+  <footer class="s2-foot z1">
+  <div class="tele-pill"><span>ENCRYPTION</span><strong>mTLS 1.3 + Per-Tenant KMS</strong></div>
+  <div class="tele-pill"><span>BACKPRESSURE</span><strong>Adaptive Token + CoDel Queue</strong></div>
+  <div class="tele-pill"><span>CONSENSUS</span><strong>Multi-Raft 3/5 Regional Quorum</strong></div>
+  <div class="tele-pill"><span>FAILURE MODE</span><strong>Fail-Static Last-Known-Good Table</strong></div>
+  </footer>
+  </section>
+  <!-- SLIDE 3: NARRATIVE / ADR -->
+  <section class="slide" data-slide="3" data-slide-title="Architecture Decision Record">
+  <header class="bp-header z1">
+  <div class="bp-id"><span class="bp-chip">ADR-042</span><span class="bp-path">KERNEL-BYPASS DATA PLANE // DECISION RECORD</span></div>
+  <div class="bp-coord"><span class="bp-chip ok-chip">RATIFIED</span><span>03 / 05</span></div>
+  </header>
+  <div class="bp-title-row z1">
+  <h2>Why we moved routing out of per-pod user-space sidecars</h2>
+  <p>Formal record of architectural context, chosen forwarding topology, explicit trade-offs, and non-negotiable invariants.</p>
+  </div>
+  <div class="adr-grid z1">
+  <article class="adr-card">
+  <div>
+  <div class="adr-head"><span class="adr-num">01 · Context</span><span class="adr-tag">PROBLEM STATEMENT</span></div>
+  <h3>Per-pod proxy tax broke tail-latency SLOs</h3>
+  <p>At 1.4M req/s peak regional load, user-space sidecar containers consumed 22.4% of fleet CPU and forced four TCP/IP stack traversals per service hop. During autoscaling and rolling deploys, config fan-out storms triggered P99 spikes above 18 ms.</p>
+  </div>
+  <div class="adr-kv"><span>v2.8 CPU TAX: <b>22.4%</b></span><span>P99 SPIKES: <b>&gt;18.5 ms</b></span><span>CONFIG SYNC: <b>4.2 s</b></span></div>
+  </article>
+  <article class="adr-card highlight">
+  <div>
+  <div class="adr-head"><span class="adr-num">02 · Chosen Design</span><span class="adr-tag">NODE-SHARED KERNEL MESH</span></div>
+  <h3>Shared-memory ring mesh with out-of-band control</h3>
+  <p>Replace per-pod proxies with one node-level kernel-bypass forwarding daemon per host. Local workloads exchange frames over lock-free shared-memory ring buffers, while an out-of-band native systems daemon compiles atomic route tables in under 500 ms.</p>
+  </div>
+  <div class="adr-kv"><span>v3.4 CPU TAX: <b class="ok">7.2%</b></span><span>P99 LATENCY: <b class="accent">4.2 ms</b></span><span>MEMORY/POD: <b class="ok">-94%</b></span></div>
+  </article>
+  <article class="adr-card">
+  <div>
+  <div class="adr-head"><span class="adr-num">03 · Trade-Offs Accepted</span><span class="adr-tag">EXPLICIT CONSTRAINTS</span></div>
+  <ul class="adr-list">
+  <li><span class="adr-mark warn-m"></span><span><strong>Kernel baseline floor:</strong> Worker fleet must standardize on Kernel 6.1+ for zero-copy ring descriptors and socket maps.</span></li>
+  <li><span class="adr-mark warn-m"></span><span><strong>Node-scoped upgrades:</strong> Data-plane updates require graceful host draining rather than independent per-service rollout.</span></li>
+  <li><span class="adr-mark warn-m"></span><span><strong>Custom packet capture:</strong> Standard loopback sniffers cannot inspect IPC rings; teams use the built-in tap CLI.</span></li>
+  </ul>
+  </div>
+  <div class="adr-kv"><span>MITIGATION: <b>Automated host drain + tap tooling</b></span></div>
+  </article>
+  <article class="adr-card">
+  <div>
+  <div class="adr-head"><span class="adr-num">04 · System Invariants</span><span class="adr-tag">NON-NEGOTIABLE GUARANTEES</span></div>
+  <ul class="adr-list">
+  <li><span class="adr-mark ok-m"></span><span><strong>Zero-trust identity:</strong> Cryptographic workload certificates rotate every 60 minutes; plaintext fallback is forbidden at compile time.</span></li>
+  <li><span class="adr-mark ok-m"></span><span><strong>Fail-static forwarding:</strong> Total control-plane loss freezes the last verified routing table without dropping active flows.</span></li>
+  <li><span class="adr-mark ok-m"></span><span><strong>Bounded slab memory:</strong> Pre-allocated ring slabs enforce strict memory ceilings, eliminating OOM cascades under 10× traffic bursts.</span></li>
+  </ul>
+  </div>
+  <div class="adr-kv"><span>VERIFIED BY: <b>Nightly chaos fault-injection suite</b></span></div>
+  </article>
+  </div>
+  </section>
+  <!-- SLIDE 4: BENCHMARKS + OPTIMIZATIONS -->
+  <section class="slide" data-slide="4" data-slide-title="Latency & Throughput Benchmarks">
+  <header class="bp-header z1">
+  <div class="bp-id"><span class="bp-chip">RFC-042</span><span class="bp-path">BENCHMARK TELEMETRY // SYNTHETIC 3-AZ LOAD HARNESS</span></div>
+  <div class="bp-coord"><span>PAYLOAD: 4 KB RPC</span><span>04 / 05</span></div>
+  </header>
+  <div class="bp-title-row z1">
+  <h2>71% P99 latency reduction with linear scaling to 1.4M req/s</h2>
+  <p>Measured across 192 bare-metal worker nodes over 72-hour soak tests comparing v2.8 sidecars against Helios Mesh v3.4.</p>
+  </div>
+  <div class="s4-layout z1">
+  <div class="bench-panel">
+  <div class="bench-bar">
+  <span>TAIL LATENCY (ms · LOWER IS BETTER) &amp; THROUGHPUT CURVE</span>
+  <div class="bench-leg">
+  <span class="b-sw"><span class="b-box" style="background:var(--faint)"></span>v2.8 Sidecar</span>
+  <span class="b-sw"><span class="b-box" style="background:var(--accent)"></span>v3.4 Helios Mesh</span>
+  </div>
+  </div>
+  <svg viewBox="0 0 710 430" fill="none" role="img" aria-label="P50, P95, P99, and P99.9 latency comparison and throughput scaling curves for v2.8 vs v3.4">
+  <g stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4">
+  <line x1="88" y1="16" x2="88" y2="196"/><line x1="220" y1="16" x2="220" y2="196"/>
+  <line x1="352" y1="16" x2="352" y2="196"/><line x1="484" y1="16" x2="484" y2="196"/>
+  <line x1="616" y1="16" x2="616" y2="196"/>
+  </g>
+  <g class="sm" fill="var(--faint)" font-size="10" text-anchor="middle">
+  <text x="88" y="210">0ms</text><text x="220" y="210">10ms</text><text x="352" y="210">20ms</text><text x="484" y="210">30ms</text><text x="616" y="210">40ms</text>
+  </g>
+  <g class="sm">
+  <text x="76" y="42" fill="var(--ink)" font-size="12" font-weight="700" text-anchor="end">P50</text>
+  <rect x="88" y="22" width="50" height="14" rx="2" fill="var(--faint)" fill-opacity=".65"/>
+  <text x="146" y="33" fill="var(--muted)" font-size="10.5">3.8 ms</text>
+  <rect x="88" y="39" width="16" height="14" rx="2" fill="var(--accent)"/>
+  <text x="112" y="50" fill="var(--accent)" font-size="10.5" font-weight="700">1.1 ms</text>
+  <rect x="634" y="28" width="60" height="20" rx="4" fill="var(--ok-wash)"/>
+  <text x="664" y="42" fill="var(--ok)" font-size="10.5" font-weight="700" text-anchor="middle">-71%</text>
+  <text x="76" y="88" fill="var(--ink)" font-size="12" font-weight="700" text-anchor="end">P95</text>
+  <rect x="88" y="68" width="127" height="14" rx="2" fill="var(--faint)" fill-opacity=".65"/>
+  <text x="223" y="79" fill="var(--muted)" font-size="10.5">9.6 ms</text>
+  <rect x="88" y="85" width="36" height="14" rx="2" fill="var(--accent)"/>
+  <text x="132" y="96" fill="var(--accent)" font-size="10.5" font-weight="700">2.7 ms</text>
+  <rect x="634" y="74" width="60" height="20" rx="4" fill="var(--ok-wash)"/>
+  <text x="664" y="88" fill="var(--ok)" font-size="10.5" font-weight="700" text-anchor="middle">-72%</text>
+  <text x="76" y="134" fill="var(--accent)" font-size="12" font-weight="700" text-anchor="end">P99</text>
+  <rect x="88" y="114" width="191" height="14" rx="2" fill="var(--faint)" fill-opacity=".65"/>
+  <text x="287" y="125" fill="var(--muted)" font-size="10.5">14.5 ms</text>
+  <rect x="88" y="131" width="55" height="14" rx="2" fill="var(--accent)"/>
+  <text x="151" y="142" fill="var(--accent)" font-size="10.5" font-weight="700">4.2 ms (SLO ≤ 5ms)</text>
+  <rect x="634" y="120" width="60" height="20" rx="4" fill="var(--ok-wash)"/>
+  <text x="664" y="134" fill="var(--ok)" font-size="10.5" font-weight="700" text-anchor="middle">-71%</text>
+  <text x="76" y="180" fill="var(--ink)" font-size="12" font-weight="700" text-anchor="end">P99.9</text>
+  <rect x="88" y="160" width="451" height="14" rx="2" fill="var(--faint)" fill-opacity=".65"/>
+  <text x="547" y="171" fill="var(--muted)" font-size="10.5">34.2 ms</text>
+  <rect x="88" y="177" width="104" height="14" rx="2" fill="var(--accent)"/>
+  <text x="200" y="188" fill="var(--accent)" font-size="10.5" font-weight="700">7.9 ms</text>
+  <rect x="634" y="166" width="60" height="20" rx="4" fill="var(--ok-wash)"/>
+  <text x="664" y="180" fill="var(--ok)" font-size="10.5" font-weight="700" text-anchor="middle">-77%</text>
+  </g>
+  <line x1="16" y1="230" x2="694" y2="230" stroke="var(--line-2)" stroke-width="1"/>
+  <text x="16" y="250" class="sm" fill="var(--muted)" font-size="10.5" font-weight="700">P99 LATENCY UNDER SUSTAINED LOAD (200K → 1.4M REQ/S)</text>
+  <g stroke="var(--line)" stroke-width="1">
+  <line x1="88" y1="396" x2="668" y2="396"/>
+  <line x1="88" y1="354" x2="668" y2="354" stroke-dasharray="3 4"/>
+  <line x1="88" y1="312" x2="668" y2="312" stroke-dasharray="3 4"/>
+  <line x1="88" y1="270" x2="668" y2="270" stroke-dasharray="3 4"/>
+  </g>
+  <g class="sm" fill="var(--faint)" font-size="10" text-anchor="end">
+  <text x="78" y="399">0ms</text><text x="78" y="357">10ms</text><text x="78" y="315">20ms</text><text x="78" y="273">30ms</text>
+  </g>
+  <line x1="88" y1="375" x2="668" y2="375" stroke="var(--ok)" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="666" y="370" class="sm" fill="var(--ok)" font-size="9.5" text-anchor="end">5.0ms SLO Budget</text>
+  <path d="M88 362 L185 358 L282 349 L378 334 L475 305 L542 272" stroke="var(--faint)" stroke-width="2.4" stroke-dasharray="6 4" stroke-linecap="round"/>
+  <circle cx="542" cy="272" r="4.5" fill="var(--err)"/>
+  <text x="554" y="276" class="sm" fill="var(--err)" font-size="10" font-weight="700">v2.8 saturates @ 1.05M</text>
+  <path d="M88 389 L185 388 L282 387 L378 385 L475 383 L572 381 L668 378" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+  <g fill="var(--surface)" stroke="var(--accent)" stroke-width="2.2">
+  <circle cx="88" cy="389" r="3.5"/><circle cx="282" cy="387" r="3.5"/><circle cx="475" cy="383" r="3.5"/>
+  <circle cx="668" cy="378" r="5" fill="var(--accent)"/>
+  </g>
+  <text x="654" y="392" class="sm" fill="var(--accent)" font-size="10" font-weight="700" text-anchor="end">v3.4 · 4.2ms @ 1.4M</text>
+  <g class="sm" fill="var(--faint)" font-size="10" text-anchor="middle">
+  <text x="88" y="416">200k</text><text x="185" y="416">400k</text><text x="282" y="416">600k</text>
+  <text x="378" y="416">800k</text><text x="475" y="416">1.0M</text><text x="572" y="416">1.2M</text>
+  <text x="668" y="416" fill="var(--accent)" font-weight="700">1.4M rps</text>
+  </g>
+  </svg>
+  </div>
+  <div class="opt-stack">
+  <div class="opt-card">
+  <div class="opt-top"><span class="opt-idx">OPT 01 · DATA PATH</span><span class="opt-gain">-4 ctx switches</span></div>
+  <h3>Zero-Copy Frame Forwarding</h3>
+  <p>DMA ring descriptors pass encrypted frames directly between NIC queues and worker slabs, eliminating user-space buffer copies and double serialization.</p>
+  </div>
+  <div class="opt-card">
+  <div class="opt-top"><span class="opt-idx">OPT 02 · CONCURRENCY</span><span class="opt-gain">0 mutex locks</span></div>
+  <h3>Lock-Free Per-Core Rings</h3>
+  <p>Thread-per-core sharding pins each connection queue to one physical core, removing cross-NUMA cache-line bouncing and flattening P99.9 burst tails.</p>
+  </div>
+  <div class="opt-card">
+  <div class="opt-top"><span class="opt-idx">OPT 03 · CONSENSUS</span><span class="opt-gain">-68% AZ hops</span></div>
+  <h3>Locality-Aware Quorum Reads</h3>
+  <p>Leaseholder metadata replicas serve linearizable reads from the local availability zone with bounded epoch validation, slashing cross-AZ egress.</p>
+  </div>
+  </div>
+  </div>
+  </section>
+  <!-- SLIDE 5: ROLLOUT & SLO MATRIX -->
+  <section class="slide" data-slide="5" data-slide-title="Rollout & SLO Matrix">
+  <header class="bp-header z1">
+  <div class="bp-id"><span class="bp-chip">RFC-042</span><span class="bp-path">PRODUCTION CUTOVER // ZERO-DOWNTIME GOVERNANCE</span></div>
+  <div class="bp-coord"><span>8-WEEK SCHEDULE</span><span>05 / 05</span></div>
+  </header>
+  <div class="bp-title-row z1">
+  <h2>Four-phase zero-downtime migration with automated rollback gates</h2>
+  <p>Each promotion requires 72 hours of clean burn-rate telemetry; any hard-stop breach reverts routing within 15 seconds.</p>
+  </div>
+  <div class="phases-grid z1">
+  <div class="phase-card">
+  <div class="ph-top"><span class="ph-step">PHASE 0</span><span class="ph-wk">W1 – W2</span></div>
+  <h3>Dark Shadow Mirror</h3>
+  <p>Fork 10% of live ingress traffic to v3.4 shadow sinks; verify header parity, status codes, and digest integrity.</p>
+  <div class="ph-gate">GATE: <b>0.00% diff mismatch</b></div>
+  </div>
+  <div class="phase-card">
+  <div class="ph-top"><span class="ph-step">PHASE 1</span><span class="ph-wk">W3 – W4</span></div>
+  <h3>5% Canary Ring</h3>
+  <p>Shift stateless read endpoints in AZ-A with live error-budget burn guards and automated canary scoring.</p>
+  <div class="ph-gate">GATE: <b>P99 ≤ 5.0ms for 72h</b></div>
+  </div>
+  <div class="phase-card">
+  <div class="ph-top"><span class="ph-step">PHASE 2</span><span class="ph-wk">W5 – W7</span></div>
+  <h3>50% Regional Split</h3>
+  <p>Enable active-active cross-AZ mesh across 3 primary regions; execute live regional drain and chaos failover drills.</p>
+  <div class="ph-gate">GATE: <b>Failover RTO &lt; 800ms</b></div>
+  </div>
+  <div class="phase-card final">
+  <div class="ph-top"><span class="ph-step">PHASE 3</span><span class="ph-wk">W8 CUTOVER</span></div>
+  <h3>100% Global Fleet</h3>
+  <p>Complete fleet cutover and reclaim sidecar CPU pool; retain warm v2.8 rollback snapshots for 14 days.</p>
+  <div class="ph-gate">GATE: <b>Full SLO sign-off</b></div>
+  </div>
+  </div>
+  <div class="slo-box z1">
+  <div class="slo-top">
+  <h3>SLO Verification &amp; Automated Rollback Gate Matrix</h3>
+  <span class="bp-chip muted-chip">CONTROLLER: AUTO-REVERT &lt;15s</span>
+  </div>
+  <table class="slo-table">
+  <thead>
+  <tr>
+  <th style="width:27%">Metric / Telemetry Signal</th>
+  <th style="width:15%">v2.8 Baseline</th>
+  <th style="width:18%">v3.4 SLO Target</th>
+  <th style="width:24%">Auto-Rollback Trigger</th>
+  <th style="width:16%">Eval Window</th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr><td class="sig">P99 End-to-End Hop Latency</td><td class="m">14.5 ms</td><td><span class="slo-badge pass">≤ 5.0 ms</span></td><td><span class="slo-badge abort">&gt; 7.5 ms sustained</span></td><td class="m">60s sliding</td></tr>
+  <tr><td class="sig">Mesh 5xx Error Rate</td><td class="m">0.018%</td><td><span class="slo-badge pass">≤ 0.005%</span></td><td><span class="slo-badge abort">&gt; 0.020% (4× burn)</span></td><td class="m">30s sliding</td></tr>
+  <tr><td class="sig">Control Sync Convergence</td><td class="m">4.2 s</td><td><span class="slo-badge pass">≤ 500 ms</span></td><td><span class="slo-badge abort">&gt; 1,500 ms stale</span></td><td class="m">Per snapshot</td></tr>
+  <tr><td class="sig">Node Data-Plane CPU Overhead</td><td class="m">22.4%</td><td><span class="slo-badge pass">≤ 8.0%</span></td><td><span class="slo-badge abort">&gt; 14.0% cluster p95</span></td><td class="m">5m rolling</td></tr>
+  <tr><td class="sig">mTLS Handshake Failures</td><td class="m">0.003%</td><td><span class="slo-badge pass">0.000%</span></td><td><span class="slo-badge abort">&gt; 0.005% any AZ</span></td><td class="m">15s hard stop</td></tr>
+  </tbody>
+  </table>
+  </div>
+  </section>
+  </div>
+  </div>
+ </div>
+</div>
+<nav class="hud" id="hud" aria-label="Presentation controls">
+ <button class="hud-nav" id="prevBtn" type="button" aria-label="Previous slide">&#8592;</button>
+ <div class="hud-slides">
+  <button class="hud-num" type="button" data-go="1" aria-label="Slide 1">1</button>
+  <button class="hud-num" type="button" data-go="2" aria-label="Slide 2">2</button>
+  <button class="hud-num" type="button" data-go="3" aria-label="Slide 3">3</button>
+  <button class="hud-num" type="button" data-go="4" aria-label="Slide 4">4</button>
+  <button class="hud-num" type="button" data-go="5" aria-label="Slide 5">5</button>
+ </div>
+ <button class="hud-nav" id="nextBtn" type="button" aria-label="Next slide">&#8594;</button>
+ <span class="hud-sep"></span>
+ <span class="hud-title" id="hudTitle">RFC-042 Cover</span>
+ <span class="hud-sep"></span>
+ <div class="hud-pals" role="group" aria-label="Color palette">
+  <button class="hud-pal" type="button" data-pal="blueprint-cyan" title="Blueprint Cyan" style="--p-bg:#0B111B;--p-ac:#38BDF8"></button>
+  <button class="hud-pal" type="button" data-pal="paper-slate" title="Paper Slate" style="--p-bg:#F8FAFC;--p-ac:#0284C7"></button>
+  <button class="hud-pal" type="button" data-pal="terminal-emerald" title="Terminal Emerald" style="--p-bg:#0A0E0C;--p-ac:#34D399"></button>
+  <button class="hud-pal" type="button" data-pal="amber-ops" title="Amber Ops" style="--p-bg:#0E0C09;--p-ac:#F59E0B"></button>
+ </div>
+</nav>
+<script>
+(() => {
+ const PALETTES = ["blueprint-cyan", "paper-slate", "terminal-emerald", "amber-ops"];
+ const slides = Array.from(document.querySelectorAll(".slide"));
+ const total = slides.length;
+ const frame = document.getElementById("stageFrame");
+ const scaleEl = document.getElementById("stageScale");
+ const hudTitle = document.getElementById("hudTitle");
+ const prevBtn = document.getElementById("prevBtn");
+ const nextBtn = document.getElementById("nextBtn");
+ const numBtns = Array.from(document.querySelectorAll(".hud-num"));
+ const palBtns = Array.from(document.querySelectorAll(".hud-pal"));
+ let activeSlide = 1;
+ let activePalette = document.documentElement.dataset.palette || PALETTES[0];
+ const params = new URLSearchParams(location.search);
+ const isEmbed = params.get("embed") === "1";
+ const isThumb = params.get("thumb") === "1";
+ if (isEmbed) document.documentElement.dataset.embed = "1";
+ if (isThumb) document.documentElement.dataset.thumb = "1";
+ function notifyParent() {
+  const cur = slides[activeSlide - 1];
+  try {
+  window.parent?.postMessage({
+  type: "penecho-slide-state", slide: activeSlide, total,
+  title: cur?.dataset.slideTitle || "", palette: activePalette
+  }, "*");
+  } catch {}
+ }
+ function setPalette(p) {
+  if (!p || !PALETTES.includes(p)) return;
+  activePalette = p;
+  document.documentElement.dataset.palette = p;
+  palBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pal === p)));
+  notifyParent();
+ }
+ function goSlide(n) {
+  const target = Math.max(1, Math.min(total, Number(n) || 1));
+  activeSlide = target;
+  slides.forEach((s, i) => s.classList.toggle("is-active", i + 1 === target));
+  numBtns.forEach((b, i) => b.setAttribute("aria-current", String(i + 1 === target)));
+  prevBtn.disabled = target <= 1;
+  nextBtn.disabled = target >= total;
+  hudTitle.textContent = slides[target - 1]?.dataset.slideTitle || "";
+  notifyParent();
+ }
+ function fitStage() {
+  const padX = isThumb ? 0 : (isEmbed ? 32 : 48);
+  const padY = isThumb ? 0 : (isEmbed ? 32 : 96);
+  const s = Math.min(Math.max(160, window.innerWidth - padX) / 1280, Math.max(90, window.innerHeight - padY) / 720);
+  frame.style.width = Math.round(1280 * s) + "px";
+  frame.style.height = Math.round(720 * s) + "px";
+  scaleEl.style.transform = `scale(${s})`;
+ }
+ prevBtn.addEventListener("click", () => goSlide(activeSlide - 1));
+ nextBtn.addEventListener("click", () => goSlide(activeSlide + 1));
+ numBtns.forEach(b => b.addEventListener("click", () => goSlide(Number(b.dataset.go))));
+ palBtns.forEach(b => b.addEventListener("click", () => setPalette(b.dataset.pal)));
+ window.addEventListener("keydown", e => {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goSlide(activeSlide + 1); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goSlide(activeSlide - 1); }
+  else if (e.key >= "1" && e.key <= String(total)) { goSlide(Number(e.key)); }
+ });
+ window.addEventListener("message", e => {
+  const d = e?.data;
+  if (!d || typeof d !== "object") return;
+  if ((d.type === "penecho-slide-palette" || d.type === "penecho-ui-palette") && typeof d.palette === "string") setPalette(d.palette);
+  else if (d.type === "penecho-slide-go") goSlide(d.slide);
+  else if (d.type === "penecho-slide-step") goSlide(activeSlide + (Number(d.delta) || 0));
+ });
+ window.addEventListener("resize", fitStage);
+ const qPal = params.get("palette"), qSlide = params.get("slide");
+ setPalette(PALETTES.includes(qPal) ? qPal : activePalette);
+ goSlide(isThumb && !qSlide ? 1 : (qSlide ? Number(qSlide) : 1));
+ fitStage();
+})();
+</script>
+</body>
+</html>

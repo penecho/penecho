@@ -118,17 +118,25 @@ for (const hosted of [false, true]) {
   });
 }
 
-test("a Line also gets an archive timestamp when it is combined into another Line", async t => {
+test("combining a Line into another Line keeps it active until manually archived", async t => {
   const { service, project, write, read } = setup(t);
   write("combined", { status:"ready" });
   const now = Date.parse("2026-11-14T10:00:00.012Z");
   t.mock.method(Date, "now", () => now);
   await service.land(project, "combined", { line:"remaining", into:"Remaining Line" });
+  assert.equal(read("combined")["archived at"], undefined);
+  assert.equal(service.stateOf(project).landed.length, 0);
+  const active = service.stateOf(project).lines.find(l => l.slug === "combined");
+  assert.equal(active.status, "done");
+  assert.equal(active.archived, false);
+  assert.equal(active.combined, "remaining");
+  assert.ok(active.landedAt, "the merge still has a date of its own");
+  await service.act(project, "combined", "close");
   assert.equal(read("combined")["archived at"], new Date(now).toISOString());
-  const line = service.stateOf(project).landed[0];
-  assert.equal(line.archivedAt, now);
-  assert.equal(line.status, "landed");
-  assert.ok(line.landedAt, "the merge still has a date of its own");
+  const archived = service.stateOf(project).landed[0];
+  assert.equal(archived.archivedAt, now);
+  assert.equal(archived.status, "closed");
+  assert.ok(archived.landedAt, "the merge date survives manual archiving");
 });
 
 test("Nested groups stay separate on restore, exact links win, and stale Undo cannot reopen a newer archive", async t => {

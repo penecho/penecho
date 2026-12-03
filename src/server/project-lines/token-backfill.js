@@ -128,7 +128,8 @@ function antigravityTranscriptEvents(text, { sessionId = "", since = 0, until = 
       if (o.type === "GENERIC" && Number.isInteger(o.step_index)) generics.set(o.step_index, o);
       continue;
     }
-    if (o.type !== "PLANNER_RESPONSE" || o.status !== "DONE") continue;
+    const hasErrorUsage = o.status === "ERROR" && ((o.input_tokens || 0) > 0 || (o.output_tokens || 0) > 0 || (o.cache_read_tokens || 0) > 0);
+    if (o.type !== "PLANNER_RESPONSE" || (o.status !== "DONE" && !hasErrorUsage)) continue;
     if (!Number.isSafeInteger(o.input_tokens) || o.input_tokens < 0) continue;
     const idx = Number.isInteger(o.step_index) ? o.step_index : -1;
     if (minStep >= 0 && idx >= 0 && idx <= minStep) continue;
@@ -156,7 +157,7 @@ function antigravityTranscriptEvents(text, { sessionId = "", since = 0, until = 
         type:"PLANNER_RESPONSE",
         conversation_id:sessionId,
         step_index:o.step_index,
-        status:"DONE",
+        status:o.status === "ERROR" ? "ERROR" : "DONE",
         model:o.model,
         input_tokens:o.input_tokens,
         cache_read_tokens:o.cache_read_tokens,

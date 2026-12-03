@@ -76,8 +76,8 @@ let serverLog = ""; server.stdout.on("data", d => { serverLog += d; }); server.s
   const cards = await page.locator("#canvasWelcomeExampleList .example-card").evaluateAll(list => list.map(card => ({ id:card.dataset.exampleId, title:card.querySelector("strong").textContent, badge:card.querySelector(".example-badge")?.textContent })));
   check("the eight, in order, in two rows of four", JSON.stringify(cards.map(c => c.id)) === JSON.stringify(EIGHT) && await page.evaluate(() => { const tops = [...document.querySelectorAll("#canvasWelcomeExampleList .example-card")].map(c => Math.round(c.getBoundingClientRect().top)); return new Set(tops).size === 2 && tops.filter(t => t === tops[0]).length === 4; }), JSON.stringify(cards));
   check("their titles are the short ones", cards.map(c => c.title).join("|") === "Graph a function|See it in 3D|Sketch to diagram|Check homework|Photo to study notes|Show a class in 3D|Wireframe to prototype|Meeting notes to a work note");
-  check("each says what it needs: Works now, Uses AI, or the agent", cards.map(c => c.badge).join("|") === "Works now|Works now|Works now|Uses AI|Uses AI|Uses an agent|Uses an agent|Uses AI", cards.map(c => c.badge).join("|"));
-  check("the title and words above them are the new ones", (await page.locator("#canvasWelcome > strong").textContent()) === "Start with a sketch, or try one of these" && (await page.locator("#canvasWelcome > span").first().textContent()) === "Write or draw anywhere. Select it and press AI.");
+  check("each says what it needs: Works now, Canvas AI, or Lines", cards.map(c => c.badge).join("|") === "Works now|Works now|Works now|Canvas AI|Canvas AI|Lines|Lines|Canvas AI", cards.map(c => c.badge).join("|"));
+  check("the title and words above them are the new ones", (await page.locator("#canvasWelcome > strong").textContent()) === "Start with a sketch, or try one of these" && (await page.locator("#canvasWelcome > span").first().textContent()) === "Write or draw anywhere. Use Canvas AI right on the page, or Notes & AI to run a Line.");
   check("All 20 examples is under them", (await page.locator("#canvasWelcomeExamplesAll").textContent()) === "All 20 examples" && await shown(page, "#canvasWelcomeExamplesAll"));
   await until(() => shown(page, "#canvasAiHint"), "the hint", 5000).catch(() => {});
   check("one hint by the AI button, and still no tour", await shown(page, "#canvasAiHint") && (await page.locator("#canvasAiHint span").textContent()) === "Draw anywhere. Then select what you drew and press AI." && !(await shown(page, "#tourLayer")));
@@ -92,7 +92,7 @@ let serverLog = ""; server.stdout.on("data", d => { serverLog += d; }); server.s
   await page.locator('#canvasWelcomeExampleList [data-example-id="kids-homework"]').click();
   await until(() => shown(page, "#exampleSaved"), "the saved result's bar", 15000).catch(() => {});
   check("its saved result is put on the Canvas at once", await widgets(page) > before, `${before} -> ${await widgets(page)}`);
-  check("with the bar: This is the example's saved result, and how to make your own", await shown(page, "#exampleSaved") && /This is the example's saved result\.\s*To make your own from a sketch:/.test((await page.locator("#exampleSaved p").textContent()).replace(/\s+/g, " ")) && (await page.locator("#exampleSaved [data-pls-setup]").textContent()) === "Set up an agent" && !(await page.locator("#exampleSaved [data-pls-guest]").isVisible()));
+  check("with the bar: This is the example's saved result, and Canvas AI setup", await shown(page, "#exampleSaved") && /This is the example's saved result\.\s*To run this live with Canvas AI:/.test((await page.locator("#exampleSaved p").textContent()).replace(/\s+/g, " ")) && (await page.locator("#exampleSaved [data-example-setup]").textContent()) === "Set up Canvas AI");
   const barBox = await page.evaluate(() => { const bar = document.querySelector("#exampleSaved").getBoundingClientRect(), frames = [...document.querySelectorAll("#widgetLayer [data-widget-id]")].map(f => f.getBoundingClientRect()).filter(r => r.width); const w = frames.at(-1); return w ? { under:bar.top >= w.bottom - 1 && bar.top - w.bottom < 40, w:Math.round(w.width) } : null; });
   check("the bar sits under the result", barBox?.under, JSON.stringify(barBox));
   check("no hint and no Suggest bar compete with it", !(await shown(page, "#canvasAiHint")) && !(await shown(page, "#exampleCoach")));
@@ -145,21 +145,20 @@ let serverLog = ""; server.stdout.on("data", d => { serverLog += d; }); server.s
     await updated.close();
   }
 
-  console.log("\nAn agent example sends its prompt as an Ask on the Canvas's line");
+  console.log("\nA Lines example saves its prompt as an unsent Ask on the Canvas's line");
   const agentful = await browser.newContext({ viewport:{ width:1440, height:900 } });
   let asked = null;
   await agentful.route("**/api/lines/agents", route => route.fulfill({ json:{ agents:[{ id:"claude", name:"Claude Code", mono:"Cl", color:"#a8502a", available:true, runs:true }, { id:"codex", name:"Codex", mono:"Cx", color:"#2b303a", available:false }] } }));
-  await agentful.route(/\/api\/lines\/projects\/[^/]+\/topics$/, async route => { if (route.request().method() !== "POST") return route.continue(); asked = route.request().postDataJSON(); await route.fulfill({ json:{ slug:"show-a-class-in-3d", added:false } }); });
+  await agentful.route(/\/api\/lines\/projects\/[^/]+\/unsent$/, async route => { if (route.request().method() !== "POST") return route.continue(); asked = route.request().postDataJSON(); await route.fulfill({ json:{ slug:"show-a-class-in-3d", added:false, step:"step-1" } }); });
   page = await blankCanvas(agentful);
   await page.locator("#canvasWelcomeExampleList .example-card").first().waitFor({ timeout:15000 });
-  await until(async () => (await page.locator('#canvasWelcomeExampleList [data-example-id="class-3d"] .example-badge').textContent()) === "Uses Claude Code", "the agent's name on the badge", 5000).catch(() => {});
-  check("the agent examples say which agent they use", (await page.locator('#canvasWelcomeExampleList [data-example-id="class-3d"] .example-badge').textContent()) === "Uses Claude Code");
+  check("the Lines examples say Lines", (await page.locator('#canvasWelcomeExampleList [data-example-id="class-3d"] .example-badge').textContent()) === "Lines");
   await page.locator('#canvasWelcomeExampleList [data-example-id="class-3d"]').click();
-  await until(() => Boolean(asked), "the Ask", 15000).catch(() => {});
-  check("its prompt goes as an Ask on this Canvas's line, to the default agent", asked && asked.canvas === new URL(page.url()).searchParams.get("linesCanvas") && /water molecule/.test(asked.text) && asked.agent === "" && asked.title === "Show a class in 3D", JSON.stringify(asked));
+  await until(() => Boolean(asked), "the unsent Ask", 15000).catch(() => {});
+  check("its prompt is saved as an unsent Ask on this Canvas's line", asked && asked.canvas === new URL(page.url()).searchParams.get("linesCanvas") && /water molecule/.test(asked.text) && asked.title === "Show a class in 3D", JSON.stringify(asked));
   await until(() => shown(page, "#projectLinesPanel"), "the line panel", 5000).catch(() => {});
   const lineState = { panel:await shown(page, "#projectLinesPanel"), line:await page.evaluate(() => document.querySelector("#projectLinesPanel iframe")?.getAttribute("src") || ""), saved:await shown(page, "#exampleSaved") };
-  check("the line opens beside the Canvas, and no saved result is shown", lineState.panel && lineState.line.endsWith("/line/show-a-class-in-3d") && !lineState.saved, JSON.stringify(lineState));
+  check("the line opens beside the Canvas on the unsent Ask, and no saved result is shown", lineState.panel && lineState.line.includes("/line/show-a-class-in-3d") && !lineState.saved, JSON.stringify(lineState));
   await agentful.close();
 
   console.log("\nChinese");
@@ -168,7 +167,7 @@ let serverLog = ""; server.stdout.on("data", d => { serverLog += d; }); server.s
   page = await blankCanvas(zh);
   await page.locator("#canvasWelcomeExampleList .example-badge").first().waitFor({ timeout:15000 });
   const zhBadges = await page.locator("#canvasWelcomeExampleList .example-badge").allTextContents();
-  check("the badges and the examples' words are in Chinese", zhBadges[0] === "现在就能用" && zhBadges[3] === "使用 AI" && zhBadges[5] === "使用 Agent" && (await page.locator("#canvasWelcome > strong").textContent()) === "从草图开始，或试试这些" && (await page.locator("#canvasWelcomeExamplesAll").textContent()) === "全部 20 个示例", zhBadges.join("|"));
+  check("the badges and the examples' words are in Chinese", zhBadges[0] === "现在就能用" && zhBadges[3] === "Canvas AI" && zhBadges[5] === "工作线" && (await page.locator("#canvasWelcome > strong").textContent()) === "从草图开始，或试试这些" && (await page.locator("#canvasWelcomeExamplesAll").textContent()) === "全部 20 个示例", zhBadges.join("|"));
   await until(() => shown(page, "#canvasAiHint"), "the hint", 5000).catch(() => {});
   check("the hint is in Chinese", (await page.locator("#canvasAiHint span").textContent()) === "在任意位置画。然后选中你画的内容，点 AI。" && (await page.locator("#canvasAiHintDone").textContent()) === "知道了");
   await page.locator("#canvasMoreBtn").click(); await page.locator("#moreHelpTrigger").click();

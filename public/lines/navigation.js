@@ -39,7 +39,7 @@ function projectLineFilter(id, route) {
   return route.view === 'line' && saved?.route.line === route.line ? copyLineFilter(saved.lineFilter, route.line) : null;
 }
 function rememberProjectRoute() {
-  if (!S.cur || S.newPage || S.quickStart || S.shelfPage || EMBED?.rail) return;
+  if (!S.cur || S.newPage || S.quickStart || S.shelfPage || EMBED) return;
   (S.routes ||= Object.create(null))[S.cur] = projectRoute(S.route);
   rememberTabs();
 }

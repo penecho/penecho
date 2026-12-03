@@ -119,7 +119,7 @@
     shown = root;
     let begun = null, ended = false, timeUp = false, drawn = !waitForWindow && !from, leaving = false;
     let timer = 0, still = 0, cap = 0;
-    const stopped = [], elapsed = () => from + (begun === null ? 0 : Date.now() - begun);
+    const stopped = [], finished = [], elapsed = () => from + (begun === null ? 0 : Date.now() - begun);
     const markSeen = () => {
       kept.set(SEEN, boot());
       if (desktopLaunch) kept.set(DESKTOP_SEEN, desktopLaunch);
@@ -136,7 +136,7 @@
       removeEventListener('resize', fit);
       for (const type of STOP) removeEventListener(type, end, true);
       root.classList.add('po-out');
-      setTimeout(() => { root.remove(); if (shown === root) shown = null; }, FADE);
+      setTimeout(() => { root.remove(); if (shown === root) shown = null; finished.splice(0).forEach(fn => fn()); }, FADE);
     };
     const rest = Math.max(0, LENGTH + HOLD - from), STOP = ['pointerdown', 'keydown', 'wheel'];
     const waitToLeave = () => waitPage(Math.max(0, LENGTH + HOLD - elapsed()) + 3 * WAIT_PAGE);
@@ -154,6 +154,7 @@
     for (const type of STOP) addEventListener(type, end, { capture:true, passive:true });
     root.end = end;
     root.ready = () => { drawn = true; if (timeUp) end(); };
+    root.after = fn => { if (shown !== root) fn(); else finished.push(fn); };
     // The page asking is about to go: the last frame stays until the next page takes the film over.
     root.settled = () => {
       if (ended) return Promise.resolve();
@@ -178,8 +179,8 @@
     const from = started ? Date.now() - started : NaN;
     return from >= 0 && from < LENGTH + HOLD + WAIT_PAGE ? from : null;
   }
-  // settled: a promise for when nothing moves any more (at once when no film is playing). ready: the page under it has drawn itself.
-  window.PenEchoOpening = { play, wanted, desktopLaunch, end:() => shown?.end?.(), settled:() => shown?.settled?.() || Promise.resolve(), ready:() => shown?.ready?.() };
+  // settled: a promise for when nothing moves any more (at once when no film is playing). ready: the page under it has drawn itself. after: runs once the opening has faded and left the DOM.
+  window.PenEchoOpening = { play, wanted, desktopLaunch, end:() => shown?.end?.(), settled:() => shown?.settled?.() || Promise.resolve(), ready:() => shown?.ready?.(), after:fn => (shown ? shown.after(fn) : fn()) };
   if (document.currentScript?.dataset.play !== 'self') return;
   const from = carried();
   if (from != null && (!desktopLaunch || from >= LENGTH) && window.top === window && !query.has('embed') && !query.has('hosted')) play({ from });

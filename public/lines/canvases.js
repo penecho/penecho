@@ -298,7 +298,8 @@ ACT['canvas-restore'] = el => restoreCanvas(project(), el.dataset.removed);
 
 // ---------- The rail: My Canvases and New line above the projects ----------
 function railMineHTML() {
-  const mine = myCanvases(), on = Boolean(mine) && onProject(mine.id);
+  const mine = myCanvases(), mineId = mine?.id || 'my-canvases';
+  const on = onProject(mineId) || (typeof window !== 'undefined' && window.PenEchoCanvasShell?.activeProject === mineId);
   const quick = typeof railQuickNewHTML === 'function' ? railQuickNewHTML() : '';
   return `<div class="rail-item rail-mine"><button type="button" class="rail-row ${on ? 'on' : ''}" data-act="open-my-canvases" ${on ? 'aria-current="page"' : ''} title="My Canvases"><span class="pglyph rail-mark" style="--s:22px">${ic('scribble', 17)}</span><span class="rail-name">My Canvases</span></button><button type="button" class="rail-add" data-act="my-new-canvas" aria-label="New canvas" title="New canvas">${ic('plus', 14)}</button></div>${quick}<hr class="rail-rule">`;
 }

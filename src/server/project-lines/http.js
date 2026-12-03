@@ -241,8 +241,43 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
         return { ...summary, ...(notice ? { cloudNotice:notice } : {}), ...(syncedAt ? { cloudSyncedAt:syncedAt } : {}) };
       }),
       base:defaultBase(), caseInsensitive:process.platform === "darwin" || process.platform === "win32", myCanvases:mine?.id || "", quickLines:quick?.id || "", quickLinesPath:quick?.docsPath || store.quickLinesPath(),
+      ...(held ? { held:true } : {}),
       ...(!(mine && unread(mine)) && service.firstOpen() ? { firstOpen:true } : {}),
     };
+  }
+  // Virtual empty state for My Canvases before its folder exists in ~/Documents,
+  // so first-launch blank Canvas + Notes & AI panel render without prompting macOS Documents access (PE-940).
+  function virtualMyCanvasesState() {
+    const docsBase = store.docsBase || defaultBase();
+    return {
+      format:2,
+      project:{
+        id:MY_CANVASES_ID, name:"My Canvases", color:"#6b7280", pinned:false, example:"",
+        trunk:"main", here:"", git:false, code:false,
+        docsPath:path.join(docsBase, "My Canvases"), docsParent:docsBase, codePaths:[],
+        autoWake:true, follow:true, defaultAgent:"", roles:{},
+        archived:false, archivedAt:0, myCanvases:true, quickLines:false, createdAt:0,
+        lineOrder:[], lineSort:"time", favoriteFiles:[], canvasSkill:false, offerSkill:false,
+        synced:false, skillFolders:0, projectMemory:false, projectTopics:false,
+      },
+      rev:"virtual:0", lines:[], landed:[], backlog:[], branches:{},
+      notes:[], pictures:[], files:[], artifacts:[], filesShown:0, latestFiles:[],
+      knowledge:[], areas:[], areaDetails:{}, understanding:false, readOnly:false,
+    };
+  }
+  function canServeWhileHeld(req, url, parts) {
+    if (req.method !== "GET" && req.method !== "HEAD") return false;
+    if (parts.length === 1 && parts[0] === "projects" && url.searchParams.get("first") === "1") return true;
+    if (parts.length === 1 && parts[0] === "reads") return true;
+    if (parts[0] === "agents" && (parts.length === 1 || (parts[1] === "check" && parts.length === 2))) return true;
+    if (parts[0] === "agent-presets" && parts.length === 1) return true;
+    if (parts[0] === "cloud" && parts[1] === "account" && parts.length === 2) return true;
+    if (parts[0] === "projects" && parts[1] === MY_CANVASES_ID && parts[2] === "state" && parts.length === 3 && (url.searchParams.has("for") || url.searchParams.get("virtual") === "1") && !store.myCanvases({ create:false })) return true;
+    if (parts[0] === "projects" && parts[1] && parts[1] !== MY_CANVASES_ID && parts[1] !== QUICK_LINES_ID) {
+      const p = store.projects.find(item => item.id === parts[1]);
+      if (p && heldFolders(p).length === 0) return true;
+    }
+    return false;
   }
   // penecho.ai answered but nothing it sent could be kept here: say so, with the system's reason, not "Something went wrong reading this project".
   async function syncFromCloud() {
@@ -415,6 +450,12 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
       if (!known.has(project.id)) annotateUsage(res, "project-new");
       return send(res, 200, { project:service.summaryOf(project) });
     }
+    // Virtual My Canvases state for UI views (?for=... / ?virtual=1) before its folder is created on first save (keeps macOS first launch prompt-free).
+    if (parts[1] === MY_CANVASES_ID && method === "GET" && parts[2] === "state" && parts.length === 3 && (url.searchParams.has("for") || url.searchParams.get("virtual") === "1") && !store.myCanvases({ create:false })) {
+      if (url.searchParams.get("rev") === "virtual:0") return send(res, 200, { same:true, rev:"virtual:0" });
+      return send(res, 200, virtualMyCanvasesState());
+    }
+    if (parts[1] === MY_CANVASES_ID && method !== "GET" && !store.myCanvases({ create:false })) await reach([store.docsBase]);
     // `my-canvases` and `quick-lines` stand for those system containers wherever a project id goes. Anything that writes makes them if not there yet.
     const project = parts[1] === MY_CANVASES_ID && method !== "GET" ? store.myCanvases()
       : parts[1] === QUICK_LINES_ID && method !== "GET" ? store.quickLines()
@@ -836,7 +877,7 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     });
     fs.createReadStream(file).on("error", () => res.destroy()).pipe(res);
   }
-  // Only from the project's files folder, still sandboxed, and never calling anywhere (no fetch, not even to PenEcho): what it may load is its own folder's files.
+  // Only from the project's files folder, still sandboxed, and never calling anywhere (no fetch, not even to PenEcho): it loads its own folder's files, and pictures and videos from https addresses, as a Canvas widget may.
   function sendPage(res, project, relative) {
     const rel = path.posix.normalize(String(relative || ""));
     if (!rel.startsWith("files/") || rel.split("/").includes("..")) throw failure("BAD_PATH", "Pages open from the files folder.");
@@ -845,7 +886,7 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     const ext = path.extname(file).toLowerCase();
     res.writeHead(200, {
       "Content-Type":PAGE_TYPES[ext] || TYPES[ext] || "application/octet-stream", "Content-Length":stat.size, "Cache-Control":"no-cache",
-      "Content-Security-Policy":"sandbox allow-scripts; default-src 'none'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'", "X-Content-Type-Options":"nosniff", "Referrer-Policy":"no-referrer",
+      "Content-Security-Policy":"sandbox allow-scripts; default-src 'none'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'", "X-Content-Type-Options":"nosniff", "Referrer-Policy":"no-referrer",
       // Read by its own sandboxed page, whose origin is opaque: a same-origin rule would refuse it its own stylesheet.
       "Cross-Origin-Resource-Policy":"cross-origin",
     });
@@ -908,9 +949,10 @@ function createProjectLines({ library = null, directory, authorizeRead, authoriz
     }
     // While another PenEcho runs these Lines, this one says so and where, rather than showing its projects as missing.
     if (service.closed || service.closing) { send(res, 503, { error:"PenEcho is shutting down.", code:"CLOSING" }); return true; }
-    // The Canvas page opening by itself only asks which projects there are (project-lines-cover.js): that does not open the folders.
+    // While folders are held on macOS desktop startup, read-only routes that never touch ~/Documents stay held (PE-940).
     if (service.foldersHeld && req.method === "GET" && parts.length === 1 && parts[0] === "projects" && url.searchParams.get("first") === "1") { send(res, 200, projectList({ held:true })); return true; }
-    await openFolders();
+    const stayHeld = service.foldersHeld && canServeWhileHeld(req, url, parts);
+    if (!stayHeld) await openFolders();
     if (service.closed || service.closing) { send(res, 503, { error:"PenEcho is shutting down.", code:"CLOSING" }); return true; }
     if (service.runtimeBusy && !service.releaseRuntime) { const busy = runtimeBusy(service.runtimeBusy); send(res, 409, { error:busy.message, code:busy.code, owner:busy.owner }); return true; }
     const changes = req.method !== "GET" && req.method !== "HEAD";

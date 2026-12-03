@@ -103,11 +103,7 @@
       saveCanvasLabel.textContent = t(snapshotSaveInProgress ? "snapshotSavingShort" : "saveCurrentSnapshot");
       // Sidebar and agent additions do not press the Canvas to dismiss its
       // welcome. Content itself must hide the empty-state examples.
-      // Opening PenEcho is the one exception: PenEcho Lines shows first, covering a Canvas kept from last time.
-      // Back to my Canvas, or a stroke, puts it away, and from then on content hides the welcome as above.
-      const coverKept = studioCanvasHasContent() && Boolean(window.projectLinesWelcomeOpen);
-      canvasWelcome.hidden = !active || state.viewMode || (studioCanvasHasContent() && !coverKept);
-      canvasWelcome.classList.toggle("pls-kept", !canvasWelcome.hidden && coverKept);
+      canvasWelcome.hidden = !active || state.viewMode || studioCanvasHasContent();
     }
     window.projectLinesWelcomeSync = () => updateStudioDocumentState();
     function finishCanvasDocumentRename({ focus = false } = {}) {

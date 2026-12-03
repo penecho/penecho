@@ -4978,6 +4978,9 @@
     if (["select", "hand", "pen"].includes(state.mode) && !widget.pending && options.objectToolbarKey) items.push({
       key:`widget:${widget.id}:interact`, kind:"interact", label:t("widgetInteract"),
       baseWidth:widgetAssistChipWidth(t("widgetInteractShort")), iconOnly:false, activate:() => { enterWidgetInteraction(widget); },
+    }, {
+      key:`widget:${widget.id}:maximize`, kind:"maximize", label:t("widgetMaximize"),
+      baseWidth:28, iconOnly:true, activate:() => { enterWidgetInteraction(widget, { maximized:true }); },
     });
     if (options.copy && copyLabel) items.push({
       key:`widget:${widget.id}:tool-copy`,
@@ -5067,7 +5070,7 @@
     if (options.objectToolbarKey && !widget.pending) {
       if (typeof noteCardWidget === "function" && noteCardWidget(widget)) items.push(...noteCardToolbarItems(widget));
       items.push({key:`widget:${widget.id}:delete`, kind:"delete", label:t("widgetDelete"), baseWidth:28, iconOnly:true, activate:() => deleteWidget(widget)});
-      const order = ["interact", "suggest", "refine", "notecategory", "notebookmark", "notelibrary", "favorite", "copy", "echo", "share", "download", "pptx", "downloadpdf", "delete"];
+      const order = ["interact", "suggest", "refine", "notecategory", "notebookmark", "notelibrary", "favorite", "maximize", "copy", "echo", "share", "download", "pptx", "downloadpdf", "delete"];
       items.sort((a,b) => order.indexOf(a.kind)-order.indexOf(b.kind));
     }
     if (!items.length) return;
@@ -5868,7 +5871,7 @@
       maximize.type = "button";
       maximize.title = t("widgetMaximize");
       maximize.setAttribute("aria-label", t("widgetMaximize"));
-      maximize.innerHTML = OBJECT_CHROME_ICONS.interact;
+      maximize.innerHTML = OBJECT_CHROME_ICONS.maximize;
       maximize.addEventListener("click", () => {
         const current = state.widgets.find(item => item.id === state.interactingWidgetId);
         if (current) switchWidgetPresentation(current, true);

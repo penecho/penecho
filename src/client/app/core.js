@@ -1013,7 +1013,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       widgetDelete: "Delete widget",
       widgetAskAgent: "Ask Agent",
       canvasWelcomeTitle: "Start with a sketch, or try one of these",
-      canvasWelcomeBody: "Write or draw anywhere. Select your work and choose Run AI.",
+      canvasWelcomeBody: "Write or draw anywhere. Use Canvas AI right on the page, or Notes & AI to run a Line.",
       canvasBrowserWelcomeTitle: "Start sketching on your Cloud Canvas",
       canvasGuestWelcomeBody: "Draw or write here. Sign in to save your work.",
       canvasTrialWelcomeBody: "Draw anywhere. Your draft stays in this browser. Sign in to save it to your account.",
@@ -3520,6 +3520,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     renderConnectionLists();
     syncLocalConnectionSelection();
     canvasAgentConnectionDidChange();
+    window.PenEchoExamples?.refresh?.();
     void loadCanvasSettings();
   }
   window.PenEchoOpenSettingsPage = (page = "canvas") => {
@@ -3617,8 +3618,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function maybeStartOnboarding() {
     if (window.PENECHO_CONFIG?.runtime === "viewer" || settings.open) return false;
-    // PenEcho opened by itself may be on its way to a new Canvas in My Canvases (project-lines-bridge.js). That Canvas greets you; this page waits to know.
-    if (window.projectLinesAlone === true && projectLinesStayed !== true) { if (projectLinesStayed === null) void projectLinesStaying.then(stays => { if (stays) maybeStartOnboarding(); }); return false; }
     // Only the small first-use Canvas AI hint remains.
     maybeShowCanvasHint();
   }
@@ -3646,8 +3645,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function maybeShowCanvasHint() {
     const config = window.PENECHO_CONFIG || {};
     if (!canvasAiHint || !canvasHintDue() || config.runtime === "viewer" || config.browserDraftId || CANVAS_COMPANION_REQUESTED || state.viewMode) return false;
-    // Over PenEcho Lines' first page it waits until the Canvas itself is in front.
-    if (window.projectLinesWelcomeOpen) return false;
     canvasAiHint.hidden = false;
     placeCanvasHint();
     return !canvasAiHint.hidden;
@@ -3659,7 +3656,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   if (canvasAiHint) {
     document.querySelector("#canvasAiHintDone")?.addEventListener("click", doneCanvasHint);
     // The first stroke on the Canvas puts it away for good.
-    document.querySelector("#viewport")?.addEventListener("pointerdown", event => { if (!canvasAiHint.hidden && !event.target.closest?.("#projectLinesEntry, #canvasWelcomeExamples")) doneCanvasHint(); }, true);
+    document.querySelector("#viewport")?.addEventListener("pointerdown", event => { if (!canvasAiHint.hidden && !event.target.closest?.("#canvasWelcomeExamples")) doneCanvasHint(); }, true);
     window.addEventListener("resize", placeCanvasHint);
   }
   function autoDelayText() {
@@ -3668,26 +3665,26 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function updateAutoControl() {
     const button = document.querySelector("#auto"),
-      manualButton = document.querySelector("#manualAi"),
       badge = document.querySelector("#autoDelayBadge"),
       range = document.querySelector("#autoDelayRange"),
       value = document.querySelector("#autoDelayValue"),
-      disabled = state.mode === "hand" && state.auto;
+      pausedInHand = state.mode === "hand" && state.auto;
     button.classList.toggle("active", state.auto);
     button.setAttribute("aria-pressed", String(state.auto));
-    button.disabled = disabled;
-    button.setAttribute("aria-disabled", String(disabled));
-    if (manualButton) {
-      manualButton.classList.toggle("active", !state.auto);
-      manualButton.setAttribute("aria-pressed", String(!state.auto));
-    }
+    button.disabled = false;
+    button.setAttribute("aria-disabled", "false");
+    button.dataset.paused = pausedInHand ? "hand" : "false";
     const autoLabel = document.querySelector("#autoLabel");
-    if (autoLabel) autoLabel.textContent = t("aiModeAuto");
+    if (autoLabel) autoLabel.textContent = t(state.auto ? "aiModeAuto" : "aiModeManual");
     if (badge) {
       badge.hidden = !state.auto;
+      badge.disabled = false;
+      badge.setAttribute("aria-disabled", "false");
       badge.textContent = state.auto ? t("aiModeAutoDelay").replace("{delay}", autoDelayText()) : "";
     }
-    const autoTitle = t(state.auto ? "autoEnabled" : "autoAI").replace("{delay}", autoDelayText());
+    const autoTitle = pausedInHand
+      ? `${t("autoEnabled").replace("{delay}", autoDelayText())} · ${t("handAutoAIManual")}`
+      : t(state.auto ? "autoEnabled" : "autoAI").replace("{delay}", autoDelayText());
     button.setAttribute("title", autoTitle);
     button.setAttribute("aria-label", autoTitle);
     range.value = String(state.autoDelayMs / 1000);
@@ -3790,6 +3787,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     state.autoPopoverTimer = 0;
     document.querySelector("#autoDelayPopover").hidden = true;
     document.querySelector("#auto").setAttribute("aria-expanded", "false");
+    document.querySelector("#autoDelayBadge")?.setAttribute("aria-expanded", "false");
   }
   function keepAutoDelayControlOpen() {
     clearTimeout(state.autoPopoverTimer);
@@ -3798,6 +3796,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function showAutoDelayControl() {
     document.querySelector("#autoDelayPopover").hidden = false;
     document.querySelector("#auto").setAttribute("aria-expanded", "true");
+    document.querySelector("#autoDelayBadge")?.setAttribute("aria-expanded", "true");
     positionToolbarPopover("#autoControl", "#autoDelayPopover");
     requestAnimationFrame(positionOpenToolbarPopovers);
     keepAutoDelayControlOpen();
@@ -4924,6 +4923,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     return true;
   }
   function invokeAIAction(action, options = null) {
+    if (action === "auto" && !options?.fromSuggestBar && state.selection?.phase !== "active"
+      && typeof exampleCanvasesRunCurrent === "function" && exampleCanvasesRunCurrent()) {
+      return;
+    }
     cancelWidgetRefinement("manual-action");
     clearTimeout(state.timer);
     state.timer = 0;

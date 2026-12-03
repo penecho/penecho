@@ -93,3 +93,51 @@ test("not held (the server on its own), everything starts as before and first=1 
   assert.ok(first.body.projects.some(p => p.id === c.made.id));
   assert.ok(!c.watch.looks.includes("opendir"), "no extra first look without holding");
 });
+
+test("held, fresh first-launch Projects shell + virtual My Canvases canvas + Demo reads touch no ~/Documents folder until first save", async () => {
+  const directory = path.join(temp, "fresh-held", "state"), docsBase = path.join(temp, "fresh-held", "Documents", "PenEcho");
+  fs.mkdirSync(directory, { recursive:true });
+  const watch = watchLooks(docsBase);
+  const lines = createProjectLines({ directory, holdFolders:true, examples:true, agents:createAgents({ env:{ PATH:"" } }), serviceOptions:{ autoWatch:false, docsBase },
+    authorizeRead:() => null, authorizeWrite:() => null, isThisComputer:() => true,
+    readJson:req => new Promise((resolve, reject) => { let s = ""; req.on("data", d => { s += d; }).on("end", () => { try { resolve(s ? JSON.parse(s) : {}); } catch (error) { reject(error); } }); }),
+    send:(res, code, data) => { res.writeHead(code, { "content-type":"application/json" }); res.end(JSON.stringify(data)); } });
+  const server = http.createServer(async (req, res) => { if (!await lines.handle(req, res, new URL(req.url, "http://x"))) { res.writeHead(404); res.end(); } });
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  closing.push(() => { watch.stop(); server.close(); lines.close(); });
+  const base = `http://127.0.0.1:${server.address().port}/api/lines`;
+  const get = async route => { const response = await fetch(`${base}${route}`); return { status:response.status, body:await response.json() }; };
+  const post = async (route, body) => { const response = await fetch(`${base}${route}`, { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify(body) }); return { status:response.status, body:await response.json() }; };
+
+  const first = await get("/projects?first=1");
+  assert.equal(first.status, 200);
+  assert.equal(first.body.firstOpen, true, "fresh install with Demo examples still reports firstOpen");
+  assert.equal(first.body.held, true);
+  assert.ok(first.body.projects.some(p => p.example === "app"), "Demo projects are listed");
+
+  // Full first-launch boot calls: agents, presets, reads, cloud account, virtual My Canvases state (shell + rail), and Demo project state.
+  assert.equal((await get("/agents")).status, 200);
+  assert.equal((await get("/agent-presets")).status, 200);
+  assert.equal((await get("/reads")).status, 200);
+  assert.equal((await get("/cloud/account")).status, 200);
+  const virtualLight = await get("/projects/my-canvases/state?for=light");
+  assert.equal(virtualLight.status, 200);
+  assert.equal(virtualLight.body.project.myCanvases, true);
+  assert.equal(virtualLight.body.rev, "virtual:0");
+  assert.deepEqual((await get("/projects/my-canvases/state?for=light&rev=virtual:0")).body, { same:true, rev:"virtual:0" });
+  assert.equal((await get("/projects/my-canvases/state?for=rail")).status, 200);
+  const demoId = first.body.projects.find(p => p.example === "app").id;
+  assert.equal((await get(`/projects/${encodeURIComponent(demoId)}/state?for=light`)).status, 200);
+
+  assert.deepEqual(watch.looks, [], "zero touches to ~/Documents across the entire first-launch flow");
+  assert.equal(lines.service.foldersHeld, true);
+  assert.ok(!fs.existsSync(path.join(docsBase, "My Canvases")), "My Canvases folder is not created before first save");
+  watch.looks.length = 0;
+
+  // First write (creating/saving in My Canvases) checks Documents off-thread first and creates My Canvases cleanly.
+  const made = await post("/my-canvases", {});
+  assert.equal(made.status, 200);
+  assert.equal(watch.looks[0], "opendir", "first look into ~/Documents is async opendir");
+  assert.equal(lines.service.foldersHeld, false);
+  assert.ok(fs.existsSync(path.join(docsBase, "My Canvases")));
+});

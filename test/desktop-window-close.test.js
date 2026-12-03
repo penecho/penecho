@@ -15,11 +15,15 @@ const {
 
 const ROOT = path.resolve(__dirname, "..");
 
-function fakeDesktopFixture({ language = "en", forceUnload = false, dialogResponses = [0], syncResponses = [0] } = {}) {
+function fakeDesktopFixture({ language = "en", forceUnload = false, hideInstead = false, dialogResponses = [0], syncResponses = [0] } = {}) {
   const app = new EventEmitter();
   const window = new EventEmitter();
   window.webContents = new EventEmitter();
   window.destroyed = false;
+  window.visible = true;
+  window.isVisible = () => window.visible;
+  window.hide = () => { calls.push("window.hide"); window.visible = false; };
+  window.show = () => { calls.push("window.show"); window.visible = true; };
   window.isDestroyed = () => window.destroyed;
   window.webContents.isDestroyed = () => window.destroyed;
 
@@ -46,7 +50,9 @@ function fakeDesktopFixture({ language = "en", forceUnload = false, dialogRespon
   window.close = () => {
     calls.push("window.close");
     if (window.destroyed) return;
-    window.emit("close", { preventDefault() {} });
+    let kept = false;
+    window.emit("close", { preventDefault() { kept = true; } });
+    if (kept) return;
     let allowed = false;
     const ev = { preventDefault() { allowed = true; } };
     window.webContents.emit("will-prevent-unload", ev);
@@ -64,6 +70,7 @@ function fakeDesktopFixture({ language = "en", forceUnload = false, dialogRespon
     isQuitting:() => quitting,
     resetQuitting:() => { quitting = false; calls.push("resetQuitting"); },
     shouldForceUnload:() => forceUnload,
+    hideInstead:() => hideInstead,
     showDialog:async options => {
       dialogs.push(options);
       const next = dialogResponses.shift() ?? 1;
@@ -133,6 +140,28 @@ test("forced unload (e.g. installing update) bypasses beforeunload immediately w
   const f = fakeDesktopFixture({ forceUnload:true });
   f.window.close();
   assert.equal(f.dialogs.length, 0);
+  assert.equal(f.window.isDestroyed(), true);
+});
+
+test("with the Windows tray icon, X hides the window and quitting still closes it", async () => {
+  const f = fakeDesktopFixture({ hideInstead:true, dialogResponses:[0] });
+  f.window.close();
+  assert.equal(f.window.isDestroyed(), false);
+  assert.equal(f.window.isVisible(), false);
+  assert.equal(f.dialogs.length, 0);
+
+  // Quit from the tray menu: unsaved changes are asked about in a window you can see.
+  f.app.quit();
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.dialogs.length, 1);
+  assert.equal(f.window.isDestroyed(), true);
+  assert.deepEqual(f.calls, ["window.close", "window.hide", "app.quit", "window.close", "window.show", "window.destroy", "window.closed", "app.quit", "window.close"]);
+});
+
+test("forced unload closes for real even with the tray icon", () => {
+  const f = fakeDesktopFixture({ hideInstead:true, forceUnload:true });
+  f.window.close();
   assert.equal(f.window.isDestroyed(), true);
 });
 

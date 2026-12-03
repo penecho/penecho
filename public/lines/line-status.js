@@ -4,6 +4,7 @@ const LINE_STATUS = (() => {
   const lineState = l => states[l.status] || (l.status === 'paused' ? 'error' : 'working');
   const isYours = s => ['ask', 'note', 'canvas', 'meeting'].includes(s.kind);
   const isWork = s => !isYours(s) && s.kind !== 'merge' && s.kind !== 'deliver' && s.kind !== 'orch-review';
+  const isEnd = s => s.kind === 'merge' || s.kind === 'deliver';
   // A Work that finished, or one you stopped, is what the Line finished with, so both can be reviewed. Discarded or carried-on Work has nothing left to read.
   const canReview = s => isWork(s) && typeof s.reviewed === 'boolean' && (s.state === 'done' || (s.state === 'off' && s.off === 'stopped'));
   const nextToReview = l => (l?.stations || []).find(s => canReview(s) && !s.reviewed);
@@ -126,6 +127,6 @@ const LINE_STATUS = (() => {
   }
   // These Work links are served as plain text, including source normally treated as executable by browsers.
   const workSourceFile = name => /\.(?:[cm]?[jt]sx?|css|py|sh|rb|rs|go|java|kt|swift|ya?ml|toml)$/i.test(name);
-  return { lineState, isYours, isWork, canReview, nextToReview, lineWorking, workRunning, lineReviewing, isReviewPending, canTodo, canMarkTodo, isTodo, toReview, lineReviewed, canMarkReviewed, lineNeedsYou, toLookAt, shownState, filters, matches, markdownLinks, linkedFilePath, workSourceFile, unwrapReplies, askOnly, askVisible };
+  return { lineState, isYours, isWork, isEnd, canReview, nextToReview, lineWorking, workRunning, lineReviewing, isReviewPending, canTodo, canMarkTodo, isTodo, toReview, lineReviewed, canMarkReviewed, lineNeedsYou, toLookAt, shownState, filters, matches, markdownLinks, linkedFilePath, workSourceFile, unwrapReplies, askOnly, askVisible };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LINE_STATUS;

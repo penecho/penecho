@@ -251,7 +251,6 @@ body[data-theme="studio"] #canvasWelcome .pls strong { color:inherit; font-size:
 /* Centred while it fits, and scrolling from the top when it does not. The top keeps clear of the AI toolbar floating over the Canvas's top right corner. */
 body[data-theme="studio"] .canvas-welcome:has(> .pls:not([hidden])) { justify-content:safe center; align-items:safe center; padding:64px 24px 74px; overflow-x:hidden; overflow-y:auto; }
 body[data-theme="studio"] .canvas-welcome:has(> .pls:not([hidden])) > :is(strong,span,.canvas-welcome-actions) { display:none; }
-#canvasWelcome.pls-drawing .pls { opacity:.12; transition:opacity .12s; }
 /* Height decides what stays. The examples are always a click away in the menu and the sidebar. */
 body[data-theme="studio"] .canvas-welcome:has(> .pls.pls-has-examples:not([hidden])) > .canvas-welcome-examples { display:none; }
 @media (min-height:1240px) { body[data-theme="studio"] .canvas-welcome:has(> .pls.pls-has-examples:not([hidden])) > .canvas-welcome-examples { display:grid; } }
@@ -414,13 +413,6 @@ body.project-lines-draft #canvasWelcome { display:none !important; }
 @media (max-height:700px) { #canvasWelcome .pls-brand h2 { font-size:34px; } #canvasWelcome .pls-hero { gap:20px 36px; } #canvasWelcome .pls:has(> .pls-hero) .pls-stage { max-width:340px; } }
 mjx-assistive-mml { position:absolute !important; width:1px !important; height:1px !important; overflow:hidden !important; clip:rect(1px,1px,1px,1px) !important; }
 .pls-form[hidden] { display:none !important; }
-/* Over a Canvas kept from last time the panel covers it. A stroke off the cards still starts there: the cover lifts and the stroke lands on that Canvas. */
-#canvasWelcome.pls-kept.pls-drawing { background:transparent; }
-#canvasWelcome.pls-kept { background:#fff radial-gradient(circle, #e2e6eb 1px, transparent 1.15px) 0 0 / 24px 24px; }
-/* While PenEcho Lines is up, the Canvas's own examples wait. Back to my Canvas shows them. */
-body[data-theme="studio"] .canvas-welcome:has(> .pls:not([hidden])) > .canvas-welcome-examples { display:none !important; }
-/* Until PenEcho Lines is drawn, nothing of the Canvas's own welcome shows. */
-html.pls-first #canvasWelcome > :not(#projectLinesEntry) { display:none !important; }
 
 /* The line beside a Canvas that belongs to a project (src/client/app/project-lines-bridge.js). It sits where the Agent panel sat. */
 .project-lines-panel-button { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:30px; padding:0 10px; color:#475569; font:500 13px/1 inherit; white-space:nowrap; border:1px solid transparent; border-radius:7px; background:transparent; cursor:pointer; }

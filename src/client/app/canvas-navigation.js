@@ -21,7 +21,7 @@
   function widgetPresentationFitZoom(widget) {
     const shell = widget.shell, style = getComputedStyle(shell),
       width = Math.max(1, shell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
-      available = Math.max(1, shell.clientHeight - widget.presentationToolbar.offsetHeight - parseFloat(style.paddingBottom)),
+      available = Math.max(1, shell.clientHeight - parseFloat(style.paddingBottom)),
       pageWidth = Math.max(widget.contentW, widget.presentationScrollContent?.width || 0);
     return Math.min(100, available / widget.contentH * pageWidth / width * 100);
   }
@@ -65,8 +65,7 @@
     if (widget.presentationAutoFit) updateWidgetPresentationZoomControls(widget, widgetPresentationFitZoom(widget));
     const shell = widget.shell, style = getComputedStyle(shell),
       scale = widgetPresentationScale(widget),
-      toolbar = widget.presentationToolbar.offsetHeight,
-      available = Math.max(1, shell.clientHeight - toolbar - parseFloat(style.paddingBottom)),
+      available = Math.max(1, shell.clientHeight - parseFloat(style.paddingBottom)),
       content = widget.presentationScrollContent,
       // A page taller than its Canvas box fills the window, rather than ending
       // at the box height above an empty band. Once filled it stays taller
@@ -81,7 +80,7 @@
     const declaration = widget.styleRule.style;
     declaration.setProperty("--widget-page-scale", String(scale));
     declaration.setProperty("--widget-presentation-frame-height", `${height}px`);
-    declaration.setProperty("--widget-presentation-frame-top", `${(toolbar - outside) / scale}px`);
+    declaration.setProperty("--widget-presentation-frame-top", `${-outside / scale}px`);
     // Keep the authored page viewport stable while fitting both axes. Reported
     // overflow extends scrolling, never the iframe height (which would feed the
     // viewport floor back into layouts using vh or percentage heights).
@@ -179,6 +178,7 @@
         const toolbar = document.createElement("div");
         toolbar.className = "widget-presentation-toolbar";
         toolbar.setAttribute("role", "toolbar");
+        toolbar.setAttribute("aria-label", widget.title || t("widgetMaximize"));
         const title = document.createElement("span");
         title.className = "widget-presentation-title";
         title.textContent = widget.title;
@@ -395,7 +395,7 @@
   // double-click, context menu). In the editor the Widget becomes live in
   // place without changing the current editing tool, including Lasso.
   // View mode keeps its own Select tool.
-  function enterWidgetInteraction(widget) {
+  function enterWidgetInteraction(widget, options) {
     if (!widget || widget.pending || !visibleWidgets().includes(widget)) return false;
     let entered;
     if (state.viewMode) {
@@ -407,7 +407,12 @@
       state.widgetInteractionReturnTool = null;
       entered = setWidgetInteraction(widget, { inPlace:true });
     }
-    if (entered) setWidgetMaximized(widget, widgetInteractionPresentation() === "maximized");
+    if (entered) {
+      const maximized = typeof options?.maximized === "boolean"
+        ? options.maximized
+        : widgetInteractionPresentation() === "maximized";
+      setWidgetMaximized(widget, maximized);
+    }
     return entered;
   }
   function canvasWidgetInteractionChromeTarget(target) {
@@ -612,6 +617,12 @@
     setWidgetInteraction(null);
     (state.viewMode ? document.querySelector('#canvasViewSelect') : document.querySelector('#lassoToolBtn'))?.focus({ preventScroll:true });
   });
+  document.querySelector('.topbar')?.addEventListener('pointerdown', (event) => {
+    if (!state.interactingWidgetId) return;
+    if (!event.target?.closest?.('button, a, input, select, summary, [role="button"]')) return;
+    const active = state.widgets.find(item => item.id === state.interactingWidgetId);
+    if (active?.maximized) setWidgetInteraction(null);
+  }, true);
   view.addEventListener('dblclick', (event) => {
     if (state.spacePan || state.interactingWidgetId) return;
     const tool = state.viewMode ? state.viewTool : state.mode;

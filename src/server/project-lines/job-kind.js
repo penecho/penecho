@@ -63,7 +63,7 @@ const OPENS = [
 const ASKS = /^(?:(?:what|how|who|when|where|which|why)\b|(?:do|does|did) (?:i|we|you|they|it|this|that|these|those|our|my)\b|(?:is|are|was|were|can|could|should|would|will|has|have) (?:i|we|you|they|it|this|that|these|those|there|the|our|my|your|any|a|an)\b)/i;
 const ENDS = /[?？]\s*$/;
 const YOURS = /\b(?:this|these|those|our|my|we|here|it|recent\w*|still|again|currently)\b|这个|这些|我们|我的|现在/i;
-const MAKES = { diagram:"design", explorer:"design", slides:"docs", card:"docs" };
+const MAKES = { diagram:"design", explorer:"design", slides:"docs", card:"docs", ui:"design" };
 // Where a file is and what a link points to are names, not what is asked: only the last part of each stays.
 const PLACES = /\bhttps?:\/\/\S+|(?:~|\b[A-Za-z]:)?(?:\/[\w.@%+~-]+){2,}/g;
 // The request is in the first lines; what is pasted after it counts less the further down it is.

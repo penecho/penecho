@@ -58,8 +58,8 @@
       拆分大任务，依据真实任务评分和模型价格把每一部分交给最划算的 Agent，并从每次完成的运行中学习，以更低成本保持高质量。
     </td>
     <td width="50%" valign="top">
-      <strong>4. 可交互的 AI 画布</strong><br><br>
-      直接操作可点击的原型、给图片做标注或编辑，并在画布上与 AI 一起可视化工作——Agent 会同时看到你的标注和提示词，并就地更新。
+      <strong>4. 可交互的 AI 画布与模板</strong><br><br>
+      用内置模板生成 UI 设计、5 页 PPT 演示文稿、图表和可点击原型——或在画布上直接标注图片，Agent 会同时看到你的标注与提示词并就地更新。
     </td>
   </tr>
 </table>
@@ -100,7 +100,7 @@
 
 设置一个访问码，打开项目文件夹，并在 **设置 → Agents** 中添加你的 Agent。可直接使用你已订阅的 Agent 套餐、你自己的 API key，或 PenEcho 模型。
 
-1.5.1 新内容：每条 Line 独立的桌面内嵌浏览器、默认开启且会记住的 Orchestrator 与快速开始、多代码目录项目、单条 Work 停止与即时归档、复制到项目与按文档目录保存的已读标记、Work 结果中的 LaTeX、Windows DeepSeek Harness 检测与 Antigravity ACP/stream-json 选择、画布浏览模式以及 Cloud 和画布/MCP 优化，还有大型项目更快的加载速度。查看 [更新日志](../../CHANGELOG.md#151)。
+1.5.1 新内容：20 套 UI 设计模板与 13 套 5 页 PPT 模板（各 4 套配色）及实时示例陈列、全新简洁的快速开始 `+` 模板画廊与流畅过渡、每条 Line 独立的桌面内嵌浏览器、默认开启的 Orchestrator 与多代码目录项目、统一的项目首页与即点即看的交互式画布示例、Windows 关闭隐藏至系统托盘与设置内检查更新、单条 Work 停止、复制到项目与 Line 节点 Agent 头像、Work 结果中的 LaTeX、Windows DeepSeek Harness 检测与 Antigravity ACP/stream-json 选择、画布浏览模式与精简顶栏，以及大型项目更快的加载速度。查看 [更新日志](../../CHANGELOG.md#151)。
 
 ### 从源码运行
 

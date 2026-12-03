@@ -128,6 +128,21 @@ test("successful loading invalidates a pending dialog response and clears all st
   assert.equal(f.app.listenerCount("before-quit"), 0);
 });
 
+test("Close PenEcho in the startup-failure dialog calls the custom close handler instead of hiding", async () => {
+  const f = fixture(); let closedForReal = 0;
+  f.window.show();
+  const guard = watchInitialWindowLoad({ ...f.options, load:() => new Promise(() => {}),
+    close:() => { closedForReal++; },
+    showDialog:async kind => { assert.equal(kind, "failed"); return { response:1 }; },
+  });
+  guard.start();
+  f.window.webContents.emit("did-fail-load", {}, -2, "", "", true);
+  await tick();
+  assert.equal(closedForReal, 1);
+  assert.equal(f.window.isDestroyed(), false);
+  guard.dispose();
+});
+
 for (const action of ["close", "quit"]) test(`startup feedback is cancelled by ${action} while awaiting the gate`, async () => {
   const f = fixture(), gate = deferred(); let dialogs = 0;
   f.window.show(); const guard = watchInitialWindowLoad({ ...f.options, gate:gate.promise, load:() => new Promise(() => {}),

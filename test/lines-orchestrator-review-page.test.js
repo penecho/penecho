@@ -405,14 +405,14 @@ test("the review's panel shows what the reviewer did under Details, live while i
   const { document } = parseHTML('<html><body><div id="panel"></div></body></html>');
   const src = read('line.js'), live = [];
   const c = vm.createContext({
-    document, console, esc, ic, S:{ lineSel:null, detailsShown:{} },
+    document, console, esc, ic, ACT:{}, S:{ lineSel:null, detailsShown:{} },
     av:id => `<span class="av">${esc(id)}</span>`, agentInfo:id => ({ name:id === 'codex' ? 'Codex' : String(id) }),
     shortWhen:() => 'now', sayHTML:t => `<p>${esc(t)}</p>`, shortPath:t => t, project:() => ({ id:'p', vault:{ path:'/docs' } }),
     apiUrl:u => u, topicApi:(p, l, v) => v, mdSection:() => '', docById:() => null, orchReviewPanelWhere:() => '',
     isOrchReview:s => s.kind === 'orch-review', paintLive:(band, agent, rows, started) => live.push({ agent, rows:rows.length, started }),
     $:(sel, root = document) => root.querySelector(sel), $$:(sel, root = document) => [...root.querySelectorAll(sel)],
   });
-  vm.runInContext(`${slice(src, 'function panelBody(p, l, s) {', '// What the agent made that is not a picture.')}\n${slice(src, 'function toolRow(row, l) {', '// While a Topic is on screen')}`, c);
+  vm.runInContext(`${slice(src, 'function panelBody(p, l, s) {', '// What the agent made that is not a picture')}\n${slice(src, 'function toolRow(row, l) {', '// While a Topic is on screen')}`, c);
   const l = { id:'one', slug:'one', workdir:'/code' }, startedAt = '2026-11-23T06:00:00.000Z';
   const reviewing = { id:'w1--review', kind:'orch-review', state:'active', reviewing:true, agent:'codex', workId:'w1', workLabel:'Work 1', reviewPending:{ startedAt } };
   const a = { running:false, started:0, now:'', reviews:{ 'w1--review':'Running git diff' }, rows:new Map([

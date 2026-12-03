@@ -48,9 +48,17 @@ test("the Projects page loads every file it names and keeps scripts strict", asy
     }
     const bundleText = await (await fetch(new URL(bodyBundle, `${origin}/projects.html`))).text();
     assert.ok(bundleText.includes("hostedBoot"), "bundle includes hosted.js");
-    const canvas = await fetch(origin);
+    // Root / serves the Projects shell directly, while /index.html and canvas query links serve the Canvas page.
+    const rootPage = await fetch(origin), rootHtml = await rootPage.text();
+    assert.equal(rootPage.status, 200);
+    assert.ok(rootHtml.includes('id="app"'), "root / serves the Projects shell");
+    assert.match(rootPage.headers.get("content-security-policy"), /style-src-attr 'unsafe-inline'/);
+    const canvas = await fetch(`${origin}/index.html`);
     assert.doesNotMatch(canvas.headers.get("content-security-policy"), /style-src-attr/);
     assert.match(await canvas.text(), /data-project-lines-link/);
+    const directCanvas = await fetch(`${origin}/?linesProject=demo&linesCanvas=files%2Fa%2Fcanvas.penecho.json`);
+    assert.doesNotMatch(directCanvas.headers.get("content-security-policy"), /style-src-attr/);
+    assert.match(await directCanvas.text(), /data-project-lines-link/);
   });
 });
 

@@ -1860,7 +1860,7 @@
   }
   function resetCanvasDefaultMode() {
     const hasContent = tiles.size || state.images.length || state.textBoxes.length || state.preservedSnapshotAnimations.length || (pluginEnabled("animation") && state.animations.length) || visibleWidgets().length;
-    setCanvasMode(hasContent || (typeof window !== "undefined" && Boolean(window.projectLinesWelcomeOpen)) ? "hand" : "pen", {
+    setCanvasMode(hasContent ? "hand" : "pen", {
       preserveSelection:true,
       skipDraftFinalize:true,
       preserveWidgetRefinement:true,
@@ -1921,9 +1921,7 @@
     setStatusKey("newCanvasReady");
   }
   function openNewCanvasDialog() {
-    const open = () => requestCanvasTransition({ type:"new" });
-    // A new Canvas opens on the Canvas's own welcome, not on PenEcho Lines.
-    return window.projectLinesNewCanvas ? window.projectLinesNewCanvas(open) : open();
+    return requestCanvasTransition({ type:"new" });
   }
   async function completeNewCanvas(saveMode) {
     const name = document.querySelector("#newSnapshotName").value;

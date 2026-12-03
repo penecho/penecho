@@ -1,0 +1,393 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="obsidian-cobalt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keynote Launch — Solis One</title>
+<style>
+:root, html[data-palette="obsidian-cobalt"] {
+  --bg: #06070A; --surface: #12151C; --ink: #F5F6F8; --accent: #2997FF;
+  --muted: #A6ADBA; --faint: #7F8795; --accent-text: #2997FF; --on-accent: #06070A;
+  --hi: #3B4252; --lo: #0A0C11; color-scheme: dark;
+}
+html[data-palette="studio-titanium"] {
+  --bg: #F5F5F7; --surface: #FFFFFF; --ink: #1D1D1F; --accent: #0071E3;
+  --muted: #55555A; --faint: #6E6E73; --accent-text: #0066CC; --on-accent: #FFFFFF;
+  --hi: #FFFFFF; --lo: #C6C9D1; color-scheme: light;
+}
+html[data-palette="midnight-ember"] {
+  --bg: #09080A; --surface: #17141A; --ink: #FAF7F5; --accent: #FF5C2B;
+  --muted: #B5ABA8; --faint: #8E8481; --accent-text: #FF6A3D; --on-accent: #09080A;
+  --hi: #463C48; --lo: #0D0B0F; color-scheme: dark;
+}
+html[data-palette="ivory-sage"] {
+  --bg: #F6F7F4; --surface: #FFFFFF; --ink: #161D19; --accent: #1E7F5C;
+  --muted: #4B5750; --faint: #66726B; --accent-text: #1A7252; --on-accent: #FFFFFF;
+  --hi: #FFFFFF; --lo: #C3CCC5; color-scheme: light;
+}
+html {
+  --line: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line-2: color-mix(in srgb, var(--ink) 24%, transparent);
+  --wash: color-mix(in srgb, var(--accent) 14%, transparent);
+  --raise: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --back: color-mix(in srgb, var(--bg) 90%, var(--ink));
+  --sans: system-ui, "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { overflow: hidden; background: var(--back); color: var(--ink); font: 16px/1.4 var(--sans); -webkit-font-smoothing: antialiased; transition: background-color .3s; }
+h1, h2, h3, p, dl, dd, ol { margin: 0; padding: 0; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* viewer */
+.stage { position: fixed; inset: 0 0 60px; }
+.stage-scale { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; margin: -360px 0 0 -640px; transform-origin: 50% 50%; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 30px 80px -34px rgb(0 0 0 / .55); transition: transform .18s ease; }
+.slide { width: 1280px; height: 720px; overflow: hidden; position: relative; display: none; background: var(--bg); color: var(--ink); }
+.slide.on { display: block; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 60px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.bar button { min-width: 32px; height: 32px; border-radius: 16px; font-size: 13px; font-weight: 600; color: var(--muted); display: grid; place-items: center; transition: background .15s, color .15s; }
+.bar button:hover { background: var(--line); color: var(--ink); }
+.bar button[aria-current="true"] { background: var(--ink); color: var(--bg); }
+.bar button:disabled { opacity: .3; cursor: default; background: none; }
+.bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bar i { width: 1px; height: 20px; background: var(--line-2); margin: 0 10px; }
+.bar .dot { min-width: 0; width: 20px; height: 20px; margin: 0 3px; border-radius: 50%; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.bar .dot[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.embed .stage, html.thumb .stage { inset: 0; }
+html.embed .bar, html.thumb .bar { display: none; }
+html.thumb .stage-scale { border-radius: 0; box-shadow: none; transition: none; }
+
+/* shared type */
+.eyebrow { font-size: 19px; font-weight: 600; letter-spacing: -.005em; color: var(--accent-text); }
+.mono { font-family: var(--mono); font-size: 11.5px; letter-spacing: .04em; color: var(--faint); }
+h2 { font-weight: 700; letter-spacing: -.035em; line-height: 1.04; }
+svg text { font-family: var(--mono); font-size: 10px; fill: var(--faint); }
+
+/* 1 · cover */
+.s1 .hero { position: absolute; right: -60px; top: 0; width: 720px; height: 720px; }
+.s1 .top { position: absolute; left: 72px; right: 72px; top: 46px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); }
+.s1 .mark { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); letter-spacing: .01em; }
+.s1 .mark svg { width: 20px; height: 20px; }
+.s1 .copy { position: absolute; left: 72px; top: 176px; }
+.s1 h1 { font-size: 148px; line-height: .96; font-weight: 700; letter-spacing: -.055em; margin: 10px 0 0 -7px; }
+.s1 .lede { font-size: 27px; line-height: 1.22; letter-spacing: -.02em; color: var(--muted); margin-top: 26px; max-width: 500px; }
+.s1 .specs { position: absolute; left: 72px; right: 72px; bottom: 50px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line-2); padding-top: 22px; }
+.s1 .specs dd { font-size: 36px; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
+.s1 .specs dd small { font-size: 18px; font-weight: 500; color: var(--muted); margin-left: 4px; letter-spacing: -.01em; }
+.s1 .specs dt { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+/* 2 · bento */
+.s2 .head { position: absolute; left: 72px; right: 72px; top: 50px; display: flex; justify-content: space-between; align-items: flex-end; }
+.s2 h2 { font-size: 42px; }
+.s2 .bento { position: absolute; left: 64px; right: 64px; top: 126px; bottom: 56px; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 1fr 1fr; gap: 16px; }
+.tile { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 22px 26px; }
+.tile.w5 { grid-column: span 5; } .tile.w4 { grid-column: span 4; } .tile.w3 { grid-column: span 3; }
+.tile .fig { font-size: 60px; font-weight: 700; letter-spacing: -.05em; line-height: 1; }
+.tile .fig small { font-size: .42em; font-weight: 600; letter-spacing: -.02em; color: var(--muted); margin-left: 5px; }
+.tile.w5 .fig { font-size: 100px; }
+.tile .fig.range { font-size: 40px; letter-spacing: -.04em; padding-top: 6px; }
+.tile .fig.range small { font-size: .6em; margin: 0 2px; }
+.tile p { font-size: 16px; color: var(--muted); margin-top: 8px; letter-spacing: -.01em; }
+.tile .mono { position: absolute; left: 26px; bottom: 20px; }
+.tile svg { position: absolute; }
+.tile.w5 svg { right: 22px; top: 36px; width: 186px; height: 186px; }
+.tile .wide { left: 26px; right: 26px; bottom: 18px; width: calc(100% - 52px); }
+.tile .mid { left: 26px; bottom: 50px; }
+.st { fill: none; stroke: var(--ink); } .sl { fill: none; stroke: var(--line-2); } .sa { fill: none; stroke: var(--accent); }
+.fa { fill: var(--accent); } .fw { fill: var(--wash); } .fl { fill: var(--line-2); }
+
+/* 3 · manifesto */
+.s3 .glow { position: absolute; right: -180px; top: -260px; width: 760px; height: 760px; }
+.s3 .eyebrow { position: absolute; left: 72px; top: 116px; }
+.s3 h2 { position: absolute; left: 68px; top: 162px; font-size: 92px; letter-spacing: -.05em; line-height: 1.02; }
+.s3 h2 span { display: block; color: var(--faint); }
+.s3 .pillars { position: absolute; left: 72px; right: 72px; bottom: 62px; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-2); list-style: none; }
+.s3 .pillars li { padding: 30px 36px 0; border-left: 1px solid var(--line-2); }
+.s3 .pillars li:first-child { padding-left: 0; border-left: 0; }
+.s3 .pillars b { font: 500 13px var(--mono); letter-spacing: .06em; color: var(--accent-text); }
+.s3 .pillars h3 { font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.12; margin: 14px 0 10px; }
+.s3 .pillars p { font-size: 17px; line-height: 1.42; color: var(--muted); letter-spacing: -.005em; }
+
+/* 4 · cutaway */
+.s4 .cut { position: absolute; left: 0; top: 0; width: 640px; height: 720px; background: var(--surface); border-right: 1px solid var(--line); }
+.s4 .cut svg { position: absolute; left: 40px; top: 60px; width: 560px; height: 600px; }
+.s4 .cut text.n { font: 700 13px var(--sans); fill: var(--on-accent); text-anchor: middle; }
+.s4 .side { position: absolute; left: 704px; right: 72px; top: 70px; bottom: 60px; display: flex; flex-direction: column; }
+.s4 h2 { font-size: 50px; margin: 12px 0 0 -2px; }
+.s4 ol { list-style: none; margin-top: auto; }
+.s4 li { display: grid; grid-template-columns: 30px 1fr auto; column-gap: 16px; align-items: start; padding: 20px 0; border-top: 1px solid var(--line-2); }
+.s4 li:last-child { padding-bottom: 0; }
+.s4 li > b { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 13px; display: grid; place-items: center; margin-top: 1px; }
+.s4 h3 { font-size: 21px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; }
+.s4 li p { font-size: 15px; line-height: 1.42; color: var(--muted); margin-top: 5px; }
+.s4 li strong { font-size: 30px; font-weight: 700; letter-spacing: -.04em; line-height: 1; text-align: right; white-space: nowrap; }
+.s4 li strong small { display: block; font: 500 11.5px var(--mono); letter-spacing: .04em; color: var(--faint); margin-top: 7px; }
+
+/* 5 · benchmark + rollout */
+.s5 .head { position: absolute; left: 72px; right: 72px; top: 54px; display: flex; justify-content: space-between; align-items: flex-end; }
+.s5 h2 { font-size: 46px; }
+.s5 .legend { display: flex; gap: 22px; font-size: 14px; color: var(--muted); padding-bottom: 6px; }
+.s5 .legend span { display: flex; align-items: center; gap: 8px; }
+.s5 .legend i { width: 22px; height: 8px; border-radius: 4px; background: var(--accent); }
+.s5 .legend span + span i { background: var(--line-2); }
+.s5 .bars { position: absolute; left: 72px; right: 72px; top: 156px; display: grid; row-gap: 18px; }
+.s5 .row { display: grid; grid-template-columns: 236px 1fr 110px; align-items: center; height: 64px; }
+.s5 .row h3 { font-size: 19px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.s5 .row p { font-size: 13.5px; color: var(--muted); }
+.s5 .track { display: grid; row-gap: 7px; }
+.s5 .track i { display: block; height: 24px; border-radius: 12px; background: var(--accent); }
+.s5 .track i + i { height: 8px; border-radius: 4px; width: 19.2%; background: var(--line-2); }
+.s5 .row strong { font-size: 40px; font-weight: 700; letter-spacing: -.05em; line-height: 1; text-align: right; }
+.s5 .row strong small { font-size: .6em; color: var(--accent-text); margin-left: 1px; }
+.s5 .phases { position: absolute; left: 72px; right: 72px; bottom: 54px; display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; border-top: 1px solid var(--line-2); }
+.s5 .phases li { position: relative; padding: 30px 28px 0 0; }
+.s5 .phases li > i { position: absolute; left: 0; top: -8px; width: 15px; height: 15px; border-radius: 50%; background: var(--bg); border: 2px solid var(--faint); }
+.s5 .phases li:first-child > i { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 5px var(--wash); }
+.s5 .phases b { font: 500 12.5px var(--mono); letter-spacing: .06em; color: var(--accent-text); }
+.s5 .phases h3 { font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; margin: 8px 0 6px; }
+.s5 .phases p { font-size: 15px; line-height: 1.4; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="stage"><div class="stage-scale" id="scale">
+
+<section class="slide s1 on" data-slide="1" data-slide-title="Solis One">
+  <svg class="hero" viewBox="0 0 720 720" aria-hidden="true">
+    <defs>
+      <radialGradient id="kGlow"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.36"/><stop offset=".55" style="stop-color:var(--accent);stop-opacity:.08"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></radialGradient>
+      <radialGradient id="kBall" cx="36%" cy="28%" r="82%"><stop offset="0" style="stop-color:var(--hi)"/><stop offset="1" style="stop-color:var(--lo)"/></radialGradient>
+    </defs>
+    <circle cx="360" cy="320" r="350" fill="url(#kGlow)"/>
+    <g class="st" stroke-width="1">
+      <circle cx="360" cy="320" r="196" opacity=".2"/><circle cx="360" cy="320" r="246" opacity=".14"/>
+      <circle cx="360" cy="320" r="300" opacity=".09"/><circle cx="360" cy="320" r="358" opacity=".05"/>
+    </g>
+    <g transform="rotate(-20 360 320)">
+      <ellipse class="sa" cx="360" cy="320" rx="268" ry="62" stroke-width="1.5" opacity=".45"/>
+      <circle cx="360" cy="320" r="152" fill="url(#kBall)" stroke="var(--line-2)"/>
+      <path class="sa" d="M92 320A268 62 0 0 0 628 320" stroke-width="2.5" stroke-linecap="round"/>
+      <circle class="fa" cx="628" cy="320" r="7"/>
+    </g>
+    <circle class="st" cx="360" cy="320" r="118" stroke-width="7" stroke-linecap="round" stroke-dasharray=".1 30.792" opacity=".55"/>
+    <circle cx="360" cy="320" r="86" fill="var(--lo)" stroke="var(--line-2)"/>
+    <circle class="sa" cx="360" cy="320" r="56" stroke-width="2"/>
+    <circle class="sl" cx="360" cy="320" r="34"/>
+    <circle class="fa" cx="360" cy="320" r="13"/>
+  </svg>
+  <header class="top">
+    <span class="mark"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="st" cx="10" cy="10" r="8.5" stroke-width="1.5"/><circle class="fa" cx="10" cy="10" r="3.5"/></svg>Lumenhall</span>
+    <span>Autumn Stage · 14 October 2027</span>
+  </header>
+  <div class="copy">
+    <p class="eyebrow">Introducing</p>
+    <h1>Solis One</h1>
+    <p class="lede">The first instrument that plays the room, not the speaker.</p>
+  </div>
+  <dl class="specs">
+    <div><dd>24</dd><dt>Beam-formed drivers</dt></div>
+    <div><dd>18<small>Hz</small> – 40<small>kHz</small></dd><dt>Full-range response</dt></div>
+    <div><dd>0.8<small>ms</small></dd><dt>Glass-to-air latency</dt></div>
+    <div><dd>36<small>h</small></dd><dt>Cordless playing time</dt></div>
+  </dl>
+</section>
+
+<section class="slide s2" data-slide="2" data-slide-title="Measured">
+  <div class="head"><h2>Solis One, measured.</h2><span class="mono">UNIT SN-0042 · ANECHOIC BAY 3 · 23 °C</span></div>
+  <div class="bento">
+    <article class="tile w5">
+      <div class="fig">24</div><p>beam-formed drivers</p>
+      <span class="mono">CH 01–24 · 40 W CLASS-D EACH</span>
+      <svg viewBox="0 0 210 210" aria-hidden="true"><g transform="rotate(-38 105 105)">
+        <path class="fw" d="M105 105 203 79V131Z"/>
+        <circle class="sl" cx="105" cy="105" r="78" stroke-width="8" stroke-linecap="round" stroke-dasharray=".1 20.32"/>
+        <g class="fa"><circle cx="180.3" cy="84.8" r="5.5"/><circle cx="183" cy="105" r="5.5"/><circle cx="180.3" cy="125.2" r="5.5"/></g>
+        <path class="sa" d="M118 105H170" stroke-width="1.5" stroke-dasharray="3 4"/>
+      </g>
+      <circle class="sl" cx="105" cy="105" r="44"/><circle class="sl" cx="105" cy="105" r="22"/><circle class="fa" cx="105" cy="105" r="6"/></svg>
+    </article>
+    <article class="tile w4">
+      <div class="fig range">18<small>Hz</small> – 40<small>kHz</small></div><p>response within ±1.5 dB</p>
+      <svg class="wide" viewBox="0 0 320 104" aria-hidden="true">
+        <path class="sl" d="M0 12H320M0 44H320M0 76H320" stroke-dasharray="2 4"/>
+        <path class="fw" d="M0 76C16 40 26 30 46 28C120 24 200 30 272 27C296 26 306 40 320 72V76Z"/>
+        <path class="sa" d="M0 76C16 40 26 30 46 28C120 24 200 30 272 27C296 26 306 40 320 72" stroke-width="2.5" stroke-linecap="round"/>
+        <text x="0" y="98">20</text><text x="100" y="98">200</text><text x="200" y="98">2k</text><text x="320" y="98" text-anchor="end">40k Hz</text>
+      </svg>
+    </article>
+    <article class="tile w3">
+      <div class="fig">0.8<small>ms</small></div><p>glass-to-air latency</p>
+      <svg class="mid" viewBox="0 0 208 56" width="208" height="56" aria-hidden="true">
+        <path class="sl" d="M0 44H208"/>
+        <path class="st" d="M10 44V10" stroke-width="3" stroke-linecap="round"/>
+        <path class="sa" d="M28 44V10" stroke-width="3" stroke-linecap="round"/>
+        <path class="sl" d="M112 44V18" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/>
+        <path class="sl" d="M46 44v5M64 44v5M82 44v5M100 44v5M130 44v5M148 44v5M166 44v5M184 44v5M202 44v5"/>
+      </svg>
+      <span class="mono">PREVIOUS GEN · 4.2 MS</span>
+    </article>
+    <article class="tile w3">
+      <div class="fig">36<small>h</small></div><p>cordless at 75 dB</p>
+      <svg class="mid" viewBox="0 0 208 56" width="208" height="56" aria-hidden="true">
+        <g class="fa"><rect y="8" width="13" height="40" rx="4"/><rect x="17.7" y="8" width="13" height="40" rx="4"/><rect x="35.4" y="8" width="13" height="40" rx="4"/><rect x="53.1" y="8" width="13" height="40" rx="4"/><rect x="70.8" y="8" width="13" height="40" rx="4"/><rect x="88.5" y="8" width="13" height="40" rx="4"/><rect x="106.2" y="8" width="13" height="40" rx="4"/><rect x="123.9" y="8" width="13" height="40" rx="4"/><rect x="141.6" y="8" width="13" height="40" rx="4"/></g>
+        <g class="fl"><rect x="159.3" y="8" width="13" height="40" rx="4"/><rect x="177" y="8" width="13" height="40" rx="4"/><rect x="194.7" y="8" width="13" height="40" rx="4"/></g>
+      </svg>
+      <span class="mono">0 → 80% IN 35 MIN</span>
+    </article>
+    <article class="tile w4">
+      <div class="fig">112<small>dB</small></div><p>peak output at one metre</p>
+      <svg class="mid" viewBox="0 0 320 56" width="320" height="56" aria-hidden="true">
+        <path class="sl" d="M4 52V40M16 52V34M28 52V37M40 52V28M52 52V31M64 52V24M76 52V29M88 52V20M100 52V26M112 52V18M124 52V23M136 52V15M148 52V21M160 52V13M172 52V19M184 52V12M196 52V17M208 52V10" stroke-width="6" stroke-linecap="round"/>
+        <path class="sa" d="M220 52V13M232 52V8M244 52V11M256 52V5M268 52V9M280 52V4M292 52V7M304 52V4M316 52V6" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      <span class="mono">THD 0.002% · SNR 118 DB</span>
+    </article>
+    <article class="tile w5">
+      <div class="fig">360°</div><p>continuous sound field</p>
+      <span class="mono">±0.5° BEAM STEERING · 8 ZONES</span>
+      <svg viewBox="0 0 210 210" aria-hidden="true">
+        <g class="sl"><circle cx="105" cy="105" r="32"/><circle cx="105" cy="105" r="64"/><circle cx="105" cy="105" r="96"/><path d="M105 5V205M5 105H205M34.3 34.3 175.7 175.7M175.7 34.3 34.3 175.7" stroke-dasharray="2 4"/></g>
+        <path class="fw" d="M105 21C148 17 192 58 189 105C187 152 150 190 105 187C58 190 22 150 23 105C21 60 60 24 105 21Z"/>
+        <path class="sa" d="M105 21C148 17 192 58 189 105C187 152 150 190 105 187C58 190 22 150 23 105C21 60 60 24 105 21Z" stroke-width="2.5"/>
+        <circle class="fa" cx="105" cy="105" r="5"/>
+      </svg>
+    </article>
+  </div>
+</section>
+
+<section class="slide s3" data-slide="3" data-slide-title="Manifesto">
+  <svg class="glow" viewBox="0 0 760 760" aria-hidden="true">
+    <defs><radialGradient id="kGlow3"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.26"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></radialGradient></defs>
+    <circle cx="380" cy="380" r="380" fill="url(#kGlow3)"/>
+    <g class="st"><circle cx="380" cy="380" r="150" opacity=".12"/><circle cx="380" cy="380" r="230" opacity=".09"/><circle cx="380" cy="380" r="310" opacity=".06"/></g>
+  </svg>
+  <p class="eyebrow">Why we built it</p>
+  <h2>Sound was never meant<span>to come from a box.</span></h2>
+  <ol class="pillars">
+    <li><b>01</b><h3>It listens first.</h3><p>Eight microphones map every wall, shelf and listener, then redraw the field forty times a second.</p></li>
+    <li><b>02</b><h3>It follows the player.</h3><p>Bow, breath or keys arrive in the air under a millisecond later — fast enough to feel like touch.</p></li>
+    <li><b>03</b><h3>It disappears.</h3><p>One woven form, no visible drivers, no cables. What remains in the room is the music.</p></li>
+  </ol>
+</section>
+
+<section class="slide s4" data-slide="4" data-slide-title="Inside Solis One">
+  <div class="cut">
+    <svg viewBox="0 0 560 600" aria-hidden="true">
+      <defs>
+        <linearGradient id="kShell" x1="0" x2="1"><stop offset="0" style="stop-color:var(--lo)"/><stop offset=".55" style="stop-color:var(--hi)"/><stop offset="1" style="stop-color:var(--lo)"/></linearGradient>
+        <pattern id="kWeave" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="var(--ink)" opacity=".3"/><circle cx="6.5" cy="6.5" r="1" fill="var(--ink)" opacity=".3"/></pattern>
+        <clipPath id="kL"><rect width="250" height="600"/></clipPath>
+        <clipPath id="kR"><rect x="250" width="310" height="600"/></clipPath>
+      </defs>
+      <ellipse cx="250" cy="548" rx="170" ry="12" fill="var(--ink)" opacity=".08"/>
+      <g clip-path="url(#kL)">
+        <path d="M120 200A130 130 0 0 1 380 200V490A40 40 0 0 1 340 530H160A40 40 0 0 1 120 490Z" fill="url(#kShell)"/>
+        <path d="M120 200A130 130 0 0 1 380 200V400H120Z" fill="url(#kWeave)"/>
+        <path class="sl" d="M120 400H250M120 414H250"/>
+      </g>
+      <g clip-path="url(#kR)">
+        <path d="M120 200A130 130 0 0 1 380 200V490A40 40 0 0 1 340 530H160A40 40 0 0 1 120 490Z" fill="var(--bg)"/>
+        <path class="sl" d="M132 200A118 118 0 0 1 368 200V488A30 30 0 0 1 338 518H162A30 30 0 0 1 132 488Z"/>
+        <path class="sl" d="M250 200 291 113M250 200 334 148M250 200 352 194" stroke-dasharray="2 4"/>
+        <g class="sa" stroke-width="2" fill="var(--wash)"><circle cx="295.6" cy="104.1" r="13"/><circle cx="338.5" cy="140.1" r="13"/><circle cx="356" cy="192" r="13"/></g>
+        <g class="fa"><circle cx="295.6" cy="104.1" r="4"/><circle cx="338.5" cy="140.1" r="4"/><circle cx="356" cy="192" r="4"/></g>
+        <path d="M250 232H298C298 282 270 290 270 306C270 322 298 330 298 382H250Z" fill="var(--raise)" stroke="var(--ink)" stroke-width="1.5"/>
+        <path class="sa" d="M362 244H318V272H362V300H318V328H362V356H318V384" stroke-width="2" stroke-linejoin="round"/>
+        <path class="st" d="M250 400H368" stroke-width="1.5"/>
+        <g fill="var(--raise)" stroke="var(--ink)" stroke-width="1.5"><rect x="262" y="420" width="26" height="80" rx="6"/><rect x="296" y="420" width="26" height="80" rx="6"/><rect x="330" y="420" width="26" height="80" rx="6"/></g>
+        <g class="fa"><rect x="266" y="446" width="18" height="50" rx="3"/><rect x="300" y="446" width="18" height="50" rx="3"/><rect x="334" y="462" width="18" height="34" rx="3"/></g>
+      </g>
+      <path class="st" d="M120 200A130 130 0 0 1 380 200V490A40 40 0 0 1 340 530H160A40 40 0 0 1 120 490Z" stroke-width="2"/>
+      <path class="sa" d="M250 44V556" stroke-dasharray="5 5"/>
+      <g class="sl"><path d="M70 70V530M62 70H78M62 530H78M120 572H380M120 564V580M380 564V580"/></g>
+      <text x="60" y="300" text-anchor="middle" transform="rotate(-90 60 300)">312 MM</text><text x="250" y="590" text-anchor="middle">148 MM</text>
+      <g class="sa"><path d="M352 134 440 110H466"/><path d="M364 314H466"/><path d="M358 462H466"/></g>
+      <g class="fa"><circle cx="482" cy="110" r="15"/><circle cx="482" cy="314" r="15"/><circle cx="482" cy="462" r="15"/></g>
+      <text class="n" x="482" y="114.5">1</text><text class="n" x="482" y="318.5">2</text><text class="n" x="482" y="466.5">3</text>
+    </svg>
+  </div>
+  <div class="side">
+    <p class="eyebrow">Inside Solis One</p>
+    <h2>Engineered from the inside out.</h2>
+    <ol>
+      <li><b>1</b><div><h3>Halo driver array</h3><p>Twenty-four 28 mm beryllium domes on one phase-aligned ring, each with its own amplifier.</p></div><strong>±0.5°<small>STEERING</small></strong></li>
+      <li><b>2</b><div><h3>Folded resonance path</h3><p>A 1.9 m labyrinth printed in a single piece reaches 18 Hz from a 4-litre body.</p></div><strong>−18 dB<small>CABINET RING</small></strong></li>
+      <li><b>3</b><div><h3>Structural power core</h3><p>Three silicon-anode cells form the base mass, damping the shell while they power it.</p></div><strong>96 Wh<small>36 H PLAYING</small></strong></li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide s5" data-slide="5" data-slide-title="Benchmark and rollout">
+  <div class="head">
+    <h2>A generation ahead. On stage this autumn.</h2>
+    <div class="legend"><span><i></i>Solis One</span><span><i></i>Solis Studio, 2024</span></div>
+  </div>
+  <div class="bars">
+    <div class="row"><div><h3>Responsiveness</h3><p>0.8 ms against 4.2 ms</p></div><div class="track"><i style="width:100%"></i><i></i></div><strong>5.2<small>×</small></strong></div>
+    <div class="row"><div><h3>Spatial resolution</h3><p>24 channels against 8</p></div><div class="track"><i style="width:57.7%"></i><i></i></div><strong>3.0<small>×</small></strong></div>
+    <div class="row"><div><h3>Playing time</h3><p>36 hours against 14</p></div><div class="track"><i style="width:50%"></i><i></i></div><strong>2.6<small>×</small></strong></div>
+    <div class="row"><div><h3>Output density</h3><p>84 W per litre against 40</p></div><div class="track"><i style="width:40.4%"></i><i></i></div><strong>2.1<small>×</small></strong></div>
+  </div>
+  <ol class="phases">
+    <li><i></i><b>PHASE 1 · 14 OCT</b><h3>Reservations open</h3><p>Founders run of 5,000 numbered units in graphite and bone.</p></li>
+    <li><i></i><b>PHASE 2 · NOVEMBER</b><h3>First deliveries</h3><p>Twelve launch regions, with studio partners fitted first.</p></li>
+    <li><i></i><b>PHASE 3 · Q1 2028</b><h3>Worldwide</h3><p>Forty-one countries, plus the Solis Pair stereo bundle.</p></li>
+  </ol>
+</section>
+
+</div></main>
+<nav class="bar" id="bar" aria-label="Deck controls"></nav>
+<script>
+(() => {
+  const root = document.documentElement, q = new URLSearchParams(location.search);
+  const PALS = [["obsidian-cobalt", "#06070A", "#2997FF"], ["studio-titanium", "#F5F5F7", "#0071E3"], ["midnight-ember", "#09080A", "#FF5C2B"], ["ivory-sage", "#F6F7F4", "#1E7F5C"]];
+  const slides = [...document.querySelectorAll(".slide")], total = slides.length;
+  const scale = document.getElementById("scale"), bar = document.getElementById("bar");
+  const embed = q.get("embed") === "1", thumb = q.get("thumb") === "1";
+  root.classList.toggle("embed", embed && !thumb); root.classList.toggle("thumb", thumb);
+  let cur = 1;
+  const arrow = (d, label, path) => `<button data-step="${d}" aria-label="${label}"><svg viewBox="0 0 16 16"><path d="${path}"/></svg></button>`;
+  bar.innerHTML = arrow(-1, "Previous slide", "M10 3 5 8l5 5")
+    + slides.map((s, i) => `<button data-go="${i + 1}" aria-label="Slide ${i + 1}: ${s.dataset.slideTitle}">${i + 1}</button>`).join("")
+    + arrow(1, "Next slide", "m6 3 5 5-5 5") + "<i></i>"
+    + PALS.map(p => `<button class="dot" data-pal="${p[0]}" aria-label="${p[0]}" title="${p[0]}" style="--a:${p[1]};--b:${p[2]}"></button>`).join("");
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle("on", i + 1 === cur));
+    const pal = root.dataset.palette;
+    bar.querySelectorAll("[data-go]").forEach(b => b.setAttribute("aria-current", +b.dataset.go === cur));
+    bar.querySelectorAll("[data-pal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pal === pal));
+    bar.querySelector('[data-step="-1"]').disabled = cur === 1;
+    bar.querySelector('[data-step="1"]').disabled = cur === total;
+    try { window.parent?.postMessage({ type: "penecho-slide-state", slide: cur, total, title: slides[cur - 1].dataset.slideTitle, palette: pal }, "*"); } catch {}
+  }
+  function go(n) { n = Math.round(Number(n)); if (!Number.isFinite(n)) return; cur = Math.max(1, Math.min(total, n)); render(); }
+  function setPalette(p) { if (PALS.some(x => x[0] === p)) { root.dataset.palette = p; render(); } }
+  function fit() {
+    const pad = thumb ? 0 : embed ? 16 : 28, chrome = embed || thumb ? 0 : 60;
+    const s = Math.min((innerWidth - pad * 2) / 1280, (innerHeight - chrome - pad * 2) / 720);
+    scale.style.transform = `scale(${Math.max(.05, s)})`;
+  }
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.go) go(b.dataset.go); else if (b.dataset.step) go(cur + +b.dataset.step); else if (b.dataset.pal) setPalette(b.dataset.pal);
+  });
+  addEventListener("keydown", e => {
+    if (thumb || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowRight") go(cur + 1); else if (e.key === "ArrowLeft") go(cur - 1);
+  });
+  addEventListener("message", e => {
+    const m = e?.data; if (!m || typeof m !== "object") return;
+    if ((m.type === "penecho-slide-palette" || m.type === "penecho-ui-palette") && typeof m.palette === "string") setPalette(m.palette);
+    else if (m.type === "penecho-slide-go") go(m.slide);
+    else if (m.type === "penecho-slide-step") go(cur + (Number(m.delta) || 0));
+  });
+  addEventListener("resize", fit);
+  const p = q.get("palette"); if (p && PALS.some(x => x[0] === p)) root.dataset.palette = p;
+  const n = Math.round(Number(q.get("slide"))); if (n >= 1 && n <= total) cur = n;
+  fit(); render();
+})();
+</script>
+</body>
+</html>

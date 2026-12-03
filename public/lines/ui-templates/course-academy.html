@@ -1,0 +1,477 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="campus-indigo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northstar Academy — Cohort courses for builders</title>
+<style>
+:root, html[data-palette="campus-indigo"] {
+  --bg:#F8F9FC; --surface:#FFFFFF; --ink:#131726; --accent:#4338CA; --on-accent:#FFFFFF;
+  --ok:#17724B; --ok-bg:#E4F4EC; --warn:#9A4A06; --warn-bg:#FCEFD9;
+}
+html[data-palette="studio-emerald"] { --bg:#F6FAF8; --surface:#FFFFFF; --ink:#112019; --accent:#047857; --on-accent:#FFFFFF; --ok:#17724B; --ok-bg:#E4F4EC; --warn:#9A4A06; --warn-bg:#FCEFD9; }
+html[data-palette="warm-ochre"] { --bg:#FBF9F4; --surface:#FFFFFF; --ink:#1F1A12; --accent:#C26D1F; --on-accent:#FFFFFF; --ok:#17724B; --ok-bg:#E4F4EC; --warn:#9A4A06; --warn-bg:#FCEFD9; }
+html[data-palette="night-study"] { --bg:#0E1118; --surface:#171C28; --ink:#EEF2F9; --accent:#60A5FA; --on-accent:#0A1020; --ok:#5BD698; --ok-bg:#12332A; --warn:#F5B35C; --warn-bg:#3A2A12; color-scheme: dark; }
+:root {
+  --ink-2: color-mix(in srgb, var(--ink) 80%, var(--surface));
+  --muted: color-mix(in srgb, var(--ink) 66%, var(--surface));
+  --line: color-mix(in srgb, var(--ink) 11%, var(--surface));
+  --line-2: color-mix(in srgb, var(--ink) 22%, var(--surface));
+  --tint: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  --tint-2: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --tint-3: color-mix(in srgb, var(--accent) 28%, var(--surface));
+  --btn: color-mix(in srgb, var(--accent) 80%, var(--ink));
+  --btn-hover: color-mix(in srgb, var(--accent) 66%, var(--ink));
+  --accent-text: color-mix(in srgb, var(--accent) 72%, var(--ink));
+  --code: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 14px 32px -16px color-mix(in srgb, var(--ink) 24%, transparent);
+  --shadow-lg: 0 2px 4px color-mix(in srgb, var(--ink) 7%, transparent), 0 28px 56px -22px color-mix(in srgb, var(--ink) 34%, transparent);
+  --sans: system-ui, sans-serif;
+  --mono: ui-monospace, monospace;
+  --r: 18px; --r-sm: 12px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+h1, h2, h3, h4, p, ol, ul { margin: 0; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; border-radius: 8px; }
+.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic.fill { fill: currentColor; stroke: none; }
+.wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 26px; height: 68px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -.02em; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--btn); color: var(--on-accent); display: grid; place-items: center; }
+.brand-mark .ic { width: 20px; height: 20px; }
+.brand span { font-weight: 500; color: var(--muted); }
+.nav { display: flex; gap: 4px; padding: 4px; background: var(--tint-2); border-radius: 999px; }
+.nav button { padding: 8px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--ink-2); transition: all .2s; }
+.nav button:hover { color: var(--ink); }
+.nav button[aria-current="page"] { background: var(--surface); color: var(--accent-text); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 20%, transparent); }
+.resume { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 5px 16px 5px 6px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; font-size: 14px; transition: border-color .2s; }
+.resume:hover { border-color: var(--accent); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: 15px; transition: background .2s, transform .15s, border-color .2s; white-space: nowrap; }
+.btn-primary { background: var(--btn); color: var(--on-accent); }
+.btn-primary:hover { background: var(--btn-hover); transform: translateY(-1px); }
+.btn-ghost { background: var(--surface); border: 1.5px solid var(--line-2); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent-text); }
+.btn-sm { padding: 9px 16px; font-size: 14px; }
+
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--tint-2); color: var(--accent-text); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); } .chip.ok { background: var(--ok-bg); color: var(--ok); }
+.page { animation: rise .45s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Catalog */
+.hero { position: relative; overflow: hidden; padding: 64px 0 36px; }
+.hero::before { content: ""; position: absolute; inset: -140px -8% auto 45%; height: 600px; background: radial-gradient(closest-side, var(--tint-3), transparent 72%); opacity: .75; pointer-events: none; }
+.hero .wrap { position: relative; display: grid; grid-template-columns: 1.2fr .8fr; gap: 48px; align-items: center; }
+.hero h1 { font-size: clamp(40px, 5.4vw, 66px); line-height: 1.02; letter-spacing: -.04em; font-weight: 800; margin: 16px 0 18px; }
+.hero h1 em { font-style: normal; color: var(--accent-text); }
+.hero .lead { font-size: 19px; color: var(--ink-2); max-width: 540px; }
+.stats { display: flex; gap: 36px; margin-top: 30px; flex-wrap: wrap; }
+.stats div { display: flex; flex-direction: column; } .stats strong { font-size: 30px; line-height: 1.1; letter-spacing: -.03em; } .stats span { font-size: 14px; color: var(--muted); }
+.hero-art { width: 100%; max-width: 380px; justify-self: end; }
+.filters { padding: 8px 0 0; display: flex; gap: 14px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.tracks { display: flex; gap: 6px; flex-wrap: wrap; }
+.track { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--surface); font-weight: 600; font-size: 14.5px; transition: all .15s; }
+.track:hover { border-color: var(--accent); }
+.track .ic { width: 17px; height: 17px; color: var(--accent-text); }
+.track b { font-weight: 700; font-size: 12.5px; padding: 1px 8px; border-radius: 99px; background: var(--tint-2); color: var(--accent-text); }
+.track[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: var(--on-accent); }
+.track[aria-pressed="true"] .ic { color: var(--on-accent); } .track[aria-pressed="true"] b { background: color-mix(in srgb, var(--on-accent) 22%, transparent); color: var(--on-accent); }
+.search { position: relative; } .search .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 18px; height: 18px; }
+.search input { width: 200px; max-width: 100%; padding: 10px 14px 10px 40px; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--surface); }
+.search input::placeholder { color: var(--muted); }
+.count { padding: 26px 0 16px; color: var(--muted); font-size: 15px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; padding-bottom: 28px; }
+.cohort { overflow: hidden; display: flex; flex-direction: column; transition: transform .2s, border-color .2s; }
+.cohort:hover { transform: translateY(-3px); border-color: var(--tint-3); }
+.art { height: 104px; position: relative; background: linear-gradient(135deg, var(--tint-2), var(--tint)); display: flex; align-items: end; padding: 14px 20px; overflow: hidden; }
+.art > svg.bg { position: absolute; right: -10px; top: -14px; width: 190px; height: 150px; color: var(--accent); opacity: .22; }
+.art .chip { position: relative; background: var(--surface); }
+.cbody { padding: 22px 24px 24px; display: flex; flex-direction: column; flex: 1; }
+.cbody h3 { font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
+.cbody > p { color: var(--muted); margin: 6px 0 16px; font-size: 15px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--ink-2); margin-bottom: 18px; }
+.facts span { display: inline-flex; align-items: center; gap: 6px; } .facts .ic { width: 16px; height: 16px; color: var(--accent-text); }
+.syl { list-style: none; padding: 0; margin: 0 0 8px; border-top: 1px solid var(--line); }
+.syl li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+.syl li i { font-style: normal; width: 26px; height: 26px; border-radius: 8px; background: var(--tint-2); color: var(--accent-text); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; flex: none; }
+.more { display: flex; align-items: center; gap: 6px; padding: 6px 0 14px; font-size: 14px; font-weight: 700; color: var(--accent-text); align-self: flex-start; }
+.more .ic { width: 16px; height: 16px; transition: transform .2s; } .more[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.buy { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 16px; border-top: 1px dashed var(--line-2); }
+.price strong { font-size: 26px; letter-spacing: -.03em; } .price small { display: block; font-size: 13px; color: var(--muted); }
+.empty { text-align: center; padding: 56px 0; color: var(--muted); }
+.empty h3 { color: var(--ink); font-size: 22px; margin-bottom: 14px; }
+.rhythm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 28px 0 64px; }
+.rhythm div { padding: 22px 24px; display: flex; gap: 16px; }
+.rhythm .n { width: 40px; height: 40px; border-radius: 12px; background: var(--tint-2); color: var(--accent-text); display: grid; place-items: center; flex: none; }
+.rhythm h3 { font-size: 17px; margin-bottom: 2px; } .rhythm p { color: var(--muted); font-size: 14.5px; }
+
+/* Lesson */
+.work { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; padding: 32px 0 72px; align-items: start; }
+.side { position: sticky; top: 92px; padding: 20px; max-height: calc(100vh - 110px); overflow: auto; }
+.prog { display: flex; align-items: center; gap: 16px; padding-bottom: 18px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.prog h2 { font-size: 16px; line-height: 1.25; } .prog p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.ring { position: relative; flex: none; display: grid; place-items: center; }
+.ring svg { transform: rotate(-90deg); display: block; }
+.ring .trk { stroke: var(--tint-3); } .ring .val { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.ring b { position: absolute; font-weight: 800; letter-spacing: -.02em; }
+.mod { border-bottom: 1px solid var(--line); } .mod:last-child { border: 0; }
+.mod-h { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 4px; text-align: left; font-weight: 700; font-size: 15px; }
+.mod-h .ic { width: 18px; height: 18px; transition: transform .2s; color: var(--muted); } .mod-h[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.mod-h span { flex: 1; } .mod-h small { font-weight: 700; color: var(--muted); font-size: 13px; }
+.lessons { list-style: none; padding: 0 0 12px; display: grid; gap: 2px; }
+.lessons label { display: flex; gap: 12px; align-items: center; padding: 9px 10px; border-radius: 10px; cursor: pointer; font-size: 14.5px; transition: background .15s; }
+.lessons label:hover { background: var(--tint); }
+.lessons li.now label { background: var(--tint-2); font-weight: 700; }
+.lessons input { position: absolute; opacity: 0; pointer-events: none; }
+.tick { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--line-2); display: grid; place-items: center; color: transparent; flex: none; background: var(--surface); transition: all .15s; }
+.tick .ic { width: 14px; height: 14px; stroke-width: 3.2; }
+.lessons input:checked + .tick { background: var(--btn); border-color: var(--btn); color: var(--on-accent); }
+.lessons input:focus-visible + .tick { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
+.lessons input:checked ~ .lt { color: var(--muted); }
+.lt { flex: 1; } .lessons .chip { padding: 1px 8px; font-size: 11.5px; }
+.lesson { min-width: 0; }
+.crumb { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); font-weight: 600; flex-wrap: wrap; }
+.lesson h1 { font-size: clamp(32px, 4vw, 46px); line-height: 1.08; letter-spacing: -.035em; font-weight: 800; margin: 12px 0 14px; }
+.byline { display: flex; gap: 18px; flex-wrap: wrap; color: var(--ink-2); font-size: 14.5px; margin-bottom: 28px; }
+.byline span { display: inline-flex; gap: 6px; align-items: center; } .byline .ic { width: 17px; height: 17px; color: var(--accent-text); }
+.prose { font-size: 17.5px; line-height: 1.72; color: var(--ink-2); max-width: 70ch; }
+.prose p { margin-bottom: 18px; } .prose strong { color: var(--ink); }
+.prose h2 { font-size: 24px; letter-spacing: -.02em; color: var(--ink); margin: 34px 0 12px; line-height: 1.25; }
+.prose ol { padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 12px; margin: 0 0 18px; }
+.prose ol li { counter-increment: s; display: flex; gap: 14px; align-items: flex-start; }
+.prose ol li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--btn); color: var(--on-accent); font-size: 14px; font-weight: 700; display: grid; place-items: center; flex: none; margin-top: 2px; }
+.fig { margin: 26px 0; padding: 22px; } .fig svg { width: 100%; height: auto; display: block; }
+.fig figcaption { margin-top: 12px; font-size: 14.5px; color: var(--muted); display: flex; gap: 6px 22px; flex-wrap: wrap; }
+.fig figcaption b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--btn); color: var(--on-accent); font-size: 12px; margin-right: 6px; }
+.dg-box { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; } .dg-hot { fill: var(--tint-2); stroke: var(--accent); stroke-width: 2; }
+.dg-t { fill: var(--ink); font: 700 15px var(--sans); } .dg-s { fill: var(--muted); font: 500 12.5px var(--sans); }
+.dg-a { stroke: var(--accent); stroke-width: 2.5; fill: none; } .dg-m { stroke: var(--ink-2); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+.dg-b { fill: var(--btn); } .dg-n { fill: var(--on-accent); font: 700 12px var(--sans); text-anchor: middle; }
+.call { display: flex; gap: 14px; padding: 18px 20px; border-radius: var(--r-sm); background: var(--tint-2); border-left: 4px solid var(--accent); margin: 24px 0; color: var(--ink); font-size: 16.5px; line-height: 1.6; }
+.call .ic { color: var(--accent-text); margin-top: 3px; }
+.code { font: 14.5px/1.7 var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 18px 20px; overflow-x: auto; color: var(--ink); margin: 0 0 22px; white-space: pre; }
+.code .k { color: var(--accent-text); font-weight: 700; } .code .c { color: var(--muted); }
+.fit { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }
+.fit div { padding: 16px 18px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); font-size: 15.5px; line-height: 1.5; }
+.fit h3 { font-size: 15px; margin-bottom: 4px; color: var(--ink); display: flex; gap: 8px; align-items: center; }
+.quiz { margin-top: 40px; padding: 28px; box-shadow: var(--shadow-lg); }
+.quiz-h { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 8px; flex-wrap: wrap; }
+.quiz-h h2 { font-size: 26px; letter-spacing: -.025em; line-height: 1.2; }
+.q { padding: 22px 0; border-top: 1px solid var(--line); margin-top: 16px; }
+.q h3 { font-size: 18px; line-height: 1.4; margin-bottom: 14px; display: flex; gap: 12px; } .q h3 i { font-style: normal; color: var(--accent-text); }
+.opts { display: grid; gap: 10px; }
+.opt { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; border-radius: var(--r-sm); border: 1.5px solid var(--line-2); background: var(--surface); font-size: 16px; transition: all .15s; width: 100%; }
+.opt:hover:not([disabled]) { border-color: var(--accent); background: var(--tint); transform: translateX(3px); }
+.opt .l { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); flex: none; }
+.opt[disabled] { cursor: default; } .opt[disabled]:not(.good):not(.bad) { opacity: .6; }
+.opt.good { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); font-weight: 600; } .opt.good .l { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.opt.bad { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); font-weight: 600; } .opt.bad .l { background: var(--warn); border-color: var(--warn); color: var(--surface); }
+.why { margin-top: 12px; padding: 12px 16px; border-radius: var(--r-sm); font-size: 15.5px; line-height: 1.55; background: var(--tint); color: var(--ink-2); animation: rise .3s ease both; }
+.why b { color: var(--ink); }
+.score { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.score p { font-weight: 600; } .score p small { display: block; color: var(--muted); font-weight: 500; font-size: 14.5px; }
+.pips { display: flex; gap: 6px; } .pips i { width: 28px; height: 6px; border-radius: 9px; background: var(--tint-3); } .pips i.good { background: var(--ok); } .pips i.bad { background: var(--warn); }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 24px); background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 14.5px; box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; transition: all .3s; z-index: 50; display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.foot { border-top: 1px solid var(--line); padding: 26px 0; font-size: 14px; color: var(--muted); } .foot .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.outline-t { display: none; }
+
+@media (max-width: 960px) {
+  .hero .wrap { grid-template-columns: 1fr; gap: 30px; } .hero-art { display: none; }
+  .work { grid-template-columns: 1fr; gap: 22px; padding-top: 22px; }
+  .side { position: static; max-height: none; }
+  .outline-t { display: flex; width: 100%; justify-content: space-between; align-items: center; font-weight: 700; padding: 0; }
+  .side .body[data-closed="true"] { display: none; }
+  .side .body { margin-top: 12px; } .prog { border: 0; padding: 0; margin: 0; }
+  .rhythm { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 18px; } .top .wrap { gap: 12px; } .brand span, .resume .rt { display: none; }
+  .grid { grid-template-columns: 1fr; } .fit { grid-template-columns: 1fr; } .nav button { padding: 8px 14px; } .quiz { padding: 20px; }
+  .search, .search input { width: 100%; }
+}
+@media (min-width: 641px) and (max-width: 1100px) { .grid { gap: 16px; } .cbody { padding: 20px; } .buy { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></symbol>
+  <symbol id="i-sys" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.3 8.2l3.6 7.6M16.7 8.2l-3.6 7.6"/></symbol>
+  <symbol id="i-ml" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/><circle cx="12" cy="12" r="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M16 5a3.2 3.2 0 0 1 0 6M17 14c2.5.6 4 2.3 4 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 5v5h-5M20 10a8 8 0 1 0 1 5"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><div class="brand-mark"><svg class="ic fill"><use href="#i-star"/></svg></div>Northstar<span>Academy</span></div>
+    <nav class="nav" aria-label="Pages">
+      <button type="button" data-go="catalog" aria-current="page">Catalog</button>
+      <button type="button" data-go="lesson">Lesson</button>
+    </nav>
+    <button type="button" class="resume" data-go="lesson" aria-label="Open your lesson"><span class="ring" id="ring-top"></span><span class="rt">Continue learning</span></button>
+  </div>
+</header>
+
+<main>
+<!-- CATALOG -->
+<div class="page" id="page-catalog">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Cohorts open for enrollment</span>
+        <h1>Learn with a cohort. <em>Ship real work.</em></h1>
+        <p class="lead">Small groups, weekly mentor reviews and a graded capstone you can show to a hiring team.</p>
+        <div class="stats">
+          <div><strong class="num">94%</strong><span>Finish their cohort</span></div>
+          <div><strong class="num">1 : 12</strong><span>Mentor to learner ratio</span></div>
+          <div><strong class="num">4.8 / 5</strong><span>Average course rating</span></div>
+        </div>
+      </div>
+      <svg class="hero-art" viewBox="0 0 380 320" aria-hidden="true">
+        <g fill="none" stroke="var(--tint-3)" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round"><path d="M40 270C110 250 120 190 190 180S300 130 330 50"/><path d="M40 270C100 280 190 290 250 240S350 200 350 150"/></g>
+        <g fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"><circle cx="40" cy="270" r="14"/><circle cx="190" cy="180" r="14"/><circle cx="250" cy="240" r="12"/><circle cx="350" cy="150" r="12"/></g>
+        <g fill="var(--accent)"><circle cx="40" cy="270" r="5"/><circle cx="190" cy="180" r="5"/></g>
+        <path d="M330 18l8 28 28 8-28 8-8 28-8-28-28-8 28-8z" fill="var(--accent)"/>
+        <g fill="var(--tint-2)" stroke="var(--line-2)"><rect x="70" y="60" width="130" height="64" rx="14"/><rect x="214" y="104" width="110" height="52" rx="14"/></g>
+        <g fill="var(--accent)" opacity=".75"><rect x="86" y="78" width="70" height="8" rx="4"/><rect x="86" y="98" width="98" height="8" rx="4" opacity=".45"/><rect x="230" y="122" width="62" height="8" rx="4"/></g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="filters">
+      <div class="tracks" id="tracks" role="group" aria-label="Filter by track"></div>
+      <label class="search"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="q" placeholder="Search cohorts" aria-label="Search cohorts"></label>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="grid" id="grid"></div>
+    <div class="rhythm">
+      <div class="card"><span class="n"><svg class="ic"><use href="#i-book"/></svg></span><span><h3>Learn on your schedule</h3><p>Short lessons and concept checks you can finish between meetings.</p></span></div>
+      <div class="card"><span class="n"><svg class="ic"><use href="#i-code"/></svg></span><span><h3>Practice every week</h3><p>A graded project each week, built alongside your cohort.</p></span></div>
+      <div class="card"><span class="n"><svg class="ic"><use href="#i-users"/></svg></span><span><h3>Review with a mentor</h3><p>Live critique on Thursdays from someone who ships for a living.</p></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- LESSON -->
+<div class="page" id="page-lesson" hidden>
+  <div class="wrap">
+    <div class="work">
+      <aside class="card side" aria-label="Course outline">
+        <div class="prog"><span class="ring" id="ring-side"></span><div><h2>Distributed Systems Foundations</h2><p class="num" id="prog-txt"></p></div></div>
+        <button type="button" class="outline-t" id="outline-t" aria-expanded="false">Course outline <svg class="ic"><use href="#i-chev"/></svg></button>
+        <div class="body" id="outline" data-closed="false"></div>
+      </aside>
+
+      <article class="lesson">
+        <div class="crumb"><span>Module 3</span><svg class="ic" style="width:14px;height:14px"><use href="#i-chev"/></svg><span style="color:var(--ink)">Caching and consistency</span></div>
+        <h1>Cache-aside: read through your data safely</h1>
+        <div class="byline"><span><svg class="ic"><use href="#i-clock"/></svg>12 min read</span><span><svg class="ic"><use href="#i-users"/></svg>Taught by Imani Okafor</span><span><svg class="ic"><use href="#i-check"/></svg>3-question concept check</span></div>
+
+        <div class="prose">
+          <p>A cache-aside design keeps the cache <strong>beside</strong> your database, not in front of it. Your application owns the logic: look in the cache first, fall back to the database on a miss, then fill the cache for the next reader.</p>
+          <figure class="card fig">
+            <svg viewBox="0 0 660 270" role="img" aria-label="Cache-aside flow between client, app service, cache and database">
+              <defs>
+                <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l8 4-8 4z" style="fill:var(--accent)"/></marker>
+                <marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l8 4-8 4z" style="fill:var(--ink-2)"/></marker>
+              </defs>
+              <rect class="dg-box" x="8" y="105" width="104" height="62" rx="14"/><text class="dg-t" x="60" y="134" text-anchor="middle">Client</text><text class="dg-s" x="60" y="152" text-anchor="middle">GET /user/42</text>
+              <path class="dg-a" d="M112 136H188" marker-end="url(#ah)"/>
+              <rect class="dg-hot" x="190" y="88" width="150" height="96" rx="16"/><text class="dg-t" x="265" y="132" text-anchor="middle">App service</text><text class="dg-s" x="265" y="152" text-anchor="middle">owns the logic</text>
+              <rect class="dg-box" x="470" y="14" width="170" height="86" rx="16"/><text class="dg-t" x="555" y="50" text-anchor="middle">Cache</text><text class="dg-s" x="555" y="70" text-anchor="middle">In memory</text><text class="dg-s" x="555" y="86" text-anchor="middle" style="fill:var(--accent-text);font-weight:700">About 1 ms · hit returns here</text>
+              <rect class="dg-box" x="470" y="170" width="170" height="86" rx="16"/><text class="dg-t" x="555" y="206" text-anchor="middle">Database</text><text class="dg-s" x="555" y="226" text-anchor="middle">Source of truth</text><text class="dg-s" x="555" y="243" text-anchor="middle">About 20 ms</text>
+              <path class="dg-a" d="M340 108L468 48" marker-end="url(#ah)"/>
+              <path class="dg-m" d="M340 166L468 212" marker-end="url(#am)"/>
+              <path class="dg-a" d="M340 128L468 78" marker-end="url(#ah)"/>
+              <g><circle class="dg-b" cx="404" cy="78" r="12"/><text class="dg-n" x="404" y="82">1</text><circle class="dg-b" cx="404" cy="189" r="12"/><text class="dg-n" x="404" y="193">2</text><circle class="dg-b" cx="426" cy="110" r="12"/><text class="dg-n" x="426" y="114">3</text></g>
+            </svg>
+            <figcaption><span><b>1</b>Look up the key</span><span><b>2</b>On a miss, read the database</span><span><b>3</b>Store the row with a TTL</span></figcaption>
+          </figure>
+          <h2>The read path</h2>
+          <ol>
+            <li><span><strong>Check the cache.</strong> A hit returns the stored value and never touches the database.</span></li>
+            <li><span><strong>Fall back on a miss.</strong> Read the row from the database, your source of truth.</span></li>
+            <li><span><strong>Fill the cache.</strong> Save the row under the same key with a time to live, so the next reader hits.</span></li>
+          </ol>
+          <pre class="code"><span class="k">async function</span> getUser(id) {
+  <span class="k">const</span> hit = <span class="k">await</span> cache.get(`user:${id}`);
+  <span class="k">if</span> (hit) <span class="k">return</span> hit;           <span class="c">// 1. hit</span>
+
+  <span class="k">const</span> row = <span class="k">await</span> db.users.find(id); <span class="c">// 2. miss</span>
+  <span class="k">await</span> cache.set(`user:${id}`, row, { ttl: 300 }); <span class="c">// 3. fill</span>
+  <span class="k">return</span> row;
+}</pre>
+          <div class="call"><svg class="ic"><use href="#i-bulb"/></svg><span><strong>Key idea.</strong> On writes, update the database first, then <strong>delete</strong> the cached key. Deleting avoids a race where two writers leave an older value behind.</span></div>
+          <h2>When it fits</h2>
+          <div class="fit">
+            <div><h3><svg class="ic" style="color:var(--ok)"><use href="#i-check"/></svg>Good fit</h3>Read-heavy traffic, repeated lookups and data that can be a few minutes old.</div>
+            <div><h3><svg class="ic" style="color:var(--warn)"><use href="#i-clock"/></svg>Poor fit</h3>Write-heavy tables or any value that must be exact on every single read.</div>
+          </div>
+        </div>
+
+        <section class="card quiz" aria-labelledby="quiz-t">
+          <div class="quiz-h"><h2 id="quiz-t">Concept check</h2><span class="chip num" id="quiz-chip"></span></div>
+          <div id="qs"></div>
+          <div class="score" aria-live="polite"><p id="score-txt"></p><div style="display:flex;gap:16px;align-items:center"><div class="pips" id="pips"></div><button type="button" class="btn btn-ghost btn-sm" id="retake"><svg class="ic" style="width:16px;height:16px"><use href="#i-redo"/></svg>Retake</button></div></div>
+        </section>
+      </article>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="foot"><div class="wrap"><span>© Northstar Academy. Learn together, ship together.</span><span>Every cohort includes a 14-day refund window.</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"><svg class="ic"><use href="#i-check"/></svg><span></span></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const I = (id, c = "") => `<svg class="ic ${c}"><use href="#i-${id}"/></svg>`;
+  let toastT;
+  const toast = m => { const t = $("#toast"); $("span", t).textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2800); };
+
+  const pages = ["catalog", "lesson"];
+  function show(p, noScroll) {
+    if (!pages.includes(p)) p = "catalog";
+    pages.forEach(k => { $("#page-" + k).hidden = k !== p; });
+    $$(".nav button").forEach(b => b.dataset.go === p ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+    try { history.replaceState(null, "", "#" + p); } catch {}
+    if (!noScroll) window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) show(g.dataset.go); });
+
+  /* Progress ring */
+  function ring(pct, size, sw, fs) {
+    const r = (size - sw) / 2, c = 2 * Math.PI * r;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="trk" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${sw}"/><circle class="val" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${sw}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/></svg><b class="num" style="font-size:${fs}px">${Math.round(pct * 100)}%</b>`;
+  }
+
+  /* Catalog */
+  const TRACKS = { all: ["All tracks", "star"], sys: ["Systems Design", "sys"], ml: ["Applied ML", "ml"], vis: ["Visual Craft", "pen"], prod: ["Product Engineering", "code"] };
+  const C = [
+    { id: 1, t: "sys", n: "Distributed Systems Foundations", d: "Reason about scale, caching and failure before your next design review.", w: 10, h: 6, lv: "Intermediate", s: 14, p: 1190, off: 0, m: ["Foundations of scale", "Data in motion", "Caching and consistency", "Failure design", "Observability", "Capstone review"] },
+    { id: 2, t: "sys", n: "Architecture Studio", d: "Turn vague requirements into boundaries, storage choices and a defensible design.", w: 8, h: 7, lv: "Advanced", s: 9, p: 990, off: 3, m: ["Requirements to boundaries", "Storage choices", "Edge and delivery", "Capacity planning", "Incident drills", "Design review"] },
+    { id: 3, t: "ml", n: "Applied Machine Learning in Production", d: "Frame problems, avoid leakage and keep models honest after launch.", w: 12, h: 8, lv: "Intermediate", s: 18, p: 1490, off: 1, m: ["Framing the problem", "Features and leakage", "Evaluating models", "Serving and latency", "Monitoring drift", "Capstone review"] },
+    { id: 4, t: "ml", n: "Language Models for Builders", d: "Ship dependable features on top of language models, with evaluation built in.", w: 6, h: 5, lv: "Beginner", s: 22, p: 890, off: 4, m: ["Prompts and context", "Retrieval basics", "Evaluation sets", "Tool use", "Guardrails", "Shipping review"] },
+    { id: 5, t: "vis", n: "Interface Design Foundations", d: "Type, color and layout systems you can apply to any product screen.", w: 8, h: 5, lv: "Beginner", s: 4, p: 890, off: 0, m: ["Type and rhythm", "Color systems", "Layout grids", "Components", "Motion", "Portfolio critique"] },
+    { id: 6, t: "vis", n: "Brand Systems Studio", d: "Build an identity with a voice, a grid and an asset kit teams can use.", w: 6, h: 6, lv: "Intermediate", s: 16, p: 790, off: 5, m: ["Strategy to mark", "Voice and tone", "Identity grids", "Asset kits", "Rollout", "Final presentation"] },
+    { id: 7, t: "prod", n: "Full-Stack Product Sprint", d: "Scope, build and launch one real product with a team of four.", w: 10, h: 10, lv: "Intermediate", s: 12, p: 1390, off: 2, m: ["Scoping", "Data modeling", "APIs", "Interfaces", "Testing", "Launch"] },
+    { id: 8, t: "prod", n: "Testing and Continuous Delivery", d: "Fast feedback, stable pipelines and releases you do not dread.", w: 5, h: 4, lv: "Beginner", s: 25, p: 690, off: 6, m: ["Test strategy", "Fast feedback", "Pipelines", "Flaky tests", "Release safety", "Retro"] }
+  ];
+  const base = (() => { const d = new Date(); d.setDate(d.getDate() + 14); d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); d.setHours(0, 0, 0, 0); return d; })();
+  C.forEach(c => { const d = new Date(base); d.setDate(d.getDate() + c.off * 7); c.start = d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); c.open = false; c.on = false; });
+  let track = "all", term = "";
+  const usd = n => "$" + n.toLocaleString("en-US");
+  function renderTracks() {
+    $("#tracks").innerHTML = Object.entries(TRACKS).map(([k, [n, ic]]) => `<button type="button" class="track" data-t="${k}" aria-pressed="${k === track}">${I(ic, k === "all" ? "fill" : "")}${n}<b class="num">${k === "all" ? C.length : C.filter(c => c.t === k).length}</b></button>`).join("");
+  }
+  function renderGrid() {
+    const list = C.filter(c => (track === "all" || c.t === track) && (c.n + " " + c.d + " " + TRACKS[c.t][0]).toLowerCase().includes(term));
+    $("#count").textContent = list.length ? `${list.length} ${list.length === 1 ? "cohort" : "cohorts"} starting in the next ${Math.max(...list.map(c => c.off)) + 3} weeks` : "";
+    $("#grid").innerHTML = list.length ? list.map(c => {
+      const low = c.s <= 5;
+      return `<article class="card cohort"><div class="art"><svg class="bg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true"><use href="#i-${TRACKS[c.t][1]}"/></svg><span class="chip">${I(TRACKS[c.t][1])}${TRACKS[c.t][0]}</span></div>
+        <div class="cbody"><h3>${c.n}</h3><p>${c.d}</p>
+          <div class="facts"><span>${I("clock")}${c.w} weeks · ${c.h} hrs/week</span><span>${I("cal")}Starts ${c.start}</span><span>${I("users")}${c.s} seats left</span></div>
+          <ol class="syl">${c.m.slice(0, c.open ? 6 : 3).map((m, i) => `<li><i>${i + 1}</i>${m}</li>`).join("")}</ol>
+          <button type="button" class="more" data-more="${c.id}" aria-expanded="${c.open}">${c.open ? "Show fewer modules" : "See all 6 modules"}${I("chev")}</button>
+          <div class="buy"><div class="price"><strong class="num">${usd(c.p)}</strong><small>${c.lv}${low ? " · <b style='color:var(--warn)'>Almost full</b>" : ""}</small></div>
+          ${c.on ? `<button type="button" class="btn btn-ghost" data-go="lesson">${I("check")}Enrolled · Open lesson</button>` : `<button type="button" class="btn btn-primary" data-enroll="${c.id}">Enroll now ${I("arrow")}</button>`}</div></div></article>`;
+    }).join("") : `<div class="empty" style="grid-column:1/-1"><h3>No cohorts match that search</h3><button type="button" class="btn btn-ghost" id="clear">Show all cohorts</button></div>`;
+    const cl = $("#clear"); if (cl) cl.onclick = () => { track = "all"; term = ""; $("#q").value = ""; renderTracks(); renderGrid(); };
+  }
+  $("#tracks").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; track = b.dataset.t; renderTracks(); renderGrid(); });
+  $("#q").addEventListener("input", e => { term = e.target.value.trim().toLowerCase(); renderGrid(); });
+  $("#grid").addEventListener("click", e => {
+    const m = e.target.closest("[data-more]"); if (m) { const c = C.find(x => x.id == m.dataset.more); c.open = !c.open; renderGrid(); return; }
+    const b = e.target.closest("[data-enroll]"); if (!b) return;
+    const c = C.find(x => x.id == b.dataset.enroll); c.on = true; c.s -= 1; renderGrid(); toast(`You are in. ${c.n} starts ${c.start}.`);
+  });
+
+  /* Lesson outline + progress */
+  const MODS = [
+    { n: "Foundations of scale", open: false, l: [["Latency budgets", 1], ["Throughput and capacity", 1], ["Reading a system diagram", 1]] },
+    { n: "Data in motion", open: false, l: [["Replication basics", 1], ["Partitioning keys", 1], ["Queues and backpressure", 0]] },
+    { n: "Caching and consistency", open: true, l: [["Cache-aside", 0, 1], ["Write-through and write-back", 0], ["Invalidation and TTLs", 0]] },
+    { n: "Failure design", open: false, l: [["Timeouts and retries", 0], ["Circuit breakers", 0], ["Load shedding", 0]] }
+  ];
+  const total = MODS.reduce((a, m) => a + m.l.length, 0);
+  const doneN = () => MODS.reduce((a, m) => a + m.l.filter(x => x[1]).length, 0);
+  function renderOutline() {
+    $("#outline").innerHTML = MODS.map((m, mi) => `<div class="mod"><button type="button" class="mod-h" data-m="${mi}" aria-expanded="${m.open}"><span>${mi + 1}. ${m.n}</span><small class="num">${m.l.filter(x => x[1]).length}/${m.l.length}</small>${I("chev")}</button>
+      <ul class="lessons" ${m.open ? "" : "hidden"}>${m.l.map((x, li) => `<li class="${x[2] ? "now" : ""}"><label><input type="checkbox" data-m="${mi}" data-l="${li}" ${x[1] ? "checked" : ""}><span class="tick">${I("check")}</span><span class="lt">${x[0]}</span>${x[2] ? '<span class="chip">Now</span>' : ""}</label></li>`).join("")}</ul></div>`).join("");
+  }
+  function renderProgress() {
+    const d = doneN(), p = d / total;
+    $("#ring-side").innerHTML = ring(p, 76, 8, 17); $("#ring-top").innerHTML = ring(p, 40, 4, 10);
+    $("#prog-txt").textContent = `${d} of ${total} lessons complete`;
+    $$(".mod-h small").forEach((s, i) => { s.textContent = `${MODS[i].l.filter(x => x[1]).length}/${MODS[i].l.length}`; });
+  }
+  $("#outline").addEventListener("click", e => {
+    const h = e.target.closest(".mod-h"); if (!h) return;
+    const m = MODS[+h.dataset.m]; m.open = !m.open; h.setAttribute("aria-expanded", m.open); h.nextElementSibling.hidden = !m.open;
+  });
+  $("#outline").addEventListener("change", e => { const c = e.target; MODS[+c.dataset.m].l[+c.dataset.l][1] = c.checked ? 1 : 0; renderProgress(); });
+  $("#outline-t").addEventListener("click", e => { const o = $("#outline"), closed = o.dataset.closed !== "true"; o.dataset.closed = closed; e.currentTarget.setAttribute("aria-expanded", !closed); });
+  if (matchMedia("(max-width: 960px)").matches) { $("#outline").dataset.closed = "true"; }
+
+  /* Concept check */
+  const Q = [
+    { q: "A request finds its key in the cache. What happens next?", o: ["The app queries the database anyway to verify it", "The app returns the cached value without touching the database", "The cache forwards the request to the database"], a: 1, w: "A hit is the whole point: the stored value is returned and the database stays untouched." },
+    { q: "A user updates their profile. What is the safest cache step?", o: ["Write the new value into the cache first", "Update the database, then delete the cached key", "Wait for the old entry to expire on its own"], a: 1, w: "Updating the source of truth first and deleting the key means the next read refills it with fresh data." },
+    { q: "What is the main job of a TTL on a cached entry?", o: ["It limits how long stale data can survive", "It makes database writes faster", "It encrypts the cached value"], a: 0, w: "A TTL puts a ceiling on staleness, so a missed invalidation heals itself." }
+  ];
+  let ans = Q.map(() => -1);
+  function renderQuiz() {
+    $("#qs").innerHTML = Q.map((x, qi) => `<div class="q"><h3><i>${qi + 1}</i>${x.q}</h3><div class="opts">${x.o.map((o, oi) => {
+      const done = ans[qi] > -1, cls = done ? (oi === x.a ? "good" : oi === ans[qi] ? "bad" : "") : "";
+      return `<button type="button" class="opt ${cls}" data-q="${qi}" data-o="${oi}" ${done ? "disabled" : ""}><span class="l">${done && cls === "good" ? I("check") : String.fromCharCode(65 + oi)}</span>${o}</button>`;
+    }).join("")}</div>${ans[qi] > -1 ? `<div class="why"><b>${ans[qi] === x.a ? "Correct." : "Not quite."}</b> ${x.w}</div>` : ""}</div>`).join("");
+    const got = ans.filter((a, i) => a === Q[i].a).length, ansd = ans.filter(a => a > -1).length;
+    $("#pips").innerHTML = ans.map((a, i) => `<i class="${a < 0 ? "" : a === Q[i].a ? "good" : "bad"}"></i>`).join("");
+    $("#quiz-chip").textContent = `${ansd} of ${Q.length} answered`;
+    $("#score-txt").innerHTML = ansd < Q.length ? `${got} correct so far<small>Pick an answer to see instant feedback.</small>` : `You scored ${got} of ${Q.length}<small>${got >= 2 ? "Lesson marked complete in your outline." : "Retake the check to complete this lesson."}</small>`;
+    $("#retake").hidden = ansd === 0;
+  }
+  $("#qs").addEventListener("click", e => {
+    const b = e.target.closest(".opt"); if (!b || b.disabled) return;
+    ans[+b.dataset.q] = +b.dataset.o; renderQuiz();
+    if (ans.every(a => a > -1) && ans.filter((a, i) => a === Q[i].a).length >= 2 && !MODS[2].l[0][1]) {
+      MODS[2].l[0][1] = 1; renderOutline(); renderProgress(); toast("Cache-aside complete. Progress updated.");
+    }
+  });
+  $("#retake").onclick = () => { ans = Q.map(() => -1); renderQuiz(); };
+
+  renderTracks(); renderGrid(); renderOutline(); renderProgress(); renderQuiz();
+  show((location.hash || "").slice(1), true);
+})();
+(()=>{const a=p=>{if(p)document.documentElement.setAttribute("data-palette",p);};const q=new URLSearchParams(location.search).get("palette");if(q)a(q);window.addEventListener("message",e=>{if(e?.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")a(e.data.palette);});})();
+</script>
+</body>
+</html>

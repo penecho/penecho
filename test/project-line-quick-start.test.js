@@ -400,30 +400,38 @@ test("Quick Start defaults to last accessed project, uses Line composer style (C
   const view = env.document.getElementById("view");
   assert.equal(env.ctx.renderQuickStart(view), true);
 
-  // Default state: last accessed project (Beta App) is selected in the top context bar, with Canvas button and Send to AI split button (no agent picker / no Send & run).
+  // Default state: last accessed project (Beta App) is selected in the top row above the composer, with Canvas button and compact ↑ split button (no agent picker / no Send & run / no noisy top bar).
   assert.match(view.textContent, /What should we work on\?/);
-  assert.match(view.textContent, /This computer/);
+  assert.doesNotMatch(view.textContent, /This computer/);
+  assert.equal(view.querySelector(".qs-context-bar"), null, "no grey top context strip");
+  assert.equal(view.querySelector(".qs-subtitle"), null, "no duplicate project subtitle under heading");
+  assert.ok(view.querySelector(".qs-hero .qs-where"), "project and branch sit under the question on the same axis");
   assert.match(view.querySelector("#qsProjectSlot").textContent, /Beta App/);
-  assert.ok(view.querySelector(".qs-git-slot .qs-more-btn"), "Git '...' menu appears for a Git project");
-  assert.equal(view.querySelector(".qs-branch-pill"), null, "no non-default pill while your folder is on the trunk");
+  assert.equal(view.querySelector(".qs-proj-clear"), null, "no permanent × clear button next to project");
+  assert.ok(view.querySelector(".qs-git-slot .qs-more-btn"), "branch icon trigger appears for a Git project");
+  assert.equal(view.querySelector(".qs-git-slot .qs-more-btn [data-ic='branch']")?.tagName, "SVG", "the default branch control is the branch icon, not ···");
+  assert.equal(view.querySelector(".qs-branch-btn"), null, "default trunk branch hides branch button so only the icon shows");
   assert.ok(view.querySelector('[data-act="qs-draw"]'), "Canvas button present in composer bar");
   assert.match(view.querySelector('[data-act="qs-draw"]').textContent, /Canvas/);
   assert.equal(view.querySelector(".qs-agent-pick"), null, "no agent picker on New line page");
-  assert.match(view.querySelector("#qsSendSlot").textContent, /Send to AI/);
+  assert.ok(view.querySelector("#qsSendSlot .qs-send-split.is-icon-only"), "default Direct Line CTA uses compact ↑ split button");
+  assert.match(view.querySelector("#qsSendSlot .qs-split-main").getAttribute("aria-label"), /Send to an agent/);
 
-  // Send mode dropdown offers only Send to AI (draft) and Save as note — never Send & run.
+  // Send mode dropdown offers only Send to AI (draft) and Save as note — never Send & run — with OS-aware shortcut badges.
   env.ACT["qs-send-mode"](view.querySelector('[data-act="qs-send-mode"]'));
   assert.deepEqual(Array.from(env.ctx._lastMenu.items, i => i.label), ["Send to AI", "Save as note"]);
   assert.equal(env.ctx._lastMenu.items.some(i => /send & run/i.test(i.label)), false);
+  assert.equal(env.ctx._lastMenu.items[0].key, "Enter");
+  assert.match(env.ctx._lastMenu.items[1].key, /^(⌘|Ctrl)\+Enter$/);
 
-  // Clear project back to No project: shows exact server-reported Quick Lines path and hides branch picker.
+  // Clear project back to No project: shows Quick Line with exact server-reported Quick Lines path in tooltip and hides branch picker.
   env.ACT["qs-clear-project"]();
-  assert.match(view.querySelector("#qsProjectSlot").textContent, /No project/);
-  assert.equal(view.querySelector(".qs-more-btn"), null, "Git '...' menu hidden when No project");
-  assert.equal(view.querySelector(".qs-branch-pill"), null, "no non-default pill when No project");
-  assert.match(view.querySelector("#qsFootHint").textContent, /~\/Library\/Application Support\/PenEcho\/project-lines\/quick-lines/);
-  assert.doesNotMatch(view.querySelector("#qsFootHint").textContent, /~\/\.penecho\/project-lines\/quick-lines/);
-  assert.equal(view.querySelector(".qs-sub-note").getAttribute("title"), "~/Library/Application Support/PenEcho/project-lines/quick-lines");
+  assert.match(view.querySelector("#qsProjectSlot").textContent, /Quick Line/);
+  assert.equal(view.querySelector(".qs-more-btn"), null, "'...' Git trigger hidden when No project");
+  assert.equal(view.querySelector(".qs-branch-btn"), null, "Git branch button hidden when No project");
+  assert.equal(view.querySelector("#qsProjectSlot .qs-project-pick").getAttribute("title"), "Saved locally in ~/Library/Application Support/PenEcho/project-lines/quick-lines");
+  assert.ok(view.querySelector("#qsFootHint").classList.contains("is-hidden"), "Direct Line hides the mode hint but keeps its line's height");
+  assert.equal(view.querySelector("#qsFootHint").getAttribute("aria-hidden"), "true");
 
   // Select project Alpha App via picker menu.
   env.ACT["qs-pick-project"](view.querySelector(".qs-project-pick"));
@@ -663,7 +671,10 @@ test("i18n translates Quick Start and Quick Lines UI phrases to Chinese while pr
   assert.equal(ctx.linesT("Pick a project to start as Orchestrator"), "请先选择一个项目以使用调度器");
   assert.equal(ctx.linesT("What should get done or discussed? Type / for quick starts."), "想让调度器完成或讨论什么？输入 / 快速开始。");
   assert.equal(ctx.linesT("Start immediately & open the new Line"), "立即启动调度器并打开新 Line");
-  assert.equal(ctx.linesT("Save deferred task, stay on #start"), "保存待启动任务，留在当前页继续添加");
+  assert.equal(ctx.linesT("Save deferred task & open the new Line"), "保存待启动任务并打开新 Line");
+  assert.equal(ctx.linesT("Direct Line"), "直接 Line");
+  assert.equal(ctx.linesT("Start an agent on a new Line"), "在一条新 Line 中启动 Agent");
+  assert.equal(ctx.linesT("Keep on a new Line without AI"), "保存在新 Line 中，不调用 AI");
   assert.equal(ctx.linesT("How it works"), "工作原理");
   assert.equal(ctx.linesT("Turn on “Show in agent pickers” in Settings → Agents to start an Orchestrator."), "请在「设置 → Agent」中为可用 Agent 开启“在选择器中显示”。");
   assert.equal(ctx.linesT("Search PenEcho…"), "搜索 PenEcho 分支");
@@ -671,10 +682,10 @@ test("i18n translates Quick Start and Quick Lines UI phrases to Chinese while pr
 
   // Foot hint keeps its How it works button in Chinese.
   const hint = document.createElement("p");
-  hint.innerHTML = 'Orchestrator in <strong>Alpha</strong> · PenEcho chooses whether to handle this directly or send parts to sub-lines · <button type="button" data-act="orch-how-models">How it works</button>';
+  hint.innerHTML = 'PenEcho chooses whether to handle this directly or send parts to sub-lines · <button type="button" data-act="orch-how-models">How it works</button>';
   document.body.append(hint);
   ctx.linesTranslateTree(hint);
-  assert.match(hint.textContent, /在 Alpha 中使用调度器/);
+  assert.match(hint.textContent, /PenEcho 会自动决定直接处理或拆分到子 Line/);
   assert.match(hint.textContent, /工作原理/);
   assert.equal(hint.querySelector('[data-act="orch-how-models"]')?.tagName, "BUTTON");
 });
@@ -1062,100 +1073,117 @@ const gitStateFor = (proj, over = {}) => ({ ...proj, git:true, trunk:"main", her
 const testAgents = [{ id:"codex", name:"Codex", mono:"Cx", color:"#0d9488", available:true, runs:true }];
 const testPresets = [{ id:"pre-1", name:"Codex High", agent:"codex", model:"gpt-5.4", effort:"high", available:true }];
 
-test("Orchestrator toggle defaults to ON when unset, is remembered across #start reopens, paused for No project without erasing it, and turned on when picking from the muted toggle", async () => {
+test("Direction C segmented mode control defaults to Orchestrator ON, remembers choice, embeds gear inside active tab, and wakes compact ↑ on draft", async () => {
   const proj = { id:"p1", name:"Alpha App", color:"#2563eb", code:"/Users/me/alpha", docsPath:"/Users/me/Docs/Alpha", lastOpenedAt:100 };
   const env = loadQuickStartEnv({ projects:[proj], agents:testAgents, presets:testPresets, states:{ p1:gitStateFor(proj) }, orchestration:{} });
   const view = env.document.getElementById("view");
   assert.equal(env.ctx.renderQuickStart(view), true);
 
-  const toggle = () => view.querySelector("#qsOrchSlot .qs-orch-toggle");
-  assert.equal(toggle().getAttribute("role"), "checkbox");
-  assert.equal(toggle().getAttribute("aria-checked"), "true", "Orchestrator is selected by default when storage is unset");
-  assert.equal(env.storage.get("penecho-quick-start-orch-v1"), undefined, "unset in storage until toggled");
+  const orchTab = () => view.querySelector('#qsOrchSlot [data-act="qs-mode-orch"]');
+  const directTab = () => view.querySelector('#qsOrchSlot [data-act="qs-mode-direct"]');
+  assert.equal(orchTab().getAttribute("role"), "tab");
+  assert.equal(orchTab().getAttribute("aria-selected"), "true", "Orchestrator is selected by default when storage is unset");
+  assert.equal(directTab().getAttribute("aria-selected"), "false");
+  assert.equal(env.storage.get("penecho-quick-start-orch-v1"), undefined, "unset in storage until switched");
   assert.match(view.querySelector(".qs-input").placeholder, /What should get done or discussed\?/);
   assert.match(view.querySelector(".qs-input").getAttribute("aria-label"), /What should get done or discussed\?/);
   assert.ok(view.querySelector("#qsSendSlot .orch-picker"), "coordinator picker appears by default when Orchestrator is on");
-  assert.match(view.querySelector("#qsSendSlot .qs-orch-go").textContent, /Start/);
-  assert.ok(view.querySelector('#orchGearSlot [data-act="orch-settings"]'), "settings gear appears in the bottom bar");
-  assert.ok(view.querySelector(".qs-dock .orch-set-anchor #orchSetPanel"), "settings popover anchor sits under the composer");
+  assert.ok(view.querySelector("#qsSendSlot .qs-send-split.is-icon-only"), "compact ↑ split button is default");
+  assert.equal(view.querySelector("#qsSendSlot .qs-send-split").classList.contains("is-ready"), false, "empty draft keeps compact ↑ calm");
+  assert.match(view.querySelector("#qsSendSlot .qs-orch-go").getAttribute("aria-label"), /^Start \(Enter\)$/);
+  assert.ok(view.querySelector('.qs-how .qs-seg-group.is-on #orchGearSlot [data-act="orch-settings"]'), "settings gear is embedded inside active Orchestrator tab under the box");
+  assert.ok(view.querySelector(".qs-dock .orch-set-anchor #orchSetPanel"), "settings popover anchor sits under the mode switch");
+  assert.ok(view.querySelector(".qs-dock > .qs-composer"), "the box is directly above the mode switch");
+  assert.match(view.querySelector("#qsFootHint").textContent, /PenEcho chooses whether to handle this directly or send parts to sub-lines/);
+  assert.ok(view.querySelector('#qsFootHint [data-act="orch-how-models"]'), "the hint carries the existing How it works action");
 
-  // Turning it off is remembered across #start reopens.
-  env.ACT["qs-toggle-orch"](toggle());
+  // Typing draft text wakes up the compact ↑ button (.is-ready).
+  env.S.comp["quick-start"].text = "Ship Direction C";
+  env.ctx.refreshQuickStart();
+  assert.equal(view.querySelector("#qsSendSlot .qs-send-split").classList.contains("is-ready"), true, "draft text activates ink ready state");
+  env.S.comp["quick-start"].text = "";
+  env.ctx.refreshQuickStart();
+
+  // Switching to Direct Line is remembered across #start reopens.
+  env.ACT["qs-mode-direct"](directTab());
   assert.equal(env.storage.get("penecho-quick-start-orch-v1"), "0");
-  assert.equal(toggle().getAttribute("aria-checked"), "false");
-  assert.match(view.querySelector("#qsSendSlot").textContent, /Send to AI/);
+  assert.equal(orchTab().getAttribute("aria-selected"), "false");
+  assert.equal(directTab().getAttribute("aria-selected"), "true");
+  assert.match(view.querySelector("#qsSendSlot .qs-split-main").getAttribute("aria-label"), /Send to an agent/);
   env.ctx.location.hash = "#start/p1";
   await env.ctx.openQuickStart({ projectId:"p1" });
-  assert.equal(toggle().getAttribute("aria-checked"), "false", "Orchestrator stays off after reopening #start");
+  assert.equal(orchTab().getAttribute("aria-selected"), "false", "Orchestrator stays off after reopening #start");
 
-  // Turning it back on is remembered too.
-  env.ACT["qs-toggle-orch"](toggle());
+  // Switching back to Orchestrator is remembered too.
+  env.ACT["qs-mode-orch"](orchTab());
   assert.equal(env.storage.get("penecho-quick-start-orch-v1"), "1");
-  assert.equal(toggle().getAttribute("aria-checked"), "true");
+  assert.equal(orchTab().getAttribute("aria-selected"), "true");
   await env.ctx.openQuickStart({ projectId:"p1" });
-  assert.equal(toggle().getAttribute("aria-checked"), "true", "Orchestrator stays on after reopening #start");
+  assert.equal(orchTab().getAttribute("aria-selected"), "true", "Orchestrator stays on after reopening #start");
 
-  // No project pauses the toggle, without erasing the saved default.
+  // No project pauses Orchestrator without erasing the saved default.
   env.ACT["qs-clear-project"]();
-  const muted = toggle();
-  assert.equal(muted.getAttribute("aria-checked"), "false");
+  const muted = orchTab();
+  assert.equal(muted.getAttribute("aria-selected"), "false");
   assert.equal(muted.classList.contains("is-blocked"), true);
   assert.equal(muted.getAttribute("title"), "Orchestrator requires a project — click to pick one");
   assert.equal(env.storage.get("penecho-quick-start-orch-v1"), "1", "the saved default is not erased");
   assert.equal(view.querySelector(".qs-more-btn"), null, "Git menu hidden with no project");
+  assert.equal(view.querySelector(".qs-branch-btn"), null, "Git branch button hidden with no project");
 
-  // Clicking the muted toggle opens the picker and turns Orchestrator on for the picked project.
-  env.ACT["qs-toggle-orch"](muted);
+  // Clicking the muted Orchestrator tab opens the project picker and turns Orchestrator on for the picked project.
+  env.ACT["qs-mode-orch"](muted);
   const menu = env.document.getElementById("menu");
-  assert.ok(menu, "project picker opens from the muted toggle");
+  assert.ok(menu, "project picker opens from the muted tab");
   assert.ok(env.toasts.some(msg => /Pick a project to start as Orchestrator/.test(msg)));
   menu.querySelector('[data-pick-proj="p1"]').click();
-  assert.equal(toggle().getAttribute("aria-checked"), "true", "picking a project from the muted toggle enables Orchestrator");
+  assert.equal(orchTab().getAttribute("aria-selected"), "true", "picking a project from the muted tab enables Orchestrator");
   assert.equal(env.storage.get("penecho-quick-start-orch-v1"), "1");
 
   // A normal project pick restores the remembered default, including OFF.
-  env.ACT["qs-toggle-orch"](toggle());
+  env.ACT["qs-mode-direct"](directTab());
   assert.equal(env.storage.get("penecho-quick-start-orch-v1"), "0");
   env.ACT["qs-clear-project"]();
   env.ACT["qs-pick-project"](view.querySelector(".qs-project-pick"));
   env.document.getElementById("menu").querySelector('[data-pick-proj="p1"]').click();
-  assert.equal(toggle().getAttribute("aria-checked"), "false", "normal pick restores the remembered OFF default");
+  assert.equal(orchTab().getAttribute("aria-selected"), "false", "normal pick restores the remembered OFF default");
 
   const savedOn = new Map([["penecho-quick-start-orch-v1", "1"]]);
   const env2 = loadQuickStartEnv({ projects:[proj], agents:testAgents, presets:testPresets, states:{ p1:gitStateFor(proj) }, orchestration:{}, storage:savedOn });
   const view2 = env2.document.getElementById("view");
   env2.ctx.renderQuickStart(view2);
-  assert.equal(view2.querySelector(".qs-orch-toggle").getAttribute("aria-checked"), "true", "stored ON is restored on mount");
+  assert.equal(view2.querySelector('[data-act="qs-mode-orch"]').getAttribute("aria-selected"), "true", "stored ON is restored on mount");
   env2.ACT["qs-clear-project"]();
   env2.ACT["qs-pick-project"](view2.querySelector(".qs-project-pick"));
   env2.document.getElementById("menu").querySelector('[data-pick-proj="p1"]').click();
-  assert.equal(view2.querySelector(".qs-orch-toggle").getAttribute("aria-checked"), "true", "normal pick restores the remembered ON default");
+  assert.equal(view2.querySelector('[data-act="qs-mode-orch"]').getAttribute("aria-selected"), "true", "normal pick restores the remembered ON default");
 
   // Unset storage also defaults back to ON after picking a project from No project.
   const env3 = loadQuickStartEnv({ projects:[proj], agents:testAgents, presets:testPresets, states:{ p1:gitStateFor(proj) }, orchestration:{} });
   const view3 = env3.document.getElementById("view");
   env3.ctx.renderQuickStart(view3);
   env3.ACT["qs-clear-project"]();
-  assert.equal(view3.querySelector(".qs-orch-toggle").getAttribute("aria-checked"), "false");
+  assert.equal(view3.querySelector('[data-act="qs-mode-orch"]').getAttribute("aria-selected"), "false");
   env3.ACT["qs-pick-project"](view3.querySelector(".qs-project-pick"));
   env3.document.getElementById("menu").querySelector('[data-pick-proj="p1"]').click();
-  assert.equal(view3.querySelector(".qs-orch-toggle").getAttribute("aria-checked"), "true", "picking a project with unset storage defaults to Orchestrator ON");
+  assert.equal(view3.querySelector('[data-act="qs-mode-orch"]').getAttribute("aria-selected"), "true", "picking a project with unset storage defaults to Orchestrator ON");
 });
 
-test("'...' opens Additional settings with a New worktree switch, searchable Branch flyout, Off main, and correct non-default pills", async () => {
+test("'...' opens Additional settings, hides '...' when a branch/worktree/Off main is active, and renders a calm non-pill branch button", async () => {
   const proj = { id:"p1", name:"Alpha App", color:"#2563eb", code:"/Users/me/alpha", docsPath:"/Users/me/Docs/Alpha", lastOpenedAt:300 };
   const proj2 = { id:"p2", name:"Beta App", color:"#10b981", code:"/Users/me/beta", docsPath:"/Users/me/Docs/Beta", lastOpenedAt:200 };
   const env = loadQuickStartEnv({ projects:[proj, proj2], agents:testAgents, presets:testPresets, states:{ p1:gitStateFor(proj) }, orchestration:{} });
   const view = env.document.getElementById("view");
   env.ctx.renderQuickStart(view);
 
-  const more = () => view.querySelector('[data-act="qs-more"]');
-  const pill = () => view.querySelector(".qs-branch-pill");
+  const more = () => view.querySelector(".qs-more-btn");
+  const branchBtn = () => view.querySelector(".qs-branch-btn");
+  const gitTrigger = () => view.querySelector('[data-act="qs-more"]');
   const target = () => JSON.parse(JSON.stringify(vm.runInContext("QS.branchTarget", env.ctx)));
 
   assert.ok(more());
-  assert.equal(pill(), null, "default In your folder on main shows no pill");
-  env.ACT["qs-more"](more());
+  assert.equal(branchBtn(), null, "default In your folder on main shows only '...' and no branch button");
+  env.ACT["qs-more"](gitTrigger());
   let pop = env.document.querySelector(".qs-more-pop");
   assert.ok(pop, "Additional settings popover opens");
   assert.equal(pop.getAttribute("role"), "dialog");
@@ -1165,18 +1193,21 @@ test("'...' opens Additional settings with a New worktree switch, searchable Bra
   assert.match(pop.textContent, /Branch/);
   assert.equal(pop.querySelector(".qs-pop-row [role='switch']").getAttribute("aria-checked"), "false");
 
-  // New worktree ON keeps the popover open, clears Off main, and shows the pill.
+  // New worktree ON keeps the popover open, removes '...', and shows the calm branch button.
   pop.querySelector('[data-pop="worktree"]').click();
   pop = env.document.querySelector(".qs-more-pop");
   assert.ok(pop, "popover stays open while toggling New worktree");
   assert.equal(pop.querySelector("[role='switch']").getAttribute("aria-checked"), "true");
-  assert.match(pill().textContent, /New worktree/);
-  assert.equal(pill().classList.contains("is-override"), true);
+  assert.equal(more(), null, "'...' is removed once a worktree/branch is active");
+  assert.match(branchBtn().textContent, /New worktree/);
+  assert.equal(branchBtn().classList.contains("qs-branch-pill"), false, "calm button is not pill style");
+  assert.equal(branchBtn().classList.contains("is-override"), false, "calm button has no loud blue override class");
   assert.deepEqual(target(), { new:"main" });
 
-  // New worktree OFF goes back to In your folder.
+  // New worktree OFF goes back to In your folder (restores '...' and hides branch button).
   pop.querySelector('[data-pop="worktree"]').click();
-  assert.equal(env.document.querySelector(".qs-branch-pill"), null);
+  assert.equal(branchBtn(), null);
+  assert.ok(more(), "'...' returns when back on default main");
 
   // Branch flyout: current folder first, trunk and listed branches, search, Off main.
   pop.querySelector('[data-pop="branch"]').click();
@@ -1198,36 +1229,38 @@ test("'...' opens Additional settings with a New worktree switch, searchable Bra
   fly.querySelector('[data-pick-branch="feat/demo"]').click();
   assert.deepEqual(target(), { branch:"feat/demo" });
   assert.equal(env.document.querySelector(".qs-more-pop"), null, "popover closes after picking a branch");
-  assert.match(pill().textContent, /feat\/demo/);
-  assert.equal(pill().classList.contains("is-override"), true, "explicit branch override uses the accent pill");
+  assert.equal(more(), null, "'...' is removed when a branch is selected");
+  assert.match(branchBtn().textContent, /feat\/demo/);
+  assert.equal(branchBtn().classList.contains("is-override"), false, "selected branch uses calm styling");
 
-  // Clicking the pill opens the popover with the Branch flyout already open.
-  env.ACT["qs-pill"](pill());
+  // Clicking the calm branch button opens Additional settings cleanly.
+  env.ACT["qs-more"](branchBtn());
   assert.ok(env.document.querySelector(".qs-more-pop"));
-  assert.ok(env.document.querySelector(".qs-flyout"), "pill opens the Branch flyout immediately");
+  env.document.querySelector(".qs-more-pop [data-pop='branch']").click();
   await wait(25);
   fly = env.document.querySelector(".qs-flyout");
   assert.match(fly.textContent, /feat\/demo/);
 
-  // Off main clears New worktree and shows the neutral Off main pill.
+  // Off main clears New worktree and shows the calm Off main button without '...'.
   fly.querySelector("[data-pick-off]").click();
   assert.deepEqual(target(), { off:true });
-  assert.match(pill().textContent, /Off main/);
-  assert.equal(pill().classList.contains("is-off"), true);
+  assert.equal(more(), null);
+  assert.match(branchBtn().textContent, /Off main/);
+  assert.equal(branchBtn().classList.contains("is-off"), true);
 
   // New worktree from a non-trunk base: the Branch flyout picks the base.
-  env.ACT["qs-more"](more());
+  env.ACT["qs-more"](gitTrigger());
   env.document.querySelector(".qs-more-pop [data-pop='worktree']").click();
   assert.deepEqual(target(), { new:"main" });
   env.document.querySelector(".qs-more-pop [data-pop='branch']").click();
   await wait(25);
   env.document.querySelector('.qs-flyout [data-pick-branch="feat/demo"]').click();
   assert.deepEqual(target(), { new:"feat/demo" });
-  assert.match(pill().textContent, /New from feat\/demo/);
-  assert.equal(pill().classList.contains("is-override"), true);
+  assert.equal(more(), null);
+  assert.match(branchBtn().textContent, /New from feat\/demo/);
 
   // Turning New worktree off restores the base branch.
-  env.ACT["qs-more"](more());
+  env.ACT["qs-more"](gitTrigger());
   env.document.querySelector(".qs-more-pop [data-pop='worktree']").click();
   assert.deepEqual(target(), { branch:"feat/demo" });
 
@@ -1240,28 +1273,30 @@ test("'...' opens Additional settings with a New worktree switch, searchable Bra
   env.document.getElementById("menu").querySelector('[data-pick-proj="p2"]').click();
   assert.equal(target(), null, "switching project resets the branch");
 
-  // A folder checked out on feature-x shows a neutral pill, without an override.
+  // A folder checked out on feature-x shows the calm branch button and omits '...'.
   const featureState = gitStateFor(proj, { here:"feature-x" });
   const env2 = loadQuickStartEnv({ projects:[proj], agents:testAgents, presets:testPresets, states:{ p1:featureState }, orchestration:{} });
   const view2 = env2.document.getElementById("view");
   env2.ctx.renderQuickStart(view2);
-  const featurePill = view2.querySelector(".qs-branch-pill");
-  assert.match(featurePill.textContent, /feature-x/);
-  assert.equal(featurePill.classList.contains("is-override"), false, "the folder's own non-trunk branch is neutral");
-  assert.ok(view2.querySelector(".qs-more-btn"));
+  const featureBtn = view2.querySelector(".qs-branch-btn");
+  assert.match(featureBtn.textContent, /feature-x/);
+  assert.equal(view2.querySelector(".qs-more-btn"), null, "'...' is omitted when a non-trunk branch is already shown");
 });
 
-test("Multi-folder projects show Code folder in Additional settings; the folder flyout switches folder and the pill names it", async () => {
+test("Multi-folder projects show Code folder in Additional settings; default first folder stays '...' even when homeFolder returns empty", async () => {
   const proj = { id:"p1", name:"Suite", color:"#2563eb", code:"/Users/me/app", docsPath:"/Users/me/Docs/Suite", lastOpenedAt:100 };
   const f1 = { name:"app", path:"/Users/me/app", git:true, trunk:"main", here:"main", branches:{} };
   const f2 = { name:"cloud", path:"/Users/me/cloud", git:true, trunk:"main", here:"feature-x", branches:{} };
   const state = gitStateFor(proj, { folders:[f1, f2] });
   const env = loadQuickStartEnv({ projects:[proj], agents:testAgents, presets:testPresets, states:{ p1:state }, orchestration:{} });
+  // Simulate panorama.js homeFolder returning "" when the project home is on the "All folders" tab.
+  env.ctx.homeFolder = () => "";
   const view = env.document.getElementById("view");
   env.ctx.renderQuickStart(view);
   const target = () => JSON.parse(JSON.stringify(vm.runInContext("QS.branchTarget", env.ctx)));
 
-  assert.equal(view.querySelector(".qs-branch-pill"), null, "first folder on main is the default");
+  assert.ok(view.querySelector(".qs-more-btn"));
+  assert.equal(view.querySelector(".qs-branch-btn"), null, "first folder on main stays '...' with no branch button even when homeFolder() is empty");
   env.ACT["qs-more"](view.querySelector(".qs-more-btn"));
   let pop = env.document.querySelector(".qs-more-pop");
   assert.match(pop.textContent, /Code folder/);
@@ -1276,16 +1311,17 @@ test("Multi-folder projects show Code folder in Additional settings; the folder 
 
   assert.deepEqual(target(), { main:true, folder:"/Users/me/cloud" });
   assert.ok(env.document.querySelector(".qs-more-pop"), "popover stays open after switching folder");
-  assert.match(view.querySelector(".qs-branch-pill").textContent, /cloud · feature-x/);
-  assert.equal(view.querySelector(".qs-branch-pill").classList.contains("is-override"), true, "a non-default folder names itself in the pill");
+  assert.equal(view.querySelector(".qs-more-btn"), null, "'...' hides when non-default folder is active");
+  assert.match(view.querySelector(".qs-branch-btn").textContent, /cloud · feature-x/);
 
-  // Back to the first folder hides the pill again.
+  // Back to the first folder restores '...' and hides the branch button again.
   env.document.querySelector(".qs-more-pop [data-pop='folder']").click();
   env.document.querySelector('.qs-flyout [data-pick-folder="/Users/me/app"]').click();
-  assert.equal(view.querySelector(".qs-branch-pill"), null);
+  assert.equal(view.querySelector(".qs-branch-btn"), null);
+  assert.ok(view.querySelector(".qs-more-btn"));
 });
 
-test("A project without Git hides '...' completely while the Orchestrator gear still works from the bottom bar", async () => {
+test("A project without Git hides '...' completely while the Orchestrator gear still works in the segmented tab", async () => {
   const proj = { id:"p1", name:"Notes", color:"#0d9488", docsPath:"/Users/me/Docs/Notes", lastOpenedAt:100 };
   const state = { ...proj, git:false, trunk:"main", here:"", lines:[], branches:{} };
   const env = loadQuickStartEnv({ projects:[proj], agents:testAgents, presets:testPresets, states:{ p1:state }, orchestration:{}, orchOn:true });
@@ -1294,21 +1330,21 @@ test("A project without Git hides '...' completely while the Orchestrator gear s
 
   assert.equal(view.querySelector(".qs-git-slot"), null, "no Git menu for a project without Git");
   assert.equal(view.querySelector(".qs-more-btn"), null);
-  assert.equal(view.querySelector(".qs-branch-pill"), null);
-  assert.equal(view.querySelector(".qs-orch-toggle").getAttribute("aria-checked"), "true");
+  assert.equal(view.querySelector(".qs-branch-btn"), null);
+  assert.equal(view.querySelector('[data-act="qs-mode-orch"]').getAttribute("aria-selected"), "true");
   assert.match(view.querySelector(".qs-input").placeholder, /What should get done or discussed\?/);
   const gear = view.querySelector('#orchGearSlot [data-act="orch-settings"]');
-  assert.ok(gear, "gear appears in the bottom bar when Orchestrator is on");
+  assert.ok(gear, "gear appears inside active Orchestrator tab");
   const panel = view.querySelector(".qs-dock .orch-set-anchor #orchSetPanel");
-  assert.ok(panel, "the same 3-row settings popover is mounted under the composer");
+  assert.ok(panel, "the same 3-row settings popover is mounted under the top row");
   assert.equal(panel.hidden, true);
   env.ctx.ACT["orch-settings"] = () => { panel.hidden = false; };
   gear.click();
   env.ctx.ACT["orch-settings"]();
   assert.equal(panel.hidden, false, "gear opens Orchestrator settings on a non-Git project");
 
-  env.ACT["qs-toggle-orch"](view.querySelector(".qs-orch-toggle"));
-  assert.equal(view.querySelector("#orchGearSlot").textContent, "", "gear goes away when Orchestrator is off");
+  env.ACT["qs-mode-direct"](view.querySelector('[data-act="qs-mode-direct"]'));
+  assert.equal(view.querySelector("#orchGearSlot"), null, "gear goes away when Direct Line is active");
   assert.equal(env.storage.get("penecho-quick-start-orch-v1"), "0");
 });
 
@@ -1342,7 +1378,7 @@ test("Orchestrator Start posts the job with placement + browser transfer, opens 
   assert.equal(env.S.quickStart, false);
 });
 
-test("Orchestrator Add for later posts /orchestrator/save, stays on #start with an Open toast, and resets branch and mode", async () => {
+test("Orchestrator Add for later posts /orchestrator/save, opens the new Line smoothly, and resets branch and mode", async () => {
   const proj = { id:"p1", name:"Alpha App", color:"#2563eb", code:"/Users/me/alpha", docsPath:"/Users/me/Docs/Alpha", lastOpenedAt:100 };
   const env = loadQuickStartEnv({ projects:[proj], agents:testAgents, presets:testPresets, states:{ p1:gitStateFor(proj) }, orchestration:{}, orchOn:true });
   const view = env.document.getElementById("view");
@@ -1353,13 +1389,15 @@ test("Orchestrator Add for later posts /orchestrator/save, stays on #start with 
   env.ACT["qs-send-mode"](view.querySelector('[data-act="qs-send-mode"]'));
   assert.deepEqual(Array.from(env.ctx._lastMenu.items, i => i.label), ["Start", "Add for later"]);
   assert.equal(env.ctx._lastMenu.items.find(i => i.label === "Start").note, "Start immediately & open the new Line");
-  assert.equal(env.ctx._lastMenu.items.find(i => i.label === "Add for later").note, "Save deferred task, stay on #start");
+  assert.equal(env.ctx._lastMenu.items.find(i => i.label === "Add for later").note, "Save deferred task & open the new Line");
   env.ctx._lastMenu.items.find(i => i.label === "Add for later").fn();
   assert.equal(vm.runInContext("QS.orchMode", env.ctx), "later");
-  assert.match(view.querySelector("#qsFootHint").textContent, /Adds an Orchestrator job for later in Alpha App/);
-  assert.match(view.querySelector("#qsFootHint").textContent, /How it works/);
-  assert.ok(view.querySelector("#qsFootHint [data-act='orch-how-models']"));
+  assert.match(view.querySelector("#qsSendSlot .qs-orch-go").textContent, /Add for later/);
+  assert.match(view.querySelector("#qsFootHint").textContent, /Adds an Orchestrator job for later/);
+  assert.match(view.querySelector("#qsFootHint").textContent, /PenEcho chooses whether to run directly or send parts to sub-lines/);
 
+  const ta = view.querySelector(".qs-input");
+  ta.value = "Read this tomorrow";
   env.S.comp["quick-start"].text = "Read this tomorrow";
   vm.runInContext('QS.branchTarget = { branch:"feat/demo" };', env.ctx);
   await env.ctx.quickStartSubmit(view.querySelector(".qs-composer"));
@@ -1368,15 +1406,14 @@ test("Orchestrator Add for later posts /orchestrator/save, stays on #start with 
   assert.ok(call, "POST /orchestrator/save");
   assert.equal(call.body.branch, "feat/demo");
   assert.equal(call.body.attachBrowserFrom, "quick-lines/__new-line__");
-  assert.equal(env.switched.length, 0, "stays on #start");
-  assert.equal(env.S.quickStart, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(env.switched)), [{ id:"p1", opts:{ route:{ view:"line", line:"orch-line" }, fresh:true } }]);
+  assert.equal(env.S.quickStart, false);
   assert.equal(vm.runInContext("QS.branchTarget", env.ctx), null, "branch resets after saving for later");
   assert.equal(vm.runInContext("QS.orchMode", env.ctx), "start", "mode resets after saving for later");
   const added = env.toastCalls.find(t => /Task added for later with browser/.test(t.msg));
   assert.ok(added, "Add for later toast");
-  assert.equal(added.action.label, "Open");
+  assert.equal(added.action, undefined, "no redundant Open toast action when already opening the new Line");
   assert.equal(env.S.comp["quick-start"].text, "");
-  assert.equal(view.querySelector(".qs-input").value, "", "the composer is empty for the next job");
 });
 
 test("Canvas with an empty draft while Orchestrator is on attaches to the job, never opening a standalone Canvas Line", async () => {
@@ -1389,7 +1426,7 @@ test("Canvas with an empty draft while Orchestrator is on attaches to the job, n
   assert.equal(env.drawingCalls[0].pid, "p1");
   assert.equal(env.drawingCalls[0].asLine, false, "Orchestrator canvas attaches to the prompt");
 
-  env.ACT["qs-toggle-orch"](view.querySelector(".qs-orch-toggle"));
+  env.ACT["qs-mode-direct"](view.querySelector('[data-act="qs-mode-direct"]'));
   await env.ctx.ACT["qs-draw"](view.querySelector('[data-act="qs-draw"]'));
   assert.equal(env.drawingCalls[1].asLine, true, "without Orchestrator an empty draft opens a Canvas Line");
 });
@@ -1404,32 +1441,43 @@ test("Sidebar has no hover-revealed New Orchestrator and no .rail-quick-orch mar
   assert.equal(env.ACT["open-quick-orch"], undefined);
   const css = fs.readFileSync(path.join(__dirname, "../public/lines/quick-line.css"), "utf8");
   assert.doesNotMatch(css, /\.rail-quick-orch/);
-  assert.match(css, /\.qs-orch-slot\s*\{[^}]*margin-left:\s*auto;/);
+  assert.match(css, /\.qs-where\s*\{[^}]*justify-content:\s*center;/);
+  assert.match(css, /\.qs-dock\s*\{[^}]*margin-top:\s*26px;/);
 });
 
-test("Regression: New worktree + non-default base branch shows base in popover/flyout, pill highlights Branch row, and image-only Orchestrator submit sends fallback goal", async () => {
+test("Regression: New worktree + non-default base branch shows base in popover/flyout, OS-aware shortcut badges switch macOS vs Windows/Linux, and image-only Orchestrator submit sends fallback goal", async () => {
   const proj = { id:"p1", name:"Alpha App", color:"#2563eb", code:"/Users/me/alpha", docsPath:"/Users/me/Docs/Alpha", lastOpenedAt:100 };
   const env = loadQuickStartEnv({ projects:[proj], agents:testAgents, presets:testPresets, states:{ p1:gitStateFor(proj) }, orchestration:{}, orchOn:true });
   const view = env.document.getElementById("view");
   env.ctx.renderQuickStart(view);
 
-  // Set New worktree off feat/demo and open via pill click.
+  // Set New worktree off feat/demo and open via calm branch button click (no '...').
   vm.runInContext('QS.branchTarget = { new:"feat/demo" };', env.ctx);
   env.ctx.refreshQuickStart();
-  const pill = view.querySelector(".qs-branch-pill");
-  assert.ok(pill);
-  env.ACT["qs-pill"](pill);
-  await wait(25);
+  const btn = view.querySelector(".qs-branch-btn");
+  assert.ok(btn);
+  assert.equal(view.querySelector(".qs-more-btn"), null, "'...' is hidden when a worktree/branch is active");
+  env.ACT["qs-more"](btn);
   const branchRow = env.document.querySelector(".qs-more-pop [data-pop='branch']");
-  assert.equal(branchRow.classList.contains("is-open"), true, "clicking the pill marks the Branch row open");
   assert.match(branchRow.textContent, /feat\/demo/, "Branch row shows the worktree base branch, not main");
+  branchRow.click();
+  await wait(25);
+  assert.equal(env.document.querySelector(".qs-more-pop [data-pop='branch']").classList.contains("is-open"), true, "clicking Branch marks row open");
   const fly = env.document.querySelector(".qs-flyout");
   assert.equal(fly.querySelector('[data-pick-branch="feat/demo"]').classList.contains("on"), true, "base branch is marked active in flyout");
   assert.equal(fly.querySelector('[data-pick-branch="__here__"]').classList.contains("on"), false, "In your folder is not falsely checked");
 
-  // Second click on the pill toggles the open branch flyout closed.
-  env.ACT["qs-pill"](pill);
+  // Second click on the branch button toggles the popover closed.
+  env.ACT["qs-more"](btn);
   assert.equal(env.document.querySelector(".qs-more-pop"), null);
+
+  // OS-aware shortcut labels in the action menu: Mac = ⌘+Enter, Windows/Linux = Ctrl+Enter.
+  env.ctx.MAC_KEYS = true;
+  env.ACT["qs-send-mode"](view.querySelector('[data-act="qs-send-mode"]'));
+  assert.deepEqual(Array.from(env.ctx._lastMenu.items, i => i.key), ["Enter", "⌘+Enter"]);
+  env.ctx.MAC_KEYS = false;
+  env.ACT["qs-send-mode"](view.querySelector('[data-act="qs-send-mode"]'));
+  assert.deepEqual(Array.from(env.ctx._lastMenu.items, i => i.key), ["Enter", "Ctrl+Enter"]);
 
   // Busy spinner renders when QS.sending is true in Orchestrator mode.
   vm.runInContext("QS.sending = true;", env.ctx);
@@ -1448,4 +1496,314 @@ test("Regression: New worktree + non-default base branch shows base in popover/f
   assert.ok(call);
   assert.equal(call.body.goal, "See the picture.");
   assert.equal(call.body.attachments.length, 1);
+});
+
+test("Switching back to Quick Start keeps the input caret and selection where they were instead of resetting to 0", async () => {
+  const { document, window } = parseHTML(`<!doctype html><html><body><main id="view"></main></body></html>`);
+  // Simulate Chromium/WebKit textarea selection semantics: fresh textareas start at 0,0.
+  const taProto = Object.getPrototypeOf(document.createElement("textarea"));
+  const selectionState = new WeakMap();
+  const stateOf = el => {
+    let s = selectionState.get(el);
+    if (!s) { s = { start:0, end:0, dir:"none" }; selectionState.set(el, s); }
+    return s;
+  };
+  Object.defineProperties(taProto, {
+    selectionStart:{ configurable:true, get() { return stateOf(this).start; }, set(v) { stateOf(this).start = Number(v) || 0; } },
+    selectionEnd:{ configurable:true, get() { return stateOf(this).end; }, set(v) { stateOf(this).end = Number(v) || 0; } },
+    selectionDirection:{ configurable:true, get() { return stateOf(this).dir; }, set(v) { stateOf(this).dir = v || "none"; } },
+  });
+  taProto.setSelectionRange = function (start, end, dir = "none") {
+    const len = String(this.value || "").length;
+    const s = stateOf(this);
+    s.start = Math.max(0, Math.min(len, Number(start) || 0));
+    s.end = Math.max(0, Math.min(len, Number(end) || 0));
+    s.dir = dir || "none";
+  };
+
+  let activeEl = document.body;
+  Object.defineProperty(document, "activeElement", { configurable:true, get() { return activeEl; } });
+  const origFocus = taProto.focus;
+  taProto.focus = function () { activeEl = this; return origFocus?.apply(this, arguments); };
+
+  const proj = { id:"p1", name:"PenEcho", color:"#2563eb", code:"/tmp/penecho", docsPath:"/tmp/docs", lastOpenedAt:100 };
+  const S = {
+    projects:[proj],
+    data:{ p1:{ ...proj, git:false, lines:[], landed:[], backlog:[], branches:{} } },
+    cur:"p1",
+    route:{ view:"home" },
+    comp:{},
+    quickStart:true,
+    shelfPage:false,
+    thisComputer:true,
+  };
+  const sessionMap = new Map();
+  const ctx = vm.createContext({
+    window, document, S, ACT:{}, HOSTED:false, EMBED:null, COMMANDS:[], TOPIC_TEMPLATES:[], KIND:{},
+    navigator:{ platform:"MacIntel", userAgent:"Mac" },
+    $:(s, r = document) => r.querySelector(s),
+    $$:(s, r = document) => [...r.querySelectorAll(s)],
+    esc:v => String(v ?? ""),
+    ic:() => "",
+    glyph:() => "",
+    brandMark:() => "",
+    clamp:(v, a, b) => Math.min(b, Math.max(a, v)),
+    uid:p => `${p}-1`,
+    getComputedStyle:() => ({ lineHeight:"22px", paddingTop:"8px", paddingBottom:"8px" }),
+    project:id => S.data[id || S.cur] || null,
+    can:() => true,
+    pathFor:id => `/projects/${id}`,
+    assetUrl:(p, rel) => `/api/file/${p.id}/${rel}`,
+    listsFiles:() => false,
+    fileEntry:() => null,
+    targetBody:() => ({}),
+    uploadFiles:async () => [],
+    orchPresets:() => [{ id:"pre-1", name:"Antigravity", agent:"antigravity", available:true }],
+    orchChosen:() => ({ id:"pre-1", name:"Antigravity", agent:"antigravity", available:true }),
+    orchAgentLabel:p => p.name,
+    orchAgentInnerHTML:(p, label) => `<span>${label}</span>`,
+    orchGearHTML:() => "",
+    orchSettings:() => ({}),
+    api:async () => ({ line:"line-1", status:"working" }),
+    loadProjects:async () => {},
+    loadState:async () => {},
+    switchProject:async () => {},
+    closeMenu:() => {},
+    closeSwitcher:() => {},
+    refreshChrome:() => {},
+    unmountLine:() => {},
+    SHEET:null,
+    toast:() => {},
+    location:{ hash:"#start/p1" },
+    history:{ replaceState:() => {} },
+    localStorage:{ getItem:() => null, setItem:() => {} },
+    sessionStorage:{
+      getItem:k => (sessionMap.has(k) ? sessionMap.get(k) : null),
+      setItem:(k, v) => { sessionMap.set(k, String(v)); },
+      removeItem:k => { sessionMap.delete(k); },
+    },
+    URL,
+    setTimeout:() => 0,
+    clearTimeout,
+    Date, JSON, Math, Object, Array, Set, Map, WeakMap, Promise, Boolean, String, Number,
+    encodeURIComponent, decodeURIComponent,
+  });
+
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/lines/composer.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/lines/quick-line.js"), "utf8"), ctx);
+
+  const view = document.getElementById("view");
+  ctx.renderQuickStart(view);
+  let ta = view.querySelector(".qs-input");
+
+  // 1. User types text; caret stays at the end (21) when switching away and back.
+  ta.value = "if switch back to new";
+  ta.setSelectionRange(21, 21, "forward");
+  ta.dispatchEvent(new window.Event("input", { bubbles:true }));
+
+  // Switch away to another page (destroys #qsRoot).
+  ctx.saveComposerCarets(view);
+  S.quickStart = false;
+  view.innerHTML = `<div class="page">Other page</div>`;
+  activeEl = document.body;
+
+  // Switch back to Quick Start.
+  S.quickStart = true;
+  ctx.renderQuickStart(view);
+  ta = view.querySelector(".qs-input");
+  assert.equal(ta.value, "if switch back to new");
+  assert.equal(document.activeElement, ta);
+  assert.equal(ta.selectionStart, 21, "caret stays at end instead of resetting to 0");
+  assert.equal(ta.selectionEnd, 21);
+
+  // 2. User moves caret to the middle (index 9) and scrolls; switching away and back restores exact position.
+  ta.setSelectionRange(9, 9, "none");
+  ta.scrollTop = 24;
+  ta.dispatchEvent(new window.Event("keyup", { bubbles:true }));
+  ta.dispatchEvent(new window.Event("blur"));
+
+  S.quickStart = false;
+  view.innerHTML = `<div class="page">Other page</div>`;
+  S.quickStart = true;
+  ctx.renderQuickStart(view);
+  ta = view.querySelector(".qs-input");
+  assert.equal(ta.selectionStart, 9, "caret stays in the middle where it was");
+  assert.equal(ta.selectionEnd, 9);
+  assert.equal(ta.scrollTop, 24, "scrollTop is preserved too");
+
+  // 3. User selects a range (3..9 backward); switching away without blur (e.g. shortcut) still restores the range.
+  ta.setSelectionRange(3, 9, "backward");
+  ctx.saveComposerCarets(view);
+  S.quickStart = false;
+  view.innerHTML = `<div class="page">Other page</div>`;
+  S.quickStart = true;
+  ctx.renderQuickStart(view);
+  ta = view.querySelector(".qs-input");
+  assert.equal(ta.selectionStart, 3);
+  assert.equal(ta.selectionEnd, 9);
+  assert.equal(ta.selectionDirection, "backward");
+
+  // 4. Explicit cursor placement at 0 is respected (stays at 0).
+  ta.setSelectionRange(0, 0, "none");
+  ta.dispatchEvent(new window.Event("mouseup", { bubbles:true }));
+  S.quickStart = false;
+  view.innerHTML = `<div class="page">Other page</div>`;
+  S.quickStart = true;
+  ctx.renderQuickStart(view);
+  ta = view.querySelector(".qs-input");
+  assert.equal(ta.selectionStart, 0);
+  assert.equal(ta.selectionEnd, 0);
+
+  // 5. Saved draft in sessionStorage preserves caret across reload via rememberBoxes / restoreBoxes.
+  ta.setSelectionRange(14, 14, "none");
+  ta.dispatchEvent(new window.Event("keyup", { bubbles:true }));
+  ctx.rememberBoxes();
+  S.comp = {};
+  await ctx.restoreBoxes();
+  S.quickStart = false;
+  view.innerHTML = `<div class="page">Other page</div>`;
+  S.quickStart = true;
+  ctx.renderQuickStart(view);
+  ta = view.querySelector(".qs-input");
+  assert.equal(ta.selectionStart, 14, "sessionStorage restore keeps saved caret");
+  assert.equal(ta.selectionEnd, 14);
+
+  // 6. Draft text with no recorded caret defaults to the end of the text, not 0.
+  delete S.comp["quick-start"].caret;
+  S.quickStart = false;
+  view.innerHTML = `<div class="page">Other page</div>`;
+  S.quickStart = true;
+  ctx.renderQuickStart(view);
+  ta = view.querySelector(".qs-input");
+  assert.equal(ta.selectionStart, 21, "fallback without saved caret places cursor at end of text");
+  assert.equal(ta.selectionEnd, 21);
+
+  // 7. Submitting clears the saved caret so a fresh draft does not inherit stale offsets.
+  await ctx.quickStartSubmit(view.querySelector(".qs-composer"));
+  assert.equal(S.comp["quick-start"].text, "");
+  assert.equal(S.comp["quick-start"].caret, undefined);
+});
+
+test("Quick Start uses the current project (not last dropdown selection) while remembering Orchestrator/Direct Line across visits and reloads", async () => {
+  const projA = { id:"p1", name:"Alpha App", color:"#2563eb", code:"/Users/me/alpha", docsPath:"/Users/me/Docs/Alpha", lastOpenedAt:500 };
+  const projB = { id:"p2", name:"Beta App", color:"#10b981", code:"/Users/me/beta", docsPath:"/Users/me/Docs/Beta", lastOpenedAt:100 };
+  const sharedStorage = new Map([["penecho-quick-start-project-v1", "p:p2"]]);
+
+  const env = loadQuickStartEnv({
+    projects:[projA, projB],
+    agents:testAgents,
+    presets:testPresets,
+    states:{ p1:gitStateFor(projA), p2:gitStateFor(projB) },
+    orchestration:{},
+    storage:sharedStorage,
+  });
+  env.S.cur = "p1";
+  const view = env.document.getElementById("view");
+  env.ctx.renderQuickStart(view);
+
+  // Uses current project (Alpha App), ignoring any stale penecho-quick-start-project-v1 key, with Orchestrator ON by default.
+  assert.match(view.querySelector("#qsProjectSlot").textContent, /Alpha App/);
+  assert.equal(view.querySelector('[data-act="qs-mode-orch"]').getAttribute("aria-selected"), "true");
+
+  // Pick Beta App in the dropdown and switch to Direct Line -> only Orchestrator/Direct Line is persisted.
+  env.ACT["qs-pick-project"](view.querySelector(".qs-project-pick"));
+  env.document.getElementById("menu").querySelector('[data-pick-proj="p2"]').click();
+  env.ACT["qs-mode-direct"](view.querySelector('[data-act="qs-mode-direct"]'));
+  assert.equal(sharedStorage.get("penecho-quick-start-orch-v1"), "0");
+  assert.match(view.querySelector("#qsProjectSlot").textContent, /Beta App/);
+  assert.equal(view.querySelector('[data-act="qs-mode-direct"]').getAttribute("aria-selected"), "true");
+
+  // Opening Project A's line (S.cur = p1) and entering New line selects Project A (not Beta App), while keeping Direct Line.
+  env.S.quickStart = false;
+  env.S.cur = "p1";
+  await env.ctx.openQuickStart();
+  assert.equal(env.ctx.location.hash, "start/p1");
+  assert.equal(vm.runInContext("QS.projectId", env.ctx), "p1");
+  assert.equal(vm.runInContext("QS.explicitNone", env.ctx), false);
+  assert.equal(vm.runInContext("QS.orchOn", env.ctx), false);
+
+  // Opening Project B's line (S.cur = p2) and entering New line selects Project B even though Project A has a newer lastOpenedAt.
+  env.S.quickStart = false;
+  env.S.cur = "p2";
+  await env.ctx.openQuickStart();
+  assert.equal(env.ctx.location.hash, "start/p2");
+  assert.equal(vm.runInContext("QS.projectId", env.ctx), "p2");
+  assert.equal(vm.runInContext("QS.orchOn", env.ctx), false);
+
+  // Selecting No project in Quick Start does not override the current project on the next visit.
+  env.S.quickStart = true;
+  env.ctx.renderQuickStart(view);
+  env.ACT["qs-pick-project"](view.querySelector(".qs-project-pick"));
+  env.document.getElementById("menu").querySelector('[data-pick-proj=""]').click();
+  assert.match(view.querySelector("#qsProjectSlot").textContent, /Quick Line/);
+  assert.equal(sharedStorage.get("penecho-quick-start-orch-v1"), "0");
+
+  env.S.quickStart = false;
+  env.S.cur = "p1";
+  await env.ctx.openQuickStart();
+  assert.equal(env.ctx.location.hash, "start/p1");
+  assert.equal(vm.runInContext("QS.projectId", env.ctx), "p1");
+  assert.equal(vm.runInContext("QS.explicitNone", env.ctx), false);
+
+  // Explicit openQuickStart({ projectId: "p2" }) or { noProject: true } honors that explicit target without overriding later visits from Project A.
+  await env.ctx.openQuickStart({ projectId:"p2" });
+  assert.equal(env.ctx.location.hash, "start/p2");
+  await env.ctx.openQuickStart({ noProject:true });
+  assert.equal(env.ctx.location.hash, "start");
+  assert.equal(vm.runInContext("QS.projectId", env.ctx), "");
+  assert.equal(vm.runInContext("QS.explicitNone", env.ctx), true);
+
+  env.S.quickStart = false;
+  env.S.cur = "p1";
+  await env.ctx.openQuickStart();
+  assert.equal(env.ctx.location.hash, "start/p1");
+  assert.equal(vm.runInContext("QS.projectId", env.ctx), "p1");
+
+  // Fresh reload while on Project A restores Project A + saved Direct Line selection.
+  const envReload = loadQuickStartEnv({
+    projects:[projA, projB],
+    agents:testAgents,
+    presets:testPresets,
+    states:{ p1:gitStateFor(projA), p2:gitStateFor(projB) },
+    orchestration:{},
+    storage:sharedStorage,
+  });
+  envReload.S.cur = "p1";
+  const viewReload = envReload.document.getElementById("view");
+  envReload.ctx.renderQuickStart(viewReload);
+  assert.match(viewReload.querySelector("#qsProjectSlot").textContent, /Alpha App/);
+  assert.equal(viewReload.querySelector('[data-act="qs-mode-direct"]').getAttribute("aria-selected"), "true");
+  assert.equal(viewReload.querySelector('[data-act="qs-mode-orch"]').getAttribute("aria-selected"), "false");
+
+  // Switching back to Orchestrator persists across reloads and survives temporary No project selection.
+  envReload.ACT["qs-mode-orch"](viewReload.querySelector('[data-act="qs-mode-orch"]'));
+  assert.equal(sharedStorage.get("penecho-quick-start-orch-v1"), "1");
+  envReload.ACT["qs-clear-project"]();
+  assert.equal(sharedStorage.get("penecho-quick-start-orch-v1"), "1");
+
+  // Re-rendering an already-mounted Quick Start syncs Orchestrator/Direct Line from localStorage.
+  envReload.ACT["qs-pick-project"](viewReload.querySelector(".qs-project-pick"));
+  envReload.document.getElementById("menu").querySelector('[data-pick-proj="p1"]').click();
+  assert.equal(viewReload.querySelector('[data-act="qs-mode-orch"]').getAttribute("aria-selected"), "true");
+  sharedStorage.set("penecho-quick-start-orch-v1", "0");
+  envReload.ctx.renderQuickStart(viewReload);
+  assert.equal(viewReload.querySelector('[data-act="qs-mode-direct"]').getAttribute("aria-selected"), "true");
+
+  // If S.cur is not an eligible project (e.g. null), fall back to the most recently opened eligible project.
+  const envFallback = loadQuickStartEnv({
+    projects:[projA, projB],
+    agents:testAgents,
+    presets:testPresets,
+    states:{ p1:gitStateFor(projA), p2:gitStateFor(projB) },
+    orchestration:{},
+    storage:sharedStorage,
+  });
+  const viewFallback = envFallback.document.getElementById("view");
+  envFallback.ctx.renderQuickStart(viewFallback);
+  assert.match(viewFallback.querySelector("#qsProjectSlot").textContent, /Alpha App/);
+  assert.equal(viewFallback.querySelector('[data-act="qs-mode-direct"]').getAttribute("aria-selected"), "true");
+
+  // Desktop Cmd+N (new-line) uses ACT['open-quick-start'] so it uses the current project consistently with the sidebar button.
+  const desktopMenuSrc = fs.readFileSync(path.join(__dirname, "../public/lines/desktop-menu.js"), "utf8");
+  assert.match(desktopMenuSrc, /case 'new-line':\s*leaveOverlays\(\);\s*ACT\['open-quick-start'\]\?\.\(\);\s*return;/);
 });

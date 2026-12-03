@@ -20,7 +20,7 @@ const Git = require("./git.js");
 const CA = require("./computer-asks.js");
 const { branchTree, tipsOf } = require("./branches.js");
 const { Store, failure, writeAtomic, safeName, clip, shortFolder, toolsFolder, leftOut, MY_CANVASES_ID, QUICK_LINES_ID } = require("./store.js");
-const { ActivityLog, eventOf, toolRow, partsText, tail, OUTPUT_MAX, TEXT_MAX, cleanThinking, parseLine, parseAppServer, parseAcpUpdate, flushAcpState, extractAgyAcpError, parseDialect, userLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isResult, backgroundOf, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, richQuestionsOf, nowFrom, oneLine, retryRow } = require("./activity.js");
+const { ActivityLog, eventOf, toolRow, partsText, tail, OUTPUT_MAX, TEXT_MAX, cleanThinking, parseLine, parseAppServer, parseAcpUpdate, flushAcpThought, flushAcpState, extractAgyAcpError, parseDialect, userLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isResult, backgroundOf, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, richQuestionsOf, nowFrom, oneLine, retryRow, parseAntigravityRetry } = require("./activity.js");
 const ClaudeResults = require("./claude-results.js");
 const { antigravityTranscript, antigravityLiveTranscript, lastAntigravityStep } = require("./antigravity-sessions.js");
 const { readPlain } = require("./agent-sessions.js");
@@ -399,6 +399,7 @@ const RESTART_NOTE = "PenEcho restarted while you were working on this, so your 
 const CARRY_ON_MAX = 3, QUICK_RESTART_MS = 2 * 60000;
 // A run that sat still for half an hour on a command that never ended (run-watch.js) carries on once by itself, in the same conversation. A second time it stops, with Retry.
 const UNSTUCK_NOTE = "A command you started never ended and sat still for half an hour, so PenEcho stopped it. Check the files for what you already did, then carry on where you stopped. Commands you run must end by themselves.";
+const UNSTUCK_TOKEN_LIMIT_NOTE = "Your previous response exceeded the output token limit and stalled. Keep your response and file writes concise—or use a small script for large files—and carry on where you stopped.";
 const STUCK_STOPPED = "The agent sat still for half an hour twice, waiting on something that never came. PenEcho stopped it. Retry carries on from where it got to.";
 // Work found by syncing, never asked of PenEcho: it waits for you (PE-497).
 const NOT_STARTED = "Not started. Start to give it to an agent.";
@@ -427,7 +428,7 @@ function queueBehind(steps, index, ask, who, working, { kind = "work", replaces 
 const AGENT_STEPS = new Set(["work", "grill", "prototype", "review", "discuss", "spec", "build", "check", "read", "outline", "slides", "draft", "deploy", "custom"]);
 const REVIEW_LIKE = new Set(["discuss", "spec", "review"]);
 const WAITS_FOR_YOU = new Set(["grill", "prototype", "outline"]);
-// Only these leave the lines on the home: you archived it, or you merged it. Finishing is not enough.
+// Only archived lines leave the home (manually archived, or legacy landed lines already in the archive). Merging alone keeps a line active (PE-1526).
 const ARCHIVED = new Set(["closed", "landed"]);
 // Git logs a branch's making to the second, so a branch made just as the work began still counts.
 const CLOCK_SLACK_MS = 5000;
@@ -1422,10 +1423,10 @@ class Service {
           run.modelActivityAt = Date.now();
           raw(`${JSON.stringify(note)}\n`);
           this.observeTokens(project, slug, run, note);
-          if (run.agent === "antigravity" && note?.method === "session/update" && note.params?.update?.sessionUpdate === "usage_update" && note.params.update.used > 0) {
-            this.pullAntigravityUsage(project, slug, run);
-          }
           this.applyChanges(project, slug, run, parseAcpUpdate(note, run, run.agent));
+          if (run.agent === "antigravity" && note?.method === "session/update" && note.params?.update?.sessionUpdate === "usage_update" && note.params.update.used > 0) {
+            this.pullAntigravityUsage(project, slug, run, { fromUsageNote:true });
+          }
           replayed();
           this.keepNote(project, slug, run);
         },
@@ -4263,7 +4264,7 @@ class Service {
     const session = this.sessions[key]?.[who], full = rel => this.store.full(project, rel), files = this.askFiles(project, ask);
     // Back into this line's own conversation, it is already where it works. Anywhere else, the folder settles the branch, and the words say so, because an app may not start in that exact folder.
     const place = session?.id && !context ? null : await this.placeForLine(project, slug, doc);
-    const text = F.handoffText({ words:ask.text, files, refers:this.refersText(project, doc, ask), where:place ? F.workInText(place.folder, place.branch) : "", topic:context ? full(L.linePath(slug)) : "", readme:WANTS_PICTURE.test(ask.text) && this.store.exists(project, "README.md") ? full("README.md") : "", make:ask.make ? F.makeSay(ask.make, full(`files/${slug}`), full(".penecho/ppt-slides.md"), ask.make.kind === "card" ? NOTE_CARD.NOTE_CONTRACT : "", full(".penecho/design-prototype.md")) : "" });
+    const text = F.handoffText({ words:ask.text, files, refers:this.refersText(project, doc, ask), where:place ? F.workInText(place.folder, place.branch) : "", topic:context ? full(L.linePath(slug)) : "", readme:WANTS_PICTURE.test(ask.text) && this.store.exists(project, "README.md") ? full("README.md") : "", make:ask.make ? F.makeSay(ask.make, full(`files/${slug}`), full(".penecho/ppt-slides.md"), ask.make.kind === "card" ? NOTE_CARD.NOTE_CONTRACT : "", full(".penecho/design-prototype.md"), full(".penecho/ui-templates.md")) : "" });
     const out = { text, referred, agent:who, app:context ? "" : this.agents.nameOf?.(who) || who, context:Boolean(context), copied:false, terminal:"", attachments:0, branch:place?.branch || "", folder:place?.folder || "" };
     if (!local) return out;
     out.copied = await this.copyToClipboard(text);
@@ -5697,21 +5698,30 @@ class Service {
     }
     return true;
   }
-  // Pull newly completed per-step PLANNER_RESPONSE usage from Antigravity's live compact transcript during an ACP run.
-  pullAntigravityUsage(project, slug, run) {
+  // Pull newly completed per-step PLANNER_RESPONSE usage (including billed ERROR steps) and mid-turn retry ERROR_MESSAGE notices
+  // from Antigravity's live compact transcript during an ACP run.
+  pullAntigravityUsage(project, slug, run, { fromUsageNote = false } = {}) {
+    if (run.agent !== "antigravity" || run.keepMode?.protocol !== "acp" || !run.sessionId || run.stopping || run.detaching) return;
     const a = run.tokenAttempt;
-    if (run.agent !== "antigravity" || run.keepMode?.protocol !== "acp" || !run.sessionId || !run.tokenEvidence || !a || a.endedAt) return;
-    if (!a.sessionId) a.sessionId = run.sessionId;
+    if (a && !a.sessionId) a.sessionId = run.sessionId;
+    const scheduleFollowup = () => {
+      if (!fromUsageNote || run.agyUsageRetryTimer || a?.endedAt) return;
+      run.agyUsageRetryTimer = setTimeout(() => {
+        run.agyUsageRetryTimer = null;
+        if (!this.ownerLost(run) && !run.stopping && !run.detaching && !run.ending) this.pullAntigravityUsage(project, slug, run);
+      }, 200);
+      run.agyUsageRetryTimer.unref?.();
+    };
     try {
       const env = this.conversations?.env || process.env, home = this.conversations?.home;
       const file = run.agyUsageFile || antigravityLiveTranscript(run.sessionId, env, home);
-      if (!file) return;
+      if (!file) { scheduleFollowup(); return; }
       run.agyUsageFile = file;
       const st = fs.statSync(file, { throwIfNoEntry:false });
-      if (!st?.isFile()) return;
+      if (!st?.isFile()) { scheduleFollowup(); return; }
       const MAX_CHUNK = 2 * 1024 * 1024;
       let offset = Number.isFinite(run.agyUsageOffset) ? run.agyUsageOffset : 0;
-      if (st.size <= offset) return;
+      if (st.size <= offset) { scheduleFollowup(); return; }
       if (st.size - offset > MAX_CHUNK) {
         offset = Math.max(0, st.size - MAX_CHUNK);
         const { next } = readPlain(file, offset, Math.min(st.size, offset + 65536), 65536);
@@ -5719,18 +5729,43 @@ class Service {
       }
       const { lines, next } = readPlain(file, offset, st.size, MAX_CHUNK);
       run.agyUsageOffset = next;
-      const items = Backfill.antigravityTranscriptEvents(lines.join("\n"), {
-        sessionId:run.sessionId,
-        since:(a.startedAt || run.started || 0) - 2000,
-        minStep:Number.isInteger(run.agyUsageFloorStep) ? run.agyUsageFloorStep : -1,
-        includeReads:false,
-        fallbackAt:Date.now(),
-      });
-      let touched = false;
-      for (const item of items) {
-        if (Tokens.observe(run.tokenEvidence, a, item.event, { at:item.at })) touched = true;
+      const since = ((a?.startedAt || run.started || 0) > 0) ? (a?.startedAt || run.started || 0) - 2000 : 0;
+      const minStep = Number.isInteger(run.agyUsageFloorStep) ? run.agyUsageFloorStep : -1;
+      const rawBlock = lines.join("\n");
+      if (run.tokenEvidence && a && !a.endedAt) {
+        const items = Backfill.antigravityTranscriptEvents(rawBlock, {
+          sessionId:run.sessionId,
+          since,
+          minStep,
+          includeReads:false,
+          fallbackAt:Date.now(),
+        });
+        let touched = false;
+        for (const item of items) {
+          if (Tokens.observe(run.tokenEvidence, a, item.event, { at:item.at })) touched = true;
+        }
+        if (touched) this.saveTokens(project, slug, run);
       }
-      if (touched) this.saveTokens(project, slug, run);
+      if (!run.ending) {
+        for (const raw of lines) {
+          if (!raw || raw[0] !== "{" || !raw.includes('"ERROR_MESSAGE"')) continue;
+          let o; try { o = JSON.parse(raw); } catch { continue; }
+          if (!o || o.type !== "ERROR_MESSAGE") continue;
+          const idx = Number.isInteger(o.step_index) ? o.step_index : -1;
+          if (minStep >= 0 && idx >= 0 && idx <= minStep) continue;
+          const parsedAt = Date.parse(o.created_at || "");
+          if (since > 0 && Number.isFinite(parsedAt) && parsedAt < since) continue;
+          const retry = o.status !== "ERROR" && parseAntigravityRetry(o.error || o.content);
+          if (!retry) continue;
+          const id = `agy-retry-${idx >= 0 ? idx : next}`;
+          if (!this.activity.findById(project, slug, this.scopeActivityId(run, id), run.stepId)) {
+            this.applyChanges(project, slug, run, [
+              ...flushAcpThought(run),
+              { add:{ ...retry, id, ...(Number.isFinite(parsedAt) && parsedAt > 0 ? { at:parsedAt } : {}) } },
+            ]);
+          }
+        }
+      }
     } catch { /* Transcript may not be flushed yet; the next step or finishTokens checks again. */ }
   }
   // At the end of an Antigravity ACP attempt, settle every per-step request and aligned tool read from Antigravity's transcript.
@@ -5764,6 +5799,7 @@ class Service {
     } catch { /* Accounting cannot stop the Work. */ }
   }
   finishTokens(project, slug, run) {
+    if (run.agyUsageRetryTimer) { clearTimeout(run.agyUsageRetryTimer); run.agyUsageRetryTimer = null; }
     if (run.agent === "opencode") this.captureOpenCodeModel(project, slug, run);
     if (!run.tokenAttempt) return;
     if (run.agent === "antigravity" && run.keepMode?.protocol === "acp") this.settleAntigravityUsage(project, slug, run);
@@ -6169,7 +6205,7 @@ class Service {
     }
     const askBody = buildAsk(ctx);
     const request = !command.ownInstructions && !known ? `<request>\n${askBody}\n</request>` : askBody;
-    const make = [...answers].reverse().find(a => a.make)?.make || null, makeSays = make ? F.makeSay(make, canvas ? os.tmpdir() : path.join(project.docsPath, "files", slug), path.join(project.docsPath, ".penecho", "ppt-slides.md"), make.kind === "card" ? NOTE_CARD.NOTE_CONTRACT : "", path.join(project.docsPath, ".penecho", "design-prototype.md")) : "";
+    const make = [...answers].reverse().find(a => a.make)?.make || null, makeSays = make ? F.makeSay(make, canvas ? os.tmpdir() : path.join(project.docsPath, "files", slug), path.join(project.docsPath, ".penecho", "ppt-slides.md"), make.kind === "card" ? NOTE_CARD.NOTE_CONTRACT : "", path.join(project.docsPath, ".penecho", "design-prototype.md"), path.join(project.docsPath, ".penecho", "ui-templates.md")) : "";
     // An orchestrator line's agent is told how to use PenEcho's functions (orchestrator.js, PE-613).
     // Resumed conversations keep their earlier brief unless upgrading from the 2-line Light brief to the full brief (PE-1097).
     const orchOpts = { agent, preset:detailMeta?.preset || null, stepId:step.id, model:detailMeta?.model || "", effort:detailMeta?.effort || "", askText:askBody, make, hasCanvas:Boolean(canvas), hasAttachments:attached.length > 0, resumedBrief:known ? (known.orchBrief || "full") : "" };
@@ -6343,10 +6379,10 @@ class Service {
             run.modelActivityAt = Date.now();
             raw(`${JSON.stringify(note2)}\n`);
             this.observeTokens(project, slug, run, note2);
-            if (agent === "antigravity" && note2?.method === "session/update" && note2.params?.update?.sessionUpdate === "usage_update" && note2.params.update.used > 0) {
-              this.pullAntigravityUsage(project, slug, run);
-            }
             this.applyChanges(project, slug, run, parseAcpUpdate(note2, run, agent));
+            if (agent === "antigravity" && note2?.method === "session/update" && note2.params?.update?.sessionUpdate === "usage_update" && note2.params.update.used > 0) {
+              this.pullAntigravityUsage(project, slug, run, { fromUsageNote:true });
+            }
             this.keepNote(project, slug, run);
           },
         });
@@ -7645,7 +7681,7 @@ class Service {
       const once = `${key}:${run.stepId}`;
       if (this.unstuck.has(once)) { this.unstuck.delete(once); await stopAt(STUCK_STOPPED, { why:"error", resetsAt:0 }); return; }
       this.unstuck.add(once);
-      this.notes.set(key, UNSTUCK_NOTE);
+      this.notes.set(key, /exceeded the output token limit/i.test(`${agyState?.error || ""}\n${run.failed || ""}`) ? UNSTUCK_TOKEN_LIMIT_NOTE : UNSTUCK_NOTE);
       run.retry = { lane:Boolean(run.lane) };
       return;
     }
@@ -8738,6 +8774,7 @@ class Service {
         if (this.ownerLost(run)) continue;
         const key = this.key(run.place.project, run.place.slug);
         if ((this.runs.get(key) !== run && this.lanes.get(key)?.get(run.stepId) !== run) || run.stopping) continue;
+        if (run.agent === "antigravity" && run.keepMode?.protocol === "acp") this.pullAntigravityUsage(run.place.project, run.place.slug, run);
         const tree = table && RunWatch.treeOf(table, run.child.pid);
         const reattachGrace = Boolean(run.reattachedAt && now - run.reattachedAt < 90_000 && this.orchestrator?.isOrchestrator?.(run.place.project, run.place.slug));
         const waiting = reattachGrace
@@ -9229,7 +9266,10 @@ class Service {
   }
   activityOf(project, slug, after) {
     const key = this.key(project, slug), local = this.heldWorks(project, slug), orphans = this.orphansOf(project, slug), others = [...(this.live.get(key)?.values() || [])], run = this.runs.get(key) || local[0] || orphans[0] || others[others.length - 1];
-    return { ...this.activity.since(project, slug, Number(after) || 0), running:Boolean(run), started:run?.started || 0, now:run?.now || "", nows:Object.fromEntries([...others, ...local].filter(e => e.stepId).map(e => [e.stepId, e.now])), reviews:this.orchestrator?.reviews?.reviewNows?.(project, slug) || {} };
+    const runHeard = r => Math.max(r?.heardAt || 0, r?.child?.stdoutActivityAt || 0, r?.started || 0);
+    const heardAt = run ? runHeard(run) : 0;
+    const heardAts = Object.fromEntries([...others, ...local].filter(e => e.stepId).map(e => [e.stepId, runHeard(e)]).filter(([, t]) => t > 0));
+    return { ...this.activity.since(project, slug, Number(after) || 0), running:Boolean(run), started:run?.started || 0, ...(heardAt ? { heardAt } : {}), ...(Object.keys(heardAts).length ? { heardAts } : {}), now:run?.now || "", nows:Object.fromEntries([...others, ...local].filter(e => e.stepId).map(e => [e.stepId, e.now])), reviews:this.orchestrator?.reviews?.reviewNows?.(project, slug) || {} };
   }
   // ---------- What you can do to a Topic ----------
   async archiveJob(project, slug, doc, expectedChildren) {
@@ -10273,7 +10313,7 @@ class Service {
       const latestMd = this.readDoc(project, slug), latestDoc = F.parseLine(latestMd);
       if (F.hashText(latestMd) === beforeHash && !this.hasPendingWork(project, slug, latestDoc) && !this.hasActiveOwner(project, slug)) {
         if (br.ready) await this.setStatus(project, slug, "ready", { why:br.why });
-        else if (!br.unknown) await this.setStatus(project, slug, latestDoc.steps.length ? "done" : "closed", { why:null });
+        else if (!br.unknown) await this.setStatus(project, slug, latestDoc.steps.length ? "done" : NOTES, { why:null });
       }
     }
     if (this.ownerLost()) return false;
@@ -10474,7 +10514,7 @@ class Service {
     await this.land(project, slug, { commit, line, into });
     return true;
   }
-  // A branch Git shows in the trunk, merged by anyone and anywhere: every Finished line on it goes to the Archive as Merged. Lines still working, waiting or not sent stay on the home. Git is asked again only once the branch or the trunk has moved.
+  // A branch Git shows in the trunk, merged by anyone and anywhere: every Finished line on it is marked Merged and stays on the home until you archive it (PE-1526). Lines still working, waiting or not sent stay untouched. Git is asked again only once the branch or the trunk has moved.
   // The trunk is the main branch, so a checkout never makes another branch look merged. Only a repository with no main follows the folder, and there only lines started from the trunk count.
   async landMergedBranches(project, topics, one = false) {
     if (this.ownerLost()) return false;
@@ -10485,7 +10525,7 @@ class Service {
     }
     const code = this.codePath(project), trunk = this.trunkOf(project), fixed = Boolean(project.trunkCache?.fixed);
     if (!code || !this.hasBranches(project)) return false;
-    const finished = topics.filter(t => ["ready", "done"].includes(t.doc.status) && t.doc.front.branch && t.doc.front.branch !== trunk && (fixed || (t.doc.front.base || trunk) === trunk) && !this.runs.has(this.key(project, t.slug)));
+    const finished = topics.filter(t => ["ready", "done"].includes(t.doc.status) && !t.doc.front.commit && !t.doc.front["combined into"] && t.doc.front.branch && t.doc.front.branch !== trunk && (fixed || (t.doc.front.base || trunk) === trunk) && !this.runs.has(this.key(project, t.slug)));
     if (!finished.length) return false;
     const tips = await tipsOf(code);
     if (this.ownerLost()) return false;
@@ -10498,12 +10538,18 @@ class Service {
       if (this.ownerLost()) return landed;
       const commit = await Git.mergeCommitOf(code, branch, trunk);
       if (this.ownerLost()) return landed;
-      for (const t of finished.filter(x => x.doc.front.branch === branch)) { if (this.ownerLost()) return landed; await this.land(project, t.slug, { commit, into:trunk }).catch(() => {}); landed = true; }
+      const out = `Merged into ${trunk} as ${commit}`;
+      for (const t of finished.filter(x => x.doc.front.branch === branch)) {
+        if (this.ownerLost()) return landed;
+        if (!t.doc.steps.some(x => x.kind === "merge" && !x.done) && t.doc.steps.some(x => x.kind === "merge" && x.done && String(x.out || x.body || "").trim() === out)) continue;
+        await this.land(project, t.slug, { commit, into:trunk }).catch(() => {});
+        landed = true;
+      }
       this.branchLanded.set(key, sig);
     }
     return landed;
   }
-  // The line says Merged and leaves the home for the Archive.
+  // The line records the merge and stays active on the home until you manually archive it (PE-1526).
   async land(project, slug, { commit, line = null, into }) {
     if (this.ownerLost()) return;
     let md = this.readDoc(project, slug);
@@ -10513,14 +10559,20 @@ class Service {
     // The folder goes before the Topic says Merged, so work asked for once it says so never starts in a folder about to go. Git refuses to remove a worktree with uncommitted changes, so nothing there is lost.
     if (own) { await Git.removeWorktree(code, this.worktreeFor(project, slug)); if (this.ownerLost()) return; md = this.readDoc(project, slug); }
     if (this.ownerLost()) return;
-    md = F.updateSteps(md, steps => {
-      const open = steps.find(x => x.kind === "merge" && !x.done);
-      if (open) { open.done = true; open.took = F.nowLabel(); open.body = out; }
-      else steps.push(F.workStep({ kind:"merge", who:"you", done:true, took:F.nowLabel(), body:out }));
-    });
-    md = F.setFront(md, { status:"landed", why:null, commit:line ? null : commit, "combined into":line, landed:F.nowLabel(), "merge into":null, "merge from":null, "merge line":null, "merge ask":null, "merge by":null });
+    const latest = F.parseLine(md);
+    const openMerge = latest.steps.find(x => x.kind === "merge" && !x.done);
+    const alreadyRecorded = !openMerge && latest.steps.some(x => x.kind === "merge" && x.done && String(x.out || x.body || "").trim() === out);
+    if (alreadyRecorded && latest.status === "done" && (line ? latest.front["combined into"] === line : latest.front.commit === commit) && !latest.front["merge into"] && !latest.front["merge from"] && !latest.front["merge line"] && !latest.front["merge ask"] && !latest.front["merge by"]) return;
+    if (!alreadyRecorded) {
+      md = F.updateSteps(md, steps => {
+        const open = steps.find(x => x.kind === "merge" && !x.done);
+        if (open) { open.done = true; open.took = F.nowLabel(); open.body = out; }
+        else steps.push(F.workStep({ kind:"merge", who:"you", done:true, took:F.nowLabel(), body:out }));
+      });
+    }
+    md = F.setFront(md, { status:"done", why:null, commit:line ? null : commit, "combined into":line, landed:alreadyRecorded && latest.front.landed ? latest.front.landed : F.nowLabel(), "merge into":null, "merge from":null, "merge line":null, "merge ask":null, "merge by":null });
     this.writeDoc(project, slug, md);
-    this.activity.add(project, slug, { kind:"note", text:out, step:this.currentStep(project, slug) });
+    if (!alreadyRecorded) this.activity.add(project, slug, { kind:"note", text:out, step:this.currentStep(project, slug) });
     this.branchCache.delete(this.gitId(g));
     // The Topic this line was started to merge is merged by the same commit.
     const of = doc.front["merge of"];
@@ -10697,10 +10749,10 @@ class Service {
     }
     return null;
   }
-  // A first open: no project at all except My Canvases, and nothing kept there yet (no Canvas saved, no line).
-  // The page then opens on the first page instead of a new Canvas. Once anything exists, PenEcho opens as it always has.
+  // A first open: no own project (examples, My Canvases and Quick Lines do not count), and nothing kept in My Canvases or Quick Lines yet.
+  // The Projects shell then opens directly on a fresh blank Canvas in My Canvases. Once anything exists, PenEcho restores where you left off.
   firstOpen() {
-    if (this.store.projects.some(p => !p.myCanvases && !p.quickLines)) return false;
+    if (this.store.projects.some(p => !p.myCanvases && !p.quickLines && !p.example)) return false;
     for (const special of [this.store.myCanvases({ create:false }), this.store.quickLines({ create:false })]) {
       if (!special) continue;
       let files;

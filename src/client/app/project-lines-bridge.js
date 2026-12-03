@@ -12,11 +12,10 @@
   let projectLinesTarget = (() => {
     const q = new URLSearchParams(location.search), project = q.get("linesProject"), source = q.get("linesCanvas");
     // Started before any Canvas is asked for (project-lines-cover.js): it waits to be told which.
-    if (window.projectLinesWaiting) return { project:"", source:"", doc:"", title:"", summary:"", back:"", seed:"", draft:true, originLine:"", originLabel:"", first:false, warm:true };
+    if (window.projectLinesWaiting) return { project:"", source:"", doc:"", title:"", summary:"", back:"", seed:"", draft:true, originLine:"", originLabel:"", fresh:false, warm:true };
     return project && source ? { project, source, doc:q.get("linesDoc") || "", title:q.get("linesTitle") || "", summary:q.get("linesSummary") || "", back:q.get("linesBack") || "", seed:q.get("linesSeed") || "", draft:q.get("linesDraft") === "1",
       originLine:q.get("linesOriginLine") || "", originLabel:q.get("linesOriginLabel") || "",
-      // first: PenEcho's first open. This new Canvas in My Canvases opens under the first page, until "Draw on a Canvas" or a stroke.
-      first:q.get("linesFirst") === "1" } : null;
+      fresh:q.get("linesFresh") === "1" } : null;
   })();
   function projectLinesDestination() {
     const target = `/projects.html${projectLinesTarget?.back ? `#${projectLinesTarget.back}` : projectLinesTarget ? `#${encodeURIComponent(projectLinesTarget.project)}` : ""}`;
@@ -793,120 +792,12 @@
     await projectLinesFlushAndDeactivate({ showCover:true });
     location.assign(projectLinesAddress(destination));
   }
-  // An empty Canvas shows "Start a project" and the example projects. Drawing still starts anywhere, and the panel goes away as soon as there is something on the Canvas.
-  async function projectLinesRenderEntry() {
-    const entry = document.querySelector("#projectLinesEntry"), side = document.querySelector("#projectLinesSide"), tools = window.PenEchoProjects;
-    if (!entry || !tools || !projectLinesLocal() || projectLinesTarget && !projectLinesTarget.first) {
-      if (entry) entry.hidden = true;
-      if (side) {
-        if (window.PenEchoCompanionProjectBridge?.enabled?.()) window.PenEchoCompanionProjectBridge.renderSidebar();
-        else side.hidden = true;
-      }
-      document.documentElement.classList.remove("pls-first");
-      return;
-    }
-    const lang = projectLinesZh() ? "zh" : "en";
-    try {
-      const { projects } = await tools.list();
-      // Put away, the Canvas is as it always was: its own welcome and examples on an empty one.
-      if (!window.projectLinesWelcomeOpen) { entry.hidden = true; projectLinesRenderSide(side, projects, lang); return; }
-      // The app start page opens on the hand tool so the intro stays visible unless you leave it or switch to pen.
-      // On a first open there is no Canvas to go back to: the second button says where it goes, the new Canvas in My Canvases underneath.
-      const fresh = Boolean(projectLinesTarget?.first);
-      tools.mount(entry, { lang, projects, drawHint:false, startButton:true, showModel:true, backToCanvas:!fresh, drawCanvas:fresh });
-      for (const button of entry.querySelectorAll("[data-pls-back], [data-pls-draw]")) button.addEventListener("click", () => { projectLinesPutAway(); void projectLinesRenderEntry(); });
-      entry.hidden = false;
-      // The rail beside it already lists the projects.
-      if (fresh) { if (side) side.hidden = true; } else projectLinesRenderSide(side, projects, lang);
-    } catch { entry.hidden = true; if (side) side.hidden = true; }
-    finally { document.documentElement.classList.remove("pls-first"); }
-  }
-  function projectLinesRenderSide(side, projects, lang) {
+  // Companion mode sidebar hook: render Projects in the companion drawer when enabled, otherwise keep #projectLinesSide hidden.
+  function projectLinesRenderEntry() {
+    const side = document.querySelector("#projectLinesSide");
     if (!side) return;
-    const tools = window.PenEchoProjects, list = side.querySelector("[data-project-lines-side-list]"), recent = [...projects].sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0));
-    side.querySelector("[data-project-lines-side-title]").textContent = lang === "zh" ? "项目" : "Projects";
-    side.querySelector("[data-project-lines-side-all]").textContent = lang === "zh" ? "全部" : "All";
-    list.replaceChildren(...recent.slice(0, 8).map(project => {
-      const row = document.createElement("a"), mark = document.createElement("span"), name = document.createElement("b"), state = document.createElement("em");
-      row.className = "project-lines-side-row"; mark.className = "project-lines-side-mark";
-      row.href = tools.projectUrl(project); row.title = project.name;
-      if (project.color) row.style.setProperty("--project-color", project.color);
-      mark.textContent = project.name.slice(0, 1); name.textContent = project.name;
-      const status = tools.statusText(project, lang);
-      if ((project.lines || []).length || project.missing) state.textContent = status;
-      row.append(mark, name, state);
-      row.addEventListener("click", event => {
-        if (!tools.plain(event)) return;
-        event.preventDefault();
-        projectLinesLeave(row.href).catch(error => setStatus(String(error.message || error)));
-      });
-      return row;
-    }));
-    side.hidden = !recent.length;
-  }
-  // PenEcho Lines is what you see first, every time PenEcho opens. A Canvas kept from last time waits underneath, one click or one stroke away.
-  function projectLinesPutAway() {
-    window.projectLinesWelcomeOpen = false;
-    // Once put away, the first page is done with: the address no longer asks for it.
-    if (projectLinesTarget?.first) {
-      projectLinesTarget.first = false;
-      const address = new URL(location.href);
-      address.searchParams.delete("linesFirst");
-      history.replaceState(history.state, "", address);
-    }
-    window.projectLinesWelcomeSync?.();
-    if (state.mode === "hand" && !state.viewMode) resetCanvasDefaultMode();
-    // The Canvas is in front now: the one hint by the AI button, on a new install.
-    if (typeof maybeShowCanvasHint === "function") requestAnimationFrame(() => maybeShowCanvasHint());
-  }
-  // New canvas is a Canvas you asked for, so it opens on the Canvas's own welcome and examples.
-  let projectLinesMakingCanvas = false;
-  window.projectLinesNewCanvas = open => {
-    if (projectLinesTarget || !projectLinesLocal()) return open();
-    projectLinesMakingCanvas = true;
-    projectLinesPutAway();
-    void projectLinesRenderEntry();
-    return Promise.resolve(open()).finally(() => requestAnimationFrame(() => { projectLinesMakingCanvas = false; }));
-  };
-  // The panel fades while a stroke is being drawn over it, and comes back if the Canvas is still empty afterwards.
-  function projectLinesBindDrawing() {
-    const welcome = document.querySelector("#canvasWelcome"), viewport = document.querySelector("#viewport");
-    if (!welcome || !viewport) return;
-    // A new empty Canvas shows the panel again, with the projects as they are now.
-    // So does a Canvas that turns out to be kept from last time once it has loaded.
-    let shown = !welcome.hidden, covering = welcome.classList.contains("pls-kept");
-    new MutationObserver(() => {
-      const nowShown = !welcome.hidden, nowCovering = welcome.classList.contains("pls-kept");
-      if (nowShown && !shown && !projectLinesTarget && !projectLinesMakingCanvas) window.projectLinesWelcomeOpen = true;
-      if (nowShown && (nowShown !== shown || nowCovering !== covering)) void projectLinesRenderEntry();
-      shown = nowShown; covering = nowCovering;
-    }).observe(welcome, { attributes:true, attributeFilter:["hidden", "class"] });
-    let putAway = false;
-    // Over a kept Canvas the panel still covers it, so scrolling there does not move a Canvas you cannot see.
-    viewport.addEventListener("wheel", event => { if (!welcome.hidden && welcome.classList.contains("pls-kept") && !welcome.classList.contains("pls-drawing")) { event.preventDefault(); event.stopImmediatePropagation(); } }, { capture:true, passive:false });
-    // The app start page stays on the hand tool so clicking or dragging does not draw or dismiss the intro.
-    // If the user explicitly switches to a drawing tool and starts drawing on the Canvas, the panel fades and leaves.
-    viewport.addEventListener("pointerdown", event => {
-      if (welcome.hidden || event.target.closest?.("#projectLinesEntry :is(a,button,input,label)")) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      const canvasSurface = event.target === screen || Boolean(event.target.closest?.(".placed-content-input-region, .canvas-widget"));
-      if (state.viewMode || state.mode === "hand" || state.spacePan || event.altKey) {
-        if (welcome.classList.contains("pls-kept") && !welcome.classList.contains("pls-drawing") && canvasSurface) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        }
-        return;
-      }
-      if (!canvasSurface) return;
-      welcome.classList.add("pls-drawing");
-      if (window.projectLinesWelcomeOpen) {
-        window.projectLinesWelcomeOpen = false;
-        putAway = true;
-      }
-    }, true);
-    const lift = () => { welcome.classList.remove("pls-drawing"); if (putAway) { putAway = false; window.projectLinesWelcomeSync?.(); } };
-    addEventListener("pointerup", lift, true);
-    addEventListener("pointercancel", lift, true);
+    if (window.PenEchoCompanionProjectBridge?.enabled?.()) window.PenEchoCompanionProjectBridge.renderSidebar();
+    else side.hidden = true;
   }
   // ---------- An agent's drawing on the open Canvas ----------
   // The Canvas file says which text each agent-made Widget was last drawn from. The page hands that back with every save,
@@ -1560,6 +1451,29 @@
       }
     }
   }
+  // Save an example's prompt as an unsent Ask on this Canvas's line so the person can review it and pick Run.
+  async function projectLinesSaveExampleAsk({ text, title = "" }) {
+    if (!projectLinesCanAsk()) throw Error(projectLinesZh() ? "这张画布不在项目里。" : "This Canvas is not in a project.");
+    const target = projectLinesTarget;
+    await canvasDocumentsSettleDraft(5000, { finalize:true });
+    if (projectLinesTarget === target) await projectLinesSave({ picture:true });
+    const answer = await projectLinesJson(`/api/lines/projects/${encodeURIComponent(target.project)}/unsent`, {
+      text,
+      title,
+      canvas:target.source,
+      canvasView:projectLinesSeenRect(),
+      topic:projectLinesContextLineSlug() || "new",
+    });
+    if (!answer?.slug) throw Error(answer?.error || (projectLinesZh() ? "没能把示例提示保存到工作线。" : "Could not save the example prompt to the Line."));
+    if (projectLinesTarget !== target) return answer;
+    projectLinesAdoptLine(answer.slug);
+    const panel = projectLinesPanel;
+    if (panel.element) {
+      panel.frame.src = projectLinesPanelAddress(answer.step || "");
+      projectLinesPanelShow(true);
+    }
+    return answer;
+  }
   async function projectLinesAskOnLine({ text, title = "", agent = "" }) {
     if (!projectLinesCanAsk()) throw Error(projectLinesZh() ? "这张画布不在项目里。" : "This Canvas is not in a project.");
     const target = projectLinesTarget;
@@ -1964,40 +1878,14 @@
     return true;
   }
 
-  // ---------- PenEcho opened by itself ----------
-  // The Canvas page opened with nothing in its address, in the local app, starts on a new, blank Canvas in My Canvases: it has the rail,
-  // and it is kept in My Canvases from its first stroke. Only when the Projects pages are on this server, and only when this browser keeps
-  // nothing of the plain Canvas: no draft, no open document, no chat. Anything else, and the page stays exactly as it always was.
+  // ---------- Working-copy tracking and My Canvases blank helper ----------
   const PROJECT_LINES_DOCS_KEY = "penecho-lines-docs", PROJECT_LINES_BLANK_KEY = "penecho-lines-blank";
-  const projectLinesAlone = window.projectLinesAlone === true && !projectLinesTarget && projectLinesLocal();
-  // Whether the opening stays on the Canvas welcome or continues to Projects.
-  // What greets you on a Canvas waits for it (maybeStartOnboarding in core.js): the Canvas this page lands on does the greeting.
-  let projectLinesStayed = projectLinesAlone ? null : true, projectLinesStays = null;
-  const projectLinesStaying = projectLinesAlone ? new Promise(resolve => { projectLinesStays = resolve; }) : Promise.resolve(true);
   function projectLinesKnownDocs() {
     try { const list = JSON.parse(localStorage.getItem(PROJECT_LINES_DOCS_KEY) || "[]"); return Array.isArray(list) ? list.filter(id => typeof id === "string") : []; } catch { return []; }
   }
   // The copy this browser holds of a project's Canvas is only its working copy: the Canvas itself is in the project's folder.
   function projectLinesRememberDoc(id) {
     try { localStorage.setItem(PROJECT_LINES_DOCS_KEY, JSON.stringify([id, ...projectLinesKnownDocs().filter(known => known !== id)].slice(0, 300))); } catch { /* It is then taken for a draft, and the page stays as it was. */ }
-  }
-  function projectLinesKeptInProject(doc, known) {
-    if (known.has(doc.id) || /^lines-/.test(String(doc.stored?.item?.id || ""))) return true;
-    try { return localStorage.getItem(`penecho-lines-unsaved:${doc.id}`) !== null; } catch { return false; }
-  }
-  function projectLinesWorkingOnCanvas() {
-    return canvasDocumentsDraftBusy() || mcpRuntime.wanted || mcpRuntime.socket || mcpRuntime.sessions.size ||
-      typeof canvasAgent !== "undefined" && (canvasAgent.running || canvasAgent.requestPending);
-  }
-  function projectLinesNothingKept() {
-    if (!canvasDocumentsDraft.ready || canvasDocumentsDraftHasContent() || projectLinesWorkingOnCanvas() || state.currentSnapshotId || state.currentSnapshotName) return false;
-    if (typeof canvasAgent !== "undefined" && canvasAgent.currentConversation?.items?.length) return false;
-    const known = new Set(projectLinesKnownDocs());
-    for (const doc of canvasDocuments.records.values()) {
-      if (canvasDocumentsIsActive(doc)) { if (doc.stored && !canvasDocumentsIsEmptyPlaceholder(doc) || doc.locator || doc.savedAt || doc.hasUserHistory || doc.agentDraft) return false; }
-      else if (!projectLinesKeptInProject(doc, known)) return false;
-    }
-    return true;
   }
   async function projectLinesJson(path, body) {
     const response = await projectLinesFetch(path, { method:body ? "POST" : "GET", credentials:"same-origin", headers:{ accept:"application/json", ...(body ? { "content-type":"application/json" } : {}) }, ...(body ? { body:JSON.stringify(body) } : {}) });
@@ -2036,43 +1924,6 @@
       if (button) button.disabled = false;
       setStatus(String(error?.message || error));
     }
-  }
-  async function projectLinesStartAlone() {
-    const opening = window.PenEchoOpening, desktopLaunch = opening?.desktopLaunch;
-    const startingUrl = location.href, startingCommit = canvasDocumentsDraft.commitVersion;
-    let address = "";
-    try {
-      const listed = await (window.projectLinesFirstAnswer || window.projectLinesFirstList);
-      if (listed && Array.isArray(listed.projects)) {
-        const own = listed.projects.some(p => !p.example && !p.myCanvases && !p.archived);
-        if (desktopLaunch) {
-          // Stored Canvas recovery stays available, independently of the desktop's starting page.
-          if (own) address = `/projects.html?${new URLSearchParams({ desktopLaunch })}`;
-        } else {
-          await canvasDocumentsStartDraft(true);
-          if (own && projectLinesNothingKept()) address = "/projects.html";
-        }
-      }
-    } catch { address = ""; }
-    // A slow project list or opening can finish after the user has started working on this Canvas.
-    if (address) {
-      await opening?.settled();
-      if (desktopLaunch && (location.href !== startingUrl || !window.projectLinesWelcomeOpen ||
-          canvasDocumentsDraft.commitVersion !== startingCommit || projectLinesWorkingOnCanvas())) address = "";
-    }
-    projectLinesStayed = !address;
-    projectLinesStays(projectLinesStayed);
-    if (address) location.replace(address);
-    else {
-      window.projectLinesCover?.lift();
-      if (desktopLaunch) opening.ready();
-    }
-  }
-  if (projectLinesAlone) {
-    // A tab that last showed a project's Canvas does not bring its working copy back as a plain Canvas: that Canvas is in its folder.
-    try { const key = canvasDocumentsDraftStorageKey(), last = sessionStorage.getItem(key); if (last && projectLinesKnownDocs().includes(last)) sessionStorage.removeItem(key); } catch { /* It is then taken for a draft, and the page stays as it was. */ }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void projectLinesStartAlone(); }, { once:true });
-    else void projectLinesStartAlone();
   }
 
   window.PenEchoCanvasNavGo = dir => {
@@ -2207,6 +2058,10 @@
         }
       }
       projectLinesRenderContextStrip();
+      const example = String(next.example || "");
+      if (example) {
+        requestAnimationFrame(() => { void window.PenEchoExamples?.open(example, { here:true }); });
+      }
     } catch (error) {
       if (stop.aborted) return;
       const banner = document.createElement("div"), message = document.createElement("span"), back = document.createElement("a"), retry = document.createElement("button");
@@ -2275,12 +2130,7 @@
     if (projectLinesTarget?.draft) document.body.classList.add("project-lines-draft");
     // A Canvas that belongs to a project has its line beside it, where the Agent was.
     if (projectLinesTarget) document.body.classList.add("project-lines-canvas");
-    // Opened on its own, not to draw something for a project: PenEcho Lines comes first. So it does on a first open.
-    window.projectLinesWelcomeOpen = (!projectLinesTarget || projectLinesTarget.first) && projectLinesLocal();
-    window.projectLinesWelcomeSync?.();
-    if (window.projectLinesWelcomeOpen && !state.viewMode && state.mode === "pen") resetCanvasDefaultMode();
-    void projectLinesRenderEntry();
-    projectLinesBindDrawing();
+    projectLinesRenderEntry();
     if (!projectLinesLocal()) { links.forEach(link => { link.hidden = true; }); window.projectLinesCover?.lift(); return; }
     // The rail is there from the start, so there is a way out even when the Canvas does not open.
     const railed = projectLinesBindRail();
@@ -2338,5 +2188,3 @@
   // The rail comes with the page, not once every picture on it has loaded: it is beside the Canvas from the first moment, as on the Projects page.
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { projectLinesBindRail(); }, { once:true });
   else projectLinesBindRail();
-  // PenEcho Lines is drawn as soon as the page is there, not once every picture has loaded.
-  if (document.documentElement.classList.contains("pls-first")) document.addEventListener("DOMContentLoaded", () => { void projectLinesRenderEntry(); }, { once:true });

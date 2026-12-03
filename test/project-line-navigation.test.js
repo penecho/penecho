@@ -69,17 +69,13 @@ test("Back returns Orchestrator Line and Work visits to their session list", () 
     c.S.route.step = step ? 'work-2' : undefined;
     c.run("syncHash(true); render()");
     if (step) c.run("go({view:'doc', doc:'notes.md'}); ACT['doc-back']()");
-    const back = button('.lp-back');
-    activate(back);
+    c.ACT['line-back']();
     assert.equal(c.location.hash, '#a/orchestrator');
-    assert.equal(back.textContent, 'Orchestrator');
     assert.ok(button(selector));
     assert.equal(view.scrollTop, 370);
   }
   c.run("go({view:'home'}); ACT['open-line']({ dataset:{line:'one'} })");
-  const back = button('.lp-back');
-  assert.equal(back.textContent, c.S.data.a.name);
-  activate(back);
+  c.ACT['line-back']();
   assert.equal(c.location.hash, '#a');
 });
 
@@ -308,6 +304,7 @@ test("legacy drafts migrate once only when the last project and explicit line id
 
 test("drawing and reload preserve other projects' attachment drafts", async () => {
   const c = setup(), composer = read("composer.js");
+  c.saveComposerCarets = () => {};
   c.run(composer.slice(composer.indexOf("const BOXES_KEY"), composer.indexOf("// A Canvas kept beside")));
   c.S.comp.a = { project:"a", text:"A", files:[{ name:"a.txt", path:"a.txt" }], flags:{} };
   c.S.comp.b = { project:"b", text:"B", files:[{ name:"b.txt", path:"b.txt" }, { name:"upload.txt", blob:{} }], flags:{} };

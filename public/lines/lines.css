@@ -133,25 +133,33 @@ html[data-desktop] .projbar,
 html[data-desktop] .lp-head,
 html[data-desktop] .lp-side-top { -webkit-app-region: drag; }
 html[data-desktop] :is(.rail-top, .projbar, .lp-head, .lp-side-top) :is(button, a, input, select, textarea, [role="button"], .no-drag) { -webkit-app-region: no-drag; }
-/* A popup opens below the window's own bar (the Mac's traffic lights, Windows' buttons) and never over it: there, a click moves the window. */
+/* A popup opens below the top bar (and the window's own bar: Mac's traffic lights, Windows' buttons) and never covers it. */
+:root { --top-bar: 46px; }
+body.is-full { --top-bar: 54px; }
+html.is-embed { --top-bar: 0px; }
 html[data-desktop="win32"], html[data-desktop="darwin"]:not(.is-desktop-fullscreen) { --win-bar: 46px; }
-html[data-desktop] #lightbox { padding-top: max(18px, calc(var(--win-bar, 0px) + 8px)); }
-html[data-desktop] .sysm-layer { padding-top: max(28px, calc(var(--win-bar, 0px) + 12px)); }
-html[data-desktop] .sw-overlay { padding-top: max(7vh, calc(var(--win-bar, 0px) + 8px)); }
-html[data-desktop] .lp-panel.is-popped { top: var(--win-bar, 0px); }
-html[data-desktop] :is(.line-command-dialog, .token-proof-dialog) { top: var(--win-bar, 0px); max-height: calc(100dvh - var(--win-bar, 0px) - 32px); }
+html:not(.is-embed) :is(#lightbox, .sysm-layer, .sw-overlay, .pld-back, .lp-panel-backdrop) { top: var(--top-bar, 0px); }
+html:not(.is-embed) .lp-panel.is-popped { top: var(--top-bar, 0px); max-height: calc(var(--lines-viewport-dynamic-height, 100dvh) - var(--top-bar, 0px) - 32px); }
+html:not(.is-embed) :is(.line-command-dialog, .token-proof-dialog) { top: var(--top-bar, 0px); max-height: calc(var(--lines-viewport-dynamic-height, 100dvh) - var(--top-bar, 0px) - 32px); }
+html:not(.is-embed) :is(.line-command-dialog, .token-proof-dialog)::backdrop { top: var(--top-bar, 0px); }
+html:not(.is-embed) .project-lines-error { top: max(16px, calc(var(--top-bar, 0px) + 10px)); }
 /* What lies under a popup or floating panel must not take its clicks either. The bar itself still moves the window. */
 html[data-desktop] :is(#lightbox > *, .sw-panel, .sysm, .menu, dialog, .pld, .lp-panel, .lp-panel.is-popped, .lp-review-pop) { -webkit-app-region: no-drag; }
 html[data-desktop]:has(#lightbox:not([hidden]), #switcher:not([hidden]), dialog[open], .sysm-layer, .pld-back, .lp-panel.is-popped) :is(.rail-top, .lp-head, .lp-side-top) { -webkit-app-region: no-drag; }
+html[data-desktop] .step-top { -webkit-app-region: drag; }
+html[data-desktop] .step-top :is(button, a, input, select, textarea, [role="button"], .no-drag) { -webkit-app-region: no-drag; }
+html[data-desktop]:has(#lightbox:not([hidden]), #switcher:not([hidden]), dialog[open], .sysm-layer, .pld-back, .lp-panel.is-popped) .step-top { -webkit-app-region: no-drag; }
 html[data-desktop="darwin"]:not(.is-desktop-fullscreen) .rail { --rail-pad-top: 40px; }
 html[data-desktop="darwin"]:not(.is-desktop-fullscreen) body.projects-hidden .projbar,
 html[data-desktop="darwin"]:not(.is-desktop-fullscreen) body.projects-hidden .lp-side-top,
-html[data-desktop="darwin"]:not(.is-desktop-fullscreen) body.projects-hidden .lp.folded .lp-head { padding-left: 84px; }
+html[data-desktop="darwin"]:not(.is-desktop-fullscreen) body.projects-hidden .lp.folded .lp-head,
+html[data-desktop="darwin"]:not(.is-desktop-fullscreen) .step-top { padding-left: 84px; }
 /* Windows' own buttons stay 138px wide whatever the page size, so the space kept for them is divided by it. Only the top row meets them. */
 html[data-window-scale="90"] { --window-scale: .9; }
 html[data-window-scale="110"] { --window-scale: 1.1; }
 html[data-window-scale="120"] { --window-scale: 1.2; }
 html[data-desktop="win32"] .projbar { padding-right: calc(138px / var(--window-scale, 1) + 10px); }
+html[data-desktop="win32"] .step-top { padding-right: calc(138px / var(--window-scale, 1) + 10px); }
 /* Back from a Canvas the page settles into place. Only the page moves: the sidebar stays where it was (PE-586). */
 body.zoomed-in #view { animation: zoomed-in .26s cubic-bezier(.2,.8,.2,1); }
 @keyframes zoomed-in { from { opacity: .3; transform: scale(1.015); } }
@@ -1334,7 +1342,13 @@ details.at:not([open]) > .at-body { display: none; }
 .at-group[open] > summary .at-group-chev { transform: rotate(90deg); }
 .at-group.is-running > summary { color: var(--c-run-label); }
 .at-group-thumbs { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-left: auto; }
-.at-group-more { font-size: 12px; font-weight: 560; color: var(--ink3); font-variant-numeric: tabular-nums; margin-right: 1px; }
+.at-group-more { font-size: 12px; font-weight: 560; color: var(--ink3); font-variant-numeric: tabular-nums; margin-right: 1px; padding: 2px 3px; border: 0; border-radius: 5px; background: none; font-family: inherit; line-height: 1.2; cursor: zoom-in; }
+.at-group-more:hover { color: var(--ink); background: var(--soft); }
+.at-thumb { display: block; flex: none; padding: 0; border: 0; border-radius: 5px; background: none; cursor: zoom-in; }
+.at-thumb img { transition: border-color .12s ease, box-shadow .12s ease; }
+.at-thumb:hover img { border-color: var(--ink3); box-shadow: 0 1px 4px rgba(15, 23, 42, .14); }
+.at-thumb:focus-visible, .at-group-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.at-pictures a { cursor: zoom-in; }
 .at-group-thumb { display: block; width: 38px; height: 24px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); background: var(--soft); }
 .at-group-body { display: flex; flex-direction: column; margin: 8px 0 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .at-group-body > .at + .at { border-top: 1px solid var(--line); }

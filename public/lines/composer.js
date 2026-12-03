@@ -62,6 +62,7 @@ const IMAGE_TYPE = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:
 function askIntoBox(p, key, l, s, { text, files }) {
   const c = comp(key);
   c.text = [c.text.trim(), text === 'See the picture.' ? '' : text].filter(Boolean).join('\n\n');
+  delete c.caret;
   for (const f of files) {
     if (c.files.some(x => x.path === f.path)) continue;
     const type = f.image ? IMAGE_TYPE[f.path.split('.').pop().toLowerCase()] || 'image/png' : '', source = f.image ? canvasByPath(p, f.path)?.source : '';
@@ -71,13 +72,53 @@ function askIntoBox(p, key, l, s, { text, files }) {
   for (const r of s.refers || []) if (r.step && !c.refers.some(x => x.step === r.step)) c.refers.push({ line:l.id, step:r.step, label:r.label, words:r.words });
   if (s?.make && !c.flags.make) c.flags.make = s.make;
 }
+function saveComposerCaret(ta, c) {
+  if (!ta || !c || typeof ta.selectionStart !== 'number' || typeof ta.selectionEnd !== 'number') return;
+  if (ta.value !== c.text) return;
+  if (!ta.value) { delete c.caret; return; }
+  c.caret = { start:ta.selectionStart, end:ta.selectionEnd, dir:ta.selectionDirection || 'none', top:ta.scrollTop || 0 };
+}
+function saveComposerCarets(root = document) {
+  for (const form of $$('.composer', root)) {
+    const key = form.dataset?.comp, ta = $('.cmp-input', form);
+    if (!key || !ta || !S.comp[key]) continue;
+    if (document.activeElement === ta || ta.dataset?.caretReady === '1') saveComposerCaret(ta, S.comp[key]);
+  }
+}
+function focusComposerInput(ta, { preventScroll = false, fallbackEnd = true } = {}) {
+  if (!ta) return;
+  const form = ta.closest?.('.composer'), key = form?.dataset?.comp, c = key ? comp(key) : null;
+  if (c && document.activeElement === ta && ta.dataset?.caretReady === '1') {
+    saveComposerCaret(ta, c);
+    return;
+  }
+  const saved = c?.caret && typeof c.caret.start === 'number' && typeof c.caret.end === 'number' ? { ...c.caret } : null;
+  ta.focus(preventScroll ? { preventScroll:true } : undefined);
+  const len = ta.value.length;
+  if (len > 0) {
+    if (saved) {
+      const start = Math.max(0, Math.min(len, saved.start));
+      const end = Math.max(0, Math.min(len, saved.end));
+      try { ta.setSelectionRange?.(start, end, saved.dir || 'none'); } catch {}
+      if (typeof saved.top === 'number') ta.scrollTop = saved.top;
+    } else if (fallbackEnd) {
+      try { ta.setSelectionRange?.(len, len); } catch {}
+      ta.scrollTop = ta.scrollHeight;
+    }
+  }
+  if (ta.dataset) ta.dataset.caretReady = '1';
+  if (c) saveComposerCaret(ta, c);
+}
 function focusBox(form) {
   const input = form && $('.cmp-input', form); if (!input) return;
-  input.value = comp(form.dataset.comp).text;
+  const c = comp(form.dataset.comp);
+  input.value = c.text;
   syncComposer(form);
   input.focus();
   input.setSelectionRange(input.value.length, input.value.length);
   input.scrollTop = input.scrollHeight;
+  if (input.dataset) input.dataset.caretReady = '1';
+  saveComposerCaret(input, c);
 }
 // A picture in the box opens its preview on click; "Click to draw on it" opens the Canvas. The Canvas cannot open every kind of image, such as an SVG.
 const DRAWABLE = /^image\/(png|jpe?g|webp|gif|bmp)$/i;
@@ -141,7 +182,12 @@ ACT['cmp-send-pick'] = el => {
 };
 // The things that go into a message, and what to make, behind one +. Typing / still opens the quick starts.
 ACT['cmp-plus'] = el => {
-  const form = el.closest('.composer'), whole = form.dataset.preview === '1', later = act => () => setTimeout(() => ACT[act](el), 0);
+  const form = el.closest('.composer');
+  if (form?.dataset.on === 'newline' && form.closest?.('.qs-dock')?.querySelector?.('#qsAdd') && typeof qsSetAddOpen === 'function') {
+    qsSetAddOpen(!QS.addOpen, { focus:false });
+    return;
+  }
+  const whole = form.dataset.preview === '1', later = act => () => setTimeout(() => ACT[act](el), 0);
   const extra = whole && typeof makePlusItems === 'function' ? makePlusItems(form) : [];
   openMenu(el, [
     { label:'Add images or files', icon:'clip', fn:() => ACT['cmp-attach'](el) },
@@ -192,7 +238,7 @@ function guessTitle(text, files = []) {
 // What the box held, and the box empty again for the next thing.
 function takeBox(key) {
   const c = comp(key), took = { text:c.text, files:[...c.files], refers:[...(c.refers || [])], make:c.flags.make || null, prefer:c.flags.prefer, preferVersion:c.preferVersion };
-  c.text = ''; c.files = []; c.refers = []; c.flags = { ...c.defaults }; c.cmd = null; c.panel = null; delete c.auto;
+  c.text = ''; c.files = []; c.refers = []; c.flags = { ...c.defaults }; c.cmd = null; c.panel = null; delete c.auto; delete c.caret;
   const live = $$('.composer').find(x => x.dataset.comp === key);
   if (live) { $('.cmp-input', live).value = ''; syncComposer(live); }
   return took;
@@ -202,6 +248,7 @@ function backInBox(key, took) {
   const c = comp(key), back = c.back && c.text.startsWith(c.back) ? c.back : '', since = c.text.slice(back.length).trim();
   c.back = [back.trim(), took.text.trim()].filter(Boolean).join('\n\n');
   c.text = [c.back, since].filter(Boolean).join('\n\n'); c.files = [...c.files.filter(f => !took.files.includes(f)), ...took.files]; c.refers = [...took.refers, ...(c.refers || [])];
+  delete c.caret;
   if (took.prefer && !c.flags.prefer && took.preferVersion === c.preferVersion) c.flags.prefer = took.prefer;
   if (took.make && !c.flags.make) c.flags.make = took.make;
   const live = $$('.composer').find(x => x.dataset.comp === key);
@@ -215,10 +262,10 @@ function savingStation(kind, text, took, sent) {
     pendingFiles:took.files.map(f => ({ name:f.name, image:/^image\//.test(f.type || '') || /\.(png|jpe?g|gif|webp|svg)$/i.test(f.name), url:f.url || '' })),
     files:[], pictures:[], detail:'', diff:null, now:'', why:'' };
 }
-function savingLine(p, station, took, status, offMain = false) {
+function savingLine(p, station, took, status, offMain = false, { branch = '', newBranchFrom = '' } = {}) {
   const id = savingId(), at = Date.now(), ask = station.kind === 'ask';
   return { readRevision:'', createdAt:at, updatedAt:at, lastActivityAt:at, pinned:false, id, slug:id, code:'', title:guessTitle(station.text, took.files), parent:'', parts:[], partList:[], mergedInto:'', mergedFrom:[], titleBy:'',
-    topicHash:'', area:'Work', priority:2, labels:['Work'], agent:'', branch:'', noBranch:true, offMain, base:'', newBranchFrom:'', commit:'', combined:'', mergeInto:'', mergeOf:'', landed:false, closed:false, archived:false,
+    topicHash:'', area:'Work', priority:2, labels:['Work'], agent:'', branch, noBranch:!branch, offMain, base:'', newBranchFrom, commit:'', combined:'', mergeInto:'', mergeOf:'', landed:false, closed:false, archived:false,
     queued:status === 'not-started', status, statusAt:at, asking:null, diff:null, running:false, runAgent:'', runStarted:0, workdir:'', folder:p.docsPath || '', activitySeq:0, started:station.when, source:'', elsewhere:false,
     conversation:null, conversations:{}, ask:{ text:ask ? station.text : '', when:station.when, who:'you', via:station.via, files:[], later:[] }, stations:[], questions:[], decided:[], handoffs:[], result:{ text:'', files:[] }, pictures:[], topicPath:'', landedAt:'', arrow:'', removed:[] };
 }
@@ -231,8 +278,8 @@ function putStation(l, s) {
 }
 // On the page now: on the line you are on, or as the first thing on a new line, which opens.
 // A new line chosen Off main stands there from the first moment.
-function showAtOnce(p, { kind, text, took, here = null, sent = false, status = '', offMain = false, open = true }) {
-  const station = savingStation(kind, text, took, sent), e = { project:p.id, station, line:null, lineId:here?.id || '', at:Date.now() };
+function showAtOnce(p, { kind, text, took, here = null, sent = false, status = '', offMain = false, branch = '', newBranchFrom = '', open = true, orchestrator = false, agent = '', work = false, fromQuickStart = false, noProject = false }) {
+  const station = savingStation(kind, text, took, sent), e = { project:p.id, station, line:null, lineId:here?.id || '', at:Date.now(), fromQuickStart:Boolean(fromQuickStart), noProject:Boolean(noProject), extraStations:[] };
   // Mark finished & reviewed shows with the rest of the card, as the server will say (not on an archived line); a click before the save lands waits for it (whenSaved).
   station.canFinishUnsent = station.unsent && !['closed', 'landed'].includes(here?.status);
   if (here) {
@@ -241,13 +288,27 @@ function showAtOnce(p, { kind, text, took, here = null, sent = false, status = '
     if (S.cur === p.id && S.route.view === 'line' && S.route.line === here.id) { refreshAfterChange(); scrollToItem(station.id); }
     return e;
   }
-  const l = savingLine(p, station, took, status || (kind === 'ask' ? 'waiting' : 'notes'), offMain);
+  const l = savingLine(p, station, took, status || (kind === 'ask' ? 'waiting' : 'notes'), offMain, { branch, newBranchFrom });
+  if (orchestrator) l.orchestratorRef = l.id;
   putStation(l, station);
-  withFinishedStop(l); settleEnd(l);
+  if (work) {
+    const at = Date.now();
+    const work1 = { id:'work-1', index:1, kind:'work', label:'Work 1', canvas:'', held:null, state:'active', off:'', asked:false, unsent:false,
+      canFinishUnsent:false, finishedAsk:false, reviewed:false, toReview:false, isTodo:false, agent:agent || '', took:'', when:station.when, via:'',
+      text:'', out:'', wait:false, refers:[], make:null, files:[], pictures:[], detail:'', diff:null, now:'Starting…', why:'', finished:false };
+    putStation(l, work1);
+    Object.assign(l, { running:true, agent:agent || '', runAgent:agent || '', runStarted:at, status:'working', statusAt:at, queued:false });
+    e.extraStations.push(work1);
+  }
+  if (typeof withFinishedStop === 'function') withFinishedStop(l);
+  if (typeof settleEnd === 'function') settleEnd(l);
   e.line = l; e.lineId = l.id;
   p.lines = [l, ...p.lines];
   SAVING.push(e);
-  if (open) go({ view:'line', line:l.id });
+  if (open) {
+    if (S.route?.view === 'newline' && $('#qsRoot')) S.qsLaunch = { projectId:p.id, line:l.id, at:Date.now() };
+    go({ view:'line', line:l.id });
+  }
   return e;
 }
 // Every state that arrives, until it holds what was saved: lines and nodes still on their way are put back, so a poll never takes them off the page.
@@ -256,22 +317,33 @@ function keepSaving(p) {
   for (const e of [...SAVING]) {
     if (e.project !== p.id) continue;
     const l = allLines(p).find(x => x.id === e.lineId);
+    const hasExtra = !e.extraStations?.length || (l && e.extraStations.every(ex => stationById(l, ex.id)));
     // The server's own state holds it now, or it has been answered for long enough that the file must have been changed since.
-    if (e.saved && l && (e.saved.step ? stationById(l, e.saved.step) : true) || (e.saved && Date.now() - e.saved.at > 20000)) {
+    if (e.saved && l && (e.saved.step ? stationById(l, e.saved.step) : true) && hasExtra || (e.saved && Date.now() - e.saved.at > 20000)) {
       if (typeof HOSTED !== 'undefined' && HOSTED?.shared) {
         for (const file of e.station.pendingFiles || []) if (file.url?.startsWith('blob:')) URL.revokeObjectURL(file.url);
       }
       SAVING.splice(SAVING.indexOf(e), 1); landed = true; continue;
     }
-    if (!l) { if (e.line) { e.line.stations = []; putStation(e.line, e.station); withFinishedStop(e.line); settleEnd(e.line); p.lines = [e.line, ...p.lines]; } continue; }
+    if (!l) {
+      if (e.line) {
+        e.line.stations = [];
+        putStation(e.line, e.station);
+        for (const extra of e.extraStations || []) putStation(e.line, extra);
+        withFinishedStop(e.line); settleEnd(e.line);
+        p.lines = [e.line, ...p.lines];
+      }
+      continue;
+    }
     if (!l.stations.includes(e.station) && !stationById(l, e.station.id)) putStation(l, e.station);
+    for (const extra of e.extraStations || []) if (!l.stations.includes(extra) && !stationById(l, extra.id)) putStation(l, extra);
   }
   return landed;
 }
 function moveKey(map, from, to) { if (map && from in map) { map[to] = map[from]; delete map[from]; } }
 // The server has it: the line and the node take the names it gave, on the page, in the address, and wherever this browser keeps them.
 function settleSaving(e, saved, key) {
-  const p = project(e.project), slug = saved.slug, step = saved.step || '', oldLine = e.lineId, oldStep = e.station.id;
+  const p = project(e.project), slug = saved.slug || saved.line, step = saved.step || '', oldLine = e.lineId, oldStep = e.station.id;
   e.saved = { slug, step, at:Date.now() };
   SAVED.set(oldLine, slug); if (step) SAVED.set(oldStep, step);
   for (const x of SAVING) if (x.lineId === oldLine) x.lineId = slug;
@@ -308,17 +380,28 @@ function settleSaving(e, saved, key) {
   }
   if (S.cur === e.project) refreshAfterChange();
   refreshBehind(e.project);
+  if (S.cur === e.project && S.route.view === 'line' && S.route.line === slug && !S.flying && typeof pollActivity === 'function') pollActivity();
 }
 // A save that failed takes its node off the page, and a line it started goes with it. What you wrote is back in the box.
 function dropSaving(e, error, key, took) {
-  SAVING.splice(SAVING.indexOf(e), 1);
+  const idx = SAVING.indexOf(e);
+  if (idx >= 0) SAVING.splice(idx, 1);
   const p = project(e.project), l = p && lineById(p, e.lineId);
-  if (l) l.stations = l.stations.filter(s => s !== e.station);
+  if (l) l.stations = l.stations.filter(s => s !== e.station && !(e.extraStations || []).includes(s));
   const gone = Boolean(e.line && l === e.line);
   if (gone) for (const list of ['lines', 'landed', 'backlog']) p[list] = p[list].filter(x => x !== l);
   const onIt = S.cur === e.project && S.route.view === 'line' && S.route.line === e.lineId;
-  backInBox(gone || !l ? `home-${e.project}` : key, took);
-  if (onIt && gone) go({ view:'home' }, { replace:true });
+  const fromQuick = Boolean(e.fromQuickStart || key === 'quick-start');
+  backInBox(fromQuick ? key : (gone || !l ? `home-${e.project}` : key), took);
+  if (p?.provisional && !SAVING.some(x => x.project === e.project)) delete S.data[e.project];
+  if (onIt && gone) {
+    if (fromQuick && typeof openQuickStart === 'function') {
+      if (typeof endFlight === 'function') endFlight();
+      void openQuickStart({ projectId:e.noProject ? '' : e.project, noProject:Boolean(e.noProject) });
+    } else {
+      go({ view:'home' }, { replace:true });
+    }
+  }
   else if (S.cur === e.project) refreshAfterChange();
   toast(error.message);
 }
@@ -357,7 +440,7 @@ function whenAskSaved(projectId, line, step, run) {
   ready();
 }
 // A click on something not saved yet happens once it is, with the names the server gave. Going somewhere on the page never waits.
-const GOES_ONLY = new Set(['open-line', 'open-step', 'row-open', 'peek-line', 'line-back', 'doc-back', 'next-open', 'find-open']);
+const GOES_ONLY = new Set(['open-line', 'open-step', 'row-open', 'peek-line', 'line-back', 'doc-back', 'next-open', 'find-open', 'line-stop', 'line-work', 'line-fold', 'line-side', 'panel-close', 'panel-pop', 'panel-details']);
 function whenSaved(el, run) {
   if (GOES_ONLY.has(el.dataset.act) || ['unsent-run-auto', 'unsent-run-pick', 'unsent-paste-pick'].includes(el.dataset.act)) return false;
   const page = el.closest?.('#linePage'), waits = isSaving(el.dataset.line) || isSaving(el.dataset.step) || (page && !el.closest('.composer') && isSaving(S.route.line));
@@ -654,11 +737,13 @@ const startFrom = form => openMenu(form, [{ head:'Start from' }, ...TOPIC_TEMPLA
 function applyCommand(form, cmd) {
   const k = COMMANDS.find(x => x.cmd === cmd), key = form.dataset.comp, c = comp(key), ta = $('.cmp-input', form);
   $(`#slash-${key}`, form).hidden = true; form.dataset.slash = '';
-  if (k.instant === 'canvas') { c.text = ''; c.cmd = null; ta.value = ''; newCanvas(); return; }
-  if (k.instant === 'topic') { c.text = ''; c.cmd = null; ta.value = ''; startFrom(form); return; }
-  if (k.make || k.meetcue) { c.text = ''; c.cmd = null; ta.value = ''; if (k.make) chooseMake(form, k.make.kind, k.make.sub); else ACT['make-meetcue'](ta); return; }
+  if (k.instant === 'canvas') { c.text = ''; c.cmd = null; delete c.caret; ta.value = ''; newCanvas(); return; }
+  if (k.instant === 'topic') { c.text = ''; c.cmd = null; delete c.caret; ta.value = ''; startFrom(form); return; }
+  if (k.make || k.meetcue) { c.text = ''; c.cmd = null; delete c.caret; ta.value = ''; if (k.make) chooseMake(form, k.make.kind, k.make.sub); else ACT['make-meetcue'](ta); return; }
   c.cmd = k.cmd.slice(1); c.text = k.text; ta.value = k.text; syncComposer(form);
   ta.focus(); ta.setSelectionRange(k.text.length, k.text.length);
+  if (ta.dataset) ta.dataset.caretReady = '1';
+  saveComposerCaret(ta, c);
 }
 async function addFiles(key, list, { drawing = false } = {}) {
   const c = comp(key), arr = [...list];
@@ -703,11 +788,23 @@ function wireComposers(root = document) {
       pick.onchange = () => { addFiles(key, pick.files); pick.value = ''; };
       $('[data-draw-note]', form).onclick = event => hostedDrawNote(key, event.currentTarget);
     }
+    const trackCaret = () => {
+      if (ta.dataset) ta.dataset.caretReady = '1';
+      saveComposerCaret(ta, c);
+    };
     ta.addEventListener('input', () => {
       c.text = ta.value;
+      trackCaret();
       if (!c.text.trim()) c.cmd = null;
       form.dataset.sel = 0;
       syncComposer(form); if (!sharedNote) renderSlash(form);
+    });
+    for (const ev of ['keyup', 'mouseup', 'select']) ta.addEventListener(ev, trackCaret);
+    ta.addEventListener('blur', () => {
+      if (ta.dataset?.caretReady === '1' || ta.selectionStart > 0 || ta.selectionEnd > 0 || !c.caret) trackCaret();
+    });
+    ta.addEventListener('scroll', () => {
+      if (ta.dataset?.caretReady === '1' && c.caret) c.caret.top = ta.scrollTop || 0;
     });
     ta.addEventListener('keydown', e => {
       if (c.sending) { if (e.key === 'Enter') e.preventDefault(); return; }
@@ -757,7 +854,7 @@ function sendComposer(form) {
   const payload = { text, files: c.files, refers: (c.refers || []).map(r => r.step), quotes: [...(c.refers || [])], box: key, flags: c.flags, cmd: c.cmd, marks };
   // Your words stay in the box until they have really been saved.
   Promise.resolve().then(() => SEND[form.dataset.on]?.(payload)).then(() => {
-    c.text = ''; c.files = []; c.refers = []; c.flags = { ...c.defaults }; c.cmd = null;
+    c.text = ''; c.files = []; c.refers = []; c.flags = { ...c.defaults }; c.cmd = null; delete c.caret;
     // Sending may have redrawn the page, so clear whichever box now shows these words.
     const live = $$('.composer').find(x => x.dataset.comp === form.dataset.comp);
     if (live) { const input = $('.cmp-input', live); input.value = ''; syncComposer(live); input.focus(); }
@@ -766,7 +863,9 @@ function sendComposer(form) {
 const SEND = {};
 // ---------- Drawing goes as far as the box, and never further by itself ----------
 const BOXES_KEY = 'penecho-lines-boxes', DRAWING_KEY = 'penecho-lines-drawing';
-const storedBox = c => ({ project:c.project, text:c.text || '', refers:c.refers || [], flags:c.flags || {}, cmd:c.cmd || null, files:c.files.filter(f => f.path || f.draftKey).map(({ blob, url, ...f }) => f) });
+const storedCaret = c => (c.text && c.caret && typeof c.caret.start === 'number' && typeof c.caret.end === 'number'
+  ? { start:c.caret.start, end:c.caret.end, dir:c.caret.dir || 'none', top:typeof c.caret.top === 'number' ? c.caret.top : 0 } : null);
+const storedBox = c => ({ project:c.project, text:c.text || '', refers:c.refers || [], flags:c.flags || {}, cmd:c.cmd || null, ...(storedCaret(c) ? { caret:storedCaret(c) } : {}), files:c.files.filter(f => f.path || f.draftKey).map(({ blob, url, ...f }) => f) });
 function pendingDrawing() {
   if (typeof EMBED !== 'undefined' && EMBED) return null;
   try { return JSON.parse(sessionStorage.getItem(DRAWING_KEY) || 'null'); } catch { return null; }
@@ -790,6 +889,7 @@ function uploadBoxes(p) {
 }
 function rememberBoxes() {
   if (EMBED) return;
+  saveComposerCarets();
   try {
     const boxes = {};
     for (const [key, c] of Object.entries(S.comp)) {
@@ -812,7 +912,7 @@ async function restoreBoxes() {
     const boxes = JSON.parse(sessionStorage.getItem(BOXES_KEY) || '{}');
     const restoring = [];
     for (const [key, saved] of Object.entries(boxes)) {
-      S.comp[key] = { project:saved.project, text:saved.text || '', files:saved.files || [], refers:saved.refers || [], flags:saved.flags || {}, cmd:saved.cmd || null };
+      S.comp[key] = { project:saved.project, text:saved.text || '', files:saved.files || [], refers:saved.refers || [], flags:saved.flags || {}, cmd:saved.cmd || null, ...(saved.caret ? { caret:saved.caret } : {}) };
       if (key.startsWith('orch-')) for (const file of S.comp[key].files) {
         if (file.draftKey && !file.path) restoring.push(restoreOrchFile(file).catch(() => toast(`Could not restore ${file.name}. Reattach it if needed.`)));
       }

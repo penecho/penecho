@@ -72,7 +72,7 @@ function frame({ saveFails = () => false } = {}) {
     between(bridge, "  async function projectLinesOpen(", "  // The picture a new Canvas") +
     between(bridge, "  async function projectLinesKeepCopy(", "  // Two pages had this Canvas open") +
     between(bridge, "  async function projectLinesSave(", "  // Saves once the pen has been still") +
-    between(bridge, "  async function projectLinesFlushAndDeactivate(", "  // An empty Canvas shows") +
+    between(bridge, "  async function projectLinesFlushAndDeactivate(", "  // Companion mode sidebar hook:") +
     between(bridge, "  function projectLinesSwitchTarget(", "  async function projectLinesStart()") +
     "\nglobalThis.target = () => projectLinesTarget; globalThis.run = () => projectLinesRun; globalThis.bindHost = projectLinesBindShellHost; globalThis.leave = projectLinesLeave;", ctx);
   ctx.bindHost();

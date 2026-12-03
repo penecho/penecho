@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { fileURLToPath } = require("node:url");
 const { loadSqlite } = require("./sqlite.js");
-const { agyTool, said, clip, cleanThinking, TEXT_MAX } = require("./activity.js");
+const { agyTool, said, clip, cleanThinking, parseAntigravityRetry, TEXT_MAX } = require("./activity.js");
 const { humanWords } = require("./agent-sessions.js");
 
 const SUMMARY_SQL = "SELECT conversation_id, title, last_modified_time, workspace_uris, status, source, parent_conversation_id, nesting_depth, app_data_dir FROM conversation_summaries";
@@ -332,6 +332,8 @@ function parseAntigravityStep(line, { readPicture, key = "" } = {}) {
     return { at, changes };
   }
   if (o.type === "ERROR_MESSAGE") {
+    const retry = o.status !== "ERROR" && parseAntigravityRetry(o.error || o.content);
+    if (retry) return { at, changes:[{ add:retry, at }] };
     const msg = clip(String(o.error || o.content || "Antigravity stopped with an error.").trim(), 500);
     return { at, changes:[{ add:{ kind:"note", text:msg }, failed:msg, at }] };
   }

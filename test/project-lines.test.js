@@ -336,8 +336,8 @@ test("a code request is one agent run on its own branch, and nothing merges unle
   assert.equal(service.runs.size, 0);
   assert.equal(tasksOf(service, project, slug).steps.length, 2, "the Topic itself gets nothing new");
   await service.act(project, asked.slug, "run-unsent", { step:asked.step });
-  await settled(service, project, asked.slug, "landed");
-  const landed = await settled(service, project, slug, "landed");
+  await settled(service, project, asked.slug, "done");
+  const landed = await settled(service, project, slug, "done");
   const run = fs.readFileSync(promptLog, "utf8");
   assert.match(run, /Merge the whole branch `.+` into `main`\./, "the agent hears what you chose");
   assert.equal(fs.realpathSync(run.match(/`main` is checked out in (.+?)\. Merge there/)[1]), fs.realpathSync(code), "and where to merge");
@@ -351,10 +351,14 @@ test("a code request is one agent run on its own branch, and nothing merges unle
   assert.equal(fs.existsSync(service.worktreeFor(project, slug)), false, "the worktree is cleaned up");
   // Merged work is listed in the README, not in MEMORY.md, which keeps only what every agent should know.
   assert.doesNotMatch(fs.readFileSync(path.join(docs, "MEMORY.md"), "utf8"), new RegExp(landed.front.commit));
-  // Landed, the line is archived: it and its files are in archive/.
+  // Merged, the line stays active (never auto-archived) until archived manually.
+  assert.match(fs.readFileSync(path.join(docs, "files", slug, "merge-arrow.svg"), "utf8"), /M1,1L5,5Z/);
+  assert.ok(fs.existsSync(path.join(docs, "lines", `${slug}.md`)));
+  assert.equal(fs.existsSync(path.join(docs, "archive", "lines", `${slug}.md`)), false);
+  await until(() => /## Landed/.test(fs.readFileSync(path.join(docs, "README.md"), "utf8")), "README to say Landed");
+  await service.act(project, slug, "close");
   assert.match(fs.readFileSync(path.join(docs, "archive", "files", slug, "merge-arrow.svg"), "utf8"), /M1,1L5,5Z/);
   assert.ok(fs.existsSync(path.join(docs, "archive", "lines", `${slug}.md`)));
-  await until(() => /## Landed/.test(fs.readFileSync(path.join(docs, "README.md"), "utf8")), "README to say Landed");
   service.close();
 });
 test("your own edits never stop the Merge click, and an agent that did not merge leaves the Topic not merged", async () => {
@@ -370,11 +374,13 @@ test("your own edits never stop the Merge click, and an agent that did not merge
   const after = await settled(service, project, slug, "ready");
   assert.equal(gitIn(code, "rev-parse", "HEAD"), head, "PenEcho changed nothing in your folder");
   assert.equal(fs.readFileSync(path.join(code, "README.md"), "utf8"), "my own edit\n", "and your edit is still there");
-  // Merged by hand later, it is still seen.
+  // Merged by hand later, it is still seen without auto-archiving.
   gitIn(code, "stash", "-q"); gitIn(code, "merge", "-q", "--no-ff", "-m", "by hand", after.front.branch); gitIn(code, "stash", "pop", "-q");
   await service.watchAll();
-  assert.equal(tasksOf(service, project, slug).status, "landed");
-  assert.equal(tasksOf(service, project, asked.slug).status, "landed");
+  assert.equal(tasksOf(service, project, slug).status, "done");
+  assert.ok(tasksOf(service, project, slug).front.commit);
+  assert.equal(tasksOf(service, project, asked.slug).status, "done");
+  assert.ok(tasksOf(service, project, asked.slug).front.commit);
   clearMode(); service.close();
 });
 test("a branch shared by other Topics can have only this Topic merged, through a branch of its own", async () => {
@@ -383,7 +389,7 @@ test("a branch shared by other Topics can have only this Topic merged, through a
   const { slug } = await service.createTopic(project, { chosen:{ newFrom:"main" }, text:"Change something.", kinds:["ask", "work"] });
   await settled(service, project, slug, "ready");
   await mergeAndRun(service, project, slug, { scope:"topic" });
-  const landed = await settled(service, project, slug, "landed");
+  const landed = await settled(service, project, slug, "done");
   assert.match(fs.readFileSync(promptLog, "utf8"), /Merge only the changes of the Topic "Change something" \(lines\/.+\.md\) into `main`\. Put them on a new branch `penecho\/only-/);
   assert.ok(gitIn(code, "branch", "--list", "penecho/only-*"), "the agent made the Topic's own branch");
   assert.match(landed.steps.at(-1).body || landed.steps.at(-1).out || "", /Merged into main/);
@@ -1269,7 +1275,7 @@ test("a Topic written before merging became a choice still waits at its Merge st
   const tasks = await settled(service, project, slug, "ready");
   assert.deepEqual(tasks.steps.map(s => s.done), [true, true, false]);
   await mergeAndRun(service, project, slug);
-  const landed = await settled(service, project, slug, "landed");
+  const landed = await settled(service, project, slug, "done");
   assert.deepEqual(landed.steps.map(s => [s.kind, s.done]), [["ask", true], ["work", true], ["merge", true]], "its Merge step is done");
   service.close();
 });
@@ -1460,7 +1466,8 @@ test("work on another branch in the same repository shows up with that branch, r
   // Its agent is not on this computer, so the merge is made where it was asked for.
   gitIn(code, "merge", "-q", "--no-ff", "-m", "merged in the app", "claude/side");
   await service.watchAll();
-  assert.equal(tasksOf(service, project, slug).status, "landed");
+  assert.equal(tasksOf(service, project, slug).status, "done");
+  assert.ok(tasksOf(service, project, slug).front.commit);
   assert.ok(fs.existsSync(path.join(code, "side.txt")));
   service.close();
 });
@@ -2877,8 +2884,9 @@ test("a Topic edited in another editor starts nothing; saved in PenEcho's editor
   assert.match(fs.readFileSync(promptLog, "utf8"), /They changed what they asked[\s\S]*Even better words\./);
   assert.equal(service.stateOf(project).lines[0].ask.text, "Even better words.");
   await mergeAndRun(service, project, slug);
-  await settled(service, project, slug, "landed");
-  // Landed, it is in the archive; typed into there by hand, it still starts nothing by itself.
+  await settled(service, project, slug, "done");
+  await service.act(project, slug, "close");
+  // Archived, typed into there by hand, it still starts nothing by itself.
   fs.appendFileSync(path.join(docs, `archive/lines/${slug}.md`), "\n## Ask\n\nOne more thing, typed by hand.\n");
   await service.watchAll();
   assert.equal(service.runs.size, 0);
@@ -4515,23 +4523,28 @@ test("finished work stays on the lines until you archive it, and comes back when
   assert.equal(state.landed.length, 0);
   service.close();
 });
-test("a merged Topic goes to the archive, can come back to the lines, and still says it was merged", async () => {
+test("a merged Topic stays active until manually archived, can come back to the lines, and still says it was merged", async () => {
   clearMode();
   const { service, project } = setup();
   const { slug } = await service.createTopic(project, { chosen:{ newFrom:"main" }, text:"Change something.", kinds:["ask", "work"] });
   await settled(service, project, slug, "ready");
   await mergeAndRun(service, project, slug, { ink:{ d:"M1,1L5,5Z", w:10, h:10 } });
-  await settled(service, project, slug, "landed");
+  await settled(service, project, slug, "done");
   let state = service.stateOf(project);
-  assert.equal(state.lines.length, 0);
-  assert.equal(state.landed[0].archived, true);
-  const commit = state.landed[0].commit;
+  assert.equal(state.landed.length, 0);
+  const active = state.lines.find(l => l.slug === slug);
+  assert.equal(active.archived, false);
+  const commit = active.commit;
   assert.ok(commit);
+  await service.act(project, slug, "close");
+  state = service.stateOf(project);
+  assert.equal(state.landed.find(l => l.slug === slug).archived, true);
+  assert.equal(state.landed.find(l => l.slug === slug).commit, commit);
   await service.act(project, slug, "reopen");
   state = service.stateOf(project);
-  assert.deepEqual(state.lines.map(l => [l.slug, l.status, l.commit]), [[slug, "done", commit]]);
+  assert.deepEqual(state.lines.filter(l => l.slug === slug).map(l => [l.slug, l.status, l.commit]), [[slug, "done", commit]]);
   await service.act(project, slug, "close");
-  assert.equal(service.stateOf(project).landed[0].commit, commit);
+  assert.equal(service.stateOf(project).landed.find(l => l.slug === slug).commit, commit);
   service.close();
 });
 test("a Topic holding only an Ask not yet sent comes back from the archive still waiting to be sent", async () => {
@@ -4901,7 +4914,7 @@ test("merging into another branch happens in the folder where it is open, and th
   const rev = before.rev;
   assert.equal(service.stateOf(project).rev, rev, "nothing moved, so nothing changes");
   await mergeAndRun(service, project, "on-guest", { to:"on-host" });
-  const landed = await settled(service, project, "on-guest", "landed");
+  const landed = await settled(service, project, "on-guest", "done");
   assert.match(fs.readFileSync(promptLog, "utf8"), /Merge the whole branch `guest` into `host`\.[\s\S]*`host` is checked out in .*open-\d+\. Merge there/, "the agent is told where the branch is open");
   assert.ok(fs.existsSync(path.join(open, "b.txt")), "the merge landed in the folder where the branch is open");
   assert.ok(!fs.existsSync(path.join(code, "b.txt")), "your own folder stays as it was");

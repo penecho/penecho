@@ -122,6 +122,7 @@ function orchHowModelsHTML() {
   </div>`;
 }
 function orchHowModelsOpen(el) {
+  if (ORCHSET.open) orchCloseSettings();
   const existing = $('#orchHowModelsDialog');
   if (existing) { if (!existing.open) existing.showModal(); return; }
   const dialog = document.createElement('dialog');
@@ -263,19 +264,62 @@ function orchPaintFiles() {
 function orchAddFiles(list) {
   return addFiles(orchBoxKey(), list);
 }
+function orchAgentRunnerName(preset) {
+  const agents = typeof S !== 'undefined' && Array.isArray(S?.agents) ? S.agents : [];
+  const runner = agents.find(a => a && a.id === preset.agent);
+  const raw = String((runner && runner.name) || preset.pickerName || preset.name || preset.id || '').trim();
+  const cut = raw.indexOf(' · ');
+  return cut > 0 ? raw.slice(0, cut).trim() : raw;
+}
+// "claude-opus-5-5" is opus 5.5; everything else keeps the name its provider gave it, minus any provider prefix.
+function orchAgentModelName(preset) {
+  const raw = String(preset.effectiveModel || preset.model || '').trim();
+  if (!raw) return '';
+  const short = raw.split('/').pop().trim();
+  const claude = short.match(/^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d+))?(?:-\d{8})?(?:\[[^\]]*\])?$/i);
+  return claude ? `${claude[1].toLowerCase()} ${claude[2]}${claude[3] ? `.${claude[3]}` : ''}` : short;
+}
+const orchAgentEffort = preset => String(preset.effectiveEffort || preset.effort || '').trim();
+// Agent · model · effort. No provider prefix, no word "effort", and never the alias and its concrete model together.
+function orchAgentParts(preset) {
+  if (preset.id === ORCH_AUTO.id) return [preset.name || 'PenEcho Auto'];
+  return [orchAgentRunnerName(preset), orchAgentModelName(preset), orchAgentEffort(preset)].filter(Boolean);
+}
 function orchAgentDetails(preset) {
-  if (preset.id === ORCH_AUTO.id) return 'Model and effort chosen automatically';
-  const model = preset.effectiveModel || preset.model || 'Runner default model';
-  const level = preset.effectiveEffort || preset.effort;
-  const effort = level ? `${level} effort${preset.effortUnsupported ? ' (not supported by this model)' : ''}` : 'Runner default effort';
-  const accessNote = preset.pickerName && (preset.access === 'full' && preset.agent !== 'dsh' && preset.agent !== 'codex' ? 'full access' : preset.access === 'folders' && preset.agent === 'dsh' ? 'project folders' : preset.access === 'reviewed' && preset.agent === 'codex' ? 'reviewed' : '');
-  return [model, effort, accessNote].filter(Boolean).join(' · ');
+  return preset.id === ORCH_AUTO.id ? 'Model and effort chosen automatically' : orchAgentParts(preset).slice(1).join(' · ');
 }
 function orchAgentLabel(preset) {
-  return `${preset.pickerName || preset.name} · ${orchAgentDetails(preset)}`;
+  return orchAgentParts(preset).join(' · ');
+}
+function orchAgentAccess(preset) {
+  return preset.pickerName && (preset.access === 'full' && preset.agent !== 'dsh' && preset.agent !== 'codex' ? 'full access' : preset.access === 'folders' && preset.agent === 'dsh' ? 'project folders' : preset.access === 'reviewed' && preset.agent === 'codex' ? 'reviewed' : '');
+}
+// The full words stay in the tooltip, out of the short label.
+function orchAgentTitle(preset) {
+  return preset.id === ORCH_AUTO.id
+    ? `${orchAgentLabel(preset)} · ${orchAgentDetails(preset)}`
+    : [orchAgentLabel(preset), orchAgentAccess(preset)].filter(Boolean).join(' · ');
+}
+// Whole parts leave the label from its end (effort, then model); a name is never cut inside a word with an ellipsis.
+function orchFitAgent(root = document) {
+  if (!root) return;
+  const names = [...(root.matches?.('.orch-agent-name') ? [root] : []), ...(root.querySelectorAll?.('.orch-agent-name') || [])];
+  for (const el of names) {
+    let parts = null;
+    try { parts = JSON.parse(el.dataset.parts || ''); } catch { /* An older label has no parts. */ }
+    if (!Array.isArray(parts) || !parts.length || !el.getClientRects?.().length || typeof document.createRange !== 'function') continue;
+    const range = document.createRange(), fits = text => {
+      el.textContent = text;
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().width <= el.getBoundingClientRect().width + .5;
+    };
+    let shown = parts.length;
+    while (shown > 1 && !fits(parts.slice(0, shown).join(' · '))) shown--;
+    if (shown === 1 && !fits(parts[0])) el.textContent = '';
+  }
 }
 function orchAgentInnerHTML(chosen, label = orchAgentLabel(chosen)) {
-  return `${chosen.id === ORCH_AUTO.id ? `<span class="orch-auto-av" aria-hidden="true">${ic('spark', 13)}</span>` : av(chosen.agent, 22)}<span class="orch-agent-name">${esc(label)}</span>${ic('down', 14)}`;
+  return `${chosen.id === ORCH_AUTO.id ? `<span class="orch-auto-av" aria-hidden="true">${ic('spark', 13)}</span>` : av(chosen.agent, 22)}<span class="orch-agent-name" data-parts="${esc(JSON.stringify(orchAgentParts(chosen)))}">${esc(label)}</span>${ic('down', 14)}`;
 }
 function orchPaintAgent() {
   const picker = $('#orchAgent'), chosen = orchChosen();
@@ -283,11 +327,12 @@ function orchPaintAgent() {
   const label = orchAgentLabel(chosen);
   picker.dataset.orchPreset = chosen.id;
   picker.setAttribute('aria-label', `Agent that orchestrates: ${label}`);
-  picker.setAttribute('title', label);
+  picker.setAttribute('title', orchAgentTitle(chosen));
   picker.innerHTML = orchAgentInnerHTML(chosen, label);
   const box = $('#orchBox'); if (box) delete box.dataset.h;
   const form = picker.closest?.('.composer'), bar = form && $('.cmp-bar', form);
   if (bar) { delete bar.dataset.fit; if (typeof fitBar === 'function') fitBar(form); }
+  orchFitAgent(picker);
   return true;
 }
 function orchRefreshBox() {
@@ -302,6 +347,15 @@ function orchRefreshBox() {
     $('#orchGoal', box)?.focus({ preventScroll:true });
   }
 }
+// Choosing an agent puts the caret back where the words are, ready for the next keystroke.
+// The picker can sit in the Orchestrator box or in a host composer such as Quick Start, so follow its form to that form's input.
+function orchFocusComposer(anchor) {
+  const form = anchor?.closest?.('.composer');
+  const input = (form?.isConnected && $('.cmp-input', form)) || $('#qsRoot .qs-input') || $('#orchGoal');
+  if (!input) { $('#orchAgent')?.focus({ preventScroll:true }); return; }
+  if (typeof focusComposerInput === 'function') focusComposerInput(input, { preventScroll:true });
+  else input.focus({ preventScroll:true });
+}
 function orchAgentMenu(anchor) {
   if (anchor.getAttribute('aria-expanded') === 'true') { closeMenu(); return; }
   const chosen = orchChosen();
@@ -309,11 +363,12 @@ function orchAgentMenu(anchor) {
   if (orchCanAuto()) presets.unshift(ORCH_AUTO);
   const items = presets.map(preset => {
     const checked = preset.id === chosen?.id, auto = preset.id === ORCH_AUTO.id;
-    return { label:orchAgentLabel(preset), checked, on:checked, ...(auto ? { icon:'spark' } : { av:preset.agent }), fn:() => {
+    const title = orchAgentTitle(preset), details = orchAgentDetails(preset);
+    return { label:auto ? (preset.name || 'PenEcho Auto') : orchAgentRunnerName(preset), ...(details ? { note:details } : {}), checked, on:checked, ...(title ? { title } : {}), ...(auto ? { icon:'spark' } : { av:preset.agent }), fn:() => {
       try { localStorage.setItem(ORCH_AGENT, preset.id); } catch { /* Only a convenience. */ }
       if (!orchPaintAgent()) orchPaint('orchBox', orchBoxHTML(), true);
       if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
-      $('#orchAgent')?.focus({ preventScroll:true });
+      orchFocusComposer(anchor);
     } };
   });
   if (!HOSTED) items.push({ sep:true }, { label:'Manage agents…', icon:'gear', fn:() => ACT['open-agents']() });
@@ -686,9 +741,15 @@ function orchSetPanelHTML() {
   };
   // Each row says what it does, in one line under its name.
   const row = (name, what, control, forId = '') => `<div class="orch-set-row"><div class="orch-set-what">${forId ? `<label for="${forId}">${name}</label>` : `<span>${name}</span>`}<small>${what}</small></div>${control}</div>`;
-  return `${row('Review first jobs', 'When an Orchestrator Line’s first job finishes, another agent checks it against your Ask and rates it out of 5.', `<input type="checkbox" role="switch" class="orch-switch" id="orchSetReview" ${set.review ? 'checked' : ''}>`, 'orchSetReview')}
+  const head = S.quickStart
+    ? `<div class="orch-set-head">${ic('orchestrate', 14)}<span>Orchestrator settings</span></div>`
+    : '';
+  const foot = S.quickStart
+    ? `<div class="orch-set-foot"><span>Runs directly or splits into sub-lines</span><button type="button" class="qs-how-link" data-act="orch-how-models" aria-haspopup="dialog">How it works</button></div>`
+    : '';
+  return `${head}${row('Review first jobs', 'When an Orchestrator Line’s first job finishes, another agent checks it against your Ask and rates it out of 5.', `<input type="checkbox" role="switch" class="orch-switch" id="orchSetReview" ${set.review ? 'checked' : ''}>`, 'orchSetReview')}
     ${row('Reviewer', 'Who checks. Auto picks your best-rated coding agent that did not do the job.', `<select id="orchSetReviewer" class="orch-set-select"><option value="auto">Auto</option>${reviewers.map(r => `<option value="${esc(r.id)}" ${r.id === set.reviewer ? 'selected' : ''}>${esc(reviewerOptionLabel(r))}</option>`).join('')}</select>`, 'orchSetReviewer')}
-    ${row('Prices and ratings', 'Model prices and starting ratings from penecho.ai. Your own ratings stay, and count more with every job.', `<span class="orch-set-sync" id="orchSetSync">${orchSyncStateHTML()}</span>`)}`;
+    ${row('Prices and ratings', 'Model prices and starting ratings from penecho.ai. Your own ratings stay, and count more with every job.', `<span class="orch-set-sync" id="orchSetSync">${orchSyncStateHTML()}</span>`)}${foot}`;
 }
 // Under the box, at most one quiet line, never in the way of Start: no agent first, then no prices, then the first-use line.
 function orchHintHTML() {
@@ -773,6 +834,7 @@ ACT['orch-settings'] = () => {
   ORCHSET.open = true;
   if (ORCHSET.from === 'panel') Object.assign(ORCHSET, { from:'', said:'', error:'' });
   panel.innerHTML = panel.dataset.h = orchSetPanelHTML();
+  if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(panel);
   panel.hidden = false;
   // Opening it once is enough: the dot and the first-use line go.
   if (set.seen === false) { set.seen = true; orchSaveSettings({ seen:true }, true); }
@@ -790,6 +852,9 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('keydown', e => {
   if (ORCHSET.open && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); orchCloseSettings(true); }
 });
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('resize', () => orchFitAgent(document));
+}
 // The Sessions list shows the reviewer's verdict/score quietly beside the state.
 function orchReviewScoreHTML(x) {
   const words = typeof reviewScoreWords === 'function' ? reviewScoreWords(x.reviewScore, x.reviewVerdict) : '';

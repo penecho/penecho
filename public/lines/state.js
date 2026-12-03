@@ -16,10 +16,10 @@ const COMMANDS = [
   { cmd:'/workflow', title:'Workflow diagram', icon:'diagram', make:{ kind:'diagram', sub:'workflow' } },
   { cmd:'/sequence', title:'Sequence diagram', icon:'diagram', make:{ kind:'diagram', sub:'sequence' } },
   { cmd:'/explorer', title:'Visual Explorer', icon:'explorer', make:{ kind:'explorer', sub:'explain' } },
-  { cmd:'/prototype', title:'Clickable prototype', icon:'explorer', make:{ kind:'explorer', sub:'prototype' } },
   { cmd:'/slides', title:'Slides', icon:'slides', make:{ kind:'slides', sub:'auto' } },
   { cmd:'/card', title:'Knowledge card', icon:'card', make:{ kind:'card', sub:'knowledge' } },
   { cmd:'/flashcards', title:'Flashcards', icon:'card', make:{ kind:'card', sub:'flashcards' } },
+  { cmd:'/ui', title:'UI Design', icon:'ui', make:{ kind:'ui', sub:'auto' } },
   { cmd:'/meeting', title:'A meeting from MeetCue', icon:'meetcue', meetcue:true },
   { cmd:'/brief', title:'Write a one-page brief', text:'Write a one-page brief: what this project is, where it stands, what comes next.', icon:'doc', art:'doc' },
   { cmd:'/grill-me', title:'Grill me before you start', text:'Grill me about this: ', icon:'hint', art:'doc' },
@@ -119,12 +119,12 @@ function fillLight(l) {
 }
 // A request reads Ask, Work, Finished. Finished is nobody's step: it is where the work stands, and merging from there stays your choice.
 function withFinishedStop(l) {
-  for (const s of l.stations) if (isEnd(s)) s.label = STATE_TEXT.ready;
+  for (const s of l.stations) if (LINE_STATUS.isEnd(s)) s.label = STATE_TEXT.ready;
   const last = l.stations[l.stations.length - 1];
   // An archived line ends where it did: a merge deleted from it (PE-1144) leaves no stop behind.
   if (l.archived || l.closed || last?.kind === 'merge' || last?.kind === 'deliver') return;
   // A line holding only your own notes and drawings has nothing to finish.
-  if (lineState(l) === 'notes' || !l.stations.some(s => s.kind === 'ask' || isWork(s))) return;
+  if (lineState(l) === 'notes' || !l.stations.some(s => s.kind === 'ask' || LINE_STATUS.isWork(s))) return;
   const ready = l.status === 'ready';
   l.stations.push({ id:'finished', index:l.stations.length, kind:l.branch ? 'merge' : 'deliver', label:'Finished', state:ready ? 'wait' : l.landed ? 'done' : 'todo', agent:'', took:l.landedAt || '', when:l.landedAt || '', out:'', wait:false, now:'', why:ready ? 'Not merged' : '', finished:true });
 }
@@ -145,10 +145,12 @@ const lineNeedsYou = LINE_STATUS.lineNeedsYou;
 const toLookAt = LINE_STATUS.toLookAt;
 function settleEnd(l) {
   const waiting = toReview(l), todo = isTodo(l), reviewed = lineReviewed(l);
-  for (const s of l.stations) if (isEnd(s)) {
-    s.toReview = waiting && s.state !== 'todo';
-    s.isTodo = todo && s.state !== 'todo';
-    s.isReviewed = reviewed && s.state !== 'todo';
+  const lastEnd = [...(l.stations || [])].reverse().find(LINE_STATUS.isEnd) || null;
+  for (const s of l.stations) if (LINE_STATUS.isEnd(s)) {
+    const active = s === lastEnd && s.state !== 'todo';
+    s.toReview = waiting && active;
+    s.isTodo = todo && active;
+    s.isReviewed = reviewed && active;
   }
 }
 const shownState = LINE_STATUS.shownState;
@@ -363,7 +365,7 @@ function stateAsk(id, { force = false, view = stateView(id), route = id === S.cu
   const known = S.data[id], light = view === 'light', wants = light ? (keepWants(id, routeNeeds(route)), keepWants(id, needs || {})) : null;
   // "Nothing changed" is only asked of a state that holds at least as much as the one wanted.
   const opened = line => known.everyLine || known.openLines.includes(line) || !lineById(known, line);
-  const holds = known && !force && (light ? known.partial !== 'rail' && !lacks(known, wants) && wants.lines.every(opened) : !known.partial || known.partial === view);
+  const holds = known && !known.provisional && !force && (light ? known.partial !== 'rail' && !lacks(known, wants) && wants.lines.every(opened) : !known.partial || known.partial === view);
   // penecho.ai's own routes send a whole state as before: only a light one names the state it changes.
   const base = light || (!view && !HOSTED) ? sentStates.get(id)?.tag || '' : null;
   const query = [view ? `for=${view}` : '', holds ? `rev=${encodeURIComponent(known.rev)}` : '', ...(light ? wantsQuery(wants) : []), base !== null ? `base=${encodeURIComponent(base)}` : ''].filter(Boolean).join('&');
@@ -411,9 +413,9 @@ function readNeeds(p, needs) {
   return asked;
 }
 const readLines = (p, lines) => readNeeds(p, { lines });
-async function loadProjects() {
+async function loadProjects({ first = false } = {}) {
   const request = stateRequest;
-  const { projects, base, caseInsensitive, quickLinesPath } = await api('/projects');
+  const { projects, base, caseInsensitive, quickLinesPath, firstOpen, held } = await api(first && !HOSTED ? '/projects?first=1' : '/projects');
   window.PenEchoProjects?.useBase(base, { caseInsensitive });
   for (const p of projects) {
     if (request >= (archiveSummaryFences.get(p.id) || 0)) continue;
@@ -421,6 +423,8 @@ async function loadProjects() {
     if (known) Object.assign(p, { lines:known.lines, backlog:known.backlog });
   }
   S.projects = projects;
+  S.firstOpen = firstOpen === true;
+  S.foldersHeld = held === true;
   if (quickLinesPath) S.quickLinesPath = quickLinesPath;
   return projects;
 }
@@ -638,10 +642,10 @@ function mergeTarget(p, l) {
   const parent = branchInfo(p, l).parent, host = parent && (p.lines || []).find(x => x.branch === parent && sameFolder(p, x, l));
   return host ? { to:host.id, name:parent } : { to:null, name:l.base || trunkOfLine(p, l) };
 }
-// What a whole branch merged into the trunk does to the lines on it, said before you choose: the Finished ones go to the Archive once Git shows the merge, the rest stay on the home.
+// What a whole branch merged into the trunk does to the lines on it, said before you choose: the Finished ones are marked merged once Git shows the merge, and stay on the home until you archive them.
 function mergeOutcome(p, l) {
   const trunk = trunkOfLine(p, l), on = (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf && sameFolder(p, x, l));
-  const goes = on.filter(x => x === l || (['ready', 'done'].includes(x.status) && (x.base || trunk) === trunk));
+  const goes = on.filter(x => x === l || (['ready', 'done'].includes(x.status) && !x.commit && !x.combined && (x.base || trunk) === trunk));
   return { goes, stays:on.filter(x => !goes.includes(x)) };
 }
 function mergeOutcomeHTML(p, l) {
@@ -650,8 +654,8 @@ function mergeOutcomeHTML(p, l) {
   const why = x => (x.stations.some(s => s.unsent) ? 'Not sent' : STATE_TEXT[lineState(x)] || '');
   const list = (rows, note) => `<ul>${rows.map(x => `<li><span>${esc(x.title)}</span>${note ? `<em>${esc(note(x))}</em>` : ''}</li>`).join('')}</ul>`;
   return `<div class="merge-after"><p>Once <code>${esc(l.branch)}</code> is in <code>${esc(trunkOfLine(p, l))}</code></p>
-    <h4>${ic('archive', 14)}${goes.length === 1 ? 'Goes' : `${goes.length} lines go`} to the Archive after merging</h4>${list(goes)}
-    ${stays.length ? `<h4>${ic('branch', 14)}${stays.length === 1 ? 'Stays' : `${stays.length} stay`} on the home</h4>${list(stays, why)}` : ''}</div>`;
+    <h4>${ic('check', 14)}${goes.length === 1 ? 'Marked merged and stays' : `${goes.length} lines marked merged and stay`} on the home</h4>${list(goes)}
+    ${stays.length ? `<h4>${ic('branch', 14)}${stays.length === 1 ? 'Stays' : `${stays.length} stay`} unmerged on the home</h4>${list(stays, why)}` : ''}</div>`;
 }
 const needsLook = (p, l) => ['wait', 'error'].includes(lineState(l)) || openQuestions(l).length > 0 || l.stations.some(s => s.unsent) || Boolean(askedYou(l) && !repliedTo(p, l, askedYou(l)));
 const needList = p => (p.lines || []).filter(l => needsLook(p, l));

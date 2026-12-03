@@ -58,8 +58,8 @@
       Divide los trabajos grandes, asigna cada parte al agente con mejor relación calidad-precio usando valoraciones de tareas reales y precios de modelos, y aprende de cada ejecución completada para mantener la calidad a menor coste.
     </td>
     <td width="50%" valign="top">
-      <strong>4. Canvas de IA interactivo</strong><br><br>
-      Interactúa con prototipos clicables, anota o edita imágenes directamente y trabaja de forma visual con la IA en el Canvas: tus agentes ven tus marcas junto con tu prompt y actualizan sobre la marcha.
+      <strong>4. Canvas de IA interactivo y plantillas</strong><br><br>
+      Genera diseños de UI, presentaciones PPT de 5 diapositivas, diagramas y prototipos clicables desde plantillas integradas, o anota imágenes en el Canvas para que tus agentes vean tus marcas junto con tu prompt y actualicen sobre la marcha.
     </td>
   </tr>
 </table>
@@ -100,7 +100,7 @@ Funciona con Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harne
 
 Elige un código de acceso, abre una carpeta de proyecto y añade tus agentes en **Ajustes → Agents**. Usa los planes de agentes que ya pagas, tu propia clave de API o los modelos de PenEcho.
 
-Novedades en 1.5.1: navegador de escritorio integrado por Line, Inicio rápido con Orchestrator activado y recordado por defecto, proyectos con varias carpetas de código, detención por Work y archivado instantáneo, Copiar a proyecto y marcas de leído por carpeta de documentos, LaTeX en los resultados de Work, detección de Windows DeepSeek Harness con selector ACP/stream-json de Antigravity, modo Vista en Canvas y mejoras de Cloud y Canvas/MCP, y carga más rápida en proyectos grandes. Consulta el [registro de cambios](../../CHANGELOG.md#151).
+Novedades en 1.5.1: 20 plantillas de diseño UI y 13 plantillas PPT de 5 diapositivas (4 paletas de color cada una) con muestras interactivas en una galería `+` rediseñada de Inicio rápido, navegador de escritorio integrado por Line, Orchestrator activado por defecto y proyectos con varias carpetas de código, página de inicio de Proyectos unificada con ejemplos interactivos instantáneos en Canvas, bandeja del sistema en Windows y comprobación de actualizaciones en Ajustes, detención por Work, Copiar a proyecto y avatares de agentes en el riel de Line, LaTeX en los resultados de Work, detección de Windows DeepSeek Harness con selector ACP/stream-json de Antigravity, modo Vista en Canvas y barra superior simplificada, y carga más rápida en proyectos grandes. Consulta el [registro de cambios](../../CHANGELOG.md#151).
 
 ### Ejecutar desde el código fuente
 

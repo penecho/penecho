@@ -4,7 +4,7 @@
 // the browser's Back, or the Canvas's way back, opens the viewer again on the same file.
 const FV = { key:'', place:'', hash:'', mtime:0, i:0, opening:0, home:null, scope:null };
 const FV_BACK = 'penecho-files-back';
-const FV_ON_SEL = '.fl-card.fv-on, #panoRows .st-pic.fv-on, .lp-out.fv-on, .line-page-open.fv-on';
+const FV_ON_SEL = '.fl-card.fv-on, #panoRows .st-pic.fv-on, .lp-out.fv-on, .line-page-open.fv-on, .lp-page-preview-btn.fv-on';
 const fvEscape = s => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(s) : String(s));
 const fvShown = () => Boolean(FV.key && $('#lightbox:not([hidden]) > .fv'));
 const fvIsPic = path => /\.(png|jpe?g|gif|webp|svg)$/i.test(path || '');
@@ -127,10 +127,13 @@ function fvCard(key, ctx = {}) {
   if (scope?.kind === 'made') return $(`.made .made-open[data-path="${fvEscape(fvItem(p, key)?.path || key)}"], .made .made-open[data-path="${fvEscape(fvItem(p, key)?.pic || key)}"]`);
   if (scope?.kind === 'pages') {
     const path = fvItem(p, key)?.path || key;
-    const host = scope.container === 'panel'
-      ? (scope.step ? `#lpPanel[data-step="${fvEscape(scope.step)}"] .result-pics ` : '#lpPanel .result-pics ')
-      : (scope.step ? `#lpThread #item-${fvEscape(scope.step)} ` : '#lpThread ');
-    return $(`${host}.line-page-open[data-act="open-page"][data-path="${fvEscape(path)}"]`);
+    const sel = `[data-act="open-page"][data-path="${fvEscape(path)}"]`;
+    if (scope.container === 'panel') {
+      const panel = scope.step ? `#lpPanel[data-step="${fvEscape(scope.step)}"] ` : '#lpPanel ';
+      return $(`${panel}.result-pages ${sel}, ${panel}.result-pics ${sel}`);
+    }
+    const host = scope.step ? `#lpThread #item-${fvEscape(scope.step)} ` : '#lpThread ';
+    return $(`${host}.lp-page-preview-btn${sel}, ${host}.line-page-open${sel}`);
   }
   const card = $(`.fl-card[data-key="${fvEscape(key)}"]`); if (card) return card;
   const stack = flStacked(flShown(p)).find(s => s.items?.some(x => x.key === key));

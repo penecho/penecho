@@ -6325,19 +6325,21 @@ body[data-theme="studio"] .studio-navigator-tabs > [role="tab"][aria-selected="t
 .mcp-certificate-copy { flex: 1 1 200px; min-width: 0; }
 
 /* Widget interaction: promote the existing shell to the browser top layer.
-   Content fills the presentation area below the toolbar without an outer frame. */
+   Content fills the maximized area without a full-width top bar; zoom and
+   presentation actions float at top center below the Canvas top bar. */
 #viewport .canvas-widget.widget-maximized {
   position: fixed; inset: 0; margin: 0; box-sizing: border-box;
   width: var(--penecho-canvas-page-viewport-width, 100vw) !important;
   height: var(--penecho-canvas-page-dynamic-height, 100dvh) !important; max-width: none; max-height: none;
   transform: none !important; contain: none; visibility: visible;
   padding: 0; overflow: auto; border: 0; border-radius: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; align-content: start;
   background: rgba(230, 233, 237, .28); box-shadow: none;
   -webkit-backdrop-filter: blur(20px) saturate(1.12); backdrop-filter: blur(20px) saturate(1.12);
   pointer-events: auto;
 }
 #viewport .canvas-widget.widget-maximized::backdrop { background: transparent; }
+#viewport .canvas-widget.widget-maximized:focus { outline: none; }
 #viewport .canvas-widget.widget-maximized::after,
 #viewport .canvas-widget.widget-maximized .canvas-widget-resize-handle { display: none; }
 /* Fit the saved page width and height to the browser area on entry.
@@ -6346,13 +6348,14 @@ body[data-theme="studio"] .studio-navigator-tabs > [role="tab"][aria-selected="t
 #viewport .canvas-widget.widget-maximized .canvas-widget-frame {
   width: var(--widget-natural-width);
   height: var(--widget-presentation-frame-height, var(--widget-natural-height));
-  min-width: 0; min-height: 0; border-radius: 0; box-shadow: none; pointer-events: auto;
+  min-width: 0; min-height: 0; border-radius: 0; box-shadow: none;
+  pointer-events: auto; touch-action: auto; cursor: auto;
   display: block; margin: 0 auto;
   zoom: var(--widget-page-scale);
-  grid-area: 2 / 1; align-self: start;
+  grid-area: 1 / 1; align-self: start;
   position: sticky; top: var(--widget-presentation-frame-top, 0px); left: 0;
 }
-.widget-presentation-scroll-extent { grid-area: 2 / 1; pointer-events: none; visibility: hidden; }
+.widget-presentation-scroll-extent { grid-area: 1 / 1; pointer-events: none; visibility: hidden; }
 .widget-presentation-toolbar { display: none; }
 .widget-maximized .widget-presentation-toolbar {
   position: sticky; top: 0; left: 0; z-index: 2;
@@ -6362,7 +6365,28 @@ body[data-theme="studio"] .studio-navigator-tabs > [role="tab"][aria-selected="t
   color: #24262a; font: 500 13px/1.4 system-ui, sans-serif;
 }
 .widget-presentation-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar { padding: 0 20px; }
+#viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar {
+  position: fixed;
+  top: calc(var(--canvas-top-bar, 0px) + 8px);
+  left: calc(var(--penecho-canvas-page-viewport-width, 100vw) / 2);
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: max-content;
+  max-width: calc(var(--penecho-canvas-page-viewport-width, 100vw) - 24px);
+  height: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 6px;
+  gap: 4px;
+  border: 1px solid var(--line, #d8dde6);
+  border-radius: 10px;
+  background: var(--panel-raised, #ffffff);
+  box-shadow: 0 4px 16px rgba(17, 24, 39, .12), 0 1px 3px rgba(17, 24, 39, .08);
+  -webkit-app-region: no-drag;
+}
+#viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar > .widget-presentation-title { display: none; }
+#viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar .image-presentation-zoom + button { margin-right: 4px; }
 .widget-presentation-toolbar button, .widget-interaction-status button {
   display: inline-flex; align-items: center; justify-content: center; flex: 0 0 28px;
   width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px;
@@ -6373,11 +6397,12 @@ body[data-theme="studio"] .studio-navigator-tabs > [role="tab"][aria-selected="t
 .widget-presentation-toolbar button:disabled { opacity: .45; cursor: progress; }
 .widget-presentation-toolbar svg, .widget-interaction-status button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 700px) {
-  #viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar { padding: 0 8px; }
+  #viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar { padding: 4px 6px; }
 }
 @media (pointer: coarse) {
   .widget-presentation-toolbar button { width: 44px; height: 44px; flex-basis: 44px; }
   .widget-maximized .widget-presentation-toolbar { height: 60px; }
+  #viewport .canvas-widget.widget-maximized > .widget-presentation-toolbar { height: auto; }
 }
 @media (prefers-reduced-transparency: reduce) {
   #viewport .canvas-widget.widget-maximized { background: #e6e8eb; backdrop-filter: none; -webkit-backdrop-filter: none; }

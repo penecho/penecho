@@ -1,0 +1,459 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="clinical-emerald">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Healthcare Report — 5-Slide PPT Template</title>
+<style>
+:root, html[data-palette="clinical-emerald"] {
+  --bg: #FFFFFF; --surface: #F3F9F6; --ink: #25303B; --accent: #1F7F30;
+  --accent-2: #0077B6; --accent-3: #0B4F7A; --teal: #00756D; --warm: #B85A00;
+  --muted: #4C5A66; --faint: #586875; --line: #DCE3E9; --soft: #EEF4F0;
+  --cover-a: #1F7F30; --cover-b: #5EA638; --cover-ink: #FFFFFF;
+  --on-accent: #FFFFFF; --stage-bg: #E7EDF0; color-scheme: light;
+}
+html[data-palette="cobalt-diagnostics"] {
+  --bg: #FFFFFF; --surface: #F4F8FC; --ink: #0F2438; --accent: #006CA6;
+  --accent-2: #0B4F7A; --accent-3: #005B8C; --teal: #00756D; --warm: #C2410C;
+  --muted: #42586D; --faint: #51677B; --line: #D5E2EE; --soft: #EBF4FB;
+  --cover-a: #0B4F7A; --cover-b: #008EC4; --cover-ink: #FFFFFF;
+  --on-accent: #FFFFFF; --stage-bg: #E2EBF2; color-scheme: light;
+}
+html[data-palette="slate-biotech"] {
+  --bg: #F8FAFC; --surface: #EDF2F7; --ink: #1A2433; --accent: #0B4F7A;
+  --accent-2: #2563EB; --accent-3: #0F766E; --teal: #0F766E; --warm: #B45309;
+  --muted: #435368; --faint: #526479; --line: #CFD9E4; --soft: #E4ECF4;
+  --cover-a: #122940; --cover-b: #0B4F7A; --cover-ink: #FFFFFF;
+  --on-accent: #FFFFFF; --stage-bg: #DDE5EE; color-scheme: light;
+}
+html[data-palette="obsidian-genomics"] {
+  --bg: #0B1218; --surface: #131E28; --ink: #EBF3F8; --accent: #00BFB3;
+  --accent-2: #38BDF8; --accent-3: #4ADE80; --teal: #0F766E; --warm: #FB923C;
+  --muted: #A9BCCB; --faint: #92A8BA; --line: #233342; --soft: #172531;
+  --cover-a: #0A2E36; --cover-b: #0F595E; --cover-ink: #F2FBF9;
+  --on-accent: #061317; --stage-bg: #05090D; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--stage-bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, Helvetica, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+body.is-thumb { background: var(--bg); }
+.deck-shell { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 16px 64px; }
+body.is-embed .deck-shell { padding: 10px 12px; }
+body.is-thumb .deck-shell { padding: 0; }
+.stage-box { position: relative; width: 1280px; height: 720px; transform-origin: center center; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 48px rgba(0, 0, 0, .2); background: var(--bg); flex: none; }
+body.is-thumb .stage-box { border-radius: 0; box-shadow: none; }
+
+.slide { display: none; position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.slide.is-active { display: block; }
+.slide h1, .slide h2, .slide h3, .slide p, .slide ul { margin: 0; }
+
+/* Shared Content Chrome */
+.accent-bar { position: absolute; left: 64px; top: 24px; width: 58px; height: 5px; background: var(--accent); border-radius: 2px; }
+.hd { position: absolute; left: 64px; top: 38px; width: 1152px; }
+.hd h1 { font-size: 29px; line-height: 1.18; font-weight: 700; color: var(--ink); letter-spacing: -0.015em; }
+.hd p { margin-top: 6px; font-size: 17px; font-style: italic; color: var(--faint); }
+.body { position: absolute; left: 64px; top: 142px; width: 1152px; height: 506px; display: flex; gap: 28px; }
+.ft { position: absolute; left: 64px; right: 64px; top: 676px; display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; color: var(--faint); border-top: 1px solid var(--line); padding-top: 8px; }
+.ft .org { margin-left: auto; margin-right: 18px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+.ft b { font-size: 12px; color: var(--ink); }
+
+/* Slide 1: Cover */
+.slide.cover { background: linear-gradient(122deg, var(--cover-a), var(--cover-b)); color: var(--cover-ink); }
+.cover .art { position: absolute; right: 0; top: 0; width: 640px; height: 720px; pointer-events: none; }
+.cover .kicker { position: absolute; left: 72px; top: 148px; font-size: 13px; letter-spacing: 2.8px; text-transform: uppercase; font-weight: 700; opacity: .9; }
+.cover .title-block { position: absolute; left: 72px; top: 186px; width: 660px; }
+.cover h1 { font-size: 46px; line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; color: var(--cover-ink); }
+.cover .sub { margin-top: 18px; font-size: 19px; line-height: 1.45; opacity: .92; max-width: 580px; }
+.cover .facts { position: absolute; left: 72px; top: 486px; display: flex; gap: 46px; }
+.cover .facts > div { border-left: 2px solid rgba(255, 255, 255, .42); padding-left: 16px; }
+.cover .facts b { display: block; font-size: 34px; line-height: 1.08; font-weight: 700; }
+.cover .facts span { display: block; font-size: 14px; margin-top: 5px; opacity: .88; max-width: 170px; line-height: 1.3; }
+.cover .date { position: absolute; left: 72px; top: 642px; font-size: 13.5px; opacity: .85; letter-spacing: .04em; }
+
+/* Slide 2: Pure Visual Dual Charts */
+.body.two-charts { display: grid; grid-template-columns: 1.38fr 1fr; gap: 36px; }
+.panel { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; min-height: 0; }
+.panel h2 { font-size: 17px; font-weight: 700; color: var(--ink); }
+.panel .cap { margin: 4px 0 12px; font-size: 13.5px; font-style: italic; color: var(--faint); }
+.chart-wrap { flex: 1; min-height: 0; display: flex; align-items: center; }
+.chart-wrap svg { width: 100%; height: 100%; display: block; }
+.legend-row { display: flex; gap: 18px; margin-top: 8px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.legend-item { display: inline-flex; align-items: center; gap: 7px; }
+.legend-swatch { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+
+/* Slide 3: Narrative Highlights */
+.body.highlights { display: grid; grid-template-columns: 390px 1fr; gap: 52px; align-items: center; }
+.hub { width: 372px; height: 372px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 48px; box-shadow: 0 14px 36px rgba(0, 0, 0, .12); }
+.hub .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; opacity: .85; margin-bottom: 10px; }
+.hub b { font-size: 56px; line-height: 1.02; font-weight: 700; }
+.hub span { font-size: 16.5px; line-height: 1.4; margin-top: 12px; opacity: .94; }
+.hl { height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 0; }
+.hl .it { display: flex; gap: 18px; align-items: flex-start; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.hl .it:last-child { border-bottom: 0; padding-bottom: 0; }
+.hl .n { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 2px; }
+.hl b { display: block; font-size: 17.5px; color: var(--ink); line-height: 1.25; }
+.hl span { display: block; font-size: 14.5px; color: var(--muted); margin-top: 4px; line-height: 1.42; }
+
+/* Slide 4: Visual + Text Split */
+.body.chart-side { display: grid; grid-template-columns: 1fr 300px; gap: 28px; }
+.side { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.side h3 { font-size: 15px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 1px; text-align: center; }
+.pill { border-radius: 12px; color: #FFFFFF; text-align: center; padding: 15px 16px; background: var(--teal); }
+.pill.warm { background: var(--warm); }
+html[data-palette="obsidian-genomics"] .pill.warm { color: #0B1218; }
+.pill.accent { background: var(--accent); color: var(--on-accent); }
+.pill b { display: block; font-size: 27px; line-height: 1.1; font-weight: 700; }
+.pill span { display: block; font-size: 13.5px; margin-top: 4px; opacity: .94; }
+.call { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent-2); border-radius: 8px; padding: 14px 16px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.call strong { display: block; color: var(--ink); font-size: 14.5px; margin-bottom: 5px; }
+
+/* Slide 5: 6-Card Snapshot Matrix */
+.body.snapshot { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--accent-2); border-radius: 8px; padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; }
+.card.t2 { border-top-color: var(--teal); }
+.card.t3 { border-top-color: var(--accent); }
+.card .tag { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); }
+.card b { display: block; font-size: 46px; line-height: 1.05; color: var(--accent-3); margin-top: 6px; }
+html[data-palette="obsidian-genomics"] .card b { color: var(--accent-2); }
+.card strong { display: block; font-size: 16.5px; line-height: 1.3; color: var(--ink); margin-top: 10px; }
+.card span { display: block; font-size: 13.5px; line-height: 1.42; color: var(--muted); margin-top: 6px; }
+
+/* Standalone Viewer Bar */
+.hud { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .14); backdrop-filter: blur(8px); z-index: 20; }
+body.is-embed .hud, body.is-thumb .hud { display: none; }
+.hud-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; height: 28px; min-width: 28px; padding: 0 10px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.hud-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.hud-sep { width: 1px; height: 18px; background: var(--line); }
+.hud-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); cursor: pointer; padding: 0; }
+.hud-dot.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="deck-shell">
+  <div class="stage-box" id="stageBox">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide cover is-active" data-slide="1" data-slide-title="Cover · Market Outlook">
+      <svg class="art" viewBox="0 0 640 720" fill="none" aria-hidden="true">
+        <g stroke="currentColor" stroke-opacity="0.18" stroke-width="1.3">
+          <circle cx="560" cy="360" r="110"/><circle cx="560" cy="360" r="145"/><circle cx="560" cy="360" r="180"/>
+          <circle cx="560" cy="360" r="215"/><circle cx="560" cy="360" r="250"/><circle cx="560" cy="360" r="285"/>
+          <circle cx="560" cy="360" r="320"/><circle cx="560" cy="360" r="355"/><circle cx="560" cy="360" r="390"/>
+          <circle cx="560" cy="360" r="425"/><circle cx="560" cy="360" r="460"/><circle cx="560" cy="360" r="495"/>
+          <circle cx="560" cy="360" r="530"/><circle cx="560" cy="360" r="565"/><circle cx="560" cy="360" r="600"/>
+        </g>
+        <path d="M160 720 C240 520, 380 420, 640 340" stroke="currentColor" stroke-opacity="0.24" stroke-width="2"/>
+        <path d="M220 720 C300 540, 420 450, 640 390" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.5"/>
+      </svg>
+      <div class="kicker">Clinical &amp; Market Research · Annual Outlook</div>
+      <div class="title-block">
+        <h1>Global Cardiometabolic<br>Therapeutics Outlook</h1>
+        <div class="sub">Spending trajectories, Phase III innovation pipelines, and real-world persistence across 18 major health systems through 2031</div>
+      </div>
+      <div class="facts">
+        <div><b>$118Bn</b><span>Projected global spending by 2031</span></div>
+        <div><b>+17.4%</b><span>5-year annual compound growth</span></div>
+        <div><b>142</b><span>Active clinical candidates in Phase II–III</span></div>
+      </div>
+      <div class="date">Veritas Life Analytics · Research Briefing · Q4 2026</div>
+    </section>
+
+    <!-- SLIDE 2: PURE VISUAL / DUAL CHARTS -->
+    <section class="slide" data-slide="2" data-slide-title="Visual · Global Spending & Regions">
+      <div class="accent-bar"></div>
+      <div class="hd">
+        <h1>Global spending more than doubles to $118Bn by 2031 as oral regimens expand</h1>
+        <p>Global cardiometabolic therapy spend, US$Bn, 2023–2031 (left); 2031 regional mix, US$Bn (right)</p>
+      </div>
+      <div class="body two-charts">
+        <div class="panel">
+          <h2>Annual Therapy Spending by Modality</h2>
+          <p class="cap">US$Bn · 2027–2031 shaded as forecast</p>
+          <div class="chart-wrap">
+            <svg viewBox="0 0 600 350" role="img" aria-label="Stacked bar chart of annual therapy spending from 2023 to 2031">
+              <rect x="292" y="14" width="292" height="292" rx="6" fill="var(--soft)" stroke="var(--line)" stroke-dasharray="4 4"/>
+              <text x="438" y="34" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--faint)">FORECAST 2027–2031</text>
+              <g stroke="var(--line)" stroke-width="1">
+                <line x1="42" y1="306" x2="584" y2="306"/><line x1="42" y1="246" x2="584" y2="246"/>
+                <line x1="42" y1="186" x2="584" y2="186"/><line x1="42" y1="126" x2="584" y2="126"/>
+                <line x1="42" y1="66" x2="584" y2="66"/>
+              </g>
+              <g font-size="11" fill="var(--faint)" text-anchor="end">
+                <text x="34" y="310">0</text><text x="34" y="250">30</text><text x="34" y="190">60</text><text x="34" y="130">90</text><text x="34" y="70">120</text>
+              </g>
+              <!-- Bars: Injectable (accent-2) + Oral Next-Gen (teal) -->
+              <g>
+                <rect x="58" y="242" width="38" height="64" rx="2" fill="var(--accent-2)"/><rect x="58" y="232" width="38" height="10" rx="2" fill="var(--teal)"/>
+                <text x="77" y="224" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">37</text><text x="77" y="328" text-anchor="middle" font-size="11.5" fill="var(--muted)">2023</text>
+
+                <rect x="116" y="226" width="38" height="80" rx="2" fill="var(--accent-2)"/><rect x="116" y="212" width="38" height="14" rx="2" fill="var(--teal)"/>
+                <text x="135" y="204" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">47</text><text x="135" y="328" text-anchor="middle" font-size="11.5" fill="var(--muted)">2024</text>
+
+                <rect x="174" y="212" width="38" height="94" rx="2" fill="var(--accent-2)"/><rect x="174" y="192" width="38" height="20" rx="2" fill="var(--teal)"/>
+                <text x="193" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">57</text><text x="193" y="328" text-anchor="middle" font-size="11.5" fill="var(--muted)">2025</text>
+
+                <rect x="232" y="198" width="38" height="108" rx="2" fill="var(--accent-2)"/><rect x="232" y="170" width="38" height="28" rx="2" fill="var(--teal)"/>
+                <text x="251" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">68</text><text x="251" y="328" text-anchor="middle" font-size="11.5" fill="var(--muted)">2026</text>
+
+                <rect x="306" y="186" width="38" height="120" rx="2" fill="var(--accent-2)"/><rect x="306" y="148" width="38" height="38" rx="2" fill="var(--teal)"/>
+                <text x="325" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">79</text><text x="325" y="328" text-anchor="middle" font-size="11.5" fill="var(--muted)">2027</text>
+
+                <rect x="364" y="176" width="38" height="130" rx="2" fill="var(--accent-2)"/><rect x="364" y="126" width="38" height="50" rx="2" fill="var(--teal)"/>
+                <text x="383" y="118" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">90</text><text x="383" y="328" text-anchor="middle" font-size="11.5" fill="var(--muted)">2028</text>
+
+                <rect x="422" y="168" width="38" height="138" rx="2" fill="var(--accent-2)"/><rect x="422" y="106" width="38" height="62" rx="2" fill="var(--teal)"/>
+                <text x="441" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">100</text><text x="441" y="328" text-anchor="middle" font-size="11.5" fill="var(--muted)">2029</text>
+
+                <rect x="480" y="162" width="38" height="144" rx="2" fill="var(--accent-2)"/><rect x="480" y="88" width="38" height="74" rx="2" fill="var(--teal)"/>
+                <text x="499" y="80" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">109</text><text x="499" y="328" text-anchor="middle" font-size="11.5" fill="var(--muted)">2030</text>
+
+                <rect x="538" y="158" width="38" height="148" rx="2" fill="var(--accent-2)"/><rect x="538" y="70" width="38" height="88" rx="2" fill="var(--warm)"/>
+                <text x="557" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">118</text><text x="557" y="328" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">2031</text>
+              </g>
+            </svg>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><i class="legend-swatch" style="background:var(--accent-2)"></i>Injectable biologics</span>
+            <span class="legend-item"><i class="legend-swatch" style="background:var(--teal)"></i>Oral next-generation</span>
+            <span class="legend-item"><i class="legend-swatch" style="background:var(--warm)"></i>2031 oral peak ($44Bn)</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>2031 Spending by Region</h2>
+          <p class="cap">US$Bn and share of global total</p>
+          <div class="chart-wrap">
+            <svg viewBox="0 0 420 350" role="img" aria-label="Horizontal bar chart of regional spending in 2031">
+              <g font-size="13" fill="var(--ink)" font-weight="600">
+                <text x="4" y="42">North America</text>
+                <rect x="130" y="24" width="218" height="26" rx="4" fill="var(--accent-2)"/>
+                <text x="358" y="42" font-weight="700">$64.2Bn</text>
+
+                <text x="4" y="102">Western Europe</text>
+                <rect x="130" y="84" width="96" height="26" rx="4" fill="var(--teal)"/>
+                <text x="236" y="102" font-weight="700">$26.8Bn</text>
+
+                <text x="4" y="162">East Asia</text>
+                <rect x="130" y="144" width="54" height="26" rx="4" fill="var(--accent)"/>
+                <text x="194" y="162" font-weight="700">$14.9Bn</text>
+
+                <text x="4" y="222">Latin America</text>
+                <rect x="130" y="204" width="28" height="26" rx="4" fill="var(--warm)"/>
+                <text x="168" y="222" font-weight="700">$7.4Bn</text>
+
+                <text x="4" y="282">Rest of World</text>
+                <rect x="130" y="264" width="18" height="26" rx="4" fill="var(--faint)"/>
+                <text x="158" y="282" font-weight="700">$4.7Bn</text>
+              </g>
+              <line x1="130" y1="12" x2="130" y2="306" stroke="var(--line)" stroke-width="1.5"/>
+              <text x="4" y="332" font-size="11.5" fill="var(--faint)">East Asia leads 5-yr CAGR (+24.8%) via public reimbursement</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="ft"><span>Source: Veritas Life Analytics Global Therapeutics Registry (Q4 2026); forecast computed</span><span class="org">Veritas Life Analytics</span><b>2</b></div>
+    </section>
+
+    <!-- SLIDE 3: TEXT / NARRATIVE HIGHLIGHTS -->
+    <section class="slide" data-slide="3" data-slide-title="Narrative · Five Clinical Shifts">
+      <div class="accent-bar"></div>
+      <div class="hd">
+        <h1>Five structural shifts reshape cardiometabolic care delivery over the next five years</h1>
+        <p>Synthesis of payer interviews, clinical trial registries, and prescribing audit data (n = 18 markets)</p>
+      </div>
+      <div class="body highlights">
+        <div class="hub">
+          <span class="eyebrow">2031 Outlook</span>
+          <b>$118Bn</b>
+          <span>Global cardiometabolic therapy spend, with 37% shifting to oral regimens</span>
+        </div>
+        <div class="hl">
+          <div class="it"><div class="n">1</div><div><b>Oral small-molecule regimens remove cold-chain barriers</b><span>Room-temperature distribution unlocks primary-care prescribing across mid-income health systems.</span></div></div>
+          <div class="it"><div class="n">2</div><div><b>Cardiovascular outcome trials broaden payer reimbursement</b><span>Confirmed 21% reduction in major adverse events shifts coverage from lifestyle to preventive care.</span></div></div>
+          <div class="it"><div class="n">3</div><div><b>Combination dual-pathway agents raise 12-month persistence</b><span>Tolerability improvements lift real-world continuation from 46% to 69% in longitudinal cohorts.</span></div></div>
+          <div class="it"><div class="n">4</div><div><b>Biosimilar entry compresses first-generation net pricing by 38%</b><span>Payer rebates free budget headroom to fund next-generation multi-receptor therapies.</span></div></div>
+          <div class="it"><div class="n">5</div><div><b>Digital adherence companions tie payment to clinical outcomes</b><span>Risk-sharing contracts in 9 European markets link rebates to 24-week biomarker milestones.</span></div></div>
+        </div>
+      </div>
+      <div class="ft"><span>Source: Veritas Life Analytics Payer &amp; Clinical Registry Synthesis (2026)</span><span class="org">Veritas Life Analytics</span><b>3</b></div>
+    </section>
+
+    <!-- SLIDE 4: VISUAL + TEXT COMBINATION -->
+    <section class="slide" data-slide="4" data-slide-title="Split · Biosimilar Savings & Access">
+      <div class="accent-bar"></div>
+      <div class="hd">
+        <h1>Biosimilar savings reach $36.4Bn by 2030 as first-wave exclusivity expires</h1>
+        <p>Annual health-system savings (US$Bn, bars) and share of eligible patient volume (%, line), 2024–2030</p>
+      </div>
+      <div class="body chart-side">
+        <div class="panel">
+          <h2>Annual Biosimilar Savings vs. Eligible Volume Share</h2>
+          <p class="cap">Bars: annual savings (US$Bn) · Line: share of eligible volume (%)</p>
+          <div class="chart-wrap">
+            <svg viewBox="0 0 740 360" role="img" aria-label="Combo bar and line chart showing biosimilar savings and volume share">
+              <g stroke="var(--line)" stroke-width="1">
+                <line x1="48" y1="312" x2="684" y2="312"/><line x1="48" y1="248" x2="684" y2="248"/>
+                <line x1="48" y1="184" x2="684" y2="184"/><line x1="48" y1="120" x2="684" y2="120"/>
+                <line x1="48" y1="56" x2="684" y2="56"/>
+              </g>
+              <g font-size="11.5" fill="var(--faint)" text-anchor="end">
+                <text x="40" y="316">$0</text><text x="40" y="252">$10</text><text x="40" y="188">$20</text><text x="40" y="124">$30</text><text x="40" y="60">$40Bn</text>
+              </g>
+              <g font-size="11.5" fill="var(--accent-3)" text-anchor="start">
+                <text x="692" y="316">0%</text><text x="692" y="252">20%</text><text x="692" y="188">40%</text><text x="692" y="124">60%</text><text x="692" y="60">80%</text>
+              </g>
+              <!-- Bars -->
+              <g fill="var(--accent-2)">
+                <rect x="74" y="268" width="54" height="44" rx="3"/><rect x="162" y="248" width="54" height="64" rx="3"/>
+                <rect x="250" y="218" width="54" height="94" rx="3"/><rect x="338" y="184" width="54" height="128" rx="3"/>
+                <rect x="426" y="148" width="54" height="164" rx="3"/><rect x="514" y="114" width="54" height="198" rx="3"/>
+                <rect x="602" y="79" width="54" height="233" rx="3" fill="var(--teal)"/>
+              </g>
+              <g font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+                <text x="101" y="294">6.8</text><text x="189" y="274">10.1</text><text x="277" y="244">14.7</text>
+                <text x="365" y="210">20.0</text><text x="453" y="176">25.6</text><text x="541" y="148">31.0</text><text x="629" y="136">36.4</text>
+              </g>
+              <!-- Volume share line -->
+              <polyline points="101,238 189,220 277,196 365,168 453,144 541,122 629,106" fill="none" stroke="var(--warm)" stroke-width="3.2" stroke-linejoin="round"/>
+              <g fill="var(--warm)" stroke="var(--bg)" stroke-width="2">
+                <circle cx="101" cy="238" r="5"/><circle cx="189" cy="220" r="5"/><circle cx="277" cy="196" r="5"/>
+                <circle cx="365" cy="168" r="5"/><circle cx="453" cy="144" r="5"/><circle cx="541" cy="122" r="5"/><circle cx="629" cy="106" r="5.5"/>
+              </g>
+              <text x="101" y="224" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--warm)">23%</text>
+              <text x="629" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="var(--warm)">64%</text>
+              <g font-size="12" fill="var(--muted)" text-anchor="middle">
+                <text x="101" y="336">2024</text><text x="189" y="336">2025</text><text x="277" y="336">2026</text>
+                <text x="365" y="336">2027</text><text x="453" y="336">2028</text><text x="541" y="336">2029</text><text x="629" y="336" font-weight="700" fill="var(--ink)">2030</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="side">
+          <h3>2024–2030 Key Metrics</h3>
+          <div class="pill"><b>+$29.6Bn</b><span>Incremental annual savings by 2030</span></div>
+          <div class="pill warm"><b>11</b><span>Blockbuster molecules losing exclusivity</span></div>
+          <div class="pill accent"><b>64%</b><span>Eligible patient volume on biosimilars</span></div>
+          <div class="call">
+            <strong>Strategic Implication</strong>
+            Hospital formularies achieve rapid conversion within 9 months when interchangeability designation and patient copay parity launch simultaneously.
+          </div>
+        </div>
+      </div>
+      <div class="ft"><span>Source: Veritas Life Analytics Biosimilar Formulary Tracker (2026)</span><span class="org">Veritas Life Analytics</span><b>4</b></div>
+    </section>
+
+    <!-- SLIDE 5: OTHER / 6-CARD SNAPSHOT MATRIX -->
+    <section class="slide" data-slide="5" data-slide-title="Snapshot · Clinical & Access Matrix">
+      <div class="accent-bar"></div>
+      <div class="hd">
+        <h1>Patient access, clinical durability, and payer readiness benchmarked across six indicators</h1>
+        <p>Cross-market scorecard across 18 major health systems, latest 2026 audit</p>
+      </div>
+      <div class="body snapshot">
+        <div class="card">
+          <div><span class="tag">Patient Reach</span><b>11.4M</b></div>
+          <div><strong>Treated patients (18 markets)</strong><span>Still under 12% of clinically eligible adult population</span></div>
+        </div>
+        <div class="card t2">
+          <div><span class="tag">Late-Stage Pipeline</span><b>38</b></div>
+          <div><strong>Phase III trials reading out</strong><span>21 oral small molecules and 17 multi-receptor peptides</span></div>
+        </div>
+        <div class="card t3">
+          <div><span class="tag">Real-World Persistence</span><b>69%</b></div>
+          <div><strong>12-month continuation rate</strong><span>Up +23 pts with flexible titration and digital coaching</span></div>
+        </div>
+        <div class="card">
+          <div><span class="tag">Payer Coverage</span><b>74%</b></div>
+          <div><strong>Commercial lives covered</strong><span>Step-therapy requirements easing after outcome data</span></div>
+        </div>
+        <div class="card t2">
+          <div><span class="tag">Clinical Benefit</span><b>-21%</b></div>
+          <div><strong>Major cardiovascular events</strong><span>Confirmed across 3-year multi-center outcomes cohorts</span></div>
+        </div>
+        <div class="card t3">
+          <div><span class="tag">System Offset</span><b>$1,840</b></div>
+          <div><strong>Annual inpatient offset/patient</strong><span>Reduced emergency admissions in high-risk sub-cohorts</span></div>
+        </div>
+      </div>
+      <div class="ft"><span>Source: Veritas Life Analytics Clinical Outcomes &amp; Access Audit (Q4 2026)</span><span class="org">Veritas Life Analytics</span><b>5</b></div>
+    </section>
+
+  </div>
+</div>
+
+<nav class="hud" aria-label="Slide controls">
+  <button type="button" class="hud-btn" id="prevBtn" aria-label="Previous slide">&#8592;</button>
+  <button type="button" class="hud-btn on" data-go="1">1</button>
+  <button type="button" class="hud-btn" data-go="2">2</button>
+  <button type="button" class="hud-btn" data-go="3">3</button>
+  <button type="button" class="hud-btn" data-go="4">4</button>
+  <button type="button" class="hud-btn" data-go="5">5</button>
+  <button type="button" class="hud-btn" id="nextBtn" aria-label="Next slide">&#8594;</button>
+  <span class="hud-sep"></span>
+  <button type="button" class="hud-dot on" data-pal="clinical-emerald" style="background:linear-gradient(135deg,#FFFFFF 50%,#2E9E3E 50%)" title="Clinical Emerald"></button>
+  <button type="button" class="hud-dot" data-pal="cobalt-diagnostics" style="background:linear-gradient(135deg,#FFFFFF 50%,#00A3E0 50%)" title="Cobalt Diagnostics"></button>
+  <button type="button" class="hud-dot" data-pal="slate-biotech" style="background:linear-gradient(135deg,#F8FAFC 50%,#0B4F7A 50%)" title="Slate Biotech"></button>
+  <button type="button" class="hud-dot" data-pal="obsidian-genomics" style="background:linear-gradient(135deg,#0B1218 50%,#00BFB3 50%)" title="Obsidian Genomics"></button>
+</nav>
+
+<script>
+(() => {
+  const PALETTES = ["clinical-emerald", "cobalt-diagnostics", "slate-biotech", "obsidian-genomics"];
+  const slides = [...document.querySelectorAll(".slide")];
+  const stage = document.getElementById("stageBox");
+  const params = new URLSearchParams(location.search);
+  const isThumb = params.get("thumb") === "1";
+  const isEmbed = params.get("embed") === "1";
+  if (isThumb) document.body.classList.add("is-thumb");
+  if (isEmbed) document.body.classList.add("is-embed");
+
+  let cur = Math.max(1, Math.min(slides.length, Number(params.get("slide")) || 1));
+  let pal = PALETTES.includes(params.get("palette")) ? params.get("palette") : PALETTES[0];
+
+  function notify() {
+    const active = slides[cur - 1];
+    try { window.parent?.postMessage({ type: "penecho-slide-state", slide: cur, total: slides.length, title: active?.dataset.slideTitle || "", palette: pal }, "*"); } catch {}
+  }
+  function setPalette(next) {
+    if (!PALETTES.includes(next)) return;
+    pal = next;
+    document.documentElement.dataset.palette = pal;
+    document.querySelectorAll(".hud-dot").forEach(b => b.classList.toggle("on", b.dataset.pal === pal));
+    notify();
+  }
+  function go(n) {
+    cur = ((n - 1 + slides.length) % slides.length) + 1;
+    slides.forEach((s, i) => s.classList.toggle("is-active", i === cur - 1));
+    document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("on", Number(b.dataset.go) === cur));
+    notify();
+  }
+  function fit() {
+    if (isThumb) { stage.style.transform = "none"; return; }
+    const padX = isEmbed ? 24 : 32, padY = isEmbed ? 20 : 80;
+    const scale = Math.min((window.innerWidth - padX) / 1280, (window.innerHeight - padY) / 720, 1);
+    stage.style.transform = `scale(${Math.max(0.2, scale)})`;
+  }
+
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(Number(b.dataset.go))));
+  document.querySelectorAll("[data-pal]").forEach(b => b.addEventListener("click", () => setPalette(b.dataset.pal)));
+  document.getElementById("prevBtn")?.addEventListener("click", () => go(cur - 1));
+  document.getElementById("nextBtn")?.addEventListener("click", () => go(cur + 1));
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(cur + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+  });
+  window.addEventListener("message", e => {
+    const d = e.data;
+    if (!d || typeof d !== "object") return;
+    if ((d.type === "penecho-slide-palette" || d.type === "penecho-ui-palette") && d.palette) setPalette(d.palette);
+    else if (d.type === "penecho-slide-go" && d.slide) go(Number(d.slide));
+    else if (d.type === "penecho-slide-step") go(cur + (Number(d.delta) || 1));
+  });
+  window.addEventListener("resize", fit);
+  setPalette(pal);
+  go(cur);
+  fit();
+})();
+</script>
+</body>
+</html>

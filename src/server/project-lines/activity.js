@@ -196,6 +196,21 @@ function retryRow({ attempt, of, why = "", waitMs } = {}) {
   // A page that does not know this kind yet shows its text as a note.
   return { ...row, text:`${row.why ? `${row.why.replace(/[.\s]+$/, "")}. ` : ""}Trying again${row.attempt && row.of ? ` (${row.attempt} of ${row.of})` : ""}.` };
 }
+// Antigravity records mid-turn discarded attempts (such as hitting Gemini's 262k output token cap) in transcript.jsonl
+// as an ERROR_MESSAGE ending with `Retries remaining: <N>` (N > 0). Turn that into a live retryRow.
+function parseAntigravityRetry(raw, { totalRetries = 3 } = {}) {
+  const text = String(raw || "").replace(/^Error:\s*/i, "").trim();
+  const m = /(?:^|\n)\s*Retries remaining:\s*(\d+)\s*$/i.exec(text);
+  if (!m) return null;
+  const remaining = Number(m[1]);
+  if (!Number.isSafeInteger(remaining) || remaining <= 0) return null;
+  const lines = text.slice(0, m.index).split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+    .filter(s => !/^Please provide a shorter response\.?$/i.test(s));
+  const why = lines.join(" ") || "Previous response attempt failed";
+  const of = Math.max(totalRetries, remaining) + 1;
+  const attempt = of - remaining + 1;
+  return retryRow({ attempt, of, why });
+}
 function parseLine(line, o = eventOf(line)) {
   const text = typeof line === "string" ? line.trim() : "";
   if (typeof line === "string" && !text) return [];
@@ -691,9 +706,16 @@ function parseAcpUpdate(note, state = {}, agent = "") {
   }
   if (kind === "agent_thought_chunk") {
     const out = flushAcpText(state, agent);
+    const wasThinking = Boolean(state?.acpThought);
     const chunk = acpBlockText(update.content);
-    if (chunk) state.acpThought = (state.acpThought || "") + chunk;
+    if (chunk) {
+      state.acpThought = (state.acpThought || "") + chunk;
+      if (!wasThinking) out.push({ now:"Thinking" });
+    }
     return out;
+  }
+  if (kind === "usage_update") {
+    return flushAcpThought(state);
   }
   if (kind === "tool_call" || kind === "tool_call_update") {
     const out = flushAcpState(state, agent);
@@ -851,6 +873,7 @@ function stripCdPrefix(command) {
 }
 // A few plain words for the map and the work's detail file: what is it doing right now?
 function nowFrom(row) {
+  if (row.kind === "retry") return oneLine(row.text, 140);
   if (row.kind === "say") return oneLine(row.text.split("\n")[0], 140);
   if (row.kind !== "tool") return "";
   if (row.summary) return oneLine(row.summary, 120);
@@ -1048,4 +1071,4 @@ class ActivityLog {
   forget(project, slug) { const key = `${project.id}/${slug}`; this.logs.delete(key); this.seqs.delete(key); this.lastAts.delete(key); }
 }
 
-module.exports = { eventOf, retryRow, ActivityLog, parseLine, parseAppServer, parseAcpUpdate, flushAcpState, extractAgyAcpError, acpTool, parseDialect, userLine, OMP_RPC_EVENT_FILTER, isPiNoiseLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isPiTurnEnd, isResult, backgroundOf, toolRow, kimiTool, agyTool, AGY_OAUTH_EXPIRED, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, questionsOf, richQuestionsOf, nowFrom, plainCommand, oneLine, partsText, textOf, imagesOf, clip, tail, jsonOf, said, cleanThinking, OUTPUT_MAX, TEXT_MAX };
+module.exports = { eventOf, retryRow, parseAntigravityRetry, ActivityLog, parseLine, parseAppServer, parseAcpUpdate, flushAcpThought, flushAcpState, extractAgyAcpError, acpTool, parseDialect, userLine, OMP_RPC_EVENT_FILTER, isPiNoiseLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isPiTurnEnd, isResult, backgroundOf, toolRow, kimiTool, agyTool, AGY_OAUTH_EXPIRED, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, questionsOf, richQuestionsOf, nowFrom, plainCommand, oneLine, partsText, textOf, imagesOf, clip, tail, jsonOf, said, cleanThinking, OUTPUT_MAX, TEXT_MAX };

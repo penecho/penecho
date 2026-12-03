@@ -1,0 +1,1670 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="signal-red">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NORMA — Systematic Design &amp; Spatial Systems, Zürich</title>
+  <style>
+    :root {
+      --bg-paper: #F9F9F7;
+      --bg-plate: #FFFFFF;
+      --ink: #0B0B0B;
+      --ink-muted: #555550;
+      --line: #1A1A1A;
+      --line-sub: #D4D4D0;
+      --red: #E6321E;
+      --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --space-x: clamp(16px, 2.2vw, 28px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-feature-settings: "tnum" 1;
+      font-variant-numeric: tabular-nums;
+      overflow-x: hidden;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--red);
+      outline-offset: -2px;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Architectural outer shell */
+    .shell {
+      max-width: 1600px;
+      margin: 0 auto;
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      background: var(--bg-paper);
+      min-height: 100vh;
+    }
+
+    /* Top Architectural Grid Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-cell {
+      background: var(--bg-paper);
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      min-width: 0;
+    }
+
+    .brand-cell {
+      grid-column: span 4;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+
+    .red-sq {
+      width: 11px;
+      height: 11px;
+      background: var(--red);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .meta-micro {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .nav-cell {
+      grid-column: span 2;
+      padding: 0;
+    }
+
+    .nav-btn {
+      width: 100%;
+      height: 100%;
+      min-height: 54px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--bg-paper);
+      transition: background-color 0.12s linear, color 0.12s linear;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-plate);
+    }
+
+    .nav-btn[aria-current="page"] {
+      background: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    .nav-btn[aria-current="page"] .nav-dot {
+      background: var(--red);
+    }
+
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--line-sub);
+      flex-shrink: 0;
+    }
+
+    .status-cell {
+      grid-column: span 4;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .grid-toggle-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-plate);
+      white-space: nowrap;
+    }
+
+    .grid-toggle-btn[aria-pressed="true"] {
+      background: var(--red);
+      border-color: var(--red);
+      color: #FFFFFF;
+    }
+
+    /* Optional exposed 12-column mathematical overlay */
+    .shell.show-grid {
+      position: relative;
+    }
+    .shell.show-grid::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      max-width: 1600px;
+      margin: 0 auto;
+      pointer-events: none;
+      z-index: 30;
+      background-image: linear-gradient(
+        to right,
+        rgba(230, 50, 30, 0.16) 0,
+        rgba(230, 50, 30, 0.16) 1px,
+        transparent 1px
+      );
+      background-size: calc(100% / 12) 100%;
+    }
+
+    /* PAGE 1: INDEX HERO */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-main {
+      grid-column: span 8;
+      background: var(--bg-paper);
+      padding: 26px var(--space-x) 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .hero-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line-sub);
+    }
+
+    .kicker-red {
+      color: var(--red);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(2.8rem, 5.9vw, 5.5rem);
+      font-weight: 700;
+      line-height: 0.88;
+      letter-spacing: -0.045em;
+      text-transform: uppercase;
+    }
+
+    .hero-title .accent-mark {
+      color: var(--red);
+    }
+
+    .hero-aside {
+      grid-column: span 4;
+      background: var(--line);
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .aside-top {
+      background: var(--bg-plate);
+      padding: 22px var(--space-x);
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .aside-metric {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .aside-num {
+      font-size: clamp(3rem, 4.2vw, 4.4rem);
+      font-weight: 700;
+      line-height: 0.85;
+      letter-spacing: -0.05em;
+    }
+
+    .aside-graphic {
+      width: 108px;
+      height: 108px;
+      flex-shrink: 0;
+      align-self: center;
+    }
+
+    .aside-bottom {
+      background: var(--bg-paper);
+      padding: 18px var(--space-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .aside-copy {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.38;
+      color: var(--ink);
+      max-width: 28ch;
+    }
+
+    .btn-swiss {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--ink);
+      color: var(--bg-paper);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: background-color 0.12s linear;
+    }
+
+    .btn-swiss:hover {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    /* NUMBERED DISCIPLINE FILTER BAR */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .filter-label-cell {
+      grid-column: span 3;
+      background: var(--bg-paper);
+      padding: 14px var(--space-x);
+      display: flex;
+      align-items: center;
+    }
+
+    .filter-group {
+      grid-column: span 6;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+    }
+
+    .filter-btn {
+      background: var(--bg-paper);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: background-color 0.12s linear, color 0.12s linear;
+    }
+
+    .filter-btn:hover {
+      background: var(--bg-plate);
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    .filter-btn[aria-pressed="true"] .filter-num {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .filter-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    .filter-count-cell {
+      grid-column: span 3;
+      background: var(--bg-paper);
+      padding: 14px var(--space-x);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* ASYMMETRIC 12-COLUMN PORTFOLIO GRID */
+    .work-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .work-card {
+      --card-bg: var(--bg-paper);
+      --card-fg: var(--ink);
+      --card-muted: var(--ink-muted);
+      --card-sub: var(--line-sub);
+      background: var(--card-bg);
+      color: var(--card-fg);
+      padding: 20px var(--space-x) 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      min-width: 0;
+      text-align: left;
+      transition: background-color 0.13s linear, color 0.13s linear;
+    }
+
+    .work-card.span-7 { grid-column: span 7; }
+    .work-card.span-6 { grid-column: span 6; }
+    .work-card.span-5 { grid-column: span 5; }
+    .work-card.span-4 { grid-column: span 4; }
+    .work-card.span-8 { grid-column: span 8; }
+
+    .work-card:hover,
+    .work-card:focus-visible {
+      --card-bg: #0B0B0B;
+      --card-fg: #F9F9F7;
+      --card-muted: #B8B8B2;
+      --card-sub: #30302E;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--card-sub);
+    }
+
+    .card-idx {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--card-muted);
+    }
+
+    .card-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .card-art {
+      width: 100%;
+      height: 220px;
+      border: 1px solid var(--card-sub);
+      display: block;
+      background: var(--card-bg);
+    }
+
+    .work-card.span-7 .card-art,
+    .work-card.span-8 .card-art {
+      height: 248px;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.1vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      text-transform: uppercase;
+    }
+
+    .card-sub {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--card-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .card-arrow {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--red);
+      flex-shrink: 0;
+    }
+
+    /* PAGE 2: CASE STUDY */
+    .crumb-bar {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .crumb-back-cell {
+      grid-column: span 4;
+      background: var(--bg-paper);
+      padding: 0;
+    }
+
+    .crumb-btn {
+      width: 100%;
+      height: 100%;
+      min-height: 46px;
+      padding: 0 var(--space-x);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .crumb-btn:hover {
+      background: var(--bg-plate);
+      color: var(--red);
+    }
+
+    .crumb-switcher {
+      grid-column: span 8;
+      background: var(--bg-paper);
+      padding: 0 var(--space-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 46px;
+    }
+
+    .case-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .case-tab {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border: 1px solid var(--line-sub);
+      color: var(--ink-muted);
+    }
+
+    .case-tab:hover {
+      border-color: var(--line);
+      color: var(--ink);
+    }
+
+    .case-tab[aria-selected="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    .case-layout {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .case-sidebar {
+      grid-column: span 4;
+      background: var(--bg-paper);
+      min-width: 0;
+    }
+
+    .case-sticky {
+      position: sticky;
+      top: 55px;
+      padding: 26px var(--space-x);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .case-num-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .case-num {
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 0.85;
+      letter-spacing: -0.05em;
+    }
+
+    .case-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #FFFFFF;
+      background: var(--red);
+      padding: 4px 8px;
+    }
+
+    .case-title {
+      margin: 0;
+      font-size: clamp(1.85rem, 2.8vw, 2.65rem);
+      font-weight: 700;
+      line-height: 0.94;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+    }
+
+    .case-brief {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .meta-table {
+      border-top: 1px solid var(--line);
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line-sub);
+      font-size: 12px;
+    }
+
+    .meta-k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding-top: 2px;
+    }
+
+    .meta-v {
+      font-weight: 600;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border: 1px solid var(--line);
+    }
+
+    .metric-cell {
+      background: var(--bg-plate);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-val {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .metric-val.red {
+      color: var(--red);
+    }
+
+    .metric-lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* Right Plates Column */
+    .case-plates {
+      grid-column: span 8;
+      background: var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .plate-box {
+      background: var(--bg-plate);
+      padding: 24px var(--space-x);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .plate-svg {
+      width: 100%;
+      height: 360px;
+      border: 1px solid var(--line);
+      display: block;
+      background: var(--bg-paper);
+    }
+
+    .plate-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .notes-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+    }
+
+    .note-cell {
+      background: var(--bg-paper);
+      padding: 22px var(--space-x);
+    }
+
+    .note-title {
+      margin: 0 0 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--red);
+    }
+
+    .note-body {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.48;
+    }
+
+    .specimen-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+    }
+
+    .specimen-cell {
+      background: var(--bg-plate);
+      padding: 22px var(--space-x);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .specimen-svg {
+      width: 100%;
+      height: 220px;
+      border: 1px solid var(--line-sub);
+      background: var(--bg-paper);
+      display: block;
+    }
+
+    /* NEXT PROJECT BAR */
+    .next-bar {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .next-prev-btn {
+      grid-column: span 4;
+      background: var(--bg-paper);
+      padding: 24px var(--space-x);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background-color 0.12s linear, color 0.12s linear;
+    }
+
+    .next-next-btn {
+      grid-column: span 8;
+      background: var(--bg-plate);
+      padding: 24px var(--space-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: background-color 0.12s linear, color 0.12s linear;
+    }
+
+    .next-prev-btn:hover,
+    .next-next-btn:hover {
+      background: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    .next-title {
+      font-size: clamp(1.4rem, 2.5vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      text-transform: uppercase;
+    }
+
+    .next-arrow {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    /* FOOTER COLOPHON */
+    .colophon {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+    }
+
+    .colophon-cell {
+      background: var(--bg-paper);
+      padding: 18px var(--space-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .c-left { grid-column: span 6; }
+    .c-mid { grid-column: span 3; }
+    .c-right { grid-column: span 3; justify-content: flex-end; }
+
+    @media (max-width: 980px) {
+      .brand-cell { grid-column: span 4; }
+      .brand-cell .meta-micro { display: none; }
+      .nav-cell { grid-column: span 2; }
+      .status-cell { grid-column: span 4; }
+      .hero-main { grid-column: span 12; }
+      .hero-aside { grid-column: span 12; grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .filter-label-cell { grid-column: span 12; }
+      .filter-group { grid-column: span 9; }
+      .filter-count-cell { grid-column: span 3; }
+      .work-card.span-7, .work-card.span-5, .work-card.span-8, .work-card.span-4 {
+        grid-column: span 6;
+      }
+      .case-sidebar { grid-column: span 12; }
+      .case-sticky { position: static; }
+      .case-plates { grid-column: span 12; }
+      .c-left { grid-column: span 12; }
+      .c-mid { grid-column: span 6; }
+      .c-right { grid-column: span 6; }
+    }
+
+    @media (max-width: 720px) {
+      .brand-cell { grid-column: span 6; }
+      .nav-cell { grid-column: span 3; }
+      .status-cell { grid-column: span 12; }
+      .hero-aside { grid-template-columns: 1fr; }
+      .filter-group { grid-column: span 12; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-count-cell { grid-column: span 12; justify-content: flex-start; }
+      .work-card.span-7, .work-card.span-6, .work-card.span-5, .work-card.span-4, .work-card.span-8 {
+        grid-column: span 12;
+      }
+      .notes-split, .specimen-split { grid-template-columns: 1fr; }
+      .crumb-back-cell, .crumb-switcher, .next-prev-btn, .next-next-btn,
+      .c-left, .c-mid, .c-right { grid-column: span 12; }
+    }
+  
+/* PenEcho UI Color Palettes (MIT) */
+html[data-palette="bauhaus-blue"]{--bg-paper:#F7F8FA;--bg-plate:#FFFFFF;--ink:#0A0C12;--ink-muted:#4B5263;--line:#0A0C12;--line-sub:#CED4E0;--red:#0047FF}
+html[data-palette="zurich-yellow"]{--bg-paper:#FAFAF6;--bg-plate:#FFFFFF;--ink:#0B0B0B;--ink-muted:#55554D;--line:#141414;--line-sub:#DAD9CE;--red:#9E6B00}
+html[data-palette="monolith-noir"]{--bg-paper:#0D0D0D;--bg-plate:#171717;--ink:#F7F7F5;--ink-muted:#A8A8A2;--line:#3A3A38;--line-sub:#262624;--red:#FF3B24;color-scheme:dark}
+html[data-palette="monolith-noir"] .filter-btn[aria-pressed="true"],html[data-palette="monolith-noir"] .filter-btn[aria-pressed="true"] .filter-num{color:#0D0D0D}
+</style>
+</head>
+<body>
+  <div class="shell" id="app-shell">
+    <!-- ARCHITECTURAL GRID TOP BAR -->
+    <header class="topbar" role="banner">
+      <div class="topbar-cell brand-cell">
+        <span class="brand-mark"><span class="red-sq" aria-hidden="true"></span>NORMA</span>
+        <span class="meta-micro">ZÜRICH · 47°22'N</span>
+      </div>
+      <div class="topbar-cell nav-cell">
+        <button type="button" class="nav-btn" id="nav-index" aria-current="page">
+          <span>01 INDEX</span>
+          <span class="nav-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="topbar-cell nav-cell">
+        <button type="button" class="nav-btn" id="nav-case">
+          <span>02 STUDY</span>
+          <span class="nav-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="topbar-cell status-cell">
+        <span class="meta-micro">1974 — 2026 / ED.04</span>
+        <button type="button" class="grid-toggle-btn" id="toggle-grid" aria-pressed="false">GRID 12-COL</button>
+      </div>
+    </header>
+
+    <!-- PAGE 1: INDEX -->
+    <main id="page-index">
+      <section class="hero-grid" aria-label="Studio introduction">
+        <div class="hero-main">
+          <div class="hero-kicker">
+            <span class="kicker-red">00 — INTERNATIONAL TYPOGRAPHIC PRACTICE</span>
+            <span class="meta-micro">DIN 1:1.414 / MODULAR 12</span>
+          </div>
+          <h1 class="hero-title">
+            FORM<br>FOLLOWS<br>RATIO<span class="accent-mark">.</span>
+          </h1>
+        </div>
+        <div class="hero-aside">
+          <div class="aside-top">
+            <div class="aside-metric">
+              <span class="meta-micro">WORKS ARCHIVED</span>
+              <span class="aside-num">06</span>
+              <span class="meta-micro">IDENTITY · DIGITAL · SPACE</span>
+            </div>
+            <svg class="aside-graphic" viewBox="0 0 108 108" aria-hidden="true">
+              <rect x="0.5" y="0.5" width="107" height="107" fill="#F9F9F7" stroke="#D4D4D0" />
+              <line x1="54" y1="0" x2="54" y2="108" stroke="#D4D4D0" />
+              <line x1="0" y1="54" x2="108" y2="54" stroke="#D4D4D0" />
+              <circle cx="54" cy="54" r="40" fill="none" stroke="#0B0B0B" stroke-width="4" />
+              <circle cx="54" cy="54" r="24" fill="none" stroke="#0B0B0B" stroke-width="2" />
+              <path d="M54 54 L94 54 A40 40 0 0 0 54 14 Z" fill="#E6321E" />
+              <rect x="49" y="49" width="10" height="10" fill="#0B0B0B" />
+            </svg>
+          </div>
+          <div class="aside-bottom">
+            <p class="aside-copy">Objective clarity across civic signage, instruments, and exhibition architecture.</p>
+            <button type="button" class="btn-swiss" id="open-featured-btn">STUDY 01 &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- NUMBERED DISCIPLINE FILTER BAR -->
+      <nav class="filter-bar" aria-label="Filter projects by discipline">
+        <div class="filter-label-cell">
+          <span class="meta-micro">DISCIPLINE FILTER</span>
+        </div>
+        <div class="filter-group">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">
+            <span>ALL</span><span class="filter-num">00</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="identity" aria-pressed="false">
+            <span>IDENTITY</span><span class="filter-num">01</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="digital" aria-pressed="false">
+            <span>DIGITAL</span><span class="filter-num">02</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="exhibition" aria-pressed="false">
+            <span>EXHIBITION</span><span class="filter-num">03</span>
+          </button>
+        </div>
+        <div class="filter-count-cell">
+          <span class="meta-micro" id="filter-count">SHOWING 06 / 06</span>
+        </div>
+      </nav>
+
+      <!-- ASYMMETRIC 12-COLUMN PORTFOLIO GRID -->
+      <section class="work-grid" id="work-grid" aria-label="Selected works"></section>
+    </main>
+
+    <!-- PAGE 2: CASE STUDY -->
+    <main id="page-case" hidden>
+      <div class="crumb-bar">
+        <div class="crumb-back-cell">
+          <button type="button" class="crumb-btn" id="back-to-index">&larr; RETURN TO INDEX</button>
+        </div>
+        <div class="crumb-switcher">
+          <span class="meta-micro" id="crumb-label">CASE STUDY 01 / KUNSTHALLE AARAU</span>
+          <div class="case-tabs" id="case-tabs" role="tablist" aria-label="Select case study"></div>
+        </div>
+      </div>
+
+      <div class="case-layout">
+        <!-- STICKY LEFT METADATA INDEX -->
+        <aside class="case-sidebar" aria-label="Project specifications">
+          <div class="case-sticky">
+            <div class="case-num-row">
+              <span class="case-num" id="cs-num">01</span>
+              <span class="case-badge" id="cs-cat">EXHIBITION</span>
+            </div>
+            <h1 class="case-title" id="cs-title">KUNSTHALLE AARAU</h1>
+            <p class="case-brief" id="cs-brief"></p>
+
+            <div class="meta-table" id="cs-meta"></div>
+
+            <div class="metrics-grid" id="cs-metrics"></div>
+          </div>
+        </aside>
+
+        <!-- RIGHT VISUAL PLATES -->
+        <section class="case-plates" aria-label="Visual plates">
+          <div class="plate-box">
+            <svg class="plate-svg" id="cs-plate-1" viewBox="0 0 800 380" role="img" aria-label="Primary architectural grid plate"></svg>
+            <div class="plate-caption">
+              <span id="cs-plate1-cap">PLATE 01 — CONSTRUCTIVIST SPATIAL SYSTEM</span>
+              <span>SCALE 1:100 / VECTOR</span>
+            </div>
+          </div>
+
+          <div class="notes-split">
+            <div class="note-cell">
+              <h2 class="note-title">01.1 — PROPORTIONAL RATIO</h2>
+              <p class="note-body" id="cs-note-1"></p>
+            </div>
+            <div class="note-cell">
+              <h2 class="note-title">01.2 — SIGNAL CONTRAST</h2>
+              <p class="note-body" id="cs-note-2"></p>
+            </div>
+          </div>
+
+          <div class="specimen-split">
+            <div class="specimen-cell">
+              <svg class="specimen-svg" id="cs-plate-2a" viewBox="0 0 400 220" role="img" aria-label="Modular grid subdivision plate"></svg>
+              <div class="plate-caption">
+                <span id="cs-plate2a-cap">PLATE 02A — MODULAR RATIO</span>
+                <span>DIN A-SERIES</span>
+              </div>
+            </div>
+            <div class="specimen-cell">
+              <svg class="specimen-svg" id="cs-plate-2b" viewBox="0 0 400 220" role="img" aria-label="Typography and object elevation plate"></svg>
+              <div class="plate-caption">
+                <span id="cs-plate2b-cap">PLATE 02B — MONOLITH ELEVATION</span>
+                <span>1:25 UNIT</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- NEXT PROJECT NAVIGATION -->
+      <nav class="next-bar" aria-label="Case study pagination">
+        <button type="button" class="next-prev-btn" id="prev-case-btn">
+          <span class="meta-micro">&larr; PREVIOUS STUDY</span>
+          <span class="next-title" id="prev-case-title">06 PAVILLON</span>
+        </button>
+        <button type="button" class="next-next-btn" id="next-case-btn">
+          <div>
+            <span class="meta-micro">NEXT CASE STUDY</span>
+            <div class="next-title" id="next-case-title">02 TAUNUS SK-61 ARCHIVE</div>
+          </div>
+          <span class="next-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- COLOPHON FOOTER -->
+    <footer class="colophon">
+      <div class="colophon-cell c-left">
+        <span class="meta-micro">NORMA AG — LIMMATSTRASSE 214, 8005 ZÜRICH</span>
+      </div>
+      <div class="colophon-cell c-mid">
+        <span class="meta-micro">ISO 216 / 12-COL SYSTEM</span>
+      </div>
+      <div class="colophon-cell c-right">
+        <span class="meta-micro">STUDIO@NORMA.CH</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const PROJECTS = [
+        {
+          id: "01",
+          title: "KUNSTHALLE AARAU",
+          sub: "Spatial wayfinding & exhibition monograph",
+          category: "exhibition",
+          catLabel: "EXHIBITION",
+          year: "2025",
+          span: "span-7",
+          client: "Kunsthalle Aarau Foundation",
+          scope: "Spatial Signage, Monograph, Wayfinding",
+          ratio: "12-Col / 1:1.414 DIN",
+          location: "Aarau, Switzerland",
+          brief: "Monolithic steel totems and strict 45-degree constructivist poster plates guide visitors across four interconnected concrete wings.",
+          note1: "Every corridor frieze aligns to an unyielding 60mm architectural datum anchored directly into the poured concrete formwork.",
+          note2: "Pure black enamel carries typographic instruction while Signal Red discs appear solely at gallery threshold crossings.",
+          metrics: [
+            { val: "14,200 m²", lbl: "GALLERY FOOTPRINT", red: false },
+            { val: "+38%", lbl: "ORIENTATION SPEED", red: true },
+            { val: "1:√2", lbl: "DIN SCALE RATIO", red: false },
+            { val: "420", lbl: "ENAMEL PLATES", red: false }
+          ],
+          plate1Cap: "PLATE 01 — CONSTRUCTIVIST DIAGONAL SYSTEM",
+          plate2aCap: "PLATE 02A — CORRIDOR DATUM RATIO",
+          plate2bCap: "PLATE 02B — THRESHOLD TOTEM ELEVATION",
+          svg: `
+            <rect width="640" height="260" fill="var(--card-bg)"/>
+            <g stroke="var(--card-sub)" stroke-width="1">
+              <line x1="160" y1="0" x2="160" y2="260"/>
+              <line x1="320" y1="0" x2="320" y2="260"/>
+              <line x1="480" y1="0" x2="480" y2="260"/>
+              <line x1="0" y1="130" x2="640" y2="130"/>
+            </g>
+            <g transform="translate(320 130) rotate(-35)">
+              <rect x="-260" y="-76" width="520" height="22" fill="var(--card-fg)"/>
+              <rect x="-260" y="-36" width="520" height="32" fill="#E6321E"/>
+              <rect x="-260" y="14" width="520" height="16" fill="var(--card-fg)"/>
+              <rect x="-260" y="46" width="520" height="44" fill="var(--card-fg)"/>
+            </g>
+            <rect x="28" y="24" width="56" height="56" fill="var(--card-bg)" stroke="var(--card-fg)" stroke-width="2"/>
+            <text x="56" y="61" text-anchor="middle" font-size="24" font-weight="700" fill="var(--card-fg)" font-family="Helvetica Neue, Arial, sans-serif">KA</text>
+          `,
+          casePlate1: `
+            <rect width="800" height="380" fill="#F9F9F7"/>
+            <g stroke="#D4D4D0" stroke-width="1">
+              <line x1="100" y1="0" x2="100" y2="380"/><line x1="200" y1="0" x2="200" y2="380"/>
+              <line x1="300" y1="0" x2="300" y2="380"/><line x1="400" y1="0" x2="400" y2="380"/>
+              <line x1="500" y1="0" x2="500" y2="380"/><line x1="600" y1="0" x2="600" y2="380"/>
+              <line x1="700" y1="0" x2="700" y2="380"/>
+              <line x1="0" y1="95" x2="800" y2="95"/><line x1="0" y1="190" x2="800" y2="190"/>
+              <line x1="0" y1="285" x2="800" y2="285"/>
+            </g>
+            <g transform="translate(420 190) rotate(-32)">
+              <rect x="-360" y="-110" width="720" height="28" fill="#0B0B0B"/>
+              <rect x="-360" y="-62" width="720" height="46" fill="#E6321E"/>
+              <rect x="-360" y="6" width="720" height="18" fill="#0B0B0B"/>
+              <rect x="-360" y="42" width="720" height="62" fill="#0B0B0B"/>
+            </g>
+            <rect x="36" y="34" width="206" height="148" fill="#F9F9F7" stroke="#0B0B0B" stroke-width="2"/>
+            <text x="56" y="96" font-size="34" font-weight="700" letter-spacing="-1.5" fill="#0B0B0B" font-family="Helvetica Neue, Arial, sans-serif">WING A</text>
+            <text x="56" y="134" font-size="13" font-weight="700" fill="#E6321E" font-family="monospace">DATUM +04.20M</text>
+            <circle cx="660" cy="95" r="46" fill="#F9F9F7" stroke="#0B0B0B" stroke-width="3"/>
+            <circle cx="660" cy="95" r="14" fill="#E6321E"/>
+          `
+        },
+        {
+          id: "02",
+          title: "TAUNUS SK-61 ARCHIVE",
+          sub: "Interactive instrument & hardware catalog",
+          category: "digital",
+          catLabel: "DIGITAL",
+          year: "2025",
+          span: "span-5",
+          client: "Kronberg Design Archive",
+          scope: "Digital Monograph, Calibrated UI, SVG Schematics",
+          ratio: "8-Col / 1:1 Square Grid",
+          location: "Kronberg, Germany",
+          brief: "Precision archival viewer indexing 180 Taunus audio instruments through calibrated vector elevations and tactile dial tolerances.",
+          note1: "Each product sheet replicates physical millimeter calipers inside an exact 1:1 square instrument grid.",
+          note2: "Interactive red hairline cursors isolate individual chassis perforations without obscuring technical specs.",
+          metrics: [
+            { val: "180", lbl: "INDEXED DEVICES", red: false },
+            { val: "0.25mm", lbl: "CAD TOLERANCE", red: false },
+            { val: "100%", lbl: "VECTOR PLATES", red: true },
+            { val: "1956–72", lbl: "ARCHIVE SPAN", red: false }
+          ],
+          plate1Cap: "PLATE 01 — SK-61 ACOUSTIC PERFORATION DIAL",
+          plate2aCap: "PLATE 02A — CALIBRATION RATIO",
+          plate2bCap: "PLATE 02B — CHASSIS DIAL GEOMETRY",
+          svg: `
+            <rect width="460" height="260" fill="var(--card-bg)"/>
+            <g stroke="var(--card-sub)" stroke-width="1">
+              <line x1="230" y1="0" x2="230" y2="260"/>
+              <line x1="0" y1="130" x2="460" y2="130"/>
+            </g>
+            <circle cx="230" cy="130" r="88" fill="none" stroke="var(--card-fg)" stroke-width="3"/>
+            <circle cx="230" cy="130" r="60" fill="none" stroke="var(--card-fg)" stroke-width="1.5" stroke-dasharray="4 6"/>
+            <circle cx="230" cy="130" r="32" fill="none" stroke="var(--card-fg)" stroke-width="2"/>
+            <line x1="230" y1="130" x2="294" y2="66" stroke="#E6321E" stroke-width="4"/>
+            <circle cx="230" cy="130" r="8" fill="#E6321E"/>
+            <rect x="44" y="42" width="14" height="176" fill="var(--card-fg)"/>
+            <rect x="66" y="42" width="6" height="176" fill="var(--card-fg)"/>
+            <rect x="394" y="42" width="22" height="22" fill="#E6321E"/>
+          `,
+          casePlate1: `
+            <rect width="800" height="380" fill="#F9F9F7"/>
+            <rect x="40" y="34" width="720" height="312" fill="#FFFFFF" stroke="#0B0B0B" stroke-width="2"/>
+            <line x1="420" y1="34" x2="420" y2="346" stroke="#0B0B0B" stroke-width="2"/>
+            <circle cx="230" cy="190" r="118" fill="none" stroke="#0B0B0B" stroke-width="4"/>
+            <circle cx="230" cy="190" r="82" fill="none" stroke="#0B0B0B" stroke-width="1.5" stroke-dasharray="6 8"/>
+            <circle cx="230" cy="190" r="42" fill="none" stroke="#0B0B0B" stroke-width="2"/>
+            <line x1="230" y1="190" x2="320" y2="100" stroke="#E6321E" stroke-width="5"/>
+            <circle cx="230" cy="190" r="10" fill="#E6321E"/>
+            <g fill="#0B0B0B">
+              <rect x="460" y="70" width="240" height="12"/><rect x="460" y="96" width="240" height="12"/>
+              <rect x="460" y="122" width="240" height="12"/><rect x="460" y="148" width="240" height="12"/>
+              <rect x="460" y="174" width="240" height="12"/>
+            </g>
+            <circle cx="510" cy="268" r="32" fill="none" stroke="#0B0B0B" stroke-width="3"/>
+            <circle cx="600" cy="268" r="32" fill="none" stroke="#0B0B0B" stroke-width="3"/>
+            <circle cx="690" cy="268" r="18" fill="#E6321E"/>
+          `
+        },
+        {
+          id: "03",
+          title: "SBB CARGO SYSTEM",
+          sub: "Freight timetable & rolling stock identity",
+          category: "identity",
+          catLabel: "IDENTITY",
+          year: "2024",
+          span: "span-4",
+          client: "Swiss Cargo Operations",
+          scope: "Livery Grid, Stencil Typeface, Platform Signals",
+          ratio: "12-Col / 45° Semaphore",
+          location: "Bern, Switzerland",
+          brief: "High-visibility rolling stock livery and digital freight timetable engineered for sub-second legibility in foggy alpine yards.",
+          note1: "Numerals compress horizontally by 8% while increasing crossbar apertures for instant distance recognition.",
+          note2: "Circular Signal Red indicators mark active coupling nodes across 1,400 locomotive units.",
+          metrics: [
+            { val: "1,400", lbl: "FLEET UNITS", red: false },
+            { val: "0.4s", lbl: "READABILITY TIME", red: true },
+            { val: "180m", lbl: "SIGHTLINE SPEC", red: false },
+            { val: "26", lbl: "CANTON HUBS", red: false }
+          ],
+          plate1Cap: "PLATE 01 — RAILWAY SEMAPHORE & CLOCK PADDLE",
+          plate2aCap: "PLATE 02A — APERTURE GRID",
+          plate2bCap: "PLATE 02B — LOCOMOTIVE STENCIL",
+          svg: `
+            <rect width="400" height="240" fill="var(--card-bg)"/>
+            <g stroke="var(--card-sub)" stroke-width="1">
+              <line x1="100" y1="0" x2="100" y2="240"/>
+              <line x1="200" y1="0" x2="200" y2="240"/>
+              <line x1="300" y1="0" x2="300" y2="240"/>
+            </g>
+            <circle cx="140" cy="120" r="74" fill="none" stroke="var(--card-fg)" stroke-width="6"/>
+            <line x1="140" y1="120" x2="140" y2="62" stroke="var(--card-fg)" stroke-width="8"/>
+            <line x1="140" y1="120" x2="196" y2="120" stroke="var(--card-fg)" stroke-width="6"/>
+            <line x1="140" y1="120" x2="264" y2="54" stroke="#E6321E" stroke-width="4"/>
+            <circle cx="264" cy="54" r="14" fill="#E6321E"/>
+            <rect x="260" y="130" width="110" height="48" fill="var(--card-fg)"/>
+          `,
+          casePlate1: `
+            <rect width="800" height="380" fill="#F9F9F7"/>
+            <circle cx="250" cy="190" r="128" fill="#FFFFFF" stroke="#0B0B0B" stroke-width="8"/>
+            <line x1="250" y1="190" x2="250" y2="86" stroke="#0B0B0B" stroke-width="12"/>
+            <line x1="250" y1="190" x2="348" y2="190" stroke="#0B0B0B" stroke-width="9"/>
+            <line x1="250" y1="190" x2="430" y2="96" stroke="#E6321E" stroke-width="5"/>
+            <circle cx="430" cy="96" r="18" fill="#E6321E"/>
+            <rect x="460" y="96" width="290" height="84" fill="#0B0B0B"/>
+            <text x="482" y="152" font-size="40" font-weight="700" fill="#F9F9F7" font-family="Helvetica Neue, Arial, sans-serif">CH-084</text>
+            <rect x="460" y="200" width="290" height="84" fill="#FFFFFF" stroke="#0B0B0B" stroke-width="2"/>
+            <text x="482" y="252" font-size="20" font-weight="700" fill="#E6321E" font-family="monospace">SECTOR 04 / 190T</text>
+          `
+        },
+        {
+          id: "04",
+          title: "VITEA ACOUSTICS",
+          sub: "Architectural sound baffle identity",
+          category: "identity",
+          catLabel: "IDENTITY",
+          year: "2024",
+          span: "span-8",
+          client: "Vitea AG Basel",
+          scope: "Brand Architecture, Specimen Books, Acoustic UI",
+          ratio: "16-Col / Harmonic Concentric",
+          location: "Basel, Switzerland",
+          brief: "Visual identity built directly from acoustic wave-absorption curves mapped onto concentric stepped quarter-arcs.",
+          note1: "Stroke weights decrement linearly from 14px to 1.5px to visualize decibel attenuation across each timber baffle.",
+          note2: "Zero decorative photography; technical attenuation tables act as the primary graphic device across print and web.",
+          metrics: [
+            { val: "-34 dB", lbl: "ATTENUATION MARK", red: true },
+            { val: "07", lbl: "HARMONIC STEPS", red: false },
+            { val: "120", lbl: "ARCHITECT SPEC", red: false },
+            { val: "A+", lbl: "ABSORPTION CLASS", red: false }
+          ],
+          plate1Cap: "PLATE 01 — HARMONIC ATTENUATION ARCS",
+          plate2aCap: "PLATE 02A — DECIBEL STEPPING",
+          plate2bCap: "PLATE 02B — BAFFLE SECTION",
+          svg: `
+            <rect width="720" height="240" fill="var(--card-bg)"/>
+            <g fill="none" stroke="var(--card-fg)">
+              <path d="M 60 220 A 180 180 0 0 1 240 40" stroke-width="14"/>
+              <path d="M 90 220 A 150 150 0 0 1 240 70" stroke-width="10"/>
+              <path d="M 120 220 A 120 120 0 0 1 240 100" stroke-width="7"/>
+              <path d="M 150 220 A 90 90 0 0 1 240 130" stroke-width="4"/>
+              <path d="M 180 220 A 60 60 0 0 1 240 160" stroke-width="2"/>
+            </g>
+            <line x1="340" y1="20" x2="340" y2="220" stroke="#E6321E" stroke-width="6"/>
+            <g fill="var(--card-fg)">
+              <rect x="380" y="40" width="280" height="18"/>
+              <rect x="380" y="76" width="220" height="18"/>
+              <rect x="380" y="112" width="160" height="18"/>
+              <rect x="380" y="148" width="100" height="18"/>
+              <rect x="380" y="184" width="54" height="18" fill="#E6321E"/>
+            </g>
+          `,
+          casePlate1: `
+            <rect width="800" height="380" fill="#F9F9F7"/>
+            <g fill="none" stroke="#0B0B0B">
+              <path d="M 70 340 A 260 260 0 0 1 330 80" stroke-width="20"/>
+              <path d="M 110 340 A 220 220 0 0 1 330 120" stroke-width="14"/>
+              <path d="M 150 340 A 180 180 0 0 1 330 160" stroke-width="10"/>
+              <path d="M 190 340 A 140 140 0 0 1 330 200" stroke-width="6"/>
+              <path d="M 230 340 A 100 100 0 0 1 330 240" stroke-width="3"/>
+              <path d="M 270 340 A 60 60 0 0 1 330 280" stroke-width="1.5"/>
+            </g>
+            <line x1="410" y1="36" x2="410" y2="344" stroke="#E6321E" stroke-width="6"/>
+            <g fill="#0B0B0B">
+              <rect x="456" y="72" width="280" height="24"/>
+              <rect x="456" y="118" width="230" height="24"/>
+              <rect x="456" y="164" width="180" height="24"/>
+              <rect x="456" y="210" width="130" height="24"/>
+              <rect x="456" y="256" width="80" height="24"/>
+              <rect x="456" y="302" width="38" height="24" fill="#E6321E"/>
+            </g>
+          `
+        },
+        {
+          id: "05",
+          title: "ETH DATA ATLAS",
+          sub: "High-density scientific cartogram interface",
+          category: "digital",
+          catLabel: "DIGITAL",
+          year: "2026",
+          span: "span-6",
+          client: "ETH Zürich Spatial Lab",
+          scope: "Design System, Tabular Atlas, Telemetry Grid",
+          ratio: "12-Col / 8×8 Matrix",
+          location: "Zürich, Switzerland",
+          brief: "Browser-native atlas displaying 4.2 million alpine hydrological readings inside an uncompromising monochrome matrix.",
+          note1: "Binary block density encodes precipitation variance without color gradients or soft heat-map blurs.",
+          note2: "Anomalous threshold spikes snap to Signal Red crosshairs for immediate researcher triage.",
+          metrics: [
+            { val: "4.2M", lbl: "SENSOR READINGS", red: false },
+            { val: "60fps", lbl: "GRID SCRUBBING", red: false },
+            { val: "0.02s", lbl: "QUERY LATENCY", red: true },
+            { val: "64", lbl: "MATRIX CELLS", red: false }
+          ],
+          plate1Cap: "PLATE 01 — ALPINE TELEMETRY CARTOGRAM",
+          plate2aCap: "PLATE 02A — BINARY DENSITY MATRIX",
+          plate2bCap: "PLATE 02B — OUTLIER CROSSHAIR",
+          svg: `
+            <rect width="540" height="240" fill="var(--card-bg)"/>
+            <g stroke="var(--card-sub)" stroke-width="1">
+              <rect x="60" y="30" width="420" height="180" fill="none"/>
+              <line x1="165" y1="30" x2="165" y2="210"/>
+              <line x1="270" y1="30" x2="270" y2="210"/>
+              <line x1="375" y1="30" x2="375" y2="210"/>
+              <line x1="60" y1="90" x2="480" y2="90"/>
+              <line x1="60" y1="150" x2="480" y2="150"/>
+            </g>
+            <g fill="var(--card-fg)">
+              <rect x="74" y="42" width="76" height="36"/><rect x="180" y="42" width="76" height="36"/>
+              <rect x="284" y="102" width="76" height="36"/><rect x="74" y="162" width="76" height="36"/>
+              <rect x="390" y="162" width="76" height="36"/><rect x="180" y="102" width="76" height="36"/>
+            </g>
+            <rect x="284" y="42" width="76" height="36" fill="#E6321E"/>
+            <line x1="322" y1="16" x2="322" y2="224" stroke="#E6321E" stroke-width="1.5"/>
+          `,
+          casePlate1: `
+            <rect width="800" height="380" fill="#F9F9F7"/>
+            <g stroke="#D4D4D0" stroke-width="1">
+              <rect x="60" y="34" width="680" height="312" fill="#FFFFFF" stroke="#0B0B0B" stroke-width="2"/>
+              <line x1="230" y1="34" x2="230" y2="346"/><line x1="400" y1="34" x2="400" y2="346"/>
+              <line x1="570" y1="34" x2="570" y2="346"/>
+              <line x1="60" y1="138" x2="740" y2="138"/><line x1="60" y1="242" x2="740" y2="242"/>
+            </g>
+            <g fill="#0B0B0B">
+              <rect x="82" y="54" width="126" height="64"/><rect x="252" y="54" width="126" height="64"/>
+              <rect x="252" y="158" width="126" height="64"/><rect x="422" y="158" width="126" height="64"/>
+              <rect x="82" y="262" width="126" height="64"/><rect x="592" y="262" width="126" height="64"/>
+            </g>
+            <rect x="422" y="54" width="126" height="64" fill="#E6321E"/>
+            <line x1="485" y1="20" x2="485" y2="360" stroke="#E6321E" stroke-width="2"/>
+            <line x1="40" y1="86" x2="760" y2="86" stroke="#E6321E" stroke-width="2"/>
+          `
+        },
+        {
+          id: "06",
+          title: "PAVILLON LE CORBUSIER",
+          sub: "Architectural retrospective & catalog",
+          category: "exhibition",
+          catLabel: "EXHIBITION",
+          year: "2025",
+          span: "span-6",
+          client: "Museum für Gestaltung",
+          scope: "Exhibition Grid, Modular Plinths, Catalog",
+          ratio: "1:1.618 Modulor",
+          location: "Zürichhorn, Zürich",
+          brief: "Modular exhibition graphics calibrated directly to the 2.26-meter steel frame grid of the lakeside glass pavilion.",
+          note1: "Every wall text panel snaps precisely inside the structural steel mullions without crossing a single weld seam.",
+          note2: "Proportions derive directly from Modulor Blue and Red numerical intervals reproduced in crisp vector plates.",
+          metrics: [
+            { val: "2.26m", lbl: "MODULOR BAY", red: false },
+            { val: "68,000", lbl: "VISITORS", red: true },
+            { val: "312p", lbl: "HARDCOVER MONO", red: false },
+            { val: "1967", lbl: "PAVILION YEAR", red: false }
+          ],
+          plate1Cap: "PLATE 01 — STEEL MULLION BAY PROPORTION",
+          plate2aCap: "PLATE 02A — MODULOR INTERVALS",
+          plate2bCap: "PLATE 02B — FACADE ELEVATION",
+          svg: `
+            <rect width="540" height="240" fill="var(--card-bg)"/>
+            <rect x="40" y="28" width="460" height="184" fill="none" stroke="var(--card-fg)" stroke-width="3"/>
+            <line x1="193" y1="28" x2="193" y2="212" stroke="var(--card-fg)" stroke-width="3"/>
+            <line x1="346" y1="28" x2="346" y2="212" stroke="var(--card-fg)" stroke-width="3"/>
+            <line x1="40" y1="120" x2="500" y2="120" stroke="var(--card-fg)" stroke-width="2"/>
+            <rect x="40" y="28" width="153" height="92" fill="var(--card-fg)"/>
+            <rect x="346" y="120" width="154" height="92" fill="#E6321E"/>
+            <circle cx="270" cy="74" r="24" fill="none" stroke="var(--card-fg)" stroke-width="3"/>
+          `,
+          casePlate1: `
+            <rect width="800" height="380" fill="#F9F9F7"/>
+            <rect x="48" y="36" width="704" height="308" fill="#FFFFFF" stroke="#0B0B0B" stroke-width="4"/>
+            <line x1="282" y1="36" x2="282" y2="344" stroke="#0B0B0B" stroke-width="4"/>
+            <line x1="517" y1="36" x2="517" y2="344" stroke="#0B0B0B" stroke-width="4"/>
+            <line x1="48" y1="190" x2="752" y2="190" stroke="#0B0B0B" stroke-width="3"/>
+            <rect x="48" y="36" width="234" height="154" fill="#0B0B0B"/>
+            <rect x="517" y="190" width="235" height="154" fill="#E6321E"/>
+            <circle cx="400" cy="113" r="44" fill="none" stroke="#0B0B0B" stroke-width="4"/>
+            <rect x="282" y="190" width="235" height="154" fill="none"/>
+            <line x1="282" y1="344" x2="517" y2="190" stroke="#0B0B0B" stroke-width="2"/>
+          `
+        }
+      ];
+
+      let activePage = "index";
+      let activeFilter = "all";
+      let activeCaseIdx = 0;
+
+      const shell = document.getElementById("app-shell");
+      const navIndexBtn = document.getElementById("nav-index");
+      const navCaseBtn = document.getElementById("nav-case");
+      const pageIndex = document.getElementById("page-index");
+      const pageCase = document.getElementById("page-case");
+      const workGrid = document.getElementById("work-grid");
+      const filterCount = document.getElementById("filter-count");
+      const filterBtns = Array.from(document.querySelectorAll(".filter-btn"));
+      const gridToggleBtn = document.getElementById("toggle-grid");
+      const openFeaturedBtn = document.getElementById("open-featured-btn");
+      const backToIndexBtn = document.getElementById("back-to-index");
+      const caseTabsWrap = document.getElementById("case-tabs");
+      const prevCaseBtn = document.getElementById("prev-case-btn");
+      const nextCaseBtn = document.getElementById("next-case-btn");
+
+      function notifyHost() {
+        try {
+          window.parent.postMessage({ type: "penecho-widget-updated" }, "*");
+        } catch (_) {}
+      }
+
+      function setPage(page) {
+        activePage = page;
+        const isIndex = page === "index";
+        pageIndex.hidden = !isIndex;
+        pageCase.hidden = isIndex;
+        navIndexBtn.setAttribute("aria-current", isIndex ? "page" : "false");
+        navCaseBtn.setAttribute("aria-current", isIndex ? "false" : "page");
+        window.scrollTo({ top: 0, behavior: "auto" });
+        notifyHost();
+      }
+
+      function renderPortfolio() {
+        const filtered = activeFilter === "all"
+          ? PROJECTS
+          : PROJECTS.filter((p) => p.category === activeFilter);
+
+        filterCount.textContent = "SHOWING 0" + filtered.length + " / 0" + PROJECTS.length;
+
+        workGrid.innerHTML = "";
+        filtered.forEach((p, idx) => {
+          const card = document.createElement("button");
+          card.type = "button";
+          // Ensure filtered pairs always fill exact 12 columns (7 + 5)
+          const spanClass = activeFilter === "all" ? p.span : (idx === 0 ? "span-7" : "span-5");
+          card.className = "work-card " + spanClass;
+          card.setAttribute("aria-label", p.id + " " + p.title + ", open case study");
+          const vbW = p.span === "span-7" ? 640 : p.span === "span-8" ? 720 : p.span === "span-6" ? 540 : p.span === "span-5" ? 460 : 400;
+          const vbH = (p.id === "01" || p.id === "02") ? 260 : 240;
+          card.innerHTML = `
+            <div class="card-head">
+              <span class="card-idx">${p.id} / ${p.year}</span>
+              <span class="card-tag">${p.catLabel}</span>
+            </div>
+            <svg class="card-art" viewBox="0 0 ${vbW} ${vbH}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${p.svg}</svg>
+            <div class="card-foot">
+              <div>
+                <h2 class="card-title">${p.title}</h2>
+                <p class="card-sub">${p.sub}</p>
+              </div>
+              <span class="card-arrow" aria-hidden="true">&rarr;</span>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            activeCaseIdx = PROJECTS.findIndex((item) => item.id === p.id);
+            renderCaseStudy();
+            setPage("case");
+          });
+          workGrid.appendChild(card);
+        });
+      }
+
+      function renderCaseStudy() {
+        const p = PROJECTS[activeCaseIdx];
+        const prevIdx = (activeCaseIdx - 1 + PROJECTS.length) % PROJECTS.length;
+        const nextIdx = (activeCaseIdx + 1) % PROJECTS.length;
+        const prevP = PROJECTS[prevIdx];
+        const nextP = PROJECTS[nextIdx];
+
+        document.getElementById("crumb-label").textContent = "CASE STUDY " + p.id + " / " + p.title;
+        document.getElementById("cs-num").textContent = p.id;
+        document.getElementById("cs-cat").textContent = p.catLabel;
+        document.getElementById("cs-title").textContent = p.title;
+        document.getElementById("cs-brief").textContent = p.brief;
+        document.getElementById("cs-note-1").textContent = p.note1;
+        document.getElementById("cs-note-2").textContent = p.note2;
+        document.getElementById("cs-plate1-cap").textContent = p.plate1Cap;
+        document.getElementById("cs-plate2a-cap").textContent = p.plate2aCap;
+        document.getElementById("cs-plate2b-cap").textContent = p.plate2bCap;
+
+        document.getElementById("cs-meta").innerHTML = [
+          ["CLIENT", p.client],
+          ["YEAR", p.year],
+          ["SCOPE", p.scope],
+          ["GRID RATIO", p.ratio],
+          ["LOCATION", p.location]
+        ].map(([k, v]) => `
+          <div class="meta-row">
+            <span class="meta-k">${k}</span>
+            <span class="meta-v">${v}</span>
+          </div>
+        `).join("");
+
+        document.getElementById("cs-metrics").innerHTML = p.metrics.map((m) => `
+          <div class="metric-cell">
+            <span class="metric-val${m.red ? " red" : ""}">${m.val}</span>
+            <span class="metric-lbl">${m.lbl}</span>
+          </div>
+        `).join("");
+
+        document.getElementById("cs-plate-1").innerHTML = p.casePlate1;
+
+        document.getElementById("cs-plate-2a").innerHTML = `
+          <rect width="400" height="220" fill="#F9F9F7"/>
+          <g stroke="#D4D4D0" stroke-width="1">
+            <line x1="100" y1="0" x2="100" y2="220"/><line x1="200" y1="0" x2="200" y2="220"/>
+            <line x1="300" y1="0" x2="300" y2="220"/><line x1="0" y1="110" x2="400" y2="110"/>
+          </g>
+          <rect x="28" y="28" width="172" height="164" fill="none" stroke="#0B0B0B" stroke-width="2"/>
+          <rect x="200" y="28" width="172" height="82" fill="none" stroke="#0B0B0B" stroke-width="2"/>
+          <rect x="200" y="110" width="86" height="82" fill="#0B0B0B"/>
+          <rect x="286" y="110" width="86" height="82" fill="#E6321E"/>
+          <text x="42" y="54" font-size="11" font-weight="700" font-family="monospace" fill="#0B0B0B">1.000</text>
+          <text x="212" y="54" font-size="11" font-weight="700" font-family="monospace" fill="#0B0B0B">1.414</text>
+          <text x="298" y="136" font-size="11" font-weight="700" font-family="monospace" fill="#FFFFFF">${p.id}</text>
+        `;
+
+        document.getElementById("cs-plate-2b").innerHTML = `
+          <rect width="400" height="220" fill="#F9F9F7"/>
+          <line x1="40" y1="184" x2="360" y2="184" stroke="#0B0B0B" stroke-width="2"/>
+          <rect x="92" y="34" width="66" height="150" fill="#0B0B0B"/>
+          <rect x="114" y="54" width="22" height="22" fill="#E6321E"/>
+          <rect x="204" y="64" width="120" height="120" fill="#FFFFFF" stroke="#0B0B0B" stroke-width="2"/>
+          <line x1="204" y1="124" x2="324" y2="124" stroke="#D4D4D0" stroke-width="1"/>
+          <text x="220" y="102" font-size="22" font-weight="700" font-family="Helvetica Neue, Arial, sans-serif" fill="#0B0B0B">${p.id}</text>
+          <text x="220" y="156" font-size="10" font-weight="700" font-family="monospace" fill="#E6321E">${p.year} SPEC</text>
+        `;
+
+        caseTabsWrap.innerHTML = "";
+        PROJECTS.forEach((proj, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "case-tab";
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", idx === activeCaseIdx ? "true" : "false");
+          btn.textContent = proj.id;
+          btn.addEventListener("click", () => {
+            activeCaseIdx = idx;
+            renderCaseStudy();
+            notifyHost();
+          });
+          caseTabsWrap.appendChild(btn);
+        });
+
+        document.getElementById("prev-case-title").textContent = prevP.id + " " + prevP.title;
+        document.getElementById("next-case-title").textContent = nextP.id + " " + nextP.title;
+      }
+
+      navIndexBtn.addEventListener("click", () => setPage("index"));
+      navCaseBtn.addEventListener("click", () => {
+        renderCaseStudy();
+        setPage("case");
+      });
+      openFeaturedBtn.addEventListener("click", () => {
+        activeCaseIdx = 0;
+        renderCaseStudy();
+        setPage("case");
+      });
+      backToIndexBtn.addEventListener("click", () => setPage("index"));
+
+      prevCaseBtn.addEventListener("click", () => {
+        activeCaseIdx = (activeCaseIdx - 1 + PROJECTS.length) % PROJECTS.length;
+        renderCaseStudy();
+        window.scrollTo({ top: 0, behavior: "auto" });
+        notifyHost();
+      });
+
+      nextCaseBtn.addEventListener("click", () => {
+        activeCaseIdx = (activeCaseIdx + 1) % PROJECTS.length;
+        renderCaseStudy();
+        window.scrollTo({ top: 0, behavior: "auto" });
+        notifyHost();
+      });
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          filterBtns.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+          renderPortfolio();
+          notifyHost();
+        });
+      });
+
+      gridToggleBtn.addEventListener("click", () => {
+        const next = gridToggleBtn.getAttribute("aria-pressed") !== "true";
+        gridToggleBtn.setAttribute("aria-pressed", next ? "true" : "false");
+        shell.classList.toggle("show-grid", next);
+        notifyHost();
+      });
+
+      renderPortfolio();
+      renderCaseStudy();
+      notifyHost();
+    })();
+  
+;(() => {
+  const apply = p => { if (p) document.documentElement.setAttribute("data-palette", p); };
+  const q = new URLSearchParams(location.search).get("palette");
+  if (q) apply(q);
+  window.addEventListener("message", e => {
+    if (e?.data?.type === "penecho-ui-palette" && typeof e.data.palette === "string") apply(e.data.palette);
+  });
+})();
+</script>
+</body>
+</html>

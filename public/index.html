@@ -24,8 +24,6 @@
   <link rel="stylesheet" href="example-canvases.css">
   <link rel="stylesheet" href="project-lines-entry.css">
   <link rel="stylesheet" href="studio-shell.css">
-  <link rel="stylesheet" href="lines/opening.css">
-  <script src="lines/opening.js"></script>
   <script src="project-lines-cover.js"></script>
 </head>
 <body data-theme="studio" data-studio-palette="indigo" data-canvas-mode="pen">
@@ -195,9 +193,9 @@
             </div>
           </div>
           </div>
-          <div id="autoControl" class="auto-control ai-mode-switch" role="group" data-pe-control="segmented" data-i18n-aria="aiMode" aria-label="AI run mode">
-            <button id="manualAi" class="ai-mode-opt" type="button" aria-pressed="true" data-i18n-title="aiModeManual" title="Manual"><span data-i18n="aiModeManual">Manual</span></button>
-            <button id="auto" class="ai-mode-opt" type="button" aria-pressed="false" aria-expanded="false" aria-controls="autoDelayPopover" data-i18n-aria="autoAI" aria-label="Auto AI" data-i18n-title="autoAI" title="Auto AI"><span id="autoLabel">Auto</span><span id="autoDelayBadge" class="ai-auto-delay" hidden></span></button>
+          <div id="autoControl" class="auto-control" role="group" data-i18n-aria="aiMode" aria-label="AI run mode">
+            <button id="auto" class="ai-mode-opt" type="button" aria-pressed="false" aria-expanded="false" aria-controls="autoDelayPopover" data-i18n-aria="autoAI" aria-label="Auto AI" data-i18n-title="autoAI" title="Auto AI" data-pe-button="ghost" data-pe-density="compact"><span id="autoLabel">Auto</span></button>
+            <button id="autoDelayBadge" class="ai-auto-delay" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="autoDelayPopover" data-i18n-aria="autoDelay" aria-label="Auto AI delay" data-i18n-title="autoDelay" title="Auto AI delay" data-pe-button="ghost" data-pe-density="compact" hidden></button>
             <div id="autoDelayPopover" class="auto-delay-popover" hidden>
               <label for="autoDelayRange"><span data-i18n="autoDelay">Auto AI delay</span><output id="autoDelayValue" for="autoDelayRange">5 s</output></label>
               <input id="autoDelayRange" type="range" min="0" max="10" step="0.1" value="5" data-i18n-aria="autoDelay" aria-label="Auto AI delay">
@@ -673,8 +671,7 @@
 
         <div id="canvasWelcome" class="canvas-welcome" hidden>
           <strong data-i18n="canvasWelcomeTitle">Start with a sketch, or try one of these</strong>
-          <span data-i18n="canvasWelcomeBody">Write or draw anywhere. Select your work and choose Run AI.</span>
-          <section id="projectLinesEntry" aria-label="Projects" hidden></section>
+          <span data-i18n="canvasWelcomeBody">Write or draw anywhere. Use Canvas AI right on the page, or Notes &amp; AI to run a Line.</span>
           <div id="canvasWelcomeExamples" class="canvas-welcome-examples" role="group" data-i18n-aria="canvasWelcomeTitle" aria-label="Start with a sketch, or try one of these" hidden>
             <div id="canvasWelcomeExampleList" class="canvas-welcome-example-list"></div>
             <button id="canvasWelcomeExamplesAll" class="canvas-welcome-examples-all" type="button">All 20 examples</button>
@@ -1441,7 +1438,7 @@
     <header class="examples-dialog-head">
       <div class="examples-dialog-copy">
         <h2 id="examplesDialogTitle">Learn PenEcho by trying it</h2>
-        <p id="examplesDialogDescription">Each example opens a ready canvas. Tap the highlighted suggestion and see the result.</p>
+        <p id="examplesDialogDescription">Each example opens a ready canvas with instant results, Canvas AI actions, or a Line prompt.</p>
       </div>
       <div class="examples-dialog-progress"><span id="examplesDialogProgress"></span><progress id="examplesDialogMeter" max="10" value="0"></progress></div>
       <button id="examplesDialogClose" type="button" aria-label="Close" title="Close" data-pe-button="icon" data-pe-density="compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -1458,7 +1455,8 @@
     <div class="example-coach-actions">
       <button id="exampleCoachAll" type="button" data-pe-button="ghost" data-pe-density="compact">All examples</button>
       <button id="exampleCoachHide" type="button" data-pe-button="secondary" data-pe-density="compact">Got it</button>
-      <button id="exampleCoachSetup" type="button" data-pe-button="primary" data-pe-density="compact" hidden>Set up AI</button>
+      <button id="exampleCoachRun" type="button" data-pe-button="primary" data-pe-density="compact" hidden>Run</button>
+      <button id="exampleCoachSetup" type="button" data-pe-button="primary" data-pe-density="compact" hidden>Set up Canvas AI</button>
     </div>
   </section>
   <section id="canvasAiHint" class="canvas-ai-hint" role="status" hidden>

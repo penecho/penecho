@@ -1,0 +1,478 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="sunflower-coral">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop Playbook — Q3 Product Discovery Sprint</title>
+<style>
+:root, html[data-palette="sunflower-coral"] {
+  --bg:#FFFCF7; --surface:#FFFFFF; --ink:#1E1D1B; --accent:#C93E25;
+  --muted:#5C554F; --on-accent:#FFFFFF; color-scheme:light;
+}
+html[data-palette="meadow-emerald"] {
+  --bg:#F6FCF8; --surface:#FFFFFF; --ink:#14231B; --accent:#15803D;
+  --muted:#4B5E53; --on-accent:#FFFFFF; color-scheme:light;
+}
+html[data-palette="cobalt-citrus"] {
+  --bg:#F7FAFF; --surface:#FFFFFF; --ink:#131B2E; --accent:#2563EB;
+  --muted:#4D5A70; --on-accent:#FFFFFF; color-scheme:light;
+}
+html[data-palette="berry-lavender"] {
+  --bg:#FCF8FF; --surface:#FFFFFF; --ink:#1E1529; --accent:#7C3AED;
+  --muted:#5E5069; --on-accent:#FFFFFF; color-scheme:light;
+}
+html {
+  --line:color-mix(in srgb,var(--ink) 22%,transparent);
+  --line-strong:var(--ink);
+  --wash:color-mix(in srgb,var(--accent) 8%,var(--surface));
+  --wash-strong:color-mix(in srgb,var(--accent) 18%,var(--surface));
+  --sun:#F2B84B; --blue:#2563EB; --violet:#6D28D9;
+  --sun-wash:#FFF3D6; --blue-wash:#EAF1FF; --violet-wash:#F1EAFF;
+  --sans:"Avenir Next",Avenir,"Trebuchet MS",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:color-mix(in srgb,var(--accent) 7%,var(--bg));color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px 24px 100px}
+.stage-shell{position:relative;flex:none}
+.stage-scale{width:1280px;height:720px;transform-origin:0 0;position:relative}
+.slide{display:none;width:1280px;height:720px;overflow:hidden;position:relative;background:var(--bg);color:var(--ink);box-shadow:0 16px 50px color-mix(in srgb,var(--ink) 16%,transparent)}
+.slide.active{display:block}
+.slide h1,.slide h2,.slide h3,.slide p,.slide figure{margin:0}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.eyebrow.accent{color:var(--accent)}
+.slide-header{height:132px;padding:35px 48px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:30px}
+.slide-header h2{font-size:40px;line-height:1.08;letter-spacing:-.04em;margin-top:8px}
+.slide-header .note{max-width:315px;text-align:right;font-size:13px;line-height:1.45;color:var(--muted);padding-top:9px}
+.outline-card{background:var(--surface);border:1.5px solid var(--line-strong);border-radius:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);border-radius:999px;background:var(--surface);padding:7px 12px;font-size:11px;font-weight:750;line-height:1;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--dot,var(--accent))}
+.tag{display:inline-flex;border-radius:7px;padding:5px 8px;font-family:var(--mono);font-size:9px;line-height:1;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:var(--wash-strong);color:var(--ink)}
+/* Cover */
+.workshop-cover{padding:38px 48px 36px;display:grid;grid-template-columns:55% 45%;grid-template-rows:64px 1fr 145px;column-gap:38px}
+.cover-nav{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start}
+.session-mark{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:800;letter-spacing:.02em}
+.session-mark .mark{display:grid;place-items:center;width:34px;height:34px;border:1.5px solid var(--ink);border-radius:11px;background:var(--accent);color:var(--on-accent);font-family:var(--mono);font-size:14px}
+.cover-copy{padding-top:35px;position:relative}
+.topic-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.cover-copy h1{font-size:66px;line-height:.99;letter-spacing:-.055em;font-weight:800;max-width:620px}
+.cover-copy h1 span{position:relative;display:inline-block;color:var(--accent)}
+.cover-subtitle{font-size:17px;line-height:1.5;color:var(--muted);max-width:530px;margin-top:22px}
+.session-details{display:flex;gap:20px;margin-top:24px;font-size:11px;font-weight:700}
+.session-details span{display:flex;align-items:center;gap:7px}
+.session-details i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.timebox{position:absolute;right:6px;top:32px;transform:rotate(3deg);border:1.5px solid var(--ink);border-radius:13px;background:var(--sun);padding:12px 15px;box-shadow:4px 4px 0 var(--ink);text-align:center}
+.timebox strong{display:block;font-family:var(--mono);font-size:23px;line-height:1}
+.timebox span{display:block;font-family:var(--mono);font-size:8px;font-weight:800;letter-spacing:.1em;margin-top:5px}
+.cover-art{margin-top:25px;height:382px;border:1.5px solid var(--ink);border-radius:18px;background:var(--wash);overflow:hidden;position:relative;box-shadow:7px 7px 0 var(--wash-strong)}
+.cover-art svg{width:100%;height:100%;display:block}
+.spot-label{position:absolute;left:20px;bottom:18px;background:var(--surface);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px;font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:.08em;transform:rotate(-2deg)}
+.goals{grid-column:1/-1;display:grid;grid-template-columns:145px repeat(3,1fr);gap:14px;align-items:stretch;padding-top:22px}
+.goals-label{padding-top:8px}
+.goals-label strong{display:block;font-size:17px;line-height:1.2;margin-top:7px}
+.goal{border:1.5px solid var(--ink);border-radius:14px;background:var(--surface);padding:15px 16px;display:grid;grid-template-columns:31px 1fr;gap:10px;align-items:start}
+.goal .goal-no{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:var(--goal);font-family:var(--mono);font-size:12px;font-weight:800;color:var(--goal-text,var(--on-accent))}
+.goal strong{display:block;font-size:14px;line-height:1.2}
+.goal p{font-size:11px;line-height:1.4;color:var(--muted);margin-top:5px}
+/* Journey board */
+.journey-wrap{margin:8px 48px 0;position:relative}
+.journey{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.stage-card{height:463px;border:1.5px solid var(--ink);border-radius:18px;background:var(--surface);overflow:hidden;position:relative}
+.stage-top{height:100px;padding:17px 18px;background:var(--lane);border-bottom:1.5px solid var(--ink);position:relative}
+.stage-top .stage-num{position:absolute;right:15px;top:10px;font-family:var(--mono);font-size:41px;line-height:1;font-weight:900;color:var(--lane-text);opacity:.18}
+.stage-top .duration{display:inline-flex;border:1.5px solid var(--lane-text);border-radius:99px;padding:4px 8px;font-family:var(--mono);font-size:9px;font-weight:800;color:var(--lane-text)}
+.stage-top h3{font-size:25px;line-height:1;letter-spacing:-.035em;margin-top:12px;color:var(--lane-text)}
+.stage-body{padding:16px 17px}
+.stage-prompt{font-size:13px;line-height:1.4;min-height:55px;color:var(--muted)}
+.stage-icon{width:100%;height:135px;display:block;margin:8px 0 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
+.deliverable-label{font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.deliverable{border-top:1.5px solid var(--line);margin-top:8px;padding-top:11px;font-size:14px;font-weight:800;line-height:1.25}
+.deliverable span{display:block;font-size:10px;line-height:1.4;font-weight:500;color:var(--muted);margin-top:5px}
+.connector{position:absolute;top:243px;width:30px;height:30px;border:1.5px solid var(--ink);border-radius:50%;background:var(--surface);display:grid;place-items:center;z-index:3}
+.connector svg{width:16px;height:16px;stroke:var(--ink);stroke-width:2;fill:none}
+.connector.c1{left:calc(25% - 2px)}.connector.c2{left:calc(50% - 2px)}.connector.c3{left:calc(75% - 2px)}
+.evidence-strip{margin-top:20px;height:67px;border:1.5px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--bg);display:grid;grid-template-columns:175px 1fr;align-items:center;overflow:hidden}
+.evidence-strip strong{font-size:14px;padding-left:20px}
+.evidence-steps{display:grid;grid-template-columns:repeat(4,1fr);height:100%}
+.evidence-steps span{display:flex;align-items:center;justify-content:center;gap:8px;border-left:1px solid color-mix(in srgb,var(--bg) 30%,transparent);font-family:var(--mono);font-size:10px;letter-spacing:.03em}
+.evidence-steps b{color:var(--sun);font-size:13px}
+/* Principles */
+.principle-intro{position:absolute;left:48px;top:114px;font-size:13px;color:var(--muted)}
+.principles{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 48px 0}
+.principle{height:226px;border:1.5px solid var(--ink);border-radius:17px;background:var(--surface);padding:23px 25px;display:grid;grid-template-columns:68px 1fr;gap:18px;position:relative;overflow:hidden}
+.principle-no{width:60px;height:60px;border:1.5px solid var(--ink);border-radius:17px;background:var(--num-bg);display:grid;place-items:center;font-family:var(--mono);font-size:24px;font-weight:900;color:var(--num-ink,var(--on-accent));box-shadow:3px 3px 0 var(--ink)}
+.principle h3{font-size:25px;letter-spacing:-.035em;line-height:1.1;padding-right:35px}
+.principle .takeaway{font-size:16px;line-height:1.35;font-weight:750;margin-top:15px;color:var(--accent)}
+.principle .why{font-size:12px;line-height:1.5;color:var(--muted);margin-top:12px;max-width:410px}
+.principle .micro{position:absolute;right:18px;top:18px;font-family:var(--mono);font-size:9px;font-weight:800;color:var(--muted);letter-spacing:.08em;writing-mode:vertical-rl}
+.principle-footer{display:flex;justify-content:space-between;margin:18px 48px 0;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.principle-footer strong{color:var(--ink)}
+/* Prioritization canvas */
+.priority-layout{display:grid;grid-template-columns:650px 1fr;gap:28px;margin:7px 48px 0}
+.matrix-card{height:520px;padding:16px 18px 14px;position:relative}
+.matrix-title{display:flex;justify-content:space-between;align-items:center;height:33px}
+.matrix-title strong{font-size:15px}
+.matrix-title span{font-family:var(--mono);font-size:9px;color:var(--muted)}
+.matrix-svg{display:block;width:100%;height:453px}
+.matrix-svg .grid{stroke:var(--line);stroke-width:1.5;fill:none}
+.matrix-svg .axis{stroke:var(--ink);stroke-width:2;fill:none}
+.matrix-svg .quad-label{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:1px;fill:var(--muted)}
+.matrix-svg .axis-label{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:1px;fill:var(--ink)}
+.matrix-svg .sticky-text{font-family:var(--sans);font-size:11px;font-weight:800;fill:var(--ink);text-anchor:middle}
+.matrix-svg .sticky-text.on-color{fill:var(--surface)}
+.matrix-svg .sticky{stroke:var(--ink);stroke-width:1.5}
+.facilitation{display:flex;flex-direction:column;gap:13px}
+.facilitation h3{font-size:19px;letter-spacing:-.025em;margin:4px 0 1px}
+.prompt{border:1.5px solid var(--ink);border-radius:14px;background:var(--surface);padding:13px 15px;display:grid;grid-template-columns:29px 1fr;gap:11px;align-items:start}
+.prompt .q{width:27px;height:27px;border-radius:8px;background:var(--wash-strong);display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:900}
+.prompt strong{font-size:12px;line-height:1.35;display:block}
+.prompt p{font-size:10px;line-height:1.35;color:var(--muted);margin-top:4px}
+.timer{margin-top:auto;height:132px;border:1.5px solid var(--ink);border-radius:16px;background:var(--accent);color:var(--on-accent);padding:17px 20px;display:grid;grid-template-columns:1fr 142px;align-items:center;box-shadow:5px 5px 0 var(--ink)}
+.timer .timer-kicker{font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.timer h3{font-size:21px;margin-top:7px}
+.timer p{font-size:10px;line-height:1.4;margin-top:6px;max-width:225px;opacity:.86}
+.timer-clock{font-family:var(--mono);font-size:43px;line-height:1;font-weight:900;letter-spacing:-.08em;text-align:right}
+.timer-clock span{display:block;font-size:8px;line-height:1;letter-spacing:.13em;text-align:right;margin-top:9px}
+/* Action board */
+.action-meta{display:flex;gap:8px;justify-content:flex-end}
+.action-board{margin:6px 48px 0;border:1.5px solid var(--ink);border-radius:17px;background:var(--surface);overflow:hidden}
+.action-header,.action-row{display:grid;grid-template-columns:140px 1.55fr 125px 1.15fr 112px;column-gap:14px;align-items:center;padding:0 18px}
+.action-header{height:43px;background:var(--ink);color:var(--bg);font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.action-row{height:83px;border-top:1.5px solid var(--line)}
+.action-row:first-of-type{border-top:0}
+.owner{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:800}
+.avatar{width:32px;height:32px;border:1.5px solid var(--ink);border-radius:10px;background:var(--avatar);display:grid;place-items:center;font-family:var(--mono);font-size:10px;font-weight:900;color:var(--avatar-text,var(--on-accent));flex:none}
+.owner span span{display:block;font-size:9px;color:var(--muted);font-weight:500;margin-top:3px}
+.action-name{font-size:13px;line-height:1.3;font-weight:750}
+.action-name span{display:block;font-size:10px;line-height:1.35;color:var(--muted);font-weight:500;margin-top:4px}
+.date{font-family:var(--mono);font-size:11px;font-weight:800}
+.date span{display:block;font-size:9px;color:var(--muted);font-weight:500;margin-top:4px}
+.metric{font-size:11px;line-height:1.35;color:var(--muted)}
+.metric strong{color:var(--ink)}
+.status{justify-self:start;border:1.5px solid var(--status);border-radius:999px;background:var(--status-bg);color:var(--status);padding:6px 9px;font-family:var(--mono);font-size:8px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.action-bottom{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:16px;margin:19px 48px 0}
+.next-card{height:91px;border:1.5px solid var(--ink);border-radius:14px;background:var(--surface);padding:14px 17px;display:grid;grid-template-columns:37px 1fr;gap:12px;align-items:start}
+.next-icon{width:35px;height:35px;border:1.5px solid var(--ink);border-radius:11px;background:var(--icon);display:grid;place-items:center;font-family:var(--mono);font-weight:900;font-size:14px;color:var(--icon-text,var(--on-accent))}
+.next-card strong{font-size:13px}
+.next-card p{font-size:10px;line-height:1.4;color:var(--muted);margin-top:5px}
+/* Deck chrome */
+.deck-bar{position:fixed;z-index:10;left:50%;bottom:18px;transform:translateX(-50%);height:58px;display:flex;align-items:center;gap:14px;padding:8px 12px;background:var(--surface);border:1.5px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink)}
+.deck-bar button{border:0;background:transparent;cursor:pointer}
+.nav-arrow{width:32px;height:32px;border:1.5px solid var(--line)!important;border-radius:9px;font-size:17px}
+.nav-arrow:hover{border-color:var(--accent)!important;color:var(--accent)}
+.slide-buttons{display:flex;gap:5px}
+.slide-buttons button{width:34px;height:32px;border-radius:8px;font-size:11px;font-weight:800;color:var(--muted);border:1.5px solid transparent!important}
+.slide-buttons button.active{background:var(--ink);color:var(--bg)}
+.deck-title{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:750;padding:0 5px}
+.palette-dots{display:flex;gap:8px;padding-left:12px;border-left:1.5px solid var(--line)}
+.palette-dots button{width:21px;height:21px;border-radius:50%;border:1.5px solid var(--ink)!important;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);padding:0}
+.palette-dots button.active{outline:2px solid var(--ink);outline-offset:2px}
+body.embed .deck-bar,body.thumb .deck-bar{display:none}
+body.embed .viewport{padding:24px}
+body.thumb .viewport{padding:0}
+body.thumb .slide{box-shadow:none;border-radius:0}
+</style>
+</head>
+<body>
+<main class="viewport" aria-label="Workshop Playbook slide viewer">
+  <div class="stage-shell" id="shell">
+    <div class="stage-scale" id="scale">
+      <section class="slide active" data-slide="1" data-slide-title="Q3 Discovery Sprint — Workshop Cover">
+        <div class="workshop-cover">
+          <div class="cover-nav">
+            <div class="session-mark"><span class="mark">Q3</span>PRODUCT DISCOVERY SPRINT</div>
+            <span class="pill"><i></i>FACILITATOR PLAYBOOK · V1.0</span>
+          </div>
+          <div class="cover-copy">
+            <div class="timebox"><strong>90 MIN</strong><span>LIVE WORKSHOP</span></div>
+            <div class="topic-pills"><span class="pill"><i style="--dot:var(--accent)"></i>DISCOVER</span><span class="pill"><i style="--dot:var(--blue)"></i>PRIORITIZE</span><span class="pill"><i style="--dot:var(--sun)"></i>COMMIT</span></div>
+            <h1>Turn fuzzy ideas into <span>clear bets.</span></h1>
+            <p class="cover-subtitle">A high-energy working session to find the real customer problem, choose what matters, and leave with owners — not just sticky notes.</p>
+            <div class="session-details"><span><i></i>8 SEATS</span><span><i></i>STUDIO 04</span><span><i></i>THU · 14:00</span></div>
+          </div>
+          <div class="cover-art">
+            <svg viewBox="0 0 490 382" role="img" aria-label="Playful geometric workshop illustration with cards, arrows and idea shapes">
+              <rect width="490" height="382" fill="var(--wash)"/>
+              <path d="M-20 305 185 120l140 140-205 155Z" fill="var(--sun-wash)"/>
+              <circle cx="383" cy="83" r="77" fill="var(--blue-wash)" stroke="var(--ink)" stroke-width="1.5"/>
+              <path d="m355 82 22 22 43-48" fill="none" stroke="var(--blue)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+              <g transform="rotate(-8 167 190)">
+                <rect x="76" y="93" width="182" height="190" rx="15" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <rect x="96" y="116" width="72" height="13" rx="6" fill="var(--accent)"/>
+                <path d="M98 158h131M98 179h105M98 200h119" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" opacity=".25"/>
+                <rect x="96" y="232" width="58" height="26" rx="8" fill="var(--wash-strong)" stroke="var(--ink)" stroke-width="1.5"/>
+              </g>
+              <g transform="rotate(9 328 258)">
+                <rect x="255" y="189" width="148" height="138" rx="14" fill="var(--sun)" stroke="var(--ink)" stroke-width="2"/>
+                <path d="m294 250 18 18 42-47" fill="none" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <path d="M280 144c44-1 67 15 77 46" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 7" stroke-linecap="round"/>
+              <path d="m346 179 13 15 7-19" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="57" cy="62" r="13" fill="var(--violet)" stroke="var(--ink)" stroke-width="1.5"/>
+              <path d="M421 290v44M399 312h44" stroke="var(--accent)" stroke-width="9" stroke-linecap="round"/>
+              <path d="m40 334 12-24 12 24Z" fill="var(--blue)" stroke="var(--ink)" stroke-width="1.5"/>
+            </svg>
+            <div class="spot-label">BRING: CURIOSITY + EVIDENCE</div>
+          </div>
+          <div class="goals">
+            <div class="goals-label"><div class="eyebrow">By the end</div><strong>Three shared outcomes</strong></div>
+            <div class="goal"><span class="goal-no" style="--goal:var(--accent)">01</span><div><strong>One sharp problem</strong><p>A customer tension worth solving now.</p></div></div>
+            <div class="goal"><span class="goal-no" style="--goal:var(--blue)">02</span><div><strong>One ranked bet</strong><p>A testable idea with a clear reason.</p></div></div>
+            <div class="goal"><span class="goal-no" style="--goal:var(--sun);--goal-text:var(--ink)">03</span><div><strong>Four real commitments</strong><p>Named owners, dates and evidence.</p></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-slide="2" data-slide-title="Discovery Sprint — Four-Stage Journey">
+        <header class="slide-header">
+          <div><div class="eyebrow accent">The sprint map · 90 minutes</div><h2>From signal to next step</h2></div>
+          <p class="note">Four lanes. One thread of evidence.<br>Every stage ends with something you can point to.</p>
+        </header>
+        <div class="journey-wrap">
+          <div class="journey">
+            <article class="stage-card">
+              <div class="stage-top" style="--lane:var(--wash-strong);--lane-text:var(--ink)"><span class="duration">15 MIN</span><span class="stage-num">01</span><h3>Notice</h3></div>
+              <div class="stage-body">
+                <p class="stage-prompt">What are customers actually doing — and where does the friction show up?</p>
+                <svg class="stage-icon" viewBox="0 0 250 135" role="img" aria-label="Evidence cards being collected">
+                  <rect width="250" height="135" rx="10" fill="var(--surface)"/>
+                  <g transform="rotate(-7 91 65)"><rect x="42" y="24" width="94" height="79" rx="9" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/><path d="M57 45h54M57 60h41M57 75h49" stroke="var(--muted)" stroke-width="4" stroke-linecap="round"/></g>
+                  <g transform="rotate(8 158 69)"><rect x="115" y="33" width="94" height="79" rx="9" fill="var(--wash-strong)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="144" cy="60" r="9" fill="var(--accent)"/><path d="M163 57h29M131 88h58" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/></g>
+                  <path d="M23 117h204" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 5"/>
+                </svg>
+                <div class="deliverable-label">Make / Evidence wall</div>
+                <div class="deliverable">6 observed signals<span>Quotes, behaviors and workarounds only.</span></div>
+              </div>
+            </article>
+            <article class="stage-card">
+              <div class="stage-top" style="--lane:var(--sun);--lane-text:var(--ink)"><span class="duration">20 MIN</span><span class="stage-num">02</span><h3>Frame</h3></div>
+              <div class="stage-body">
+                <p class="stage-prompt">Which tension is frequent, painful, and close to our shared mission?</p>
+                <svg class="stage-icon" viewBox="0 0 250 135" role="img" aria-label="Problem statement frame">
+                  <rect width="250" height="135" rx="10" fill="var(--surface)"/>
+                  <rect x="26" y="19" width="198" height="96" rx="12" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <rect x="42" y="35" width="52" height="18" rx="6" fill="var(--sun)"/>
+                  <path d="M43 70h158M43 87h116" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+                  <path d="m186 38 7 7 14-16" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="deliverable-label">Make / Problem frame</div>
+                <div class="deliverable">1 sharp statement<span>Who, tension, context and consequence.</span></div>
+              </div>
+            </article>
+            <article class="stage-card">
+              <div class="stage-top" style="--lane:var(--blue);--lane-text:#FFFFFF"><span class="duration">35 MIN</span><span class="stage-num">03</span><h3>Choose</h3></div>
+              <div class="stage-body">
+                <p class="stage-prompt">Which idea creates the most learning for the least irreversible effort?</p>
+                <svg class="stage-icon" viewBox="0 0 250 135" role="img" aria-label="Ideas being prioritized on a two by two grid">
+                  <rect width="250" height="135" rx="10" fill="var(--surface)"/>
+                  <path d="M54 16v96h174M54 64h174M141 16v96" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+                  <rect x="151" y="26" width="57" height="28" rx="6" fill="var(--accent)" stroke="var(--ink)" stroke-width="1.5" transform="rotate(-4 180 40)"/>
+                  <rect x="69" y="75" width="48" height="25" rx="6" fill="var(--sun)" stroke="var(--ink)" stroke-width="1.5" transform="rotate(5 93 87)"/>
+                  <circle cx="190" cy="88" r="12" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <path d="m23 31 8-15 8 15Z" fill="var(--blue)" stroke="var(--ink)" stroke-width="1.5"/>
+                </svg>
+                <div class="deliverable-label">Make / Ranked bet</div>
+                <div class="deliverable">1 testable concept<span>Impact, effort and the risky assumption.</span></div>
+              </div>
+            </article>
+            <article class="stage-card">
+              <div class="stage-top" style="--lane:var(--violet);--lane-text:#FFFFFF"><span class="duration">20 MIN</span><span class="stage-num">04</span><h3>Commit</h3></div>
+              <div class="stage-body">
+                <p class="stage-prompt">What will exist by the next check-in, and who is personally on the hook?</p>
+                <svg class="stage-icon" viewBox="0 0 250 135" role="img" aria-label="Commitment checklist with owners">
+                  <rect width="250" height="135" rx="10" fill="var(--surface)"/>
+                  <rect x="37" y="16" width="176" height="104" rx="11" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <path d="m53 40 6 6 10-12M53 68l6 6 10-12M53 96l6 6 10-12" fill="none" stroke="var(--violet)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M82 40h84M82 68h68M82 96h91" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+                  <circle cx="190" cy="40" r="9" fill="var(--accent)"/><circle cx="178" cy="68" r="9" fill="var(--sun)"/><circle cx="190" cy="96" r="9" fill="var(--blue)"/>
+                </svg>
+                <div class="deliverable-label">Make / Action board</div>
+                <div class="deliverable">4 owned next steps<span>Dates, measures and a visible status.</span></div>
+              </div>
+            </article>
+          </div>
+          <div class="connector c1"><svg viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg></div>
+          <div class="connector c2"><svg viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg></div>
+          <div class="connector c3"><svg viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg></div>
+          <div class="evidence-strip"><strong>The evidence thread</strong><div class="evidence-steps"><span><b>01</b>OBSERVE</span><span><b>02</b>NAME</span><span><b>03</b>TEST</span><span><b>04</b>MOVE</span></div></div>
+        </div>
+      </section>
+
+      <section class="slide" data-slide="3" data-slide-title="Team Operating Principles — How We Work">
+        <header class="slide-header">
+          <div><div class="eyebrow accent">Team operating principles</div><h2>Four rules for a room that thinks</h2></div>
+          <p class="note">Read aloud together. Two minutes.<br>Disagreement is welcome; ambiguity is not.</p>
+        </header>
+        <div class="principles">
+          <article class="principle">
+            <div class="principle-no" style="--num-bg:var(--accent)">01</div>
+            <div><h3>Evidence before opinion</h3><p class="takeaway">“Show me what you saw.”</p><p class="why">Start with an observed behavior, direct quote, or workaround. A strong title does not turn a preference into a customer signal.</p></div><span class="micro">LOOK / LISTEN</span>
+          </article>
+          <article class="principle">
+            <div class="principle-no" style="--num-bg:var(--sun);--num-ink:var(--ink)">02</div>
+            <div><h3>One conversation at a time</h3><p class="takeaway">“Stack the thought, not the volume.”</p><p class="why">Use a visible speaking queue. Build on the last contribution before opening a new branch so every voice can enter the room.</p></div><span class="micro">PAUSE / STACK</span>
+          </article>
+          <article class="principle">
+            <div class="principle-no" style="--num-bg:var(--blue)">03</div>
+            <div><h3>Make the risk explicit</h3><p class="takeaway">“What must be true for this to work?”</p><p class="why">Name the assumption most likely to break the idea. Debate that assumption, not the presenter, the polish, or the possible feature list.</p></div><span class="micro">NAME / TEST</span>
+          </article>
+          <article class="principle">
+            <div class="principle-no" style="--num-bg:var(--violet)">04</div>
+            <div><h3>Close with an owner</h3><p class="takeaway">“A next step without a name is a wish.”</p><p class="why">End every decision with one accountable person, a date, and an observable result. Support is shared; ownership stays singular.</p></div><span class="micro">OWN / MOVE</span>
+          </article>
+        </div>
+        <div class="principle-footer"><span>FACILITATOR CUE / <strong>Kind to people. Rigorous with ideas.</strong></span><span>Q3 DISCOVERY SPRINT · PLAY 02</span></div>
+      </section>
+
+      <section class="slide" data-slide="4" data-slide-title="Effort × Impact — Prioritization Canvas">
+        <header class="slide-header">
+          <div><div class="eyebrow accent">Play 03 · Prioritization canvas</div><h2>Place the bet. Name the trade-off.</h2></div>
+          <p class="note">Silent placement first, then discuss the outliers.<br>Dot color signals the idea’s origin.</p>
+        </header>
+        <div class="priority-layout">
+          <div class="matrix-card outline-card">
+            <div class="matrix-title"><strong>Effort × Impact map</strong><span>6 CONCEPTS / 1 FOCUSED BET</span></div>
+            <svg class="matrix-svg" viewBox="0 0 610 453" role="img" aria-label="Effort versus impact matrix with six idea cards and Quick wins highlighted">
+              <rect x="57" y="26" width="510" height="350" rx="12" fill="var(--wash)"/>
+              <rect x="57" y="26" width="255" height="175" fill="var(--sun-wash)"/>
+              <rect x="312" y="26" width="255" height="175" fill="var(--wash-strong)"/>
+              <path class="grid" d="M57 26h510v350H57ZM312 26v350M57 201h510"/>
+              <path class="axis" d="M57 396V13m0 383h528"/>
+              <path class="axis" d="m51 23 6-10 6 10M574 390l11 6-11 6"/>
+              <text class="quad-label" x="76" y="51">QUICK WINS</text>
+              <text class="quad-label" x="331" y="51">BIG BETS</text>
+              <text class="quad-label" x="76" y="352">FILL-INS</text>
+              <text class="quad-label" x="331" y="352">RECONSIDER</text>
+              <text class="axis-label" x="17" y="225" transform="rotate(-90 17 225)">CUSTOMER IMPACT →</text>
+              <text class="axis-label" x="253" y="429">DELIVERY EFFORT →</text>
+              <text class="quad-label" x="44" y="35" text-anchor="end">HIGH</text>
+              <text class="quad-label" x="44" y="371" text-anchor="end">LOW</text>
+              <g transform="rotate(-4 156 107)"><rect class="sticky" x="94" y="79" width="124" height="57" rx="8" fill="var(--sun)"/><text class="sticky-text" x="156" y="103">Guided setup</text><text class="sticky-text" x="156" y="120">C-04</text></g>
+              <g transform="rotate(3 412 116)"><rect class="sticky" x="350" y="87" width="124" height="57" rx="8" fill="var(--accent)"/><text class="sticky-text on-color" style="fill:var(--on-accent)" x="412" y="111">Smart template</text><text class="sticky-text on-color" style="fill:var(--on-accent)" x="412" y="128">C-01</text></g>
+              <g transform="rotate(-3 250 167)"><rect class="sticky" x="190" y="140" width="120" height="53" rx="8" fill="var(--blue)"/><text class="sticky-text on-color" x="250" y="162">Team examples</text><text class="sticky-text on-color" x="250" y="178">C-06</text></g>
+              <g transform="rotate(4 155 278)"><rect class="sticky" x="99" y="252" width="112" height="52" rx="8" fill="var(--surface)"/><text class="sticky-text" x="155" y="275">Theme presets</text><text class="sticky-text" x="155" y="291">C-03</text></g>
+              <g transform="rotate(-4 438 278)"><rect class="sticky" x="374" y="249" width="128" height="57" rx="8" fill="var(--violet)"/><text class="sticky-text on-color" x="438" y="273">Full automation</text><text class="sticky-text on-color" x="438" y="290">C-02</text></g>
+              <g transform="rotate(2 292 324)"><rect class="sticky" x="238" y="299" width="108" height="50" rx="8" fill="var(--surface)"/><text class="sticky-text" x="292" y="321">Import wizard</text><text class="sticky-text" x="292" y="337">C-05</text></g>
+              <circle cx="536" cy="50" r="14" fill="var(--ink)"/><text x="536" y="55" text-anchor="middle" fill="var(--bg)" font-family="var(--mono)" font-size="12" font-weight="900">1</text>
+            </svg>
+          </div>
+          <aside class="facilitation">
+            <h3>Facilitation prompts</h3>
+            <div class="prompt"><span class="q">01</span><div><strong>What creates visible customer value?</strong><p>Push for a behavior change, not an internal benefit.</p></div></div>
+            <div class="prompt"><span class="q">02</span><div><strong>Where are we estimating effort from fear?</strong><p>Separate known dependencies from imagined ones.</p></div></div>
+            <div class="prompt"><span class="q">03</span><div><strong>Which bet teaches us the most by Friday?</strong><p>Choose learning speed when the scores are close.</p></div></div>
+            <div class="timer"><div><div class="timer-kicker">Exercise timebox</div><h3>Place → discuss → commit</h3><p>5 min silent placement<br>10 min trade-offs · 5 min decision</p></div><div class="timer-clock">20:00<span>KEEP IT MOVING</span></div></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="slide" data-slide="5" data-slide-title="Commitment Board — Owners & Next Steps">
+        <header class="slide-header">
+          <div><div class="eyebrow accent">Play 04 · Commitment & next steps</div><h2>Leave the room with momentum</h2></div>
+          <div class="action-meta"><span class="pill"><i></i>4 COMMITMENTS</span><span class="pill"><i style="--dot:var(--blue)"></i>14-DAY LOOP</span></div>
+        </header>
+        <div class="action-board">
+          <div class="action-header"><span>Owner</span><span>Action</span><span>Target date</span><span>Success metric</span><span>Status</span></div>
+          <div class="action-row">
+            <div class="owner"><div class="avatar" style="--avatar:var(--accent)">MV</div><span>Mara V.<span>Facilitator</span></span></div>
+            <div class="action-name">Recruit five discovery participants<span>Match the agreed customer context; no internal proxies.</span></div>
+            <div class="date">JUL 11<span>17:00</span></div>
+            <div class="metric"><strong>5 confirmed</strong> across 3 segments</div>
+            <div class="status" style="--status:var(--accent);--status-bg:var(--wash)">On track</div>
+          </div>
+          <div class="action-row">
+            <div class="owner"><div class="avatar" style="--avatar:var(--blue)">TO</div><span>Theo O.<span>Research</span></span></div>
+            <div class="action-name">Prototype the guided setup path<span>Use realistic content and one deliberately risky assumption.</span></div>
+            <div class="date">JUL 15<span>12:00</span></div>
+            <div class="metric"><strong>1 clickable flow</strong>; 8 steps or fewer</div>
+            <div class="status" style="--status:var(--blue);--status-bg:var(--blue-wash)">Building</div>
+          </div>
+          <div class="action-row">
+            <div class="owner"><div class="avatar" style="--avatar:var(--sun);--avatar-text:var(--ink)">IR</div><span>Inez R.<span>Product</span></span></div>
+            <div class="action-name">Write the learning scorecard<span>Define the behavior that supports or rejects the bet.</span></div>
+            <div class="date">JUL 15<span>17:00</span></div>
+            <div class="metric"><strong>3 measures</strong> with pass thresholds</div>
+            <div class="status" style="--status:var(--violet);--status-bg:var(--violet-wash)">Review</div>
+          </div>
+          <div class="action-row">
+            <div class="owner"><div class="avatar" style="--avatar:var(--violet)">JK</div><span>Jonah K.<span>Delivery</span></span></div>
+            <div class="action-name">Run the evidence playback<span>Share what changed, what held, and the next recommendation.</span></div>
+            <div class="date">JUL 22<span>14:30</span></div>
+            <div class="metric"><strong>1 decision</strong>: advance, revise, stop</div>
+            <div class="status" style="--status:var(--muted);--status-bg:var(--surface)">Scheduled</div>
+          </div>
+        </div>
+        <div class="action-bottom">
+          <div class="next-card"><div class="next-icon" style="--icon:var(--accent)">→</div><div><strong>Next check-in · Thursday 16:00</strong><p>15-minute stand-up. Owners bring evidence, not status theater.</p></div></div>
+          <div class="next-card"><div class="next-icon" style="--icon:var(--sun);--icon-text:var(--ink)">!</div><div><strong>Blocked? Raise it within 24h</strong><p>Post the blocker, the decision needed, and who can unblock it.</p></div></div>
+          <div class="next-card"><div class="next-icon" style="--icon:var(--blue)">✓</div><div><strong>Done means observable</strong><p>A link, a measure, or a decision the whole team can inspect.</p></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<nav class="deck-bar" aria-label="Deck controls">
+  <button class="nav-arrow" id="prev" aria-label="Previous slide">←</button>
+  <div class="slide-buttons" id="slideButtons"></div>
+  <button class="nav-arrow" id="next" aria-label="Next slide">→</button>
+  <div class="deck-title" id="deckTitle">Q3 Discovery Sprint — Workshop Cover</div>
+  <div class="palette-dots" aria-label="Color palettes">
+    <button data-palette="sunflower-coral" style="--a:#FFFCF7;--b:#F05A3F" aria-label="Sunflower Coral palette" title="Sunflower Coral"></button>
+    <button data-palette="meadow-emerald" style="--a:#F6FCF8;--b:#16A34A" aria-label="Meadow Emerald palette" title="Meadow Emerald"></button>
+    <button data-palette="cobalt-citrus" style="--a:#F7FAFF;--b:#2563EB" aria-label="Cobalt Citrus palette" title="Cobalt Citrus"></button>
+    <button data-palette="berry-lavender" style="--a:#FCF8FF;--b:#7C3AED" aria-label="Berry Lavender palette" title="Berry Lavender"></button>
+  </div>
+</nav>
+<script>
+(()=>{
+  const slides=[...document.querySelectorAll('.slide')];
+  const palettes=['sunflower-coral','meadow-emerald','cobalt-citrus','berry-lavender'];
+  const params=new URLSearchParams(location.search);
+  const embed=params.get('embed')==='1',thumb=params.get('thumb')==='1';
+  if(embed)document.body.classList.add('embed');
+  if(thumb)document.body.classList.add('thumb');
+  let active=thumb?1:Math.min(5,Math.max(1,parseInt(params.get('slide'),10)||1));
+  const root=document.documentElement,shell=document.getElementById('shell'),scale=document.getElementById('scale');
+  const requested=params.get('palette');
+  if(palettes.includes(requested))root.dataset.palette=requested;
+  const buttons=document.getElementById('slideButtons');
+  slides.forEach((slide,i)=>{
+    const b=document.createElement('button');b.textContent=String(i+1);b.setAttribute('aria-label','Go to slide '+(i+1));b.onclick=()=>go(i+1);buttons.appendChild(b);
+  });
+  function emit(){
+    const data={type:'penecho-slide-state',slide:active,total:5,title:slides[active-1].dataset.slideTitle,palette:root.dataset.palette};
+    if(window.parent)window.parent.postMessage(data,'*');
+  }
+  function sync(){
+    slides.forEach((s,i)=>s.classList.toggle('active',i===active-1));
+    [...buttons.children].forEach((b,i)=>{b.classList.toggle('active',i===active-1);b.setAttribute('aria-pressed',i===active-1?'true':'false')});
+    document.getElementById('deckTitle').textContent=slides[active-1].dataset.slideTitle;
+    document.querySelectorAll('.palette-dots button').forEach(b=>{const on=b.dataset.palette===root.dataset.palette;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false')});
+    emit();
+  }
+  function go(n){const next=Math.min(5,Math.max(1,Number(n)||1));if(next===active){sync();return}active=next;sync()}
+  function setPalette(p){if(!palettes.includes(p))return;root.dataset.palette=p;sync()}
+  document.getElementById('prev').onclick=()=>go(active-1);
+  document.getElementById('next').onclick=()=>go(active+1);
+  document.querySelectorAll('.palette-dots button').forEach(b=>b.onclick=()=>setPalette(b.dataset.palette));
+  function fit(){
+    const pad=thumb?0:24,bottom=(!embed&&!thumb)?100:pad;
+    const s=Math.max(.1,Math.min((innerWidth-pad*2)/1280,(innerHeight-pad-bottom)/720));
+    shell.style.width=(1280*s)+'px';shell.style.height=(720*s)+'px';scale.style.transform='scale('+s+')';
+  }
+  addEventListener('resize',fit);fit();sync();
+  addEventListener('message',e=>{
+    const d=e.data||{};
+    if((d.type==='penecho-slide-palette'||d.type==='penecho-ui-palette')&&typeof d.palette==='string')setPalette(d.palette);
+    if(d.type==='penecho-slide-go')go(d.slide);
+    if(d.type==='penecho-slide-step')go(active+(Number(d.delta)||0));
+  });
+  if(!embed&&!thumb)addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(active-1);if(e.key==='ArrowRight')go(active+1)});
+})();
+</script>
+</body>
+</html>

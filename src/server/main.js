@@ -4873,8 +4873,17 @@ ${WIDGET_PATCH_FORMAT_POLICY}`,
     return;
   }
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method Not Allowed", "text/plain");
+  const isCanvasRootQuery = url.pathname === "/" && (
+    url.searchParams.get("shell") === "1" ||
+    url.searchParams.has("workspace") ||
+    url.searchParams.has("playground") ||
+    url.searchParams.has("linesCanvas") ||
+    url.searchParams.has("linesProject") ||
+    url.searchParams.get("mode") === "companion" ||
+    url.searchParams.get("mcp") === "1"
+  );
   let requested;
-  try { requested = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname); } catch { return send(res, 400, "Bad Request", "text/plain; charset=utf-8"); }
+  try { requested = url.pathname === "/" ? (isCanvasRootQuery ? "/index.html" : "/projects.html") : decodeURIComponent(url.pathname); } catch { return send(res, 400, "Bad Request", "text/plain; charset=utf-8"); }
   const requestHostname=requestHost(req)?.hostname,
     trustedLocalPage=isAllowedCliHost(requestHostname),
     served=(requested==="/index.html"||requested==="/projects.html")&&(!trustedLocalPage||!hasAccess(req))?"/access.html":requested,
@@ -4894,6 +4903,13 @@ ${WIDGET_PATCH_FORMAT_POLICY}`,
   // Both pages may be framed by the same origin so the persistent Projects shell can host a kept-alive Canvas and its line panel without full reloads.
   if (served === "/projects.html") headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("; img-src", "; style-src-attr 'unsafe-inline'; img-src").replace("frame-ancestors 'none'", "frame-ancestors 'self'");
   else if (served === "/index.html") headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+  else if ((served.startsWith("/lines/ui-templates/") && served.endsWith(".html") && file.startsWith(path.join(PUBLIC, "lines", "ui-templates") + path.sep))
+    || (served.startsWith("/lines/ppt/") && served.endsWith(".html") && file.startsWith(path.join(PUBLIC, "lines", "ppt") + path.sep))
+    || (served.startsWith("/lines/showcases/") && served.endsWith(".html") && file.startsWith(path.join(PUBLIC, "lines", "showcases") + path.sep))) {
+    // UI Design, PPT Slide & Make showcase templates are self-contained HTML previews framed by /projects.html.
+    // Keep them sandboxed with an opaque origin and zero network access while allowing inline styles and scripts.
+    headers["Content-Security-Policy"] = "sandbox allow-scripts; default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+  }
   if (requested.startsWith("/vendor/mathjax-3.2.2/") && file.startsWith(path.join(PUBLIC,"vendor","mathjax-3.2.2") + path.sep)) {
     headers["Cache-Control"] = "public, max-age=31536000, immutable";
     headers["CDN-Cache-Control"] = "public, max-age=31536000, immutable";

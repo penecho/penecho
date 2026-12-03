@@ -178,6 +178,7 @@
 .rail-line-card .rlc-folder { display: flex; align-items: flex-start; gap: 7px; color: var(--ink3); font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .rail-line-card .rlc-folder svg { flex: none; margin-top: 1px; }
 .rail-line-card .rlc-folder span { min-width: 0; overflow-wrap: anywhere; }
+.rail-line-card .rlc-branch span { font: 12px/1.45 var(--mono); }
 .rail-line-card .rlc-usage { display: flex; gap: 6px; color: var(--ink3); font-size: 12.5px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .rail-line-card .rlc-usage span + span::before { content: "·"; margin-right: 6px; }
 .rail-list hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
@@ -374,6 +375,14 @@
 .sys-form input:focus-visible, .sys-form select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .sys-inline { display: flex; gap: 6px; }
 .sys-inline input { flex: 1; }
+.sys-combo { position: relative; display: flex; flex: 1; min-width: 0; }
+.sys-combo input[role="combobox"] { padding-right: 30px; }
+.sys-combo-open { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 28px; height: 30px; padding: 0; color: var(--ink3); background: none; border: 0; border-radius: 0 6px 6px 0; cursor: pointer; }
+.sys-combo-open:hover { color: var(--ink); }
+.sys-models { position: absolute; top: calc(100% + 4px); left: 0; width: max-content; min-width: 100%; max-width: 360px; z-index: 5; max-height: 264px; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; list-style: none; background: var(--paper); border: 1px solid var(--line2); border-radius: 8px; box-shadow: var(--shadow-3); }
+.sys-models li { padding: 6px 8px; overflow: hidden; font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; border-radius: 5px; cursor: pointer; }
+.sys-models li:hover, .sys-models li[aria-selected="true"] { background: var(--soft); }
+.sys-models li.is-on { color: var(--accent); font-weight: 600; }
 .sys-get-key { align-self: center; flex: none; font-size: 13px; font-weight: 500; color: var(--accent); white-space: nowrap; text-decoration: none; }
 .sys-get-key:hover { text-decoration: underline; }
 .sys-form footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }

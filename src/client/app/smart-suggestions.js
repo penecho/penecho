@@ -2430,7 +2430,7 @@
     if (typeof clearPenGesture === "function") clearPenGesture("smart-suggestion");
     const execution=SMART_SUGGEST.suggestionExecution(id,target.routing),
       sketchInk=id === "animate_sketch" ? assistSketchInk(target) : null;
-    if ((SMART_SUGGEST.executionRoute(id, execution) === "sidebar_task" || id === "animate_sketch" && !sketchInk) && projectLinesCanAsk()) {
+    if ((!target.example && SMART_SUGGEST.executionRoute(id, execution) === "sidebar_task" || id === "animate_sketch" && !sketchInk) && projectLinesCanAsk()) {
       const label = SMART_SUGGEST.label(action, state.language, { illustrationStyle:state.illustrationStyle });
       if (await assistSaveSidebarTask(target, label, id)) smartSuggestRecent(`accepted ${id}`);
       return;

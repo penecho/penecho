@@ -638,6 +638,7 @@ test("a guest's folder page shows when Cloud clears it, with Download PDF and Si
   host.parentNode = body; host.after = node => body.insertBefore(node, null);
   const byId = id => body.querySelectorAll(`.${id === "liveExpiry" ? "live-expiry" : id === "liveExpiryMenu" ? "live-expiry-menu" : "-"}`)[0] || (id === "liveParticipants" ? host : null);
   const until = new Date(2026, 10, 9, 12).getTime();
+  const expectedDay = new Date(until).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const context = vm.createContext({
     document: { getElementById: byId, createElement: element, body, addEventListener: () => {}, removeEventListener: () => {} },
     window: { PenEchoFolderProject: { expiresAt: () => until, guest: () => true }, PenEchoBrowserDraft: { signIn: options => signIns.push(options.intent) }, PENECHO_CONFIG: {} },
@@ -646,7 +647,7 @@ test("a guest's folder page shows when Cloud clears it, with Download PDF and Si
   vm.runInContext(`${clientFunction("src/client/app/live-canvas.js", "liveCanvasRenderExpiry")}\n${clientFunction("src/client/app/live-canvas.js", "liveCanvasExpiryMenu")}\nglobalThis.render=liveCanvasRenderExpiry;globalThis.menu=liveCanvasExpiryMenu;`, context);
   context.render();
   const chip = byId("liveExpiry");
-  assert.equal(chip.textContent, "Until Nov 9");
+  assert.equal(chip.textContent, `Until ${expectedDay}`);
   assert.match(chip.title, /folder's Canvases 7 days after their last change unless you sign in and keep them/);
   chip.focus = () => {};
   context.menu({ currentTarget: chip });
@@ -662,6 +663,7 @@ test("a free account's project beyond its 3 kept shows when it moves to Trash, w
   host.parentNode = body; host.after = node => body.insertBefore(node, null);
   const byId = id => body.querySelectorAll(`.${id === "liveExpiry" ? "live-expiry" : id === "liveExpiryMenu" ? "live-expiry-menu" : "-"}`)[0] || (id === "liveParticipants" ? host : null);
   const until = new Date(2026, 10, 9, 12).getTime();
+  const expectedDay = new Date(until).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const context = vm.createContext({
     document: { getElementById: byId, createElement: element, body, addEventListener: () => {}, removeEventListener: () => {} },
     window: { PenEchoFolderProject: { expiresAt: () => until, guest: () => false, overFreeLimit: () => true }, PenEchoCloudSettings: { origin: () => "https://penecho.ai" },
@@ -672,7 +674,7 @@ test("a free account's project beyond its 3 kept shows when it moves to Trash, w
   vm.runInContext(`${clientFunction("src/client/app/live-canvas.js", "liveCanvasRenderExpiry")}\n${clientFunction("src/client/app/live-canvas.js", "liveCanvasExpiryMenu")}\nglobalThis.render=liveCanvasRenderExpiry;globalThis.menu=liveCanvasExpiryMenu;`, context);
   context.render();
   const chip = byId("liveExpiry");
-  assert.deepEqual([chip.textContent, chip.dataset.expiry], ["Until Nov 9", "folder"], "a narrow side panel keeps a folder project's date");
+  assert.deepEqual([chip.textContent, chip.dataset.expiry], [`Until ${expectedDay}`, "folder"], "a narrow side panel keeps a folder project's date");
   assert.equal(chip.title, "Free keeps 3 projects. This one moves to Trash 7 days after its last change unless you keep it with Plus.");
   chip.focus = () => {};
   context.menu({ currentTarget: chip });

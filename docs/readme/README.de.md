@@ -58,8 +58,8 @@
       Teilt große Aufgaben auf, weist jeden Teil dem preislich besten Agenten zu – anhand echter Aufgabenbewertungen und Modellpreise – und lernt aus jedem abgeschlossenen Lauf, um Qualität zu geringeren Kosten zu halten.
     </td>
     <td width="50%" valign="top">
-      <strong>4. Interaktives KI-Canvas</strong><br><br>
-      Interagieren Sie mit klickbaren Prototypen, annotieren oder bearbeiten Sie Bilder direkt und arbeiten Sie visuell mit KI auf dem Canvas – Ihre Agenten sehen Ihre Markierungen zusammen mit dem Prompt und aktualisieren direkt vor Ort.
+      <strong>4. Interaktives KI-Canvas &amp; Vorlagen</strong><br><br>
+      Erstellen Sie UI-Designs, 5-Folien-PPT-Decks, Diagramme und klickbare Prototypen aus integrierten Vorlagen – oder annotieren Sie Bilder auf dem Canvas, damit Ihre Agenten Ihre Markierungen zusammen mit dem Prompt sehen und direkt vor Ort aktualisieren.
     </td>
   </tr>
 </table>
@@ -100,7 +100,7 @@ Funktioniert mit Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek H
 
 Wählen Sie einen Zugangscode, öffnen Sie einen Projektordner und fügen Sie Ihre Agenten unter **Einstellungen → Agents** hinzu. Nutzen Sie die Agenten-Abos, für die Sie bereits zahlen, Ihren eigenen API-Schlüssel oder PenEcho-Modelle.
 
-Neu in 1.5.1: integrierter Desktop-Browser pro Line, Schnellstart mit standardmäßig aktivem und gemerktem Orchestrator, Projekte mit mehreren Code-Ordnern, Stoppen einzelner Works & sofortiges Archivieren, Kopieren in ein Projekt und Lesemarkierungen pro Dokumentordner, LaTeX in Work-Ergebnissen, Erkennung von Windows DeepSeek Harness mit Antigravity-Auswahl ACP/stream-json, Canvas-Ansichtsmodus sowie Cloud- und Canvas/MCP-Verbesserungen und schnelleres Laden großer Projekte. Siehe [Änderungsprotokoll](../../CHANGELOG.md#151).
+Neu in 1.5.1: 20 UI-Design- & 13 5-Folien-PPT-Vorlagen (je 4 Farbpaletten) mit Live-Showcases in einer neu gestalteten Schnellstart-`+`-Galerie, integrierter Desktop-Browser pro Line, standardmäßig aktiver Orchestrator & Projekte mit mehreren Code-Ordnern, vereinheitlichte Projekt-Startseite mit sofort interaktiven Canvas-Beispielen, Windows-Systemtray & Update-Prüfung in den Einstellungen, Stoppen einzelner Works, Kopieren in ein Projekt & Agenten-Avatare in Line-Leisten, LaTeX in Work-Ergebnissen, Erkennung von Windows DeepSeek Harness mit Antigravity-Auswahl ACP/stream-json, Canvas-Ansichtsmodus & verschlankte obere Leiste sowie schnelleres Laden großer Projekte. Siehe [Änderungsprotokoll](../../CHANGELOG.md#151).
 
 ### Aus dem Quellcode starten
 

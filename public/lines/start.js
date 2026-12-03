@@ -622,5 +622,5 @@
     const found = host.querySelector("[data-pls-found]:not([data-found])");
     if (found) knownAgents().then(list => { if (found.isConnected) found.outerHTML = foundHTML(lang, list); });
   }
-  window.PenEchoProjects = { mount, pickFolder, warmFolderPicker, browseFolders, explainerHTML, benefitsHTML, featureListHTML, agentsHTML, linesModelHTML, stageHTML, followHTML:benefitsHTML, visionHTML, pictureHTML, statusText:(p, lang = "en") => statusText(p, WORDS[lang] || WORDS.en), zoomOpen, projectUrl, plain, useBase, guestModelAvailable, agents:knownAgents, toAskAIHTML, list:async () => { const first = window.projectLinesFirstList; window.projectLinesFirstList = null; const data = first ? (await first) || await call("/projects") : await call("/projects"); useBase(data?.base, { caseInsensitive:data?.caseInsensitive }); return data; } };
+  window.PenEchoProjects = { mount, pickFolder, warmFolderPicker, browseFolders, explainerHTML, benefitsHTML, featureListHTML, agentsHTML, linesModelHTML, stageHTML, followHTML:benefitsHTML, visionHTML, pictureHTML, statusText:(p, lang = "en") => statusText(p, WORDS[lang] || WORDS.en), zoomOpen, projectUrl, plain, useBase, guestModelAvailable, agents:knownAgents, toAskAIHTML, list:async () => { const data = await call("/projects"); useBase(data?.base, { caseInsensitive:data?.caseInsensitive }); return data; } };
 })();

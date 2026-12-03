@@ -1653,9 +1653,10 @@
     if (state.auto) setAutoEnabled(false);
     else setAutoEnabled(true, true);
   };
-  const manualAiButton = document.querySelector("#manualAi");
-  if (manualAiButton) manualAiButton.onclick = () => {
-    if (state.auto) setAutoEnabled(false);
+  const autoDelayBadge = document.querySelector("#autoDelayBadge");
+  if (autoDelayBadge) autoDelayBadge.onclick = () => {
+    if (canvasGuestAiRestricted() || !state.auto) return;
+    if (document.querySelector("#autoDelayPopover").hidden) showAutoDelayControl();
     else hideAutoDelayControl();
   };
   document.querySelector("#autoDelayRange").oninput = (event) => {
@@ -2410,11 +2411,6 @@
     if (canvasCompanionMinimal()) selectCanvasToolMode("hand");
     renderCanvasCompanionView();
   }
-  if (window.projectLinesWelcomeOpen && !state.viewMode) setCanvasMode("hand", {
-    preserveSelection:true,
-    skipDraftFinalize:true,
-    preserveWidgetRefinement:true,
-  });
   window.PenEchoCompanion = Object.freeze({
     requested:() => CANVAS_COMPANION_REQUESTED,
     view:() => canvasCompanionView,

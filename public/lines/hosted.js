@@ -76,7 +76,7 @@ const HOSTED_READ = {
     'file-add', 'file-menu', 'file-restore', 'cmp-attach', 'cmp-meeting', 'cmp-meeting-node', 'line-meeting', 'meetcue-add', 'new-note-quick', 'open-example',                             // adding files, notes, meetings, examples
     'open-setup', 'open-settings', 'open-keys', 'project-share', 'project-rename', 'project-archive', 'project-restore', 'project-delete', 'download-folder', // the project and its settings
     'line-todo', 'work-rate', 'work-rate-note', 'work-scope', 'work-scope-menu', 'memory-recover', 'topic-merge-accept', 'file-select', 'file-select-all', 'file-select-clear', 'file-delete-selected', // marks, ratings, restoring memory, deleting files
-    'line-make', 'make-again', 'make-chip', 'make-paste', 'make-mc-add', 'make-mc-retry', 'make-mc-link', 'make-meetcue',                                               // making something from the box
+    'line-make', 'make-again', 'make-chip', 'make-color', 'make-paste', 'make-mc-add', 'make-mc-retry', 'make-mc-link', 'make-meetcue', 'ui-preview', 'ui-browse', 'ui-gal-color', 'qs-plus', 'qs-add-tab', 'qs-add-attach', 'qs-add-canvas', 'qs-add-meetcue', 'qs-pick-make', 'qs-card-color', 'qs-open-make-tab', 'qs-mc-close', 'qs-preview-kind', 'mk-lb-pick', 'mk-lb-step', 'mk-lb-use', // making something from the box
   ],
   views:['settings', 'deleted'],
   parts:['.dock-wrap', '.composer', '.unsent-finish', '.unsent-actions', '.unsent-run', '.need-reply', '.start-panel', '.answer-box', '.examples', '.cmp-plus', '#dropOverlay', '.lpp-rate-box', '.lp-rate', '.rev-split'],

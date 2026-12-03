@@ -12,7 +12,6 @@ body.projects-hidden .rail { display: none; }
 .projects-show { display: none; }
 body.projects-hidden:not(.on-line) .projbar .projects-show { display: inline-grid; margin-right: -6px; }
 body.projects-hidden .lp-side-top .projects-show { display: inline-grid; }
-body.projects-hidden .lp-side-top .lp-back { margin-right: auto; }
 body.projects-hidden .folded .lp-side-top .projects-show { display: none; }
 body.projects-hidden .folded .lp-head .projects-show { display: inline-grid; margin-left: -8px; }
 body.on-line #view { container: lineview / inline-size; position: relative; overflow: hidden; }
@@ -43,8 +42,7 @@ body.on-line #view { container: lineview / inline-size; position: relative; over
 /* The line, as a compact, scannable outline of stops and states. */
 .lp-side { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); border-right: 1px solid var(--line); }
 .lp-side-top { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 4px; height: 52px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--line); }
-.lp-back { min-width: 0; max-width: 132px; padding: 0 6px 0 3px; color: var(--ink2); font-size: 13.5px; }
-.lp-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-side-acts { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .lp-fold { flex: none; }
 .lp-list { --lps-rail: 34px; flex: 1; min-height: 0; padding: 6px 6px 18px; overflow: hidden auto; }
 .lps-day { position: relative; padding: 10px 8px 4px calc(var(--lps-rail) + 2px); color: var(--ink3); font-size: 10.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
@@ -115,7 +113,8 @@ body.on-line #view { container: lineview / inline-size; position: relative; over
 .lps-pics { display: flex; gap: 4px; margin-top: 4px; }
 .lps-pics img { display: block; width: 44px; height: 32px; object-fit: cover; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; }
 .folded .lp-side-top { justify-content: center; padding: 0; }
-.folded .lp-back, .folded .lps-txt, .folded .lps-day { display: none; }
+.folded .lp-side-acts { margin-left: 0; }
+.folded .lps-txt, .folded .lps-day { display: none; }
 .folded .lp-list { padding: 8px 4px 18px; scrollbar-width: none; }
 .folded .lps { grid-template-columns: 1fr; width: 100%; padding: 6px 0; justify-items: center; }
 .folded .lps::before { left: calc(50% - 1px); }
@@ -281,7 +280,8 @@ button.lp-quote:hover { color: var(--ink); background: var(--line); }
 @container sheet (max-width: 340px) { .lp-work .lp-word { display: none; } .lp-work .lp-mark { padding: 0 5px; } }
 /* The line down the side, and how far through it you are. */
 /* A Result is a teal diamond, as the start page's legend draws it, beside a Note's dot, an Ask's ring and a Canvas's square.
-   Not reviewed, it is a plain diamond; reviewed, it turns green and carries a tick. Work still under way keeps its turning ring. */
+   A Work done by an agent is that agent's face instead; the diamond is left for Works with no agent. Reviewed, the mark turns green;
+   Work still under way keeps its turning ring, around the face when there is one. */
 .lps.k-work:not(.st-active) .lps-node { background: none; box-shadow: none; }
 .lps.k-work:not(.st-active) .lps-node::before { content: ""; grid-area: 1 / 1; width: 11px; height: 11px; background: var(--c-work); border-radius: 2px; transform: rotate(45deg); }
 .lps.k-work:not(.st-active) .lps-node > * { grid-area: 1 / 1; position: relative; }
@@ -294,6 +294,20 @@ button.lp-quote:hover { color: var(--ink); background: var(--line); }
 .lps.k-work.st-off .lps-node svg { display: none; }
 .lps.st-off .lps-say, .lps.st-off .lps-meta { color: var(--ink3); }
 .lps.k-work.is-reviewed .lps-node::before { width: 12px; height: 12px; background: var(--c-end); box-shadow: 0 0 0 2px var(--green-soft); }
+/* A Work's face takes the node's place: the agent's initials and colour, with how the Work went as a ring around it.
+   A running Work keeps its turning ring outside the face, so a folded rail still shows it is alive. */
+.lps.k-work.has-face .lps-node { width: 20px; height: 20px; background: none; box-shadow: none; }
+.lps.k-work.has-face .lps-node::before { display: none; }
+.lps.k-work.has-face .lps-node .av { box-shadow: 0 0 0 2px var(--paper); font-size: 9px; pointer-events: none; }
+.lps.k-work.has-face .lps-node > .spin { position: absolute; inset: -3px; width: auto; height: auto; border-width: 2px; color: var(--c-run); }
+.lps.k-work.has-face.st-active .lps-node { background: none; border-radius: 50%; box-shadow: 0 0 0 6px var(--c-run-soft); }
+.lps.k-work.has-face.st-active .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c-run); }
+.lps.k-work.has-face.st-wait .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--amber-mark); }
+.lps.k-work.has-face.st-error .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--red); }
+.lps.k-work.has-face.st-todo .lps-node .av { opacity: .6; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px #aeb4bf; }
+.lps.k-work.has-face.st-off .lps-node .av { opacity: .45; }
+.lps.k-work.has-face.is-reviewed .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--c-end); }
+.lps.k-work.has-face.st-active.is-reviewed .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c-run); }
 .lps.is-reviewed.k-work .lps-title, .lps.is-reviewed.k-work .lps-say { color: var(--ink2); font-weight: 540; }
 .lps.is-reviewed.k-work.sel .lps-title, .lps.is-reviewed.k-work.sel .lps-say { color: var(--ink); font-weight: 600; }
 .lps-rev { display: inline-flex; align-items: center; gap: 3px; color: var(--ink3); font-weight: 560; }
@@ -489,6 +503,44 @@ button.lp-quote:hover { color: var(--ink); background: var(--line); }
 .lpp-src[aria-pressed="true"] { color: var(--accent-label); background: var(--accent-soft); }
 .lp-panel .result-pics { margin-bottom: 12px; }
 .lp-panel .result-pic { position: relative; }
+/* Direct visual HTML page preview cards in the Line detail page (along with the result, and on the Work card). */
+.result-pages,
+.lp-page-cards { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 8px 0 12px; }
+.result-pages.is-grid,
+.lp-page-cards.is-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.lp-page-card { margin: 0; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); overflow: hidden; transition: border-color .15s, box-shadow .18s; }
+.lp-page-card:hover { border-color: var(--line2); box-shadow: 0 4px 16px rgba(15, 23, 42, .07); }
+.lp-page-preview-btn { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.lp-page-preview-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 11px 11px 0 0; }
+.lp-page-stage { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--raised); border-bottom: 1px solid var(--line); }
+.lp-page-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink3); opacity: .55; }
+.lp-page-badge {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, .76);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 560;
+  opacity: .88;
+  transition: opacity .15s, transform .18s;
+  pointer-events: none;
+}
+.lp-page-preview-btn:hover .lp-page-badge,
+.lp-page-preview-btn:focus-visible .lp-page-badge { opacity: 1; transform: translateY(-1px); }
+.lp-page-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; min-width: 0; }
+.lp-page-meta { display: inline-flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+.lp-page-meta strong { font-size: 13px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-page-tag { flex: none; display: inline-flex; align-items: center; height: 19px; padding: 0 6px; border-radius: 5px; background: var(--soft); color: var(--ink3); font-size: 10.5px; font-weight: 580; letter-spacing: .01em; }
+.lp-page-foot .link { flex: none; font-size: 12.5px; }
 .lp-panel .result-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .lp-panel .result-files:empty { display: none; }
 .lpp-fig { margin: 0; min-width: 0; }
@@ -590,8 +642,13 @@ svg.fly-layer { position: fixed; inset: 0; z-index: 40; width: var(--lines-viewp
 .lp-rise:not(.lp-title-flight) > .lp-head, .lp-rise > .lp-main, .lp-rise > .lp-panel { animation: lp-pop .42s cubic-bezier(.2,.8,.2,1) .12s both; }
 .lp-rise > .lp-panel { animation-delay: .2s; }
 .lp-rise .lp-side-top { animation: lp-fade .36s ease-out .16s both; }
+.lp.qs-entering > .lp-side,
+.lp.qs-entering > .lp-head,
+.lp.qs-entering > .lp-panel,
+.lp.qs-entering .lp-dock,
+.lp.qs-entering .lp-sheet > * { will-change: transform, opacity; }
 @keyframes lp-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .lp-rise *, .lp-rise > *, .lp-new, .flash, .lp-panel.is-popped, .lp-panel-backdrop { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .lp-rise *, .lp-rise > *, .lp.qs-entering *, .lp-new, .flash, .lp-panel.is-popped, .lp-panel-backdrop { animation: none !important; } }
 
 /* When the project rail takes more room, the timeline opens from the header. */
 @container lineview (max-width: 860px) {

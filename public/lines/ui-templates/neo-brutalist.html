@@ -1,0 +1,1691 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="acid-yellow">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KITCLUB — Indie Design Kits, Live Jams &amp; Creator Passes</title>
+  <style>
+    :root {
+      --bg: #FFFDF7;
+      --surface: #FFFFFF;
+      --ink: #111111;
+      --ink-soft: #434340;
+      --yellow: #FFE600;
+      --pink: #FF90E8;
+      --mint: #23A094;
+      --sky: #90D5FF;
+      --border: 2px solid #111111;
+      --shadow: 4px 4px 0 #111111;
+      --shadow-lg: 6px 6px 0 #111111;
+      --shadow-sm: 2px 2px 0 #111111;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --font-display: "Helvetica Neue", "Arial Black", system-ui, -apple-system, sans-serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px clamp(16px, 2.8vw, 36px) 36px;
+    }
+
+    /* TACTILE PRESSABLE BUTTON BASE */
+    .brutal-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      background: var(--surface);
+      padding: 12px 20px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+
+    .brutal-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .brutal-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brutal-btn.is-yellow { background: var(--yellow); }
+    .brutal-btn.is-pink { background: var(--pink); }
+    .brutal-btn.is-mint { background: var(--mint); }
+    .brutal-btn.is-sky { background: var(--sky); }
+    .brutal-btn.is-dark { background: var(--ink); color: var(--bg); }
+
+    .sticker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border: var(--border);
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--surface);
+      white-space: nowrap;
+    }
+
+    /* CHUNKY BORDERED TOP NAV */
+    .topnav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      background: var(--yellow);
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+    }
+
+    .tilt-tag {
+      transform: rotate(-2.5deg);
+      background: var(--sky);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+
+    .nav-tab:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    .nav-tab[aria-current="page"] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .nav-cart-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: var(--pink);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* PAGE 1: SPLIT LAUNCH HERO */
+    .hero-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.92fr);
+      gap: clamp(20px, 3vw, 40px);
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .hero-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .hero-h1 {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(3rem, 5.4vw, 4.9rem);
+      line-height: 0.92;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+    }
+
+    .drop-highlight {
+      display: inline-block;
+      background: var(--yellow);
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: 5px 5px 0 var(--ink);
+      padding: 2px 12px 4px;
+      transform: rotate(-1.5deg);
+      margin-top: 4px;
+    }
+
+    .hero-sub {
+      margin: 0 0 20px;
+      font-size: 17px;
+      line-height: 1.45;
+      font-weight: 600;
+      color: var(--ink-soft);
+      max-width: 44ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .proof-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-stack {
+      display: flex;
+      align-items: center;
+    }
+
+    .avatar-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: var(--border);
+      display: grid;
+      place-items: center;
+      margin-left: -8px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .avatar-dot:first-child {
+      margin-left: 0;
+    }
+
+    .proof-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    /* INTERACTIVE PRODUCT CARD STACK */
+    .stack-stage {
+      position: relative;
+      padding: 0 14px 14px 0;
+      min-width: 0;
+    }
+
+    .stack-back-2 {
+      position: absolute;
+      inset: 14px 0 0 14px;
+      background: var(--sky);
+      border: var(--border);
+      border-radius: var(--radius);
+      z-index: 1;
+    }
+
+    .stack-back-1 {
+      position: absolute;
+      inset: 7px 7px 7px 7px;
+      background: var(--pink);
+      border: var(--border);
+      border-radius: var(--radius);
+      z-index: 2;
+    }
+
+    .stack-card {
+      position: relative;
+      z-index: 3;
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stack-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stack-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stack-tab {
+      border: var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--bg);
+      transition: background-color 0.1s ease;
+    }
+
+    .stack-tab[aria-selected="true"] {
+      background: var(--yellow);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .stack-arrows {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-sq {
+      width: 30px;
+      height: 30px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .icon-sq:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    .stack-artwork {
+      width: 100%;
+      height: 204px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      display: block;
+    }
+
+    .stack-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drop-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .drop-meta {
+      margin: 2px 0 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .price-block {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .price-pill {
+      padding: 6px 12px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--mint);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* MARQUEE + ALTERNATING COLOR STATS STRIP */
+    .ticker-wrap {
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--ink);
+      color: var(--yellow);
+      overflow: hidden;
+      padding: 9px 0;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      gap: 36px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      animation: ticker-scroll 22s linear infinite;
+    }
+
+    .ticker-wrap:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes ticker-scroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ticker-track { animation: none; }
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 26px;
+    }
+
+    .stat-block {
+      padding: 18px 20px;
+      border-right: var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-block:last-child { border-right: 0; }
+    .stat-block.y { background: var(--yellow); }
+    .stat-block.p { background: var(--pink); }
+    .stat-block.m { background: var(--mint); }
+    .stat-block.s { background: var(--sky); }
+
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 2.8vw, 2.6rem);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    .stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* COMPACT FEATURE BENTO ROW */
+    .bento-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .bento-card {
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .bento-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bento-icon {
+      width: 44px;
+      height: 44px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .bento-title {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+
+    .bento-text {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    /* PAGE 2: PASSES & CHECKOUT */
+    .checkout-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .checkout-h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 3.6vw, 3.1rem);
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      text-transform: uppercase;
+      line-height: 0.95;
+    }
+
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.92fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .tiers-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tier-card {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      align-items: center;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+
+    .tier-card:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .tier-card[aria-pressed="true"] {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--ink);
+      background: #FFFBE0;
+    }
+
+    .tier-swatch {
+      width: 52px;
+      height: 52px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .tier-swatch.y { background: var(--yellow); }
+    .tier-swatch.p { background: var(--pink); }
+    .tier-swatch.s { background: var(--sky); }
+
+    .tier-info {
+      min-width: 0;
+    }
+
+    .tier-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .tier-name {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 21px;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .tier-perks {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .perk-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      background: var(--bg);
+    }
+
+    .tier-price-col {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .tier-price {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .tier-unit {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    /* SEAT COUNTER + PROMO BAR */
+    .config-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 2px;
+    }
+
+    .config-box {
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .config-lbl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .seat-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .step-btn {
+      width: 40px;
+      height: 38px;
+      border: 0;
+      background: var(--yellow);
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    .step-btn:active {
+      background: var(--pink);
+    }
+
+    .step-val {
+      min-width: 72px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 15px;
+      background: var(--surface);
+      padding: 8px 10px;
+      border-left: var(--border);
+      border-right: var(--border);
+    }
+
+    .quick-seats {
+      display: flex;
+      gap: 6px;
+    }
+
+    .q-seat {
+      padding: 6px 9px;
+      border: var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .q-seat[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .promo-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-weight: 800;
+      text-align: left;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .promo-toggle[aria-pressed="true"] {
+      background: var(--yellow);
+    }
+
+    .switch-pill {
+      width: 48px;
+      height: 26px;
+      border: var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .switch-knob {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      background: var(--pink);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .promo-toggle[aria-pressed="true"] .switch-knob {
+      transform: translateX(22px);
+      background: var(--mint);
+    }
+
+    /* ORDER SUMMARY / CHECKOUT RECEIPT */
+    .receipt-card {
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .receipt-head {
+      background: var(--mint);
+      border-bottom: var(--border);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .receipt-head.is-confirmed {
+      background: var(--yellow);
+    }
+
+    .receipt-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .receipt-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .line-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .line-mono {
+      font-family: var(--font-mono);
+      font-weight: 800;
+    }
+
+    .promo-line {
+      background: var(--yellow);
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      padding: 6px 10px;
+    }
+
+    .dashed-sep {
+      border: 0;
+      border-top: 2px dashed var(--ink);
+      margin: 2px 0;
+    }
+
+    .total-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .total-val {
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .field-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field-lbl {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .brutal-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .complete-btn {
+      width: 100%;
+      padding: 15px 18px;
+      font-size: 16px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .ticket-box {
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ticket-barcode {
+      width: 100%;
+      height: 46px;
+      display: block;
+    }
+
+    @media (max-width: 980px) {
+      .tilt-tag {
+        display: none;
+      }
+      .topnav {
+        padding: 8px 12px;
+        gap: 10px;
+      }
+      .nav-tab {
+        padding: 8px 11px;
+        font-size: 12px;
+      }
+      #nav-claim-cta {
+        padding: 9px 13px;
+        font-size: 13px;
+      }
+      .hero-split,
+      .checkout-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stat-block:nth-child(2) { border-right: 0; }
+      .stat-block:nth-child(1),
+      .stat-block:nth-child(2) { border-bottom: var(--border); }
+      .bento-row {
+        grid-template-columns: 1fr;
+      }
+      .config-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .tier-card {
+        grid-template-columns: auto 1fr;
+      }
+      .tier-price-col {
+        grid-column: span 2;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .field-stack {
+        grid-template-columns: 1fr;
+      }
+    }
+  
+/* PenEcho UI Color Palettes (MIT) */
+html[data-palette="electric-pink"]{--bg:#FFF8FC;--surface:#FFFFFF;--ink:#111111;--ink-soft:#423B40;--yellow:#FF7AD9;--pink:#FFE600;--mint:#23A094;--sky:#90D5FF}
+html[data-palette="mint-pop"]{--bg:#F5FFF9;--surface:#FFFFFF;--ink:#111111;--ink-soft:#34433C;--yellow:#2EE59D;--pink:#FF90E8;--mint:#118A7E;--sky:#FFE600}
+html[data-palette="cobalt-poster"]{--bg:#F5F8FF;--surface:#FFFFFF;--ink:#111111;--ink-soft:#373F52;--yellow:#528BFF;--pink:#FFE600;--mint:#2EE59D;--sky:#FF90E8}
+html[data-palette="cobalt-poster"] .cta-primary,html[data-palette="cobalt-poster"] .badge-accent{color:#111111}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- CHUNKY BORDERED TOP NAV -->
+    <header class="topnav">
+      <div class="brand-group">
+        <span class="brand-badge">&#9733; KITCLUB</span>
+        <span class="sticker-pill tilt-tag">SEASON 04</span>
+      </div>
+      <nav class="nav-tabs" aria-label="Primary pages">
+        <button type="button" class="nav-tab" id="tab-launch" aria-current="page">01 LAUNCH</button>
+        <button type="button" class="nav-tab" id="tab-checkout" aria-current="false">
+          <span>02 PASSES &amp; CHECKOUT</span>
+          <span class="nav-cart-badge" id="nav-badge">STUDIO · 3</span>
+        </button>
+      </nav>
+      <button type="button" class="brutal-btn is-pink" id="nav-claim-cta">CLAIM PASS &rarr;</button>
+    </header>
+
+    <!-- PAGE 1: LAUNCH -->
+    <main id="page-launch">
+      <section class="hero-split" aria-label="Platform launch">
+        <div>
+          <div class="hero-pills">
+            <span class="sticker-pill" style="background: var(--mint);">&#9679; 14,820 MAKERS ONLINE</span>
+            <span class="sticker-pill" style="background: var(--yellow);">0% PLATFORM CUT</span>
+          </div>
+          <h1 class="hero-h1">
+            SHIP WILD<br>
+            DIGITAL<br>
+            <span class="drop-highlight">DROPS.</span>
+          </h1>
+          <p class="hero-sub">One membership for indie UI kits, live design-to-code build jams, and instant creator payouts.</p>
+          <div class="hero-actions">
+            <button type="button" class="brutal-btn is-yellow" id="hero-grab-btn">GRAB CREATOR PASS &mdash; $49 &rarr;</button>
+            <button type="button" class="brutal-btn" id="hero-cycle-btn">CYCLE LIVE STACK &#8635;</button>
+          </div>
+          <div class="proof-strip">
+            <div class="avatar-stack" aria-hidden="true">
+              <span class="avatar-dot" style="background: var(--pink);">
+                <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="7" r="3.5" fill="#111"/><path d="M3 16c1-3 11-3 12 0" fill="#111"/></svg>
+              </span>
+              <span class="avatar-dot" style="background: var(--yellow);">
+                <svg width="18" height="18" viewBox="0 0 18 18"><rect x="4" y="4" width="10" height="10" fill="#111"/></svg>
+              </span>
+              <span class="avatar-dot" style="background: var(--mint);">
+                <svg width="18" height="18" viewBox="0 0 18 18"><polygon points="9,3 15,15 3,15" fill="#111"/></svg>
+              </span>
+              <span class="avatar-dot" style="background: var(--sky);">
+                <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="5" fill="#111"/></svg>
+              </span>
+            </div>
+            <span class="proof-text">$2.4M PAID TO INDIE CREATORS IN Q1</span>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE CREATOR / PRODUCT CARD STACK -->
+        <div class="stack-stage">
+          <div class="stack-back-2" aria-hidden="true"></div>
+          <div class="stack-back-1" aria-hidden="true"></div>
+          <article class="stack-card" aria-label="Featured creator drops">
+            <div class="stack-top">
+              <div class="stack-tabs" role="tablist" aria-label="Select featured drop">
+                <button type="button" class="stack-tab" data-drop="0" aria-selected="true">SYNTH UI</button>
+                <button type="button" class="stack-tab" data-drop="1" aria-selected="false">ICONS</button>
+                <button type="button" class="stack-tab" data-drop="2" aria-selected="false">CHARTS</button>
+                <button type="button" class="stack-tab" data-drop="3" aria-selected="false">BLOCKS</button>
+              </div>
+              <div class="stack-arrows">
+                <button type="button" class="icon-sq" id="drop-prev" aria-label="Previous drop">&larr;</button>
+                <button type="button" class="icon-sq" id="drop-next" aria-label="Next drop">&rarr;</button>
+              </div>
+            </div>
+
+            <svg class="stack-artwork" id="drop-svg" viewBox="0 0 440 204" role="img" aria-label="Product drop preview"></svg>
+
+            <div class="stack-footer">
+              <div>
+                <h2 class="drop-title" id="drop-title">MODULAR SYNTH UI</h2>
+                <p class="drop-meta" id="drop-meta">@mira.works &middot; 1,420 downloads</p>
+              </div>
+              <div class="price-block">
+                <span class="price-pill" id="drop-price">$34</span>
+                <button type="button" class="brutal-btn is-yellow" id="drop-open-btn" style="padding: 8px 12px; font-size: 12px;">PASS &rarr;</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- MARQUEE TICKER -->
+      <div class="ticker-wrap" aria-label="Live release ticker">
+        <div class="ticker-track">
+          <span>&#9733; NEW DROP: PIXEL-OS 3.0</span>
+          <span>&#10022; FRIDAY BUILD JAM 18:00 UTC</span>
+          <span>&#9733; 1,240 SEATS CLAIMED</span>
+          <span>&#10022; CODE BRUTAL20 FOR 20% OFF</span>
+          <span>&#9733; NEW DROP: PIXEL-OS 3.0</span>
+          <span>&#10022; FRIDAY BUILD JAM 18:00 UTC</span>
+          <span>&#9733; 1,240 SEATS CLAIMED</span>
+          <span>&#10022; CODE BRUTAL20 FOR 20% OFF</span>
+        </div>
+      </div>
+
+      <!-- ALTERNATING COLOR STATS STRIP -->
+      <section class="stats-strip" aria-label="Platform metrics">
+        <div class="stat-block y">
+          <span class="stat-num">480+</span>
+          <span class="stat-lbl">Curated Design Kits</span>
+        </div>
+        <div class="stat-block p">
+          <span class="stat-num">0%</span>
+          <span class="stat-lbl">Creator Fee Cut</span>
+        </div>
+        <div class="stat-block m">
+          <span class="stat-num">14.8K</span>
+          <span class="stat-lbl">Active Makers</span>
+        </div>
+        <div class="stat-block s">
+          <span class="stat-num">24H</span>
+          <span class="stat-lbl">Instant Payouts</span>
+        </div>
+      </section>
+
+      <!-- COMPACT 3-COL FEATURE BENTO -->
+      <section class="bento-row" aria-label="Included membership benefits">
+        <div class="bento-card">
+          <div class="bento-head">
+            <div class="bento-icon" style="background: var(--yellow);">
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="3" width="7" height="7" fill="#111"/><rect x="12" y="3" width="7" height="7" fill="#111"/><rect x="3" y="12" width="16" height="7" fill="#111"/></svg>
+            </div>
+            <span class="sticker-pill" style="background: var(--bg);">VECTOR + CODE</span>
+          </div>
+          <div>
+            <h3 class="bento-title">SOURCE FILES INCLUDED</h3>
+            <p class="bento-text">Grab clean React tokens, raw SVGs, and layered vector libraries with zero export tax.</p>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-head">
+            <div class="bento-icon" style="background: var(--pink);">
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><polygon points="11,2 20,19 2,19" fill="#111"/></svg>
+            </div>
+            <span class="sticker-pill" style="background: var(--bg);">WEEKLY LIVE</span>
+          </div>
+          <div>
+            <h3 class="bento-title">FRIDAY BUILD JAMS</h3>
+            <p class="bento-text">Two-hour live prototyping sprints hosted by indie studio founders every Friday.</p>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-head">
+            <div class="bento-icon" style="background: var(--sky);">
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="#111"/><circle cx="11" cy="11" r="3" fill="#90D5FF"/></svg>
+            </div>
+            <span class="sticker-pill" style="background: var(--mint);">UNLIMITED</span>
+          </div>
+          <div>
+            <h3 class="bento-title">COMMERCIAL LICENSE</h3>
+            <p class="bento-text">Ship unlimited client apps, SaaS dashboards, and paid storefront themes.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PAGE 2: PASSES & CHECKOUT -->
+    <main id="page-checkout" hidden>
+      <div class="checkout-header">
+        <div>
+          <span class="sticker-pill" style="background: var(--mint); margin-bottom: 10px;">SEASON 04 ACCESS &middot; INSTANT DELIVERY</span>
+          <h1 class="checkout-h1">PICK YOUR PASS &amp; CHECK OUT</h1>
+        </div>
+        <button type="button" class="brutal-btn" id="back-launch-btn">&larr; BACK TO LAUNCH</button>
+      </div>
+
+      <div class="checkout-grid">
+        <!-- LEFT COLUMN: SELECTABLE TIER CARDS + SEAT & PROMO CONFIG -->
+        <div class="tiers-col">
+          <div id="tier-list" role="radiogroup" aria-label="Membership pass tier" style="display: flex; flex-direction: column; gap: 14px;"></div>
+
+          <div class="config-bar">
+            <div class="config-box">
+              <span class="config-lbl">LIVE SEAT COUNTER</span>
+              <div class="seat-controls">
+                <div class="stepper">
+                  <button type="button" class="step-btn" id="seat-dec" aria-label="Decrease seats">&minus;</button>
+                  <span class="step-val" id="seat-display">03 SEATS</span>
+                  <button type="button" class="step-btn" id="seat-inc" aria-label="Increase seats">+</button>
+                </div>
+                <div class="quick-seats">
+                  <button type="button" class="q-seat" data-seats="1" aria-pressed="false">1</button>
+                  <button type="button" class="q-seat" data-seats="3" aria-pressed="true">3</button>
+                  <button type="button" class="q-seat" data-seats="5" aria-pressed="false">5</button>
+                  <button type="button" class="q-seat" data-seats="10" aria-pressed="false">10</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-box">
+              <span class="config-lbl">LAUNCH PROMO TOGGLE</span>
+              <button type="button" class="promo-toggle" id="promo-toggle" aria-pressed="true">
+                <span>CODE &ldquo;BRUTAL20&rdquo; (&minus;20%)</span>
+                <span class="switch-pill" aria-hidden="true"><span class="switch-knob"></span></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE ORDER RECEIPT & COMPLETE ORDER -->
+        <aside class="receipt-card" aria-label="Order summary and checkout">
+          <div class="receipt-head" id="receipt-head">
+            <span class="receipt-title" id="receipt-title">ORDER RECEIPT</span>
+            <span class="sticker-pill" style="background: var(--surface);" id="receipt-pill">LIVE TOTAL</span>
+          </div>
+
+          <!-- ACTIVE CHECKOUT STATE -->
+          <div class="receipt-body" id="checkout-state">
+            <div class="line-item">
+              <span id="sum-tier-label">STUDIO PASS (&times; 3 SEATS)</span>
+              <span class="line-mono" id="sum-subtotal">$267.00</span>
+            </div>
+            <div class="line-item promo-line" id="sum-promo-row">
+              <span>PROMO BRUTAL20 (&minus;20%)</span>
+              <span class="line-mono" id="sum-discount">&minus;$53.40</span>
+            </div>
+            <div class="line-item">
+              <span>SEASON 04 STICKER PACK</span>
+              <span class="line-mono" style="color: #0E6B62;">FREE</span>
+            </div>
+
+            <hr class="dashed-sep">
+
+            <div class="total-row">
+              <span class="config-lbl">TOTAL DUE TODAY</span>
+              <span class="total-val" id="sum-total">$213.60</span>
+            </div>
+
+            <div class="field-stack">
+              <label class="field-lbl">
+                WORKSPACE / STUDIO
+                <input type="text" class="brutal-input" id="buyer-org" value="Studio K" maxlength="48">
+              </label>
+              <label class="field-lbl">
+                RECEIPT EMAIL
+                <input type="email" class="brutal-input" id="buyer-email" value="alex@studiok.co" maxlength="64">
+              </label>
+            </div>
+
+            <button type="button" class="brutal-btn is-yellow complete-btn" id="complete-order-btn">
+              COMPLETE ORDER &mdash; $213.60 &rarr;
+            </button>
+          </div>
+
+          <!-- INTERACTIVE CONFIRMATION STATE -->
+          <div class="receipt-body" id="confirmed-state" hidden>
+            <div class="ticket-box">
+              <div class="line-item">
+                <span class="sticker-pill" style="background: var(--mint);">PASSES UNLOCKED &#10003;</span>
+                <span class="line-mono" id="conf-ticket-id">#KC-0482</span>
+              </div>
+              <div style="font-family: var(--font-display); font-weight: 900; font-size: 22px; letter-spacing: -0.02em;" id="conf-headline">
+                3 STUDIO SEATS READY
+              </div>
+              <div style="font-size: 13px; font-weight: 600; color: var(--ink-soft);" id="conf-sub">
+                Access keys dispatched to alex@studiok.co for Studio K.
+              </div>
+              <svg class="ticket-barcode" viewBox="0 0 320 46" aria-hidden="true">
+                <rect width="320" height="46" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+                <g fill="#111111">
+                  <rect x="14" y="8" width="6" height="30"/><rect x="24" y="8" width="2" height="30"/>
+                  <rect x="30" y="8" width="10" height="30"/><rect x="44" y="8" width="4" height="30"/>
+                  <rect x="54" y="8" width="8" height="30"/><rect x="66" y="8" width="3" height="30"/>
+                  <rect x="74" y="8" width="12" height="30"/><rect x="92" y="8" width="5" height="30"/>
+                  <rect x="102" y="8" width="3" height="30"/><rect x="110" y="8" width="9" height="30"/>
+                  <rect x="124" y="8" width="4" height="30"/><rect x="134" y="8" width="11" height="30"/>
+                  <rect x="150" y="8" width="3" height="30"/><rect x="158" y="8" width="7" height="30"/>
+                  <rect x="170" y="8" width="10" height="30"/><rect x="184" y="8" width="4" height="30"/>
+                  <rect x="194" y="8" width="8" height="30"/><rect x="206" y="8" width="3" height="30"/>
+                  <rect x="216" y="8" width="12" height="30"/><rect x="234" y="8" width="6" height="30"/>
+                  <rect x="246" y="8" width="4" height="30"/><rect x="256" y="8" width="10" height="30"/>
+                  <rect x="272" y="8" width="5" height="30"/><rect x="282" y="8" width="12" height="30"/>
+                  <rect x="300" y="8" width="6" height="30"/>
+                </g>
+              </svg>
+            </div>
+            <div class="total-row">
+              <span class="config-lbl">TOTAL PAID</span>
+              <span class="total-val" id="conf-paid">$213.60</span>
+            </div>
+            <button type="button" class="brutal-btn is-pink complete-btn" id="reset-order-btn">
+              CONFIGURE ANOTHER PASS &rarr;
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <section class="stats-strip" style="margin-top: 24px; margin-bottom: 0;" aria-label="Membership guarantees">
+        <div class="stat-block y" style="padding: 14px 18px;">
+          <span class="stat-num" style="font-size: 20px;">INSTANT KEYS</span>
+          <span class="stat-lbl">Auto-provisioned team seats</span>
+        </div>
+        <div class="stat-block p" style="padding: 14px 18px;">
+          <span class="stat-num" style="font-size: 20px;">0% LOCK-IN</span>
+          <span class="stat-lbl">Cancel renewal anytime</span>
+        </div>
+        <div class="stat-block m" style="padding: 14px 18px;">
+          <span class="stat-num" style="font-size: 20px;">LIFETIME FILES</span>
+          <span class="stat-lbl">Keep every downloaded kit</span>
+        </div>
+        <div class="stat-block s" style="padding: 14px 18px;">
+          <span class="stat-num" style="font-size: 20px;">30-DAY REFUND</span>
+          <span class="stat-lbl">No-questions guarantee</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const DROPS = [
+        {
+          title: "MODULAR SYNTH UI",
+          meta: "@mira.works · 1,420 downloads",
+          price: "$34",
+          bg: "#FFE600",
+          svg: `
+            <rect x="24" y="22" width="392" height="160" rx="8" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+            <circle cx="96" cy="96" r="42" fill="#FF90E8" stroke="#111111" stroke-width="3"/>
+            <line x1="96" y1="96" x2="120" y2="68" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="96" cy="96" r="10" fill="#111111"/>
+            <rect x="168" y="44" width="24" height="106" rx="4" fill="#FFFDF7" stroke="#111111" stroke-width="2.5"/>
+            <rect x="168" y="92" width="24" height="58" rx="4" fill="#23A094" stroke="#111111" stroke-width="2.5"/>
+            <rect x="210" y="44" width="24" height="106" rx="4" fill="#FFFDF7" stroke="#111111" stroke-width="2.5"/>
+            <rect x="210" y="64" width="24" height="86" rx="4" fill="#90D5FF" stroke="#111111" stroke-width="2.5"/>
+            <rect x="252" y="44" width="24" height="106" rx="4" fill="#FFFDF7" stroke="#111111" stroke-width="2.5"/>
+            <rect x="252" y="108" width="24" height="42" rx="4" fill="#FF90E8" stroke="#111111" stroke-width="2.5"/>
+            <rect x="302" y="44" width="90" height="44" rx="6" fill="#111111"/>
+            <polyline points="312,72 326,56 340,74 356,52 372,70 384,60" fill="none" stroke="#FFE600" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="302" y="102" width="90" height="48" rx="6" fill="#90D5FF" stroke="#111111" stroke-width="2.5"/>
+            <text x="347" y="132" text-anchor="middle" font-family="monospace" font-weight="900" font-size="16" fill="#111111">128 BPM</text>
+          `
+        },
+        {
+          title: "HEAVY VECTOR ICONS",
+          meta: "@koji.lab · 2,180 downloads",
+          price: "$24",
+          bg: "#90D5FF",
+          svg: `
+            <g stroke="#111111" stroke-width="3">
+              <rect x="34" y="26" width="84" height="84" rx="8" fill="#FFE600"/>
+              <polygon points="76,42 100,90 52,90" fill="#111111"/>
+              <rect x="132" y="26" width="84" height="84" rx="8" fill="#FFFFFF"/>
+              <circle cx="174" cy="68" r="24" fill="#FF90E8"/>
+              <rect x="230" y="26" width="84" height="84" rx="8" fill="#23A094"/>
+              <path d="M250 68h44M272 46v44" stroke="#111111" stroke-width="7"/>
+              <rect x="328" y="26" width="78" height="84" rx="8" fill="#FF90E8"/>
+              <rect x="348" y="48" width="38" height="38" fill="#111111"/>
+            </g>
+            <rect x="34" y="128" width="372" height="50" rx="8" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+            <text x="54" y="159" font-family="monospace" font-weight="900" font-size="15" fill="#111111">2,400+ CHUNKY GLYPHS &middot; 2PX STROKE</text>
+          `
+        },
+        {
+          title: "SIGNAL CHART SYSTEM",
+          meta: "@vera.studio · 980 downloads",
+          price: "$39",
+          bg: "#FF90E8",
+          svg: `
+            <rect x="28" y="22" width="384" height="160" rx="8" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+            <g stroke="#111111" stroke-width="2.5">
+              <rect x="54" y="96" width="38" height="62" fill="#90D5FF"/>
+              <rect x="108" y="64" width="38" height="94" fill="#FFE600"/>
+              <rect x="162" y="44" width="38" height="114" fill="#23A094"/>
+              <rect x="216" y="78" width="38" height="80" fill="#FF90E8"/>
+              <rect x="270" y="38" width="38" height="120" fill="#FFE600"/>
+              <rect x="324" y="54" width="60" height="104" fill="#111111"/>
+            </g>
+            <text x="354" y="112" text-anchor="middle" font-family="monospace" font-weight="900" font-size="18" fill="#FFE600">+64%</text>
+          `
+        },
+        {
+          title: "ISOMETRIC BLOCK KIT",
+          meta: "@tomas.os · 1,790 downloads",
+          price: "$29",
+          bg: "#23A094",
+          svg: `
+            <g stroke="#111111" stroke-width="3" stroke-linejoin="round">
+              <polygon points="150,42 220,76 150,110 80,76" fill="#FFE600"/>
+              <polygon points="80,76 150,110 150,172 80,138" fill="#FF90E8"/>
+              <polygon points="150,110 220,76 220,138 150,172" fill="#90D5FF"/>
+              <polygon points="290,34 360,68 290,102 220,68" fill="#FFFFFF"/>
+              <polygon points="220,68 290,102 290,164 220,130" fill="#FFE600"/>
+              <polygon points="290,102 360,68 360,130 290,164" fill="#FF90E8"/>
+            </g>
+          `
+        }
+      ];
+
+      const TIERS = [
+        {
+          id: "creator",
+          name: "Creator",
+          badge: "SOLO MAKER",
+          code: "CR",
+          swatch: "y",
+          price: 49,
+          perks: ["480+ UI Kits", "Commercial Rights", "Live Jams"]
+        },
+        {
+          id: "studio",
+          name: "Studio",
+          badge: "MOST POPULAR ★",
+          code: "ST",
+          swatch: "p",
+          price: 89,
+          perks: ["Multi-Brand Rights", "Vector + Component Source", "Early Drops"]
+        },
+        {
+          id: "team",
+          name: "Team",
+          badge: "ORG VAULT",
+          code: "TM",
+          swatch: "s",
+          price: 139,
+          perks: ["Shared Team Vault", "SSO + Priority Requests", "Dedicated Host"]
+        }
+      ];
+
+      let activePage = "launch";
+      let activeDrop = 0;
+      let selectedTierId = "studio";
+      let seats = 3;
+      let promoOn = true;
+      let confirmed = false;
+
+      const tabLaunch = document.getElementById("tab-launch");
+      const tabCheckout = document.getElementById("tab-checkout");
+      const pageLaunch = document.getElementById("page-launch");
+      const pageCheckout = document.getElementById("page-checkout");
+      const navBadge = document.getElementById("nav-badge");
+      const dropTabs = Array.from(document.querySelectorAll(".stack-tab"));
+
+      function notifyHost() {
+        try {
+          window.parent.postMessage({ type: "penecho-widget-updated" }, "*");
+        } catch (_) {}
+      }
+
+      function setPage(page) {
+        activePage = page;
+        const isLaunch = page === "launch";
+        pageLaunch.hidden = !isLaunch;
+        pageCheckout.hidden = isLaunch;
+        tabLaunch.setAttribute("aria-current", isLaunch ? "page" : "false");
+        tabCheckout.setAttribute("aria-current", isLaunch ? "false" : "page");
+        window.scrollTo({ top: 0, behavior: "auto" });
+        notifyHost();
+      }
+
+      function renderDrop() {
+        const d = DROPS[activeDrop];
+        const svgEl = document.getElementById("drop-svg");
+        svgEl.style.background = d.bg;
+        svgEl.innerHTML = d.svg;
+        document.getElementById("drop-title").textContent = d.title;
+        document.getElementById("drop-meta").textContent = d.meta;
+        document.getElementById("drop-price").textContent = d.price;
+        dropTabs.forEach((btn, idx) => {
+          btn.setAttribute("aria-selected", idx === activeDrop ? "true" : "false");
+        });
+      }
+
+      function formatUSD(amount) {
+        return "$" + amount.toFixed(2);
+      }
+
+      function renderCheckout() {
+        const tier = TIERS.find((t) => t.id === selectedTierId) || TIERS[1];
+        const subtotal = tier.price * seats;
+        const discount = promoOn ? subtotal * 0.2 : 0;
+        const total = subtotal - discount;
+
+        navBadge.textContent = tier.name.toUpperCase() + " · " + seats;
+
+        const tierList = document.getElementById("tier-list");
+        tierList.innerHTML = "";
+        TIERS.forEach((t) => {
+          const isSelected = t.id === selectedTierId;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tier-card";
+          btn.setAttribute("role", "radio");
+          btn.setAttribute("aria-checked", isSelected ? "true" : "false");
+          btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+          btn.innerHTML = `
+            <span class="tier-swatch ${t.swatch}">${t.code}</span>
+            <span class="tier-info">
+              <span class="tier-title-row">
+                <span class="tier-name">${t.name}</span>
+                <span class="sticker-pill" style="background: ${isSelected ? "var(--mint)" : "var(--bg)"}; font-size: 10px; padding: 3px 8px;">
+                  ${isSelected ? "SELECTED ✓" : t.badge}
+                </span>
+              </span>
+              <span class="tier-perks">
+                ${t.perks.map((p) => `<span class="perk-chip">${p}</span>`).join("")}
+              </span>
+            </span>
+            <span class="tier-price-col">
+              <span class="tier-price">$${t.price}</span>
+              <span class="tier-unit">PER SEAT / YR</span>
+            </span>
+          `;
+          btn.addEventListener("click", () => {
+            selectedTierId = t.id;
+            confirmed = false;
+            renderCheckout();
+            notifyHost();
+          });
+          tierList.appendChild(btn);
+        });
+
+        document.getElementById("seat-display").textContent = String(seats).padStart(2, "0") + (seats === 1 ? " SEAT" : " SEATS");
+        document.querySelectorAll(".q-seat").forEach((b) => {
+          b.setAttribute("aria-pressed", Number(b.dataset.seats) === seats ? "true" : "false");
+        });
+
+        const promoBtn = document.getElementById("promo-toggle");
+        promoBtn.setAttribute("aria-pressed", promoOn ? "true" : "false");
+
+        document.getElementById("sum-tier-label").textContent =
+          tier.name.toUpperCase() + " PASS (× " + seats + (seats === 1 ? " SEAT)" : " SEATS)");
+        document.getElementById("sum-subtotal").textContent = formatUSD(subtotal);
+        document.getElementById("sum-promo-row").hidden = !promoOn;
+        document.getElementById("sum-discount").textContent = "−" + formatUSD(discount);
+        document.getElementById("sum-total").textContent = formatUSD(total);
+        document.getElementById("complete-order-btn").innerHTML =
+          "COMPLETE ORDER &mdash; " + formatUSD(total) + " &rarr;";
+
+        const receiptHead = document.getElementById("receipt-head");
+        const checkoutState = document.getElementById("checkout-state");
+        const confirmedState = document.getElementById("confirmed-state");
+
+        if (confirmed) {
+          receiptHead.classList.add("is-confirmed");
+          document.getElementById("receipt-title").textContent = "ORDER CONFIRMED";
+          document.getElementById("receipt-pill").textContent = "ACTIVE";
+          checkoutState.hidden = true;
+          confirmedState.hidden = false;
+          const org = (document.getElementById("buyer-org").value || "Your Studio").trim();
+          const email = (document.getElementById("buyer-email").value || "maker@kitclub.co").trim();
+          document.getElementById("conf-headline").textContent =
+            seats + " " + tier.name.toUpperCase() + (seats === 1 ? " SEAT READY" : " SEATS READY");
+          document.getElementById("conf-sub").textContent =
+            "Access keys dispatched to " + email + " for " + org + ".";
+          document.getElementById("conf-paid").textContent = formatUSD(total);
+        } else {
+          receiptHead.classList.remove("is-confirmed");
+          document.getElementById("receipt-title").textContent = "ORDER RECEIPT";
+          document.getElementById("receipt-pill").textContent = "LIVE TOTAL";
+          checkoutState.hidden = false;
+          confirmedState.hidden = true;
+        }
+      }
+
+      tabLaunch.addEventListener("click", () => setPage("launch"));
+      tabCheckout.addEventListener("click", () => setPage("checkout"));
+      document.getElementById("nav-claim-cta").addEventListener("click", () => setPage("checkout"));
+      document.getElementById("back-launch-btn").addEventListener("click", () => setPage("launch"));
+
+      document.getElementById("hero-grab-btn").addEventListener("click", () => {
+        selectedTierId = "creator";
+        seats = 1;
+        confirmed = false;
+        renderCheckout();
+        setPage("checkout");
+      });
+
+      document.getElementById("drop-open-btn").addEventListener("click", () => {
+        confirmed = false;
+        renderCheckout();
+        setPage("checkout");
+      });
+
+      document.getElementById("hero-cycle-btn").addEventListener("click", () => {
+        activeDrop = (activeDrop + 1) % DROPS.length;
+        renderDrop();
+        notifyHost();
+      });
+
+      document.getElementById("drop-prev").addEventListener("click", () => {
+        activeDrop = (activeDrop - 1 + DROPS.length) % DROPS.length;
+        renderDrop();
+        notifyHost();
+      });
+
+      document.getElementById("drop-next").addEventListener("click", () => {
+        activeDrop = (activeDrop + 1) % DROPS.length;
+        renderDrop();
+        notifyHost();
+      });
+
+      dropTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          activeDrop = Number(tab.dataset.drop);
+          renderDrop();
+          notifyHost();
+        });
+      });
+
+      document.getElementById("seat-dec").addEventListener("click", () => {
+        if (seats > 1) {
+          seats -= 1;
+          confirmed = false;
+          renderCheckout();
+          notifyHost();
+        }
+      });
+
+      document.getElementById("seat-inc").addEventListener("click", () => {
+        if (seats < 25) {
+          seats += 1;
+          confirmed = false;
+          renderCheckout();
+          notifyHost();
+        }
+      });
+
+      document.querySelectorAll(".q-seat").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          seats = Number(btn.dataset.seats);
+          confirmed = false;
+          renderCheckout();
+          notifyHost();
+        });
+      });
+
+      document.getElementById("promo-toggle").addEventListener("click", () => {
+        promoOn = !promoOn;
+        confirmed = false;
+        renderCheckout();
+        notifyHost();
+      });
+
+      document.getElementById("complete-order-btn").addEventListener("click", () => {
+        confirmed = true;
+        renderCheckout();
+        notifyHost();
+      });
+
+      document.getElementById("reset-order-btn").addEventListener("click", () => {
+        confirmed = false;
+        renderCheckout();
+        notifyHost();
+      });
+
+      renderDrop();
+      renderCheckout();
+      notifyHost();
+    })();
+  
+;(() => {
+  const apply = p => { if (p) document.documentElement.setAttribute("data-palette", p); };
+  const q = new URLSearchParams(location.search).get("palette");
+  if (q) apply(q);
+  window.addEventListener("message", e => {
+    if (e?.data?.type === "penecho-ui-palette" && typeof e.data.palette === "string") apply(e.data.palette);
+  });
+})();
+</script>
+</body>
+</html>

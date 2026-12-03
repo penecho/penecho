@@ -1,0 +1,508 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="crisp-sky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portside Docs</title>
+<style>
+:root{
+  --bg:#FFFFFF; --soft:#F8FAFC; --line:#E2E8F0; --line-2:#CBD5E1;
+  --ink:#0F172A; --tx-2:#475569; --tx-3:#64748B;
+  --em:#10B981; --em-d:#047857; --em-bg:#ECFDF5; --em-line:#A7F3D0;
+  --sky:#0EA5E9; --sky-d:#0369A1; --sky-bg:#F0F9FF; --sky-line:#BAE6FD;
+  --amber-d:#B45309; --amber-bg:#FFFBEB; --rose-d:#BE123C; --rose-bg:#FFF1F2;
+  --code:#0F172A; --code-2:#1E293B; --code-line:rgba(148,163,184,.2); --code-tx:#E2E8F0; --code-dim:#94A3B8;
+  --r-s:6px; --r-m:8px; --r-l:12px;
+  --sans:"Inter Variable","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --nav-h:60px;
+}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.6 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+.mono,code{font-family:var(--mono)}
+kbd{font:500 11px/1 var(--mono);color:var(--tx-3);background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 5px}
+.m{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.02em;padding:4px 6px;border-radius:5px;border:1px solid;min-width:40px;text-align:center}
+.m.GET{color:var(--em-d);background:var(--em-bg);border-color:var(--em-line)}
+.m.POST{color:var(--sky-d);background:var(--sky-bg);border-color:var(--sky-line)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;height:var(--nav-h);display:flex;align-items:center;gap:28px;padding:0 28px;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:16px;letter-spacing:-.02em}
+.brand span{color:var(--tx-3);font-weight:450}
+.tabs{display:flex;align-self:stretch;gap:4px}
+.tabs button{padding:0 12px;font-size:14px;font-weight:500;color:var(--tx-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-current=page]{color:var(--ink);border-color:var(--em)}
+.nav-r{margin-left:auto;display:flex;align-items:center;gap:14px}
+.find{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px 0 11px;border:1px solid var(--line);border-radius:var(--r-m);color:var(--tx-3);font-size:13.5px;background:var(--soft)}
+.find:hover{border-color:var(--line-2)}
+.find span{min-width:110px}
+.ver{font:500 12px var(--mono);color:var(--tx-2);padding:5px 9px;border:1px solid var(--line);border-radius:99px}
+.live{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--tx-2)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--em);box-shadow:0 0 0 3px var(--em-bg)}
+
+/* shared code window */
+.win{background:var(--code);border-radius:var(--r-l);color:var(--code-tx);overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 24px 60px -24px rgba(15,23,42,.45)}
+.win-h{display:flex;align-items:center;gap:2px;height:44px;padding:0 8px 0 10px;border-bottom:1px solid var(--code-line);background:var(--code)}
+.win-h b{font:500 12px var(--sans);color:var(--code-dim);padding:0 6px}
+.lang{height:28px;padding:0 10px;border-radius:var(--r-s);font-size:12.5px;font-weight:500;color:var(--code-dim)}
+.lang:hover{color:#fff}
+.lang[aria-pressed=true]{background:var(--code-2);color:#fff;box-shadow:inset 0 0 0 1px var(--code-line)}
+.copy{margin-left:auto;display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;border-radius:var(--r-s);font-size:12px;color:var(--code-dim)}
+.copy:hover{background:var(--code-2);color:#fff}
+pre{margin:0;padding:16px 18px;font:12.5px/1.7 var(--mono);overflow:auto;tab-size:2;white-space:pre;scrollbar-width:thin;scrollbar-color:#334155 transparent}
+.s{color:#6EE7B7}.k{color:#7DD3FC}.n{color:#FCD34D}.f{color:#C4B5FD}.p{color:#93C5FD}
+.st{display:flex;align-items:center;gap:8px;font:500 12px var(--mono);color:var(--code-tx);padding:0 6px}
+.st i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--em))}
+.st span{color:var(--code-dim)}
+.flash{animation:flash .5s}
+@keyframes flash{from{background:rgba(16,185,129,.16)}}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:var(--r-m);background:var(--em);color:#052E22;font-weight:600;font-size:13px}
+.btn:hover{background:#34D399}
+.btn[disabled]{opacity:.7;cursor:progress}
+
+/* guides */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:var(--soft)}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/40px 100%;mask-image:radial-gradient(ellipse 70% 90% at 75% 40%,#000,transparent 75%);opacity:.7}
+.hero::after{content:"";position:absolute;right:-8%;top:-30%;width:60%;height:120%;background:radial-gradient(closest-side,rgba(16,185,129,.16),transparent),radial-gradient(closest-side at 70% 70%,rgba(14,165,233,.14),transparent);pointer-events:none}
+.hero-in{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:clamp(36px,7vh,68px) 28px clamp(36px,6vh,60px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:56px;align-items:center}
+h1{font-size:clamp(36px,4.3vw,58px);line-height:1.04;font-weight:680;letter-spacing:-.035em;word-spacing:.06em}
+h1 em{font-style:normal;color:var(--em-d)}
+.lede{margin-top:16px;font-size:18px;color:var(--tx-2);max-width:440px}
+.search{position:relative;margin-top:28px;max-width:480px}
+.search input{width:100%;height:52px;padding:0 60px 0 46px;border:1px solid var(--line-2);border-radius:var(--r-l);background:var(--bg);font-size:15.5px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px -12px rgba(15,23,42,.18)}
+.search input:focus{outline:0;border-color:var(--sky);box-shadow:0 0 0 4px rgba(14,165,233,.18)}
+.search input::placeholder{color:var(--tx-3)}
+.search>svg{position:absolute;left:16px;top:17px;color:var(--tx-3)}
+.search>kbd{position:absolute;right:14px;top:16px}
+.hits{position:absolute;left:0;right:0;top:58px;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-l);padding:6px;box-shadow:0 20px 50px -16px rgba(15,23,42,.3)}
+.hit{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border-radius:var(--r-s);font-size:14px}
+.hit small{margin-left:auto;color:var(--tx-3);font-size:12.5px}
+.hit[aria-selected=true]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.hits p{padding:10px;color:var(--tx-3);font-size:14px}
+.inst{margin-top:16px;display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 6px 0 14px;border:1px dashed var(--line-2);border-radius:var(--r-m);font:13px var(--mono);color:var(--tx-2);background:rgba(255,255,255,.7);max-width:100%}
+.inst code{overflow:hidden;white-space:nowrap}
+.inst code::before{content:"$ ";color:var(--em-d)}
+.ic{width:28px;height:28px;border-radius:var(--r-s);display:grid;place-items:center;color:var(--tx-3);flex:none}
+.ic:hover{background:var(--line);color:var(--ink)}
+.out-h{display:flex;align-items:center;height:46px;padding:0 10px;border-block:1px solid var(--code-line);background:var(--code-2)}
+.out-h .btn{margin-left:auto;height:28px;padding:0 11px;font-size:12.5px}
+#gOut{max-height:166px}
+
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px}
+.qs{display:flex;flex-direction:column;gap:4px;padding:16px 18px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg);transition:border-color .15s,box-shadow .15s,transform .15s}
+.qs:hover{border-color:var(--em);box-shadow:0 10px 30px -14px rgba(16,185,129,.45);transform:translateY(-2px)}
+.qs .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.qs .gl{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--em-bg);color:var(--em-d);border:1px solid var(--em-line)}
+.qs:nth-child(even) .gl{background:var(--sky-bg);color:var(--sky-d);border-color:var(--sky-line)}
+.qs time{font:12px var(--mono);color:var(--tx-3)}
+.qs b{font-size:15.5px;font-weight:620;letter-spacing:-.01em}
+.qs span{font-size:13.5px;color:var(--tx-2);line-height:1.45}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin:14px auto 0}
+.panel{border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
+.panel h2{font-size:13px;font-weight:600;padding:12px 18px;background:var(--soft);border-bottom:1px solid var(--line)}
+.ep{display:flex;align-items:center;gap:14px;width:100%;height:46px;padding:0 18px;border-bottom:1px solid var(--line);font-size:14px}
+.ep:last-child{border:0}
+.ep:hover{background:var(--soft)}
+.ep code{font-size:13px;min-width:0;overflow:hidden;white-space:nowrap}
+.ep span{margin-left:auto;color:var(--tx-2);white-space:nowrap}
+.ep svg{color:var(--line-2);flex:none}
+.ep:hover svg{color:var(--em-d)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:6px 8px 6px 18px}
+.kv dt{font-size:13.5px;color:var(--tx-2);height:40px;display:flex;align-items:center}
+.kv dd{font:13px var(--mono);overflow:hidden;white-space:nowrap;text-align:right}
+.foot{display:flex;justify-content:space-between;margin-top:40px;padding:20px 0 32px;border-top:1px solid var(--line);color:var(--tx-3);font-size:13px}
+
+/* reference */
+.ref{display:grid;grid-template-columns:256px minmax(0,1fr) 468px;min-height:calc(100vh - var(--nav-h))}
+.tree{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:var(--nav-h);height:calc(100vh - var(--nav-h));overflow:auto;background:var(--soft)}
+.tg{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;font-size:12.5px;font-weight:600;color:var(--ink);border-radius:var(--r-s)}
+.tg svg{color:var(--tx-3);transition:transform .15s}
+.tg[aria-expanded=false] svg{transform:rotate(-90deg)}
+.tg+div{margin:2px 0 12px 13px;border-left:1px solid var(--line)}
+.ti{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 8px 0 14px;margin-left:-1px;border-left:2px solid transparent;font-size:13.5px;color:var(--tx-2)}
+.ti:hover{color:var(--ink)}
+.ti[aria-current=true]{color:var(--ink);font-weight:550;border-color:var(--em);background:linear-gradient(90deg,var(--em-bg),transparent)}
+.ti .m{margin-left:auto;font-size:9.5px;padding:3px 4px;min-width:34px}
+.doc{padding:36px 48px 64px;max-width:760px;width:100%;margin:0 auto}
+.crumb{font-size:13px;color:var(--tx-3)}
+.crumb b{color:var(--em-d);font-weight:550}
+.doc h1{font-size:34px;margin-top:6px;letter-spacing:-.03em}
+.sig{margin-top:16px;display:flex;align-items:center;gap:12px;height:44px;padding:0 6px 0 10px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--soft);font:13.5px var(--mono)}
+.sig code{overflow:hidden;white-space:nowrap}
+.sig code i{font-style:normal;color:var(--sky-d)}
+.sig .ic{margin-left:auto}
+.doc>p{margin-top:16px;color:var(--tx-2);font-size:15.5px}
+.doc h2{margin-top:32px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:var(--tx-3)}
+.pm{display:grid;grid-template-columns:minmax(0,1fr) 196px;gap:8px 20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.pm .nm{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pm .nm code{font-size:13.5px;font-weight:600}
+.pm .nm small{font:12px var(--mono);color:var(--tx-3)}
+.pm .nm em{font:normal 600 10.5px var(--mono);color:var(--amber-d);background:var(--amber-bg);padding:2px 6px;border-radius:4px}
+.pm p{font-size:14px;color:var(--tx-2);margin-top:3px}
+.ctl select,.ctl input[type=text]{width:100%;height:34px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--bg);font:13px var(--mono)}
+.ctl select{appearance:none;padding-right:28px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748B' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;cursor:pointer}
+.ctl select:focus,.ctl input[type=text]:focus{outline:0;border-color:var(--sky);box-shadow:0 0 0 3px rgba(14,165,233,.18)}
+.rng{display:flex;align-items:center;gap:10px}
+.rng input{flex:1;min-width:0;accent-color:var(--em);height:34px}
+.rng output{font:600 13px var(--mono);min-width:44px;text-align:right}
+.sw{position:relative;width:40px;height:22px;border-radius:99px;background:var(--line-2);transition:background .15s;display:block;margin-left:auto}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.3);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--em)}
+.sw[aria-checked=true]::after{transform:translateX(18px)}
+.rt{display:grid;grid-template-columns:150px 90px 1fr;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--tx-2)}
+.rt code{color:var(--ink);font-size:13.5px;font-weight:600}
+.rt small{font:12px var(--mono);color:var(--tx-3);align-self:center}
+.rail{border-left:1px solid var(--line);background:var(--soft);padding:24px 20px;position:sticky;top:var(--nav-h);height:calc(100vh - var(--nav-h));overflow:auto;display:flex;flex-direction:column;gap:14px}
+.rail .win{box-shadow:none;flex:none}
+.rail pre{max-height:38vh}
+.send{display:flex;align-items:center;gap:12px}
+.seg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg)}
+.seg button{height:28px;padding:0 11px;border-radius:5px;font:600 12px var(--mono);color:var(--tx-3);display:flex;align-items:center;gap:6px}
+.seg button i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.send .btn{margin-left:auto;background:var(--ink);color:#fff;height:36px}
+.send .btn:hover{background:#1E293B}
+.send .btn svg{color:var(--em)}
+
+@media (max-width:1180px){
+  .ref{grid-template-columns:232px minmax(0,1fr)}
+  .rail{grid-column:2;position:static;height:auto;border-left:0;border-top:1px solid var(--line)}
+  .rail pre{max-height:none}
+  .live{display:none}
+}
+@media (max-width:960px){
+  .hero-in{grid-template-columns:1fr;gap:32px}
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .two{grid-template-columns:1fr}
+}
+@media (max-width:820px){
+  .nav{gap:14px;padding:0 16px}.find span,.ver{display:none}
+  .ref{grid-template-columns:1fr}
+  .tree{position:static;height:auto;display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-right:0;border-bottom:1px solid var(--line)}
+  .tg{display:none}.tg+div{display:contents}
+  .ti{width:auto;white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:0 12px;margin:0;background:var(--bg)}
+  .ti[aria-current=true]{border-color:var(--em);background:var(--em-bg)}
+  .rail{grid-column:1}
+  .doc{padding:28px 20px 40px}
+  .pm{grid-template-columns:1fr}.sw{margin-left:0}
+  .ep span{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* PenEcho UI Color Palettes (MIT) */
+html[data-palette="mint-console"]{--bg:#FFFFFF;--soft:#F4FBF8;--line:#D6ECE2;--line-2:#B2D9C9;--ink:#0B1F1A;--tx-2:#35564D;--tx-3:#5C7D74;--sky:#059669;--sky-d:#047857;--sky-bg:#ECFDF5;--sky-line:#A7F3D0;--code:#071713;--code-2:#0F2922}
+html[data-palette="paper-violet"]{--bg:#FFFFFF;--soft:#F8F7FC;--line:#E5E1F5;--line-2:#CFC7EB;--ink:#151226;--tx-2:#4A4468;--tx-3:#706A8F;--sky:#7C3AED;--sky-d:#6D28D9;--sky-bg:#F5F3FF;--sky-line:#DDD6FE;--code:#130F24;--code-2:#201A3B}
+html[data-palette="midnight-code"]{--bg:#0B1120;--soft:#111A2E;--line:rgba(148,163,184,.16);--line-2:rgba(148,163,184,.28);--ink:#E2E8F0;--tx-2:#B3C2D6;--tx-3:#8295AE;--sky:#38BDF8;--sky-d:#7DD3FC;--sky-bg:rgba(56,189,248,.14);--sky-line:rgba(56,189,248,.32);--em-d:#6EE7B7;--em-bg:rgba(16,185,129,.14);--em-line:rgba(16,185,129,.3);--amber-d:#FCD34D;--amber-bg:rgba(245,158,11,.14);--rose-d:#FDA4AF;--rose-bg:rgba(244,63,94,.14);--code:#060A14;--code-2:#0E1629;color-scheme:dark}
+html[data-palette="midnight-code"] .nav{background:rgba(11,17,32,.9)}
+html[data-palette="midnight-code"] .inst{background:var(--soft)}
+html[data-palette="midnight-code"] .seg button[aria-pressed=true],html[data-palette="midnight-code"] .send .btn{background:var(--sky);color:#06101F}
+html[data-palette="midnight-code"] .send .btn:hover{background:var(--sky-d)}
+html[data-palette="midnight-code"] .send .btn svg{color:#06101F}
+html[data-palette="midnight-code"] .card,html[data-palette="midnight-code"] .hit-box,html[data-palette="midnight-code"] .ctl input,html[data-palette="midnight-code"] .ctl select{background:var(--soft);color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="brand">
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#0F172A"/><path d="M7 16.5V8.2L12 5.5l5 2.7v8.3" fill="none" stroke="#10B981" stroke-width="1.8" stroke-linejoin="round"/><path d="M5.5 17.5c1.6 1.3 3.2 1.3 4.3 0 1.2 1.3 3.2 1.3 4.4 0 1.1 1.3 2.7 1.3 4.3 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="10.6" r="1.4" fill="#fff"/></svg>
+    Portside <span>Docs</span>
+  </div>
+  <nav class="tabs" aria-label="Primary">
+    <button data-page="guides" aria-current="page">Guides</button>
+    <button data-page="reference">API Reference</button>
+  </nav>
+  <div class="nav-r">
+    <span class="live"><i></i>API operational</span>
+    <span class="ver">2026-11-01</span>
+    <button class="find" id="navFind" aria-label="Search docs">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="4.2"/><path d="M9.2 9.2L13 13" stroke-linecap="round"/></svg>
+      <span>Search</span><kbd>⌘K</kbd>
+    </button>
+  </div>
+</header>
+
+<main id="guides">
+  <section class="hero">
+    <div class="hero-in">
+      <div>
+        <h1>Ship anything.<br><em>One API.</em></h1>
+        <p class="lede">Rates, labels and tracking across 84 carriers. Your first label prints in five minutes.</p>
+        <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="hits">
+          <svg width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.2"/><path d="M9.2 9.2L13 13" stroke-linecap="round"/></svg>
+          <input id="q" type="text" placeholder="Search endpoints, parameters, SDKs" autocomplete="off" spellcheck="false" aria-label="Search docs" aria-controls="hits">
+          <kbd>⌘K</kbd>
+          <div class="hits" id="hits" role="listbox" hidden></div>
+        </div>
+        <div class="inst"><code id="inst"></code><button class="ic" data-copy="inst" aria-label="Copy install command"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8" rx="1.5"/><path d="M9.5 2.5h-6a1 1 0 00-1 1v6"/></svg></button></div>
+      </div>
+      <div class="win">
+        <div class="win-h" data-langs></div>
+        <pre id="gCode" tabindex="0" aria-label="Request code"></pre>
+        <div class="out-h"><span class="st" id="gSt"></span><button class="btn" id="gRun"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor"/></svg>Run</button></div>
+        <pre id="gOut" tabindex="0" aria-label="Response" aria-live="polite"></pre>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="cards" id="cards" aria-label="Quickstarts"></section>
+    <section class="two">
+      <div class="panel"><h2>Endpoints</h2><div id="eps"></div></div>
+      <div class="panel"><h2>Connect</h2>
+        <dl class="kv">
+          <dt>Base URL</dt><dd id="kBase">https://api.portside.dev</dd><button class="ic" data-copy="kBase" aria-label="Copy base URL"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8" rx="1.5"/><path d="M9.5 2.5h-6a1 1 0 00-1 1v6"/></svg></button>
+          <dt>Test key</dt><dd id="kKey">sk_test_4eC39HqLyjWD</dd><button class="ic" data-copy="kKey" aria-label="Copy test key"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8" rx="1.5"/><path d="M9.5 2.5h-6a1 1 0 00-1 1v6"/></svg></button>
+          <dt>Rate limit</dt><dd>100 req / s</dd><span></span>
+          <dt>Uptime, 90 days</dt><dd>99.995%</dd><span></span>
+          <dt>Median latency</dt><dd>182 ms</dd><span></span>
+        </dl>
+      </div>
+    </section>
+    <footer class="foot"><span>© 2026 Portside Systems</span><span class="mono">api 2026-11-01</span></footer>
+  </div>
+</main>
+
+<main id="reference" class="ref" hidden>
+  <nav class="tree" id="tree" aria-label="Endpoints"></nav>
+  <article class="doc" id="doc"></article>
+  <aside class="rail" aria-label="Request and response">
+    <div class="win">
+      <div class="win-h" data-langs></div>
+      <pre id="rCode" tabindex="0" aria-label="Request code"></pre>
+    </div>
+    <div class="send">
+      <div class="seg" id="sim" role="group" aria-label="Simulated status">
+        <button data-sim="200" style="--c:#10B981"><i></i>200</button>
+        <button data-sim="401" style="--c:#F59E0B"><i></i>401</button>
+        <button data-sim="429" style="--c:#F43F5E"><i></i>429</button>
+      </div>
+      <button class="btn" id="try"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor"/></svg><span>Try request</span></button>
+    </div>
+    <div class="win">
+      <div class="win-h"><span class="st" id="rSt"></span><button class="copy" data-copy="rOut">Copy</button></div>
+      <pre id="rOut" tabindex="0" aria-label="Response" aria-live="polite"></pre>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const HOST = 'https://api.portside.dev', KEY = 'sk_test_4eC39HqLyjWD';
+const LANGS = [['node','Node'],['python','Python'],['curl','cURL'],['go','Go']];
+const INSTALL = {node:'npm install portside', python:'pip install portside', curl:`export PORTSIDE_KEY=${KEY}`, go:'go get portside.dev/portside-go'};
+const CITIES = ['Berlin, DE','Austin, US','Osaka, JP','Porto, PT'];
+const DB = [
+  ['shp_8Kd2mQx4','in_transit','nordpost','Rotterdam, NL','Berlin, DE',1200,'2026-12-05','Arrived at sorting hub','Hannover, DE'],
+  ['shp_3Vt9pLw1','delivered','euroline','Reno, US','Austin, US',640,'2026-12-01','Delivered, signed by M. Ortiz','Austin, US'],
+  ['shp_6Hn4zRc7','in_transit','swiftair','Shenzhen, CN','Osaka, JP',2300,'2026-12-06','Cleared customs','Osaka, JP'],
+  ['shp_1Bq7yTf5','exception','nordpost','Lyon, FR','Porto, PT',880,'2026-12-04','Address needs confirmation','Porto, PT'],
+  ['shp_5Jm2kXd9','in_transit','euroline','Toronto, CA','Chicago, US',410,'2026-12-04','Out for delivery','Chicago, US'],
+  ['shp_9Wc6nGa2','delivered','swiftair','Seoul, KR','Sydney, AU',1750,'2026-11-30','Delivered to parcel locker','Sydney, AU']
+];
+const ship = (r, x) => Object.assign({id:r[0], object:'shipment', status:r[1], carrier:r[2], from:r[3], to:r[4], weight_g:r[5], eta:r[6]}, x ? {tracking:{event:r[7], location:r[8]}} : {});
+const rid = () => 'shp_' + Array.from({length:8}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[Math.random() * 55 | 0]).join('');
+const price = (w, to, k = 1) => +((4.2 + w / 260 + CITIES.indexOf(to) * 2.35) * k).toFixed(2);
+const P = (n, loc, t, v, d, o = {}) => Object.assign({n, in:loc, t, v, d}, o);
+
+const EP = [
+  {id:'list', g:'Shipments', m:'GET', path:'/v1/shipments', name:'List shipments', sdk:'shipments.list',
+   desc:'Returns your shipments, newest first. Filter by status or carrier, then page with a cursor.',
+   params:[P('status','query','enum','in_transit','Only shipments in this state.',{opts:['any','in_transit','delivered','exception']}), P('carrier','query','enum','any','Only shipments with this carrier.',{opts:['any','nordpost','euroline','swiftair']}), P('limit','query','integer',2,'Page size. Test mode caps at 5.',{min:1,max:5}), P('expand_tracking','query','boolean',false,'Embed the latest tracking event.')],
+   ret:[['data','array','Shipment objects'],['has_more','boolean','Another page exists'],['next_cursor','string','Pass as starting_after']],
+   res:p => { const a = DB.filter(r => (p.status === 'any' || r[1] === p.status) && (p.carrier === 'any' || r[2] === p.carrier)), d = a.slice(0, p.limit); return {object:'list', data:d.map(r => ship(r, p.expand_tracking)), has_more:a.length > d.length, next_cursor:a.length > d.length ? d[d.length - 1][0] : null}; }},
+  {id:'create', g:'Shipments', m:'POST', path:'/v1/shipments', name:'Create a shipment', sdk:'shipments.create',
+   desc:'Books a shipment with the cheapest carrier for the service level and returns a printable label.',
+   params:[P('to','body','string','Berlin, DE','Destination city and country code.',{opts:CITIES, req:1}), P('weight_g','body','integer',1200,'Parcel weight in grams.',{min:100,max:5000,step:100,req:1}), P('service','body','enum','express','Delivery speed.',{opts:['standard','express','overnight']}), P('insured','body','boolean',false,'Cover loss up to €500.')],
+   ret:[['id','string','Shipment ID'],['rate','object','Charged amount'],['label_url','string','PDF, valid 30 days']],
+   res:p => { const id = rid(); return {id, object:'shipment', status:'label_created', carrier:p.service === 'overnight' ? 'swiftair' : 'nordpost', from:'Rotterdam, NL', to:p.to, weight_g:p.weight_g, service:p.service, insured:p.insured, rate:{amount:price(p.weight_g, p.to, {standard:1, express:1.6, overnight:2.4}[p.service]) + (p.insured ? 1.9 : 0), currency:'EUR'}, label_url:`https://files.portside.dev/labels/${id}.pdf`}; }},
+  {id:'get', g:'Shipments', m:'GET', path:'/v1/shipments/{id}', name:'Retrieve a shipment', sdk:'shipments.retrieve',
+   desc:'Fetches one shipment by ID. Unknown IDs return 404.',
+   params:[P('id','path','string','shp_8Kd2mQx4','The shipment ID.',{req:1}), P('expand_tracking','query','boolean',true,'Embed the latest tracking event.')],
+   ret:[['status','enum','Current state'],['eta','date','Estimated delivery'],['tracking','object','When expanded']],
+   res:p => { const r = DB.find(r => r[0] === p.id); return r ? ship(r, p.expand_tracking) : {_status:404, error:{type:'invalid_request_error', code:'resource_missing', message:`No such shipment: ${p.id}`}}; }},
+  {id:'rates', g:'Rates', m:'POST', path:'/v1/rates', name:'Get rates', sdk:'rates.quote',
+   desc:'Quotes every carrier for a parcel without booking. Quotes hold for 15 minutes.',
+   params:[P('to','body','string','Austin, US','Destination city and country code.',{opts:CITIES, req:1}), P('weight_g','body','integer',800,'Parcel weight in grams.',{min:100,max:5000,step:100,req:1}), P('currency','body','enum','USD','Quote currency.',{opts:['USD','EUR','GBP']})],
+   ret:[['data','array','One quote per carrier'],['amount','number','Total, tax included'],['days','integer','Transit time']],
+   res:p => { const k = {USD:1.08, EUR:1, GBP:.86}[p.currency]; return {object:'list', data:[['nordpost','express',1.6,2],['euroline','standard',1,4],['swiftair','overnight',2.4,1]].map(c => ({carrier:c[0], service:c[1], amount:price(p.weight_g, p.to, c[2] * k), currency:p.currency, days:c[3]})).sort((a, b) => a.amount - b.amount)}; }},
+  {id:'track', g:'Tracking', m:'GET', path:'/v1/tracking/{number}', name:'Track a parcel', sdk:'tracking.retrieve',
+   desc:'Normalised tracking events from any supported carrier, newest first.',
+   params:[P('number','path','string','JD014600006281','Carrier tracking number.',{req:1}), P('events','query','integer',2,'How many events to return.',{min:1,max:4})],
+   ret:[['status','enum','Current state'],['events','array','Newest first'],['eta','date','Estimated delivery']],
+   res:p => ({number:p.number, carrier:'nordpost', status:'in_transit', eta:'2026-12-05', events:[['2026-12-03T06:12:00Z','Arrived at sorting hub','Hannover, DE'],['2026-12-02T21:40:00Z','Departed facility','Rotterdam, NL'],['2026-12-02T15:05:00Z','Picked up','Rotterdam, NL'],['2026-12-02T09:31:00Z','Label created','Rotterdam, NL']].slice(0, p.events).map(e => ({at:e[0], event:e[1], location:e[2]}))})}
+];
+const ERR = {
+  401:['Unauthorized', {error:{type:'authentication_error', code:'invalid_api_key', message:'No valid API key provided.'}}],
+  404:['Not Found'],
+  429:['Too Many Requests', {error:{type:'rate_limit_error', code:'too_many_requests', message:'Rate limit of 100 requests per second exceeded.', retry_after:2}}]
+};
+const S = {page:'guides', lang:'node', ep:'list', sim:200, shut:new Set(), vals:{}};
+EP.forEach(e => S.vals[e.id] = Object.fromEntries(e.params.map(p => [p.n, p.v])));
+const ep = id => EP.find(e => e.id === (id || S.ep));
+
+/* code generation */
+const cap = s => s[0].toUpperCase() + s.slice(1);
+function code(e, v, lang) {
+  const sent = e.params.filter(p => p.in !== 'path' && v[p.n] !== 'any' && v[p.n] !== false);
+  const pathP = e.params.filter(p => p.in === 'path');
+  const path = e.path.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+  const lit = x => typeof x === 'string' ? JSON.stringify(x) : lang === 'python' && x === true ? 'True' : String(x);
+  const [res, fn] = e.sdk.split('.');
+  const pos = pathP.map(p => lit(v[p.n]));
+  if (lang === 'curl') {
+    const qs = e.m === 'GET' && sent.length ? '?' + sent.map(p => `${p.n}=${encodeURIComponent(v[p.n])}`).join('&') : '';
+    return [`curl ${e.m === 'POST' ? '-X POST ' : ''}"${HOST}${path}${qs}"`, `  -H "Authorization: Bearer $PORTSIDE_KEY"`, ...(e.m === 'POST' ? sent.map(p => `  -d ${p.n}=${lit(v[p.n])}`) : [])].join(' \\\n');
+  }
+  if (lang === 'node') {
+    const obj = sent.length ? `{\n${sent.map(p => `  ${p.n}: ${lit(v[p.n])},`).join('\n')}\n}` : '';
+    return `import Portside from "portside";\n\nconst portside = new Portside(process.env.PORTSIDE_KEY);\n\nconst ${res === 'rates' ? 'rates' : res === 'tracking' ? 'parcel' : fn === 'list' ? 'shipments' : 'shipment'} = await portside.${res}.${fn}(${[...pos, obj].filter(Boolean).join(', ')});`;
+  }
+  if (lang === 'python') {
+    const args = [...pos, ...sent.map(p => `${p.n}=${lit(v[p.n])}`)];
+    return `import os, portside\n\nportside.api_key = os.environ["PORTSIDE_KEY"]\n\nresult = portside.${res}.${fn}(${args.length > 1 ? '\n' + args.map(a => `    ${a},`).join('\n') + '\n' : args.join('')})`;
+  }
+  const w = Math.max(0, ...sent.map(p => p.n.length)), deep = pos.length ? '    ' : '';
+  const obj = sent.length ? `portside.Params{\n${sent.map(p => `${deep}    "${p.n}":${' '.repeat(w - p.n.length + 1)}${lit(v[p.n])},`).join('\n')}\n${deep}}` : '';
+  const args = ['ctx', ...pos, obj].filter(Boolean);
+  return `client := portside.New(os.Getenv("PORTSIDE_KEY"))\n\nresult, err := client.${cap(res)}.${cap(fn)}(${pos.length ? '\n' + args.map(a => `    ${a},`).join('\n') + '\n' : args.join(', ')})\nif err != nil {\n    log.Fatal(err)\n}`;
+}
+const hl = s => esc(s).replace(/("(?:[^"\\]|\\.)*")|\b(import|from|const|await|new|curl|if|nil|True|False|true|false)\b|\b([A-Za-z_]\w*)(?=\()|\b(\d+(?:\.\d+)?)\b/g, (m, a, k, f, n) => `<span class="${a ? 's' : k ? 'k' : f ? 'f' : 'n'}">${m}</span>`);
+const hj = o => esc(JSON.stringify(o, null, 2)).replace(/("(?:[^"\\]|\\.)*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g, (m, s, c, b, n) => s ? `<span class="${c ? 'p' : 's'}">${s}</span>${c || ''}` : `<span class="${b ? 'k' : 'n'}">${m}</span>`);
+
+function respond(e, sim) {
+  if (sim !== 200) return {status:sim, body:ERR[sim][1], ms:8 + Math.random() * 10 | 0};
+  const b = e.res(S.vals[e.id]), status = b._status || 200; delete b._status;
+  return {status, body:b, ms:140 + Math.random() * 90 | 0};
+}
+function show(pre, st, r, flash) {
+  pre.innerHTML = hj(r.body); pre.scrollTop = 0;
+  st.style.setProperty('--c', r.status === 200 ? '#10B981' : r.status === 429 ? '#F43F5E' : '#F59E0B');
+  st.innerHTML = `<i></i>${r.status} ${r.status === 200 ? 'OK' : ERR[r.status][0]}<span>${r.ms} ms</span>`;
+  if (flash) { pre.classList.remove('flash'); void pre.offsetWidth; pre.classList.add('flash'); }
+}
+function send(btn, fn) {
+  const label = btn.lastChild, text = label.textContent;
+  btn.disabled = true; label.textContent = 'Sending';
+  setTimeout(() => { btn.disabled = false; label.textContent = text; fn(); }, 420);
+}
+
+/* render */
+function renderLangs() {
+  $$('[data-langs]').forEach(h => h.innerHTML = LANGS.map(l => `<button class="lang" data-lang="${l[0]}" aria-pressed="${S.lang === l[0]}">${l[1]}</button>`).join('') + `<button class="copy" data-copy="${h.nextElementSibling.id}">Copy</button>`);
+  $('#inst').textContent = INSTALL[S.lang];
+  $('#gCode').innerHTML = hl(code(ep('create'), S.vals.create, S.lang));
+  $('#rCode').innerHTML = hl(code(ep(), S.vals[S.ep], S.lang));
+}
+const ICON = {create:'<path d="M3 6.5l7-3.5 7 3.5v7L10 17l-7-3.5z"/><path d="M3 6.5L10 10l7-3.5M10 10v7"/>', rates:'<path d="M3 10.5V4h6.5l7.5 7.5-6 6z"/><circle cx="6.8" cy="7.8" r="1.2"/>', track:'<path d="M10 17.5s5.5-4.6 5.5-9A5.5 5.5 0 004.5 8.5c0 4.4 5.5 9 5.5 9z"/><circle cx="10" cy="8.5" r="2"/>', list:'<path d="M7 5h10M7 10h10M7 15h10"/><circle cx="3.5" cy="5" r=".8"/><circle cx="3.5" cy="10" r=".8"/><circle cx="3.5" cy="15" r=".8"/>'};
+function renderGuides() {
+  $('#cards').innerHTML = [['create','Create a shipment','Book a carrier and print a label.','5 min'],['rates','Compare live rates','Quote every carrier in one call.','3 min'],['track','Track a parcel','One event format, 84 carriers.','4 min'],['list','List and filter','Query shipments by status.','2 min']]
+    .map(c => `<button class="qs" data-ep="${c[0]}"><span class="top"><i class="gl"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[c[0]]}</svg></i><time>${c[3]}</time></span><b>${c[1]}</b><span>${c[2]}</span></button>`).join('');
+  $('#eps').innerHTML = EP.map(e => `<button class="ep" data-ep="${e.id}"><i class="m ${e.m}">${e.m}</i><code>${e.path}</code><span>${e.name}</span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l4 4-4 4"/></svg></button>`).join('');
+  show($('#gOut'), $('#gSt'), respond(ep('create'), 200));
+}
+function renderTree() {
+  $('#tree').innerHTML = [...new Set(EP.map(e => e.g))].map(g => `<button class="tg" data-g="${g}" aria-expanded="${!S.shut.has(g)}"><svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>${g}</button><div${S.shut.has(g) ? ' hidden' : ''}>${EP.filter(e => e.g === g).map(e => `<button class="ti" data-ep="${e.id}" aria-current="${e.id === S.ep}">${e.name}<i class="m ${e.m}">${e.m}</i></button>`).join('')}</div>`).join('');
+}
+function control(p, v) {
+  const a = `data-p="${p.n}" id="p_${p.n}"`;
+  if (p.t === 'boolean') return `<button class="sw" role="switch" aria-checked="${v}" aria-label="${p.n}" ${a}></button>`;
+  if (p.opts) return `<select ${a}>${p.opts.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
+  if (p.t === 'integer') return `<div class="rng"><input type="range" ${a} min="${p.min}" max="${p.max}" step="${p.step || 1}" value="${v}" aria-label="${p.n}"><output>${v}</output></div>`;
+  return `<input type="text" ${a} value="${esc(v)}" spellcheck="false" aria-label="${p.n}">`;
+}
+function renderDoc() {
+  const e = ep(), v = S.vals[e.id];
+  const sect = (loc, title) => { const ps = e.params.filter(p => p.in === loc); return ps.length ? `<h2>${title}</h2>` + ps.map(p => `<div class="pm"><div><div class="nm"><code>${p.n}</code><small>${p.t}</small>${p.req ? '<em>required</em>' : ''}</div><p>${p.d}</p></div><div class="ctl">${control(p, v[p.n])}</div></div>`).join('') : ''; };
+  $('#doc').innerHTML = `<div class="crumb">${e.g} / <b>${e.name}</b></div><h1>${e.name}</h1>
+    <div class="sig"><i class="m ${e.m}">${e.m}</i><code id="sig">${e.path.replace(/\{\w+\}/g, '<i>$&</i>')}</code><button class="ic" data-copy="sig" aria-label="Copy path"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8" rx="1.5"/><path d="M9.5 2.5h-6a1 1 0 00-1 1v6"/></svg></button></div>
+    <p>${e.desc}</p>${sect('path', 'Path parameters')}${sect('query', 'Query parameters')}${sect('body', 'Body parameters')}
+    <h2>Returns</h2>${e.ret.map(r => `<div class="rt"><code>${r[0]}</code><small>${r[1]}</small><span>${r[2]}</span></div>`).join('')}`;
+}
+function renderSim() { $$('#sim button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.sim === S.sim)); }
+function renderRef(flash) { renderTree(); renderDoc(); renderLangs(); renderSim(); show($('#rOut'), $('#rSt'), respond(ep(), S.sim), flash); }
+
+function go(page) {
+  S.page = page;
+  $('#guides').hidden = page !== 'guides'; $('#reference').hidden = page !== 'reference';
+  $$('.tabs button').forEach(b => b.dataset.page === page ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  try { history.replaceState(null, '', '#' + page); } catch {}
+  scrollTo(0, 0);
+}
+function openEp(id) { S.ep = id; S.shut.delete(ep().g); go('reference'); renderRef(); }
+
+/* search */
+const INDEX = [...EP.map(e => ({t:e.name, s:e.path, m:e.m, f:() => openEp(e.id)})), ...EP.flatMap(e => e.params.map(p => ({t:p.n, s:e.name, f:() => { openEp(e.id); const c = $('#p_' + p.n); if (c) c.focus(); }}))), ...LANGS.map(l => ({t:l[1] + ' SDK', s:INSTALL[l[0]], f:() => { S.lang = l[0]; renderLangs(); }}))];
+let hits = [], cur = 0;
+function search(open) {
+  const q = $('#q').value.trim().toLowerCase(), box = $('#hits');
+  hits = open ? INDEX.filter(x => !q || (x.t + ' ' + x.s).toLowerCase().includes(q)).slice(0, 6) : [];
+  cur = Math.min(cur, Math.max(hits.length - 1, 0));
+  box.hidden = !open; $('.search').setAttribute('aria-expanded', open);
+  box.innerHTML = hits.map((h, n) => `<button class="hit" role="option" tabindex="-1" data-hit="${n}" aria-selected="${n === cur}">${h.m ? `<i class="m ${h.m}">${h.m}</i>` : ''}<code>${esc(h.t)}</code><small>${esc(h.s)}</small></button>`).join('') || '<p>No matches</p>';
+}
+const pick = n => { const h = hits[n]; if (!h) return; $('#q').value = ''; search(false); $('#q').blur(); h.f(); };
+$('#q').addEventListener('input', () => { cur = 0; search(true); });
+$('#q').addEventListener('focus', () => search(true));
+$('#q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cur = (cur + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % (hits.length || 1); search(true); }
+  else if (e.key === 'Enter') pick(cur);
+  else if (e.key === 'Escape') { search(false); $('#q').blur(); }
+});
+const focusSearch = () => { go('guides'); $('#q').focus(); };
+
+document.addEventListener('mousedown', e => { if (e.target.closest('.hit')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search')) search(false);
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.hit) return pick(+d.hit);
+  if (d.page) return go(d.page);
+  if (d.lang) { const h = t.closest('.win-h'); S.lang = d.lang; renderLangs(); return $(`[data-lang=${d.lang}]`, h).focus(); }
+  if (d.ep) return openEp(d.ep);
+  if (d.g) { S.shut.has(d.g) ? S.shut.delete(d.g) : S.shut.add(d.g); renderTree(); return $(`[data-g="${d.g}"]`).focus(); }
+  if (d.sim) { S.sim = +d.sim; return renderSim(); }
+  if (d.copy) {
+    const text = $('#' + d.copy).textContent, done = () => { if (t.classList.contains('copy')) { t.textContent = 'Copied'; setTimeout(() => t.textContent = 'Copy', 1200); } else { t.style.color = 'var(--em-d)'; setTimeout(() => t.style.color = '', 1200); } };
+    return (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done, done);
+  }
+  if (t.classList.contains('sw')) { S.vals[S.ep][d.p] = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', S.vals[S.ep][d.p]); return renderLangs(); }
+  if (t.id === 'navFind') return focusSearch();
+  if (t.id === 'try') return send(t, () => show($('#rOut'), $('#rSt'), respond(ep(), S.sim), true));
+  if (t.id === 'gRun') return send(t, () => show($('#gOut'), $('#gSt'), respond(ep('create'), 200), true));
+});
+$('#doc').addEventListener('input', e => {
+  const n = e.target.dataset.p; if (!n) return;
+  const p = ep().params.find(p => p.n === n);
+  S.vals[S.ep][n] = p.t === 'integer' ? +e.target.value : e.target.value;
+  if (e.target.type === 'range') e.target.nextElementSibling.textContent = e.target.value;
+  renderLangs();
+});
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); focusSearch(); }
+});
+
+renderGuides(); renderRef();
+if (location.hash === '#reference') go('reference');
+})();
+
+;(() => {
+  const apply = p => { if (p) document.documentElement.setAttribute("data-palette", p); };
+  const q = new URLSearchParams(location.search).get("palette");
+  if (q) apply(q);
+  window.addEventListener("message", e => {
+    if (e?.data?.type === "penecho-ui-palette" && typeof e.data.palette === "string") apply(e.data.palette);
+  });
+})();
+</script>
+</body>
+</html>

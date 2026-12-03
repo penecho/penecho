@@ -1,0 +1,674 @@
+<!doctype html>
+<!-- MIT License · Copyright (c) 2026 PenEcho · Self-contained offline Visual Explorer -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="license" content="MIT">
+<title>HTTPS &amp; TLS 1.3 Handshake · Visual Explorer</title>
+<style>
+  :root{
+    --paper:#f8f9fb; --card:#ffffff; --ink:#101828; --slate:#344054; --muted:#526071;
+    --faint:#64748b; --line:#e1e6ee; --line-soft:#eef2f6;
+    --blue:#2563eb; --blue-soft:#eff6ff; --blue-line:#bfdbfe;
+    --teal:#0f766e; --teal-soft:#f0fdfa; --teal-line:#99f6e4;
+    --orange:#c2410c; --orange-soft:#fff7ed; --orange-line:#fed7aa;
+    --green:#15803d; --green-soft:#f0fdf4; --green-line:#bbf7d0;
+    --purple:#7e22ce; --purple-soft:#faf5ff; --purple-line:#e9d5ff;
+    --red:#b42318;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:system-ui,"Helvetica Neue",Helvetica,Arial,sans-serif;
+    color:var(--ink);background:var(--paper);
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  button{font:inherit;color:inherit}
+  button:focus-visible,label:focus-within,svg:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .tone-blue{--tone:var(--blue);--tone-soft:var(--blue-soft);--tone-line:var(--blue-line)}
+  .tone-teal{--tone:var(--teal);--tone-soft:var(--teal-soft);--tone-line:var(--teal-line)}
+  .tone-orange{--tone:var(--orange);--tone-soft:var(--orange-soft);--tone-line:var(--orange-line)}
+  .tone-green{--tone:var(--green);--tone-soft:var(--green-soft);--tone-line:var(--green-line)}
+  .tone-purple{--tone:var(--purple);--tone-soft:var(--purple-soft);--tone-line:var(--purple-line)}
+
+  .canvas{
+    width:100%;max-width:1280px;margin:0 auto;padding:14px 20px 16px;
+    height:100vh;min-height:700px;display:grid;
+    grid-template-rows:66px 126px minmax(0,1fr) 116px;gap:10px;
+  }
+
+  /* Header */
+  .masthead{display:grid;grid-template-columns:minmax(0,1fr) 486px;gap:22px;align-items:center;min-width:0}
+  .eyebrow{display:flex;align-items:center;gap:7px;font-size:7.8px;line-height:1;letter-spacing:.16em;font-weight:800;color:#475467}
+  .eyebrow i{width:16px;height:2px;background:var(--blue);display:inline-block;border-radius:1px}
+  h1{margin:4px 0 3px;font-size:25px;line-height:1.04;letter-spacing:-.035em;font-weight:780}
+  .subtitle{margin:0;font-size:10.7px;line-height:1.35;color:#475467;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .subtitle b{color:var(--ink);font-weight:750}
+  .keyfacts{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    border:1px solid var(--line);border-radius:8px;background:var(--card);
+    box-shadow:0 1px 2px rgba(16,24,40,.03);overflow:hidden;
+  }
+  .fact{padding:5px 9px 4px;min-width:0}
+  .fact:nth-child(odd){border-right:1px solid var(--line-soft)}
+  .fact:nth-child(-n+2){border-bottom:1px solid var(--line-soft)}
+  .fact span{display:block;font-size:6.2px;line-height:1.2;letter-spacing:.13em;font-weight:800;color:var(--faint);text-transform:uppercase}
+  .fact b{display:block;margin-top:1px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:8.7px;line-height:1.2;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fact:first-child b{color:var(--orange)}
+
+  /* Level 1 */
+  .overview{display:grid;grid-template-rows:24px 70px minmax(0,1fr);gap:4px;min-height:0}
+  .section-line{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;min-width:0}
+  .section-kicker{display:block;font-size:6.8px;line-height:1.1;letter-spacing:.15em;font-weight:800;color:var(--blue);margin-bottom:2px}
+  .section-line h2{margin:0;font-size:10.8px;line-height:1.1;letter-spacing:-.01em;font-weight:760;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .legend{display:flex;align-items:center;gap:9px;padding-bottom:1px;font-size:6.4px;line-height:1.2;color:var(--faint);white-space:nowrap}
+  .legend span{display:inline-flex;align-items:center;gap:3px}
+  .legend i{width:5px;height:5px;border-radius:50%;display:inline-block}
+  .stage-flow{display:flex;align-items:stretch;min-width:0}
+  .stage-card{
+    flex:1;min-width:0;height:70px;position:relative;text-align:left;cursor:pointer;
+    padding:6px 8px 5px;border:1px solid var(--line);border-top:2px solid var(--tone);
+    border-radius:6px;background:var(--card);box-shadow:0 1px 1px rgba(16,24,40,.025);
+    transition:background .16s,border-color .16s,box-shadow .16s;
+  }
+  .stage-card:hover{background:#fcfdff;border-color:#cbd5e1;border-top-color:var(--tone)}
+  .stage-card.active{background:var(--tone-soft);border-color:var(--tone-line);border-top-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone-line),0 1px 2px rgba(16,24,40,.04)}
+  .stage-top{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:4px}
+  .stage-num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7px;line-height:1;font-weight:800;color:var(--tone);background:var(--tone-soft);border:1px solid var(--tone-line);padding:1px 4px;border-radius:3px}
+  .stage-card.active .stage-num{background:var(--tone);color:#fff;border-color:var(--tone)}
+  .stage-tag{font-size:5.9px;line-height:1;letter-spacing:.11em;font-weight:800;color:var(--faint);text-transform:uppercase}
+  .stage-card strong{display:block;font-size:10.2px;line-height:1.16;letter-spacing:-.012em;font-weight:740;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage-sub{display:block;margin-top:3px;font-size:7.2px;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage-link{flex:0 0 17px;display:grid;place-items:center;color:#b8c2d0}
+  .stage-link svg{display:block}
+  .stage-detail{
+    display:flex;align-items:center;gap:7px;min-width:0;height:24px;padding:0 8px;
+    border:1px solid var(--line);border-left:2px solid var(--tone);border-radius:5px;background:var(--card);
+  }
+  .detail-num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7.1px;line-height:1;font-weight:800;color:var(--tone);flex:0 0 auto}
+  .detail-kicker{font-size:5.9px;line-height:1;letter-spacing:.13em;font-weight:800;color:var(--faint);flex:0 0 auto}
+  .stage-detail p{margin:0;min-width:0;flex:1;font-size:7.7px;line-height:1.2;color:#475467;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Level 2 */
+  .panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-height:0}
+  .panel{
+    display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;
+    background:var(--card);border:1px solid var(--line);border-top:2px solid var(--tone);
+    border-radius:8px;box-shadow:0 1px 2px rgba(16,24,40,.025);
+  }
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:7px;padding:8px 10px 7px;border-bottom:1px solid var(--line-soft)}
+  .panel-eyebrow{display:block;font-size:6.4px;line-height:1.1;letter-spacing:.13em;font-weight:800;color:var(--tone);margin-bottom:3px}
+  .panel-head h3{margin:0;font-size:11.7px;line-height:1.16;letter-spacing:-.015em;font-weight:750}
+  .panel-sub{margin:2px 0 0;font-size:7.3px;line-height:1.25;color:var(--muted)}
+  .panel-chip{flex:0 0 auto;margin-top:1px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:6px;line-height:1.2;font-weight:700;letter-spacing:.04em;color:var(--tone);background:var(--tone-soft);border:1px solid var(--tone-line);border-radius:3px;padding:2px 4px;white-space:nowrap}
+  .panel-body{flex:1;min-height:0;padding:8px 10px 8px;display:flex;flex-direction:column}
+
+  /* Panel A */
+  .a-diagram{flex:0 0 150px;height:150px;min-height:0}
+  .a-diagram svg{display:block;width:100%;height:100%}
+  .diagram-label{font-family:system-ui,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:7.6px;font-weight:750}
+  .diagram-strong{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9.2px;font-weight:800;fill:#101828}
+  .diagram-mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7.4px;font-weight:600;fill:#344054}
+  .diagram-mini{font-family:system-ui,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:7.2px;fill:#475467}
+  .diagram-key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7.8px;font-weight:750;fill:#0f766e}
+  .a-formulas{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+  .formula{border:1px solid var(--line-soft);background:#fbfcfe;border-radius:4px;padding:3px 5px;min-width:0}
+  .formula b{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:6.5px;line-height:1.25;font-weight:750;color:var(--teal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .formula span{display:block;font-size:6.2px;line-height:1.25;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .key-pair{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+  .key-chip{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:4px;font-size:6.7px;line-height:1.2;font-weight:720;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .key-chip i{width:5px;height:5px;border-radius:50%;flex:0 0 5px}
+  .key-chip.hs{background:var(--teal-soft);border:1px solid var(--teal-line);color:#115e59}
+  .key-chip.ap{background:var(--green-soft);border:1px solid var(--green-line);color:#166534}
+  .key-chip.hs i{background:var(--teal)}
+  .key-chip.ap i{background:var(--green)}
+  .a-note{margin-top:auto;padding-top:4px;font-size:6.7px;line-height:1.3;color:var(--muted)}
+
+  /* Panel B */
+  .b-body{padding-top:7px}
+  .chain{display:flex;flex-direction:column;min-width:0}
+  .chain-node{display:flex;align-items:center;gap:6px;min-height:35px;padding:4px 6px;border:1px solid #e7ecf3;border-radius:5px;background:#fcfdff;min-width:0}
+  .node-mark{width:19px;height:19px;flex:0 0 19px;border-radius:4px;display:grid;place-items:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7.1px;font-weight:800;color:var(--tone);background:var(--tone-soft);border:1px solid var(--tone-line)}
+  .node-copy{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .node-copy strong{font-size:8.3px;line-height:1.15;font-weight:730;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .node-copy span{font-size:6.5px;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .node-tag{margin-left:auto;flex:0 0 auto;font-size:5.3px;line-height:1.2;font-weight:800;letter-spacing:.08em;color:var(--faint);background:#f2f4f7;border-radius:2px;padding:1px 3px}
+  .chain-link{height:9px;display:flex;align-items:center;padding-left:15px;color:#b8c2d0}
+  .chain-link svg{display:block}
+  .cv-callout{display:flex;align-items:flex-start;gap:5px;margin-top:4px;padding:4px 6px;border:1px dashed var(--orange-line);border-radius:4px;background:var(--orange-soft);min-width:0}
+  .cv-mark{flex:0 0 auto;width:16px;height:14px;display:grid;place-items:center;border-radius:2px;background:#ffedd5;color:var(--orange);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:5.5px;font-weight:800;margin-top:1px}
+  .cv-callout p{margin:0;font-size:6.4px;line-height:1.28;color:#9a3412;min-width:0}
+  .cv-callout b{font-weight:750}
+  .rule-list{display:grid;gap:1px;margin-top:5px;padding-top:4px;border-top:1px solid var(--line-soft)}
+  .rule{display:flex;align-items:center;gap:5px;min-height:15px;font-size:6.8px;line-height:1.25;color:var(--slate);cursor:pointer}
+  .rule input{width:9px;height:9px;margin:0;accent-color:var(--green);flex:0 0 9px;cursor:pointer}
+  .rule span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .verify-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:4px;border-top:1px solid var(--line-soft);font-size:6.3px;line-height:1.2;color:var(--faint)}
+  .verify-score{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:6.8px;font-weight:800;color:var(--green);white-space:nowrap}
+  .verify-score.warn{color:var(--red)}
+
+  /* Panel C */
+  .mode-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border:1px solid #e4e9f0;border-radius:6px;background:#f8fafc;flex:0 0 auto}
+  .mode-btn{height:23px;padding:0 3px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:7.1px;line-height:1;font-weight:720;cursor:pointer;white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}
+  .mode-btn:hover{background:#fff;color:var(--ink)}
+  .mode-btn.active{background:var(--ink);color:#fff;box-shadow:0 1px 2px rgba(16,24,40,.18)}
+  .rtt-wrap{flex:1;min-height:142px;margin-top:5px;border:1px solid var(--line-soft);border-radius:5px;background:#fbfcfe;overflow:hidden}
+  .rtt-wrap svg{display:block;width:100%;height:100%}
+  .lane{stroke:#d8e0ea;stroke-width:1;stroke-dasharray:2 3}
+  .lane-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:6.5px;font-weight:800;letter-spacing:.08em;fill:#98a2b3;text-anchor:middle}
+  .flow-line{stroke:currentColor;stroke-width:1.2}
+  .flow-head{fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+  .flow-label{font-family:system-ui,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:7px;font-weight:650;fill:currentColor}
+  .tone-blue{color:var(--blue)}
+  .tone-orange{color:var(--orange)}
+  .tone-green{color:var(--green)}
+  .tone-purple{color:var(--purple)}
+  .tone-teal{color:var(--teal)}
+  .rtt-bracket{fill:none;stroke:#98a2b3;stroke-width:1;stroke-dasharray:2 2}
+  .bracket-label{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:6.3px;font-weight:800;fill:#667085}
+  .readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px}
+  .readout{min-width:0;padding:3px 5px;border:1px solid #e8edf4;border-radius:4px;background:#fff}
+  .readout span{display:block;font-size:5.6px;line-height:1.15;letter-spacing:.08em;font-weight:800;color:var(--faint);text-transform:uppercase}
+  .readout b{display:block;margin-top:1px;font-size:7px;line-height:1.22;font-weight:730;color:var(--ink)}
+  .mode-note{margin-top:auto;padding-top:4px;font-size:6.6px;line-height:1.28;color:var(--muted);border-top:1px solid var(--line-soft)}
+
+  /* Panel D */
+  .compare{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:7px 12px 8px;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--purple);border-radius:8px;box-shadow:0 1px 2px rgba(16,24,40,.025)}
+  .compare-head{display:flex;align-items:baseline;gap:8px;min-width:0;margin-bottom:2px}
+  .compare-kicker{font-size:6.3px;line-height:1.1;letter-spacing:.13em;font-weight:800;color:var(--purple);white-space:nowrap}
+  .compare-head h2{margin:0;font-size:10.2px;line-height:1.1;letter-spacing:-.01em;font-weight:750;white-space:nowrap}
+  .compare-note{margin-left:auto;font-size:6.2px;line-height:1.1;color:var(--faint);white-space:nowrap}
+  table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.1px;line-height:1.2}
+  th{text-align:left;padding:2px 6px;background:#f8fafc;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line);font-size:6.1px;line-height:1.1;letter-spacing:.1em;font-weight:800;color:var(--faint);text-transform:uppercase}
+  th:nth-child(1){width:28%} th:nth-child(2){width:18%} th:nth-child(3){width:20%} th:nth-child(4){width:34%}
+  td{padding:3px 6px;border-bottom:1px solid var(--line-soft);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--slate)}
+  tr:last-child td{border-bottom:0}
+  td:nth-child(4){color:#475467}
+  .suite{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7.2px;font-weight:720;color:var(--ink)}
+  .suite::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--tone);margin-right:5px;vertical-align:1px}
+  .rtt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7.1px;font-weight:650;color:#475467}
+  .good{color:#166534;font-weight:650}
+  .legacy{color:#9a3412;font-weight:650}
+
+  @media (max-width:1180px){
+    .canvas{padding:10px 14px 10px;min-height:620px;grid-template-rows:56px 112px minmax(0,1fr) 104px;gap:7px}
+    .masthead{grid-template-columns:minmax(0,1fr) 390px;gap:14px}
+    h1{font-size:21px}
+    .subtitle{font-size:9.8px}
+    .fact{padding:4px 7px}
+    .stage-card{height:60px;padding:5px 7px}
+    .stage-card strong{font-size:9.4px}
+    .stage-sub{font-size:6.8px}
+    .overview{grid-template-rows:21px 60px minmax(0,1fr);gap:3px}
+    .panels{gap:8px}
+    .panel-head{padding:6px 8px 5px}
+    .panel-head h3{font-size:10.6px}
+    .panel-body{padding:6px 8px 6px}
+    .a-diagram{flex:0 0 132px;height:132px}
+    .chain-node{min-height:30px;padding:3px 5px}
+    .compare{padding:5px 10px 6px}
+  }
+  @media (max-width:860px){
+    .canvas{height:auto;min-height:100vh;display:block;padding:15px 16px 18px}
+    .masthead{grid-template-columns:1fr;gap:10px}
+    .keyfacts{width:100%;max-width:620px}
+    .subtitle{white-space:normal}
+    .overview{margin-top:12px;display:block}
+    .stage-flow{margin-top:5px}
+    .stage-detail{margin-top:5px;height:auto;min-height:24px;padding-top:3px;padding-bottom:3px}
+    .stage-detail p{white-space:normal}
+    .panels{grid-template-columns:1fr 1fr;margin-top:12px}
+    .panel{min-height:350px}
+    .panel-c{grid-column:1/-1;min-height:360px}
+    .panel-c .panel-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(250px,.8fr);grid-template-rows:auto minmax(0,1fr) auto;gap:5px 9px}
+    .panel-c .mode-switch{grid-column:1/-1}
+    .panel-c .rtt-wrap{grid-column:1;grid-row:2;margin-top:0;min-height:180px;max-height:240px}
+    .panel-c .rtt-wrap svg{max-width:640px;margin:0 auto}
+    .panel-c .readouts{grid-column:2;grid-row:2;grid-template-columns:1fr;align-content:start;margin-top:0}
+    .panel-c .readout{padding:5px 7px}
+    .panel-c .readout b{font-size:7.6px}
+    .panel-c .mode-note{grid-column:1/-1;grid-row:3;margin-top:0}
+    .compare{margin-top:12px;min-height:120px}
+    table{table-layout:auto}
+    td{white-space:normal}
+    .compare-note{display:none}
+  }
+  @media (max-width:760px){
+    .canvas{padding:13px 12px 16px}
+    .keyfacts{grid-template-columns:1fr 1fr}
+    .stage-flow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .stage-link{display:none}
+    .stage-card{height:auto;min-height:64px}
+    .stage-card strong{white-space:normal}
+    .stage-sub{display:block;white-space:normal}
+    .legend{display:none}
+    .panels{grid-template-columns:1fr}
+    .panel-c{grid-column:auto}
+    .panel{min-height:0}
+    .panel-body{min-height:300px}
+    .panel-c .panel-body{display:flex;min-height:300px}
+    .panel-c .rtt-wrap{flex:1;min-height:170px;max-height:none;margin-top:5px}
+    .panel-c .rtt-wrap svg{max-width:none;margin:0}
+    .panel-c .readouts{grid-template-columns:repeat(3,minmax(0,1fr));align-content:stretch;margin-top:5px}
+    .panel-c .mode-note{margin-top:auto}
+    .compare{overflow-x:auto}
+    table{min-width:640px;table-layout:auto}
+    td{white-space:normal}
+    .compare-note{display:none}
+  }
+  @media (max-width:470px){
+    .stage-flow{grid-template-columns:1fr}
+    .keyfacts{grid-template-columns:1fr}
+    .fact:nth-child(2){border-bottom:1px solid var(--line-soft)}
+    .fact:nth-child(odd){border-right:0}
+    .mode-btn{font-size:6.4px}
+    .flow-label{font-size:8.6px}
+    .lane-label{font-size:7.6px}
+    .bracket-label{font-size:7.4px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="canvas" aria-labelledby="page-title">
+  <header class="masthead">
+    <div class="title-block">
+      <div class="eyebrow"><i aria-hidden="true"></i>VISUAL EXPLORER · PROTOCOL MECHANISM</div>
+      <h1 id="page-title">HTTPS &amp; TLS 1.3 Handshake</h1>
+      <p class="subtitle">How an encrypted web connection starts in <b>1-RTT</b> — with forward secrecy, transcript authentication, and an AEAD-protected stream.</p>
+    </div>
+    <aside class="keyfacts" aria-label="Key facts">
+      <div class="fact"><span>Latency</span><b>1-RTT</b></div>
+      <div class="fact"><span>Key Exchange</span><b>X25519 ECDHE</b></div>
+      <div class="fact"><span>Cipher</span><b>AES-256-GCM / ChaCha20</b></div>
+      <div class="fact"><span>Forward Secrecy</span><b>Always</b></div>
+    </aside>
+  </header>
+
+  <section class="overview" aria-labelledby="overview-title">
+    <div class="section-line">
+      <div>
+        <span class="section-kicker">LEVEL 1 · GLOBAL OVERVIEW</span>
+        <h2 id="overview-title">One round trip to a verified, encrypted stream</h2>
+      </div>
+      <div class="legend" aria-label="Semantic color legend">
+        <span><i style="background:var(--blue)"></i>client input</span>
+        <span><i style="background:var(--teal)"></i>crypto transform</span>
+        <span><i style="background:var(--orange)"></i>handshake core</span>
+        <span><i style="background:var(--green)"></i>encrypted output</span>
+        <span><i style="background:var(--purple)"></i>auth rule</span>
+      </div>
+    </div>
+
+    <div class="stage-flow" role="group" aria-label="TLS 1.3 protocol stages">
+      <button class="stage-card tone-blue active" type="button" data-stage="0" data-tone="blue" aria-pressed="true">
+        <span class="stage-top"><span class="stage-num">01</span><span class="stage-tag">client flight</span></span>
+        <strong>ClientHello + Key Share</strong>
+        <span class="stage-sub">versions · SNI · suites · X25519 share</span>
+      </button>
+      <div class="stage-link" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 6.5h8M7 3.5l3 3-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <button class="stage-card tone-orange" type="button" data-stage="1" data-tone="orange" aria-pressed="false">
+        <span class="stage-top"><span class="stage-num">02</span><span class="stage-tag">server flight</span></span>
+        <strong>ServerHello + Cert + Verify</strong>
+        <span class="stage-sub">key share · chain · CertificateVerify</span>
+      </button>
+      <div class="stage-link" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 6.5h8M7 3.5l3 3-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <button class="stage-card tone-teal" type="button" data-stage="2" data-tone="teal" aria-pressed="false">
+        <span class="stage-top"><span class="stage-num">03</span><span class="stage-tag">key schedule</span></span>
+        <strong>HKDF Key Schedule</strong>
+        <span class="stage-sub">Extract PRK · Expand traffic secrets</span>
+      </button>
+      <div class="stage-link" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 6.5h8M7 3.5l3 3-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <button class="stage-card tone-purple" type="button" data-stage="3" data-tone="purple" aria-pressed="false">
+        <span class="stage-top"><span class="stage-num">04</span><span class="stage-tag">transcript auth</span></span>
+        <strong>Finished MAC</strong>
+        <span class="stage-sub">HMAC over the handshake transcript</span>
+      </button>
+      <div class="stage-link" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 6.5h8M7 3.5l3 3-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <button class="stage-card tone-green" type="button" data-stage="4" data-tone="green" aria-pressed="false">
+        <span class="stage-top"><span class="stage-num">05</span><span class="stage-tag">data phase</span></span>
+        <strong>AEAD Encrypted Stream</strong>
+        <span class="stage-sub">seal records · authenticate headers</span>
+      </button>
+    </div>
+
+    <div class="stage-detail tone-blue" id="stageDetail" aria-live="polite">
+      <span class="detail-num" id="detailNum">01</span>
+      <span class="detail-kicker">FOCUS</span>
+      <p id="detailText">ClientHello offers TLS 1.3, cipher suites, SNI and an X25519 key share in the first flight.</p>
+    </div>
+  </section>
+
+  <section class="panels" aria-label="Detailed mechanism panels">
+    <article class="panel tone-blue" aria-labelledby="panel-a-title">
+      <div class="panel-head">
+        <div>
+          <span class="panel-eyebrow">PANEL A · KEY AGREEMENT</span>
+          <h3 id="panel-a-title">X25519 Ephemeral Exchange &amp; HKDF</h3>
+          <p class="panel-sub">Both peers derive one shared secret; HKDF splits it into traffic keys.</p>
+        </div>
+        <span class="panel-chip">ECDHE</span>
+      </div>
+      <div class="panel-body">
+        <div class="a-diagram">
+          <svg viewBox="0 0 376 152" role="img" aria-label="Client generates private a and public g^a; server generates private b and public g^b. Both compute the shared secret g^ab, then HKDF-Extract and HKDF-Expand produce handshake and application traffic keys.">
+            <rect x="6" y="5" width="104" height="42" rx="5" fill="#eff6ff" stroke="#bfdbfe"/>
+            <text x="58" y="20" text-anchor="middle" class="diagram-label" fill="#2563eb">CLIENT</text>
+            <text x="58" y="36" text-anchor="middle" class="diagram-strong">a, g^a</text>
+
+            <rect x="266" y="5" width="104" height="42" rx="5" fill="#fff7ed" stroke="#fed7aa"/>
+            <text x="318" y="20" text-anchor="middle" class="diagram-label" fill="#c2410c">SERVER</text>
+            <text x="318" y="36" text-anchor="middle" class="diagram-strong">b, g^b</text>
+
+            <line x1="112" y1="23" x2="258" y2="23" stroke="#93a4b8" stroke-width="1"/>
+            <path d="M258 19l6 4-6 4" fill="none" stroke="#93a4b8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="187" y="18" text-anchor="middle" class="diagram-mini">public g^a</text>
+
+            <line x1="264" y1="39" x2="120" y2="39" stroke="#93a4b8" stroke-width="1"/>
+            <path d="M120 35l-6 4 6 4" fill="none" stroke="#93a4b8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="187" y="51" text-anchor="middle" class="diagram-mini">public g^b</text>
+
+            <path d="M58 47v32h22" fill="none" stroke="#93a4b8" stroke-width="1"/>
+            <path d="M76 75l5 4-5 4" fill="none" stroke="#93a4b8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M318 47v32h-22" fill="none" stroke="#93a4b8" stroke-width="1"/>
+            <path d="M300 75l-5 4 5 4" fill="none" stroke="#93a4b8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <rect x="82" y="63" width="212" height="33" rx="5" fill="#f0fdfa" stroke="#99f6e4"/>
+            <text x="188" y="76" text-anchor="middle" class="diagram-key">shared secret g^(ab)</text>
+            <text x="188" y="87" text-anchor="middle" class="diagram-mono">X25519(a, B) = X25519(b, A)</text>
+
+            <path d="M188 96v8H98v8" fill="none" stroke="#93a4b8" stroke-width="1"/>
+            <path d="M94 108l4 5 4-5" fill="none" stroke="#93a4b8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <rect x="22" y="113" width="150" height="32" rx="4" fill="#f0fdfa" stroke="#99f6e4"/>
+            <text x="97" y="125" text-anchor="middle" class="diagram-label" fill="#0f766e">HKDF-Extract</text>
+            <text x="97" y="136" text-anchor="middle" class="diagram-mono">PRK = HMAC(salt, secret)</text>
+
+            <line x1="172" y1="129" x2="198" y2="129" stroke="#93a4b8" stroke-width="1"/>
+            <path d="M198 125l5 4-5 4" fill="none" stroke="#93a4b8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <rect x="204" y="113" width="150" height="32" rx="4" fill="#faf5ff" stroke="#e9d5ff"/>
+            <text x="279" y="125" text-anchor="middle" class="diagram-label" fill="#7e22ce">HKDF-Expand</text>
+            <text x="279" y="136" text-anchor="middle" class="diagram-mono">key = HKDF(PRK, label)</text>
+          </svg>
+        </div>
+        <div class="a-formulas">
+          <div class="formula"><b>Extract → PRK</b><span>salt + shared secret</span></div>
+          <div class="formula"><b>Expand → keys</b><span>label binds each phase</span></div>
+        </div>
+        <div class="key-pair">
+          <div class="key-chip hs"><i aria-hidden="true"></i>handshake traffic keys</div>
+          <div class="key-chip ap"><i aria-hidden="true"></i>application traffic keys</div>
+        </div>
+        <p class="a-note">Ephemeral private values are discarded after the session; the transcript hash binds every handshake message into the schedule.</p>
+      </div>
+    </article>
+
+    <article class="panel tone-purple" aria-labelledby="panel-b-title">
+      <div class="panel-head">
+        <div>
+          <span class="panel-eyebrow">PANEL B · IDENTITY</span>
+          <h3 id="panel-b-title">X.509 Trust Chain &amp; Verification</h3>
+          <p class="panel-sub">The server proves the leaf key belongs to the requested host.</p>
+        </div>
+        <span class="panel-chip">X.509</span>
+      </div>
+      <div class="panel-body b-body">
+        <div class="chain" aria-label="Certificate trust path">
+          <div class="chain-node tone-purple">
+            <span class="node-mark">R</span>
+            <div class="node-copy"><strong>Root CA</strong><span>local trust store · self-signed anchor</span></div>
+            <span class="node-tag">ANCHOR</span>
+          </div>
+          <div class="chain-link" aria-hidden="true"><svg width="10" height="9" viewBox="0 0 10 9" fill="none"><path d="M5 1v6M2.5 5 5 7.5 7.5 5" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="chain-node tone-orange">
+            <span class="node-mark">I</span>
+            <div class="node-copy"><strong>Intermediate CA</strong><span>signs the leaf · path constraints checked</span></div>
+            <span class="node-tag">CA</span>
+          </div>
+          <div class="chain-link" aria-hidden="true"><svg width="10" height="9" viewBox="0 0 10 9" fill="none"><path d="M5 1v6M2.5 5 5 7.5 7.5 5" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="chain-node tone-green">
+            <span class="node-mark">L</span>
+            <div class="node-copy"><strong>Leaf server cert</strong><span>public key · SAN api.internal · signed</span></div>
+            <span class="node-tag">LEAF</span>
+          </div>
+        </div>
+        <div class="cv-callout">
+          <span class="cv-mark">CV</span>
+          <p><b>CertificateVerify</b> — server signs the transcript hash with the leaf private key, proving possession of the certified key.</p>
+        </div>
+        <div class="rule-list" aria-label="Verification checks">
+          <label class="rule"><input type="checkbox" checked> <span>Root CA is present in the local trust store</span></label>
+          <label class="rule"><input type="checkbox" checked> <span>Leaf → intermediate → root signatures are valid</span></label>
+          <label class="rule"><input type="checkbox" checked> <span>Validity window covers the current time</span></label>
+          <label class="rule"><input type="checkbox" checked> <span>Subject Alternative Name matches the host</span></label>
+          <label class="rule"><input type="checkbox" checked> <span>CertificateVerify signature matches the transcript</span></label>
+        </div>
+        <div class="verify-foot"><span>Client-side path validation</span><span class="verify-score" id="verifyScore" aria-live="polite">5 / 5 PASS</span></div>
+      </div>
+    </article>
+
+    <article class="panel panel-c tone-green" aria-labelledby="panel-c-title">
+      <div class="panel-head">
+        <div>
+          <span class="panel-eyebrow">PANEL C · LATENCY</span>
+          <h3 id="panel-c-title">Mode Switcher &amp; RTT Comparison</h3>
+          <p class="panel-sub">Switch handshake modes to compare flights and risk.</p>
+        </div>
+        <span class="panel-chip">RTT</span>
+      </div>
+      <div class="panel-body">
+        <div class="mode-switch" role="group" aria-label="Protocol mode">
+          <button class="mode-btn active" type="button" data-mode="rtt1" aria-pressed="true">TLS 1.3 · 1-RTT</button>
+          <button class="mode-btn" type="button" data-mode="rtt0" aria-pressed="false">TLS 1.3 · 0-RTT</button>
+          <button class="mode-btn" type="button" data-mode="rtt2" aria-pressed="false">TLS 1.2 · 2-RTT</button>
+        </div>
+        <div class="rtt-wrap" id="rttTimeline" aria-live="polite"></div>
+        <div class="readouts" id="readouts" aria-live="polite">
+          <div class="readout"><span>Latency</span><b id="latencyValue">1 RTT</b></div>
+          <div class="readout"><span>Forward Secrecy</span><b id="fsValue">Full — ephemeral X25519</b></div>
+          <div class="readout"><span>Replay Risk</span><b id="replayValue">None for 1-RTT data</b></div>
+        </div>
+        <p class="mode-note" id="modeNote">One client flight and one server flight; application data follows Finished.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="compare" aria-labelledby="compare-title">
+    <div class="compare-head">
+      <span class="compare-kicker">PANEL D · COMPARISON</span>
+      <h2 id="compare-title">Cipher suites and legacy cost</h2>
+      <span class="compare-note">TLS 1.3 removes static RSA key transport</span>
+    </div>
+    <table>
+      <caption class="sr-only">Comparison of TLS 1.3 cipher suites and legacy TLS 1.2 RSA key exchange</caption>
+      <thead>
+        <tr><th scope="col">Cipher Suite</th><th scope="col">Key Exchange</th><th scope="col">RTTs</th><th scope="col">Security Guarantee</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="suite tone-green">TLS_AES_256_GCM_SHA384</span></td>
+          <td><span class="rtt">X25519 ECDHE</span></td>
+          <td><span class="rtt">1-RTT · 0-RTT resume</span></td>
+          <td><span class="good">AEAD + forward secrecy + transcript auth</span></td>
+        </tr>
+        <tr>
+          <td><span class="suite tone-teal">TLS_CHACHA20_POLY1305_SHA256</span></td>
+          <td><span class="rtt">X25519 ECDHE</span></td>
+          <td><span class="rtt">1-RTT · 0-RTT resume</span></td>
+          <td><span class="good">AEAD + forward secrecy; fast without AES acceleration</span></td>
+        </tr>
+        <tr>
+          <td><span class="suite tone-purple">TLS_RSA_WITH_AES_256_GCM_SHA384</span></td>
+          <td><span class="rtt">RSA (static)</span></td>
+          <td><span class="rtt">2-RTT</span></td>
+          <td><span class="legacy">No forward secrecy; legacy key transport</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var stageInfo = [
+    { n: "01", text: "ClientHello offers TLS 1.3, cipher suites, SNI and an X25519 key share in the first flight." },
+    { n: "02", text: "ServerHello selects TLS 1.3, returns its key share, then authenticates the leaf certificate and CertificateVerify." },
+    { n: "03", text: "Both sides compute g^(ab); HKDF-Extract and HKDF-Expand derive handshake and application traffic secrets." },
+    { n: "04", text: "Finished carries an HMAC over the transcript, using a key derived from the handshake secret. A mismatch aborts." },
+    { n: "05", text: "Records are sealed with AES-256-GCM or ChaCha20-Poly1305; the AEAD binds ciphertext to the record header and sequence number." }
+  ];
+
+  var stageButtons = Array.prototype.slice.call(document.querySelectorAll(".stage-card"));
+  var detailBar = document.getElementById("stageDetail");
+  var detailNum = document.getElementById("detailNum");
+  var detailText = document.getElementById("detailText");
+
+  function selectStage(index) {
+    stageButtons.forEach(function (button, i) {
+      var on = i === index;
+      button.classList.toggle("active", on);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var button = stageButtons[index];
+    var info = stageInfo[index];
+    detailBar.className = "stage-detail tone-" + button.getAttribute("data-tone");
+    detailNum.textContent = info.n;
+    detailText.textContent = info.text;
+  }
+
+  stageButtons.forEach(function (button, index) {
+    button.addEventListener("click", function () { selectStage(index); });
+  });
+  selectStage(0);
+
+  var rules = Array.prototype.slice.call(document.querySelectorAll(".rule input"));
+  var verifyScore = document.getElementById("verifyScore");
+
+  function syncRules() {
+    var passed = rules.filter(function (input) { return input.checked; }).length;
+    verifyScore.textContent = passed + " / " + rules.length + " PASS";
+    verifyScore.classList.toggle("warn", passed !== rules.length);
+  }
+
+  rules.forEach(function (input) { input.addEventListener("change", syncRules); });
+  syncRules();
+
+  var modes = {
+    rtt1: {
+      label: "TLS 1.3 1-RTT timeline",
+      latency: "1 RTT",
+      fs: "Full — ephemeral X25519",
+      replay: "None for 1-RTT data",
+      note: "One client flight and one server flight; application data follows Finished.",
+      bracket: { from: 24, to: 76, label: "1 RTT" },
+      events: [
+        { y: 24, dir: "cs", text: "CH + key share", tone: "blue" },
+        { y: 50, dir: "sc", text: "SH + cert + Verify + Finished", tone: "orange" },
+        { y: 76, dir: "cs", text: "Finished + app data", tone: "green" },
+        { y: 102, dir: "sc", text: "app data", tone: "green" }
+      ]
+    },
+    rtt0: {
+      label: "TLS 1.3 0-RTT resumption timeline",
+      latency: "0 RTT early data",
+      fs: "Early data: not forward secret",
+      replay: "Present for early data",
+      note: "Resumption trades replay protection for latency: early data can be replayed by an attacker.",
+      zero: true,
+      events: [
+        { y: 24, dir: "cs", text: "CH + PSK + early data", tone: "blue" },
+        { y: 50, dir: "sc", text: "SH + Finished", tone: "orange" },
+        { y: 76, dir: "cs", text: "Finished + app data", tone: "green" },
+        { y: 102, dir: "sc", text: "app data", tone: "green" }
+      ]
+    },
+    rtt2: {
+      label: "TLS 1.2 two-RTT timeline",
+      latency: "2 RTT",
+      fs: "None with static RSA",
+      replay: "None after full handshake",
+      note: "The legacy two-RTT handshake exposes certificate and key exchange before encrypted app data.",
+      bracket: { from: 22, to: 100, label: "2 RTT" },
+      events: [
+        { y: 22, dir: "cs", text: "ClientHello", tone: "blue" },
+        { y: 40, dir: "sc", text: "SH + cert + SKE + Done", tone: "orange" },
+        { y: 60, dir: "cs", text: "CKE + CCS + Finished", tone: "purple" },
+        { y: 80, dir: "sc", text: "CCS + Finished", tone: "purple" },
+        { y: 100, dir: "cs", text: "app data", tone: "green" }
+      ]
+    }
+  };
+
+  function eventMarkup(event) {
+    var cs = event.dir === "cs";
+    var x1 = cs ? 84 : 292;
+    var x2 = cs ? 292 : 84;
+    var head = cs
+      ? '<path d="M287 ' + (event.y - 3.5) + 'l5 3.5-5 3.5" class="flow-head"/>'
+      : '<path d="M89 ' + (event.y - 3.5) + 'l-5 3.5 5 3.5" class="flow-head"/>';
+    var dash = event.dash ? ' stroke-dasharray="4 3"' : "";
+    return '<g class="tone-' + event.tone + '">' +
+      '<line x1="' + x1 + '" y1="' + event.y + '" x2="' + x2 + '" y2="' + event.y + '" class="flow-line"' + dash + '/>' +
+      head +
+      '<text x="188" y="' + (event.y - 4) + '" text-anchor="middle" class="flow-label">' + event.text + '</text>' +
+      '</g>';
+  }
+
+  function timelineMarkup(mode) {
+    var markup = '<svg viewBox="0 0 376 138" role="img" aria-label="' + mode.label + '">';
+    markup += '<line x1="84" y1="14" x2="84" y2="128" class="lane"/>';
+    markup += '<line x1="292" y1="14" x2="292" y2="128" class="lane"/>';
+    markup += '<text x="84" y="9" class="lane-label">CLIENT</text>';
+    markup += '<text x="292" y="9" class="lane-label">SERVER</text>';
+    markup += mode.events.map(eventMarkup).join("");
+    if (mode.bracket) {
+      var from = mode.bracket.from;
+      var to = mode.bracket.to;
+      var mid = (from + to) / 2;
+      markup += '<path d="M28 ' + from + 'h5V' + to + 'h-5" class="rtt-bracket"/>';
+      markup += '<text x="37" y="' + (mid + 2) + '" class="bracket-label">' + mode.bracket.label + '</text>';
+    }
+    if (mode.zero) {
+      markup += '<text x="30" y="27" class="bracket-label">0 RTT</text>';
+    }
+    markup += '</svg>';
+    return markup;
+  }
+
+  var modeButtons = Array.prototype.slice.call(document.querySelectorAll(".mode-btn"));
+  var timeline = document.getElementById("rttTimeline");
+  var latencyValue = document.getElementById("latencyValue");
+  var fsValue = document.getElementById("fsValue");
+  var replayValue = document.getElementById("replayValue");
+  var modeNote = document.getElementById("modeNote");
+
+  function setMode(key) {
+    var mode = modes[key];
+    if (!mode) { return; }
+    modeButtons.forEach(function (button) {
+      var on = button.getAttribute("data-mode") === key;
+      button.classList.toggle("active", on);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    timeline.innerHTML = timelineMarkup(mode);
+    latencyValue.textContent = mode.latency;
+    fsValue.textContent = mode.fs;
+    replayValue.textContent = mode.replay;
+    modeNote.textContent = mode.note;
+  }
+
+  modeButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      setMode(button.getAttribute("data-mode"));
+    });
+  });
+  setMode("rtt1");
+})();
+</script>
+</body>
+</html>

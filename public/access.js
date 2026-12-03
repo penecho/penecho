@@ -85,9 +85,9 @@
     if(typeof body.accessSessionToken==="string"&&body.accessSessionToken)sessionStorage.setItem("penecho-access-session",body.accessSessionToken);
     return body;
   }
-  // The server shows this form in place of /projects.html, at that same address. Going to the same address with a # in it only moves within the page, so it has to reload.
+  // The server shows this form in place of / or /projects.html, at that same address. Going to the same address with a # in it only moves within the page, so it has to reload.
   function enterCanvas() {
-    if (window.location.pathname === "/projects.html") { window.location.reload(); return; }
+    if (window.location.pathname === "/projects.html" || (window.location.pathname === "/" && window.location.hash)) { window.location.reload(); return; }
     window.location.replace(window.location.search.includes("linesProject=") ? `/${window.location.search}` : "/");
   }
   async function submitPin() {

@@ -1,0 +1,698 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="clean-cobalt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian — Production Telemetry &amp; Revenue Analytics</title>
+<style>
+:root {
+  --bg-shell: #FAFAFA;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F3F4F6;
+  --bg-hover: #F9FAFB;
+  --border-hairline: #E5E7EB;
+  --border-strong: #D1D5DB;
+  --ink-primary: #111827;
+  --ink-secondary: #374151;
+  --ink-muted: #6B7280;
+  --accent-blue: #2563EB;
+  --accent-blue-soft: rgba(37, 99, 235, 0.09);
+  --accent-emerald: #10B981;
+  --accent-emerald-bg: #ECFDF5;
+  --accent-emerald-ink: #047857;
+  --accent-amber: #F59E0B;
+  --accent-amber-bg: #FFFBEB;
+  --accent-amber-ink: #B45309;
+  --accent-red: #EF4444;
+  --accent-red-bg: #FEF2F2;
+  --accent-red-ink: #B91C1C;
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 8px 24px rgba(17, 24, 39, 0.08);
+  --shadow-drawer: -12px 0 36px rgba(17, 24, 39, 0.10);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --sidebar-w: 236px;
+  --topbar-h: 56px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0; padding: 0; background: var(--bg-shell); color: var(--ink-primary);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased; color-scheme: light;
+}
+.tabular { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+/* App Shell & Fixed Left Sidebar */
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w); background: var(--bg-card); border-right: 1px solid var(--border-hairline); display: flex; flex-direction: column; z-index: 30; }
+.sidebar-brand { height: var(--topbar-h); padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-hairline); }
+.brand-lockup { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; letter-spacing: -0.025em; }
+.env-tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: var(--radius-pill); background: var(--accent-emerald-bg); color: var(--accent-emerald-ink); border: 1px solid rgba(16, 185, 129, 0.22); }
+
+.sidebar-body { padding: 14px 10px; flex: 1; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
+.nav-group-label { padding: 0 8px 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); }
+.sidebar-nav { display: flex; flex-direction: column; gap: 3px; }
+.side-item { width: 100%; border: none; background: transparent; border-radius: var(--radius-sm); padding: 8px 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink-secondary); text-align: left; white-space: nowrap; transition: 120ms ease; }
+.side-item:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+.side-item[aria-current="page"] { background: var(--accent-blue-soft); color: var(--accent-blue); font-weight: 600; }
+.side-item-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.side-count { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-pill); background: var(--bg-subtle); color: var(--ink-muted); flex-shrink: 0; }
+.side-item[aria-current="page"] .side-count { background: var(--bg-card); color: var(--accent-blue); }
+
+.sidebar-metrics { border: 1px solid var(--border-hairline); background: var(--bg-shell); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 9px; }
+.mini-stat-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-muted); }
+.mini-stat-row strong { color: var(--ink-primary); font-weight: 600; }
+.sidebar-footer { padding: 12px 14px; border-top: 1px solid var(--border-hairline); display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #111827; color: #FFFFFF; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.user-name { font-weight: 600; line-height: 1.25; }
+.user-org { font-size: 11.5px; color: var(--ink-muted); }
+
+/* Main Column & Sticky Top Utility Bar */
+.main-col { margin-left: var(--sidebar-w); flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar { position: sticky; top: 0; height: var(--topbar-h); background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-hairline); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; z-index: 40; }
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.breadcrumb { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-muted); white-space: nowrap; }
+.breadcrumb strong { color: var(--ink-primary); font-weight: 600; }
+
+.top-page-tabs, .segmented { display: inline-flex; align-items: center; gap: 2px; padding: 2px; background: var(--bg-subtle); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); }
+.top-tab, .seg-btn { border: none; background: transparent; color: var(--ink-muted); font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 4px; transition: 120ms ease; white-space: nowrap; }
+.top-tab:hover, .seg-btn:hover { color: var(--ink-primary); }
+.top-tab[aria-current="page"], .seg-btn[aria-pressed="true"] { background: var(--bg-card); color: var(--ink-primary); box-shadow: var(--shadow-xs); }
+
+.live-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-muted); padding: 0 4px; white-space: nowrap; }
+.pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+.btn-outline { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-hairline); background: var(--bg-card); color: var(--ink-secondary); border-radius: var(--radius-sm); padding: 5px 11px; font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: 120ms ease; }
+.btn-outline:hover { background: var(--bg-hover); border-color: var(--border-strong); color: var(--ink-primary); }
+
+.workspace { padding: 20px 24px 36px; max-width: 1320px; width: 100%; }
+.card { background: var(--bg-card); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); min-width: 0; }
+
+/* Page 1: KPI Cards */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.kpi-card { padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kpi-label { font-size: 12.5px; font-weight: 500; color: var(--ink-muted); }
+.delta-pill { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 600; }
+.delta-pill.up { background: var(--accent-emerald-bg); color: var(--accent-emerald-ink); }
+.delta-pill.warn { background: var(--accent-amber-bg); color: var(--accent-amber-ink); }
+.kpi-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.kpi-value { font-size: 25px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.kpi-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 3px; }
+.kpi-spark { width: 82px; height: 30px; flex-shrink: 0; }
+
+/* Main Interactive Chart */
+.chart-card { padding: 18px 20px 16px; margin-bottom: 16px; }
+.chart-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.chart-title-block, .chart-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chart-title { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+.chart-summary-val { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; }
+.compare-toggle { border: 1px solid var(--border-hairline); background: var(--bg-card); color: var(--ink-secondary); border-radius: var(--radius-sm); padding: 4px 10px; font-size: 12px; font-weight: 500; }
+.compare-toggle[aria-pressed="true"] { border-color: rgba(37, 99, 235, 0.35); background: var(--accent-blue-soft); color: var(--accent-blue); }
+
+.chart-stage { position: relative; width: 100%; height: 262px; }
+.chart-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.chart-tooltip { position: absolute; top: 10px; left: 0; pointer-events: none; background: #111827; color: #FFFFFF; border-radius: 8px; padding: 8px 11px; font-size: 12px; box-shadow: var(--shadow-md); white-space: nowrap; z-index: 10; transform: translateX(-50%); transition: left 80ms ease; }
+.tt-date { font-size: 11px; color: #9CA3AF; margin-bottom: 3px; }
+.tt-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; line-height: 1.4; }
+.tt-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+
+.chart-legend { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-hairline); font-size: 12px; color: var(--ink-muted); }
+.legend-items { display: inline-flex; gap: 16px; }
+.legend-chip { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 12px; height: 2.5px; border-radius: 2px; background: var(--accent-blue); }
+.legend-swatch.dashed { background: repeating-linear-gradient(90deg, #9CA3AF 0 4px, transparent 4px 7px); }
+
+/* Breakdown Panels */
+.breakdown-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; }
+.panel-header { padding: 14px 18px; border-bottom: 1px solid var(--border-hairline); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel-title { margin: 0; font-size: 14px; font-weight: 600; }
+.panel-meta { font-size: 12px; color: var(--ink-muted); }
+.panel-body { padding: 14px 18px 16px; }
+
+.bar-list { display: flex; flex-direction: column; gap: 12px; }
+.bar-row { display: flex; flex-direction: column; gap: 5px; }
+.bar-row-top { display: flex; justify-content: space-between; font-size: 13px; }
+.bar-name { font-weight: 500; }
+.bar-values { display: inline-flex; gap: 12px; font-size: 12.5px; color: var(--ink-muted); }
+.bar-values strong { color: var(--ink-primary); font-weight: 600; }
+.bar-track { height: 6px; border-radius: var(--radius-pill); background: var(--bg-subtle); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: var(--radius-pill); transition: width 240ms ease; }
+
+.endpoint-row { width: 100%; border: none; background: transparent; border-bottom: 1px solid var(--border-hairline); padding: 10px 18px; display: grid; grid-template-columns: minmax(0, 1.4fr) auto auto auto; align-items: center; gap: 14px; text-align: left; transition: background 120ms ease; }
+.endpoint-row:last-child { border-bottom: none; }
+.endpoint-row:hover { background: var(--bg-hover); }
+.ep-path { display: flex; align-items: center; gap: 8px; min-width: 0; font-family: var(--font-mono); font-size: 12.5px; }
+.ep-path .path-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.method-tag { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--bg-subtle); color: var(--ink-secondary); flex-shrink: 0; }
+.method-tag.post { background: var(--accent-blue-soft); color: var(--accent-blue); }
+.ep-num { font-size: 12.5px; color: var(--ink-secondary); text-align: right; white-space: nowrap; }
+.health-pill { padding: 2px 8px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.health-pill.ok { background: var(--accent-emerald-bg); color: var(--accent-emerald-ink); }
+.health-pill.warn { background: var(--accent-amber-bg); color: var(--accent-amber-ink); }
+
+/* Page 2: Events Table */
+.events-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.search-box { position: relative; width: 310px; max-width: 100%; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ink-muted); pointer-events: none; }
+.search-input { width: 100%; border: 1px solid var(--border-hairline); background: var(--bg-card); border-radius: var(--radius-sm); padding: 7px 10px 7px 32px; font-size: 13px; }
+.search-input:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+.filter-pills { display: inline-flex; gap: 4px; }
+.filter-pill { border: 1px solid var(--border-hairline); background: var(--bg-card); color: var(--ink-secondary); border-radius: var(--radius-pill); padding: 5px 11px; font-size: 12.5px; font-weight: 500; transition: 120ms ease; }
+.filter-pill:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+.filter-pill[aria-pressed="true"] { background: #111827; border-color: #111827; color: #FFFFFF; }
+.result-meta { font-size: 12.5px; color: var(--ink-muted); display: inline-flex; align-items: center; gap: 10px; }
+
+.table-card { overflow: hidden; }
+.table-scroll { overflow-x: auto; }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table thead th { background: var(--bg-shell); border-bottom: 1px solid var(--border-hairline); padding: 9px 14px; text-align: left; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); white-space: nowrap; }
+.data-table thead th.num, .data-table tbody td.num { text-align: right; }
+.sort-btn { border: none; background: transparent; padding: 0; display: inline-flex; align-items: center; gap: 4px; font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
+.sort-btn:hover { color: var(--ink-primary); }
+.sort-btn.active { color: var(--accent-blue); }
+
+.data-table tbody tr { border-bottom: 1px solid var(--border-hairline); cursor: pointer; transition: background 110ms ease; }
+.data-table tbody tr:last-child { border-bottom: none; }
+.data-table tbody tr:hover { background: var(--bg-hover); }
+.data-table tbody tr.selected { background: var(--accent-blue-soft); }
+.data-table tbody td { padding: 11px 14px; vertical-align: middle; white-space: nowrap; }
+.cell-mono { font-family: var(--font-mono); font-size: 12px; color: var(--ink-secondary); }
+.cell-endpoint { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+
+.status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.status-pill.succeeded { background: var(--accent-emerald-bg); color: var(--accent-emerald-ink); }
+.status-pill.succeeded .status-dot { background: var(--accent-emerald); }
+.status-pill.degraded { background: var(--accent-amber-bg); color: var(--accent-amber-ink); }
+.status-pill.degraded .status-dot { background: var(--accent-amber); }
+.status-pill.failed { background: var(--accent-red-bg); color: var(--accent-red-ink); }
+.status-pill.failed .status-dot { background: var(--accent-red); }
+.empty-state { padding: 36px 20px; text-align: center; color: var(--ink-muted); font-size: 13.5px; }
+
+/* Slide-In Row Detail Panel */
+.drawer-backdrop { position: fixed; top: var(--topbar-h); left: var(--sidebar-w); right: 0; bottom: 0; background: rgba(17, 24, 39, 0.14); z-index: 35; opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+.drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.detail-drawer { position: fixed; top: var(--topbar-h); right: 0; bottom: 0; width: 426px; max-width: 92vw; background: var(--bg-card); border-left: 1px solid var(--border-hairline); box-shadow: var(--shadow-drawer); z-index: 38; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.detail-drawer.open { transform: translateX(0); }
+
+.drawer-head { padding: 15px 20px; border-bottom: 1px solid var(--border-hairline); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.drawer-id { font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.drawer-actions { display: inline-flex; align-items: center; gap: 6px; }
+.icon-btn { width: 28px; height: 28px; border: 1px solid var(--border-hairline); background: var(--bg-card); border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; color: var(--ink-secondary); }
+.icon-btn:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+
+.drawer-body { padding: 16px 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.drawer-kpi-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.drawer-tile { background: var(--bg-shell); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 10px 11px; }
+.drawer-tile-k { font-size: 11px; color: var(--ink-muted); margin-bottom: 2px; }
+.drawer-tile-v { font-size: 15px; font-weight: 700; }
+
+.kv-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); margin-bottom: 7px; }
+.kv-grid { border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); overflow: hidden; }
+.kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; font-size: 12.5px; border-bottom: 1px solid var(--border-hairline); }
+.kv-row:last-child { border-bottom: none; }
+.kv-k { color: var(--ink-muted); }
+.kv-v { font-weight: 500; font-family: var(--font-mono); font-size: 12px; text-align: right; }
+
+.waterfall-bar { height: 9px; border-radius: var(--radius-pill); background: var(--bg-subtle); display: flex; overflow: hidden; margin-bottom: 9px; }
+.wf-seg { height: 100%; }
+.wf-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 12px; color: var(--ink-secondary); }
+.wf-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wf-left { display: inline-flex; align-items: center; gap: 6px; }
+.payload-box { background: #111827; color: #E5E7EB; border-radius: var(--radius-sm); padding: 12px 14px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.52; overflow-x: auto; margin: 0; }
+
+@media (max-width: 1120px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .breakdown-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { display: none; }
+  .main-col { margin-left: 0; }
+  .topbar { padding: 0 16px; }
+  .live-indicator, .breadcrumb { display: none; }
+  .workspace { padding: 16px 16px 28px; }
+}
+
+/* PenEcho UI Color Palettes (MIT) */
+html[data-palette="emerald-ops"]{--bg-shell:#F9FBFA;--bg-card:#FFFFFF;--bg-subtle:#EDF4F0;--bg-hover:#F4F9F6;--border-hairline:#DCE8E2;--border-strong:#C2D6CC;--ink-primary:#0F1C17;--ink-secondary:#334A41;--ink-muted:#60786E;--accent-blue:#059669;--accent-blue-soft:rgba(5,150,105,.12)}
+html[data-palette="slate-violet"]{--bg-shell:#FAFAFC;--bg-card:#FFFFFF;--bg-subtle:#F2F0FA;--bg-hover:#F7F5FC;--border-hairline:#E5E1F2;--border-strong:#CFC8E6;--ink-primary:#141224;--ink-secondary:#3C3759;--ink-muted:#6B658A;--accent-blue:#6D28D9;--accent-blue-soft:rgba(109,40,217,.12)}
+html[data-palette="carbon-pulse"]{--bg-shell:#0B0E14;--bg-card:#131823;--bg-subtle:#1B2230;--bg-hover:#181F2C;--border-hairline:rgba(255,255,255,.09);--border-strong:rgba(255,255,255,.18);--ink-primary:#F3F6FA;--ink-secondary:#C0CAD8;--ink-muted:#8693A6;--accent-blue:#3B82F6;--accent-blue-soft:rgba(59,130,246,.2);--accent-emerald-bg:rgba(16,185,129,.16);--accent-emerald-ink:#6EE7B7;--accent-amber-bg:rgba(245,158,11,.16);--accent-amber-ink:#FBBF24;--accent-red-bg:rgba(239,68,68,.16);--accent-red-ink:#FCA5A5;color-scheme:dark}
+html[data-palette="carbon-pulse"] .topbar,html[data-palette="carbon-pulse"] .drawer{background:rgba(19,24,35,.96)!important;color:var(--ink-primary)!important}
+html[data-palette="carbon-pulse"] .btn-dark,html[data-palette="carbon-pulse"] .pill.active{background:var(--accent-blue)!important;color:#fff!important}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Workspace navigation">
+    <div class="sidebar-brand">
+      <span class="brand-lockup">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><rect width="22" height="22" rx="6" fill="#111827"/><path d="M4.5 13.5L8.2 9.5L11.4 12.2L15.4 7L17.5 8.8" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17.5" cy="8.8" r="1.8" fill="#10B981"/></svg>
+        <span>Meridian</span>
+      </span>
+      <span class="env-tag">Prod</span>
+    </div>
+    <div class="sidebar-body">
+      <div>
+        <div class="nav-group-label">Telemetry</div>
+        <nav class="sidebar-nav" aria-label="Primary pages">
+          <button type="button" class="side-item" data-page="overview" aria-current="page">
+            <span class="side-item-left"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4"/></svg><span>Overview</span></span>
+          </button>
+          <button type="button" class="side-item" data-page="events">
+            <span class="side-item-left"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5H13.5M2.5 8H13.5M2.5 11.5H9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Events &amp; Drilldown</span></span>
+            <span class="side-count tabular">14</span>
+          </button>
+        </nav>
+      </div>
+      <div>
+        <div class="nav-group-label">Live Cluster</div>
+        <div class="sidebar-metrics">
+          <div class="mini-stat-row"><span>Ingest rate</span><strong class="tabular" id="cluster-rps">1,482 req/s</strong></div>
+          <div class="mini-stat-row"><span>Success 2xx</span><strong class="tabular" style="color:var(--accent-emerald-ink);">99.94%</strong></div>
+          <div class="mini-stat-row"><span>Edge PoPs</span><strong class="tabular">38 active</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <span class="avatar" aria-hidden="true">MK</span>
+      <div style="min-width:0;"><div class="user-name">Maya Kim</div><div class="user-org">Kestrel Cloud</div></div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="breadcrumb"><strong>Kestrel Cloud</strong><span>/</span></div>
+        <div class="top-page-tabs" role="tablist" aria-label="View switcher">
+          <button type="button" class="top-tab" data-page="overview" aria-current="page">Overview</button>
+          <button type="button" class="top-tab" data-page="events">Events &amp; Drilldown</button>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="live-indicator"><span class="pulse-dot" aria-hidden="true"></span><span>Live</span></span>
+        <div class="segmented" role="group" aria-label="Timeframe range">
+          <button type="button" class="seg-btn tabular" data-range="7D" aria-pressed="false">7D</button>
+          <button type="button" class="seg-btn tabular" data-range="30D" aria-pressed="true">30D</button>
+          <button type="button" class="seg-btn tabular" data-range="90D" aria-pressed="false">90D</button>
+        </div>
+        <button type="button" class="btn-outline" id="btn-jump-events"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M2 3.5H11M3.8 6.5H9.2M5.4 9.5H7.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg><span id="topbar-action-label">Inspect logs</span></button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- PAGE 1: OVERVIEW -->
+      <section id="view-overview" aria-label="Analytics overview">
+        <div class="kpi-grid">
+          <article class="card kpi-card"><div class="kpi-top"><span class="kpi-label">Net Revenue</span><span class="delta-pill up tabular" id="kpi-rev-delta">+14.2%</span></div><div class="kpi-bottom"><div><div class="kpi-value tabular" id="kpi-rev-val">$184,920</div><div class="kpi-sub tabular" id="kpi-rev-sub">vs $161,926 prior</div></div><svg class="kpi-spark" id="spark-rev" viewBox="0 0 82 30" fill="none" aria-hidden="true"></svg></div></article>
+          <article class="card kpi-card"><div class="kpi-top"><span class="kpi-label">Active Sessions</span><span class="delta-pill up tabular" id="kpi-ses-delta">+8.7%</span></div><div class="kpi-bottom"><div><div class="kpi-value tabular" id="kpi-ses-val">48,312</div><div class="kpi-sub tabular" id="kpi-ses-sub">1,610 daily avg</div></div><svg class="kpi-spark" id="spark-ses" viewBox="0 0 82 30" fill="none" aria-hidden="true"></svg></div></article>
+          <article class="card kpi-card"><div class="kpi-top"><span class="kpi-label">P95 API Latency</span><span class="delta-pill up tabular" id="kpi-lat-delta">-12.4%</span></div><div class="kpi-bottom"><div><div class="kpi-value tabular" id="kpi-lat-val">118 ms</div><div class="kpi-sub tabular" id="kpi-lat-sub">P50 median 42 ms</div></div><svg class="kpi-spark" id="spark-lat" viewBox="0 0 82 30" fill="none" aria-hidden="true"></svg></div></article>
+          <article class="card kpi-card"><div class="kpi-top"><span class="kpi-label">Checkout Conversion</span><span class="delta-pill warn tabular" id="kpi-cnv-delta">-0.3%</span></div><div class="kpi-bottom"><div><div class="kpi-value tabular" id="kpi-cnv-val">4.82%</div><div class="kpi-sub tabular" id="kpi-cnv-sub">2,328 paid orders</div></div><svg class="kpi-spark" id="spark-cnv" viewBox="0 0 82 30" fill="none" aria-hidden="true"></svg></div></article>
+        </div>
+
+        <section class="card chart-card" aria-label="Time series telemetry chart">
+          <div class="chart-header">
+            <div class="chart-title-block">
+              <h2 class="chart-title" id="chart-metric-title">Net Revenue</h2>
+              <span class="chart-summary-val tabular" id="chart-summary-val">$184,920</span>
+              <span class="delta-pill up tabular" id="chart-summary-delta">+14.2% vs prior 30D</span>
+            </div>
+            <div class="chart-controls">
+              <div class="segmented" role="group" aria-label="Chart metric">
+                <button type="button" class="seg-btn" data-metric="revenue" aria-pressed="true">Revenue</button>
+                <button type="button" class="seg-btn" data-metric="requests" aria-pressed="false">Requests</button>
+                <button type="button" class="seg-btn" data-metric="latency" aria-pressed="false">P95 Latency</button>
+              </div>
+              <button type="button" class="compare-toggle" id="btn-compare-toggle" aria-pressed="true">Compare prior</button>
+            </div>
+          </div>
+
+          <div class="chart-stage">
+            <svg class="chart-svg" id="main-chart-svg" viewBox="0 0 1000 262" preserveAspectRatio="none" role="img" aria-label="Interactive performance trend chart"></svg>
+            <div class="chart-tooltip" id="chart-tooltip" hidden>
+              <div class="tt-date tabular" id="tt-date">Nov 18</div>
+              <div class="tt-row"><span><span class="tt-dot" style="background:#3B82F6;"></span>Current</span><strong class="tabular" id="tt-curr">$6,480</strong></div>
+              <div class="tt-row" id="tt-prev-row"><span><span class="tt-dot" style="background:#9CA3AF;"></span>Prior</span><strong class="tabular" id="tt-prev">$5,710</strong></div>
+            </div>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-items">
+              <span class="legend-chip"><span class="legend-swatch"></span><span id="legend-curr-label">Current 30 days</span></span>
+              <span class="legend-chip" id="legend-prev-chip"><span class="legend-swatch dashed"></span><span id="legend-prev-label">Previous 30 days</span></span>
+            </div>
+            <span class="tabular" id="chart-peak-note">Peak: $8,140 · Hover or tap points to inspect</span>
+          </div>
+        </section>
+
+        <div class="breakdown-grid">
+          <section class="card" aria-label="Regional breakdown">
+            <div class="panel-header"><h3 class="panel-title">Revenue by Region</h3><span class="panel-meta tabular" id="region-window-label">Last 30 days</span></div>
+            <div class="panel-body"><div class="bar-list" id="region-bars"></div></div>
+          </section>
+          <section class="card" aria-label="Top API endpoints">
+            <div class="panel-header"><h3 class="panel-title">Top API Endpoints</h3><span class="panel-meta">Click row to filter events →</span></div>
+            <div id="endpoint-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- PAGE 2: EVENTS & DRILLDOWN -->
+      <section id="view-events" aria-label="Operational events table" hidden>
+        <div class="events-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg class="search-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="6.2" cy="6.2" r="4.4" stroke="currentColor" stroke-width="1.4"/><path d="M9.6 9.6L12.5 12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              <input id="events-search" class="search-input" type="search" placeholder="Search event ID, endpoint, customer…" aria-label="Search operational events">
+            </div>
+            <div class="filter-pills" role="group" aria-label="Filter by status">
+              <button type="button" class="filter-pill" data-status="all" aria-pressed="true">All</button>
+              <button type="button" class="filter-pill" data-status="succeeded" aria-pressed="false">Succeeded</button>
+              <button type="button" class="filter-pill" data-status="degraded" aria-pressed="false">Degraded</button>
+              <button type="button" class="filter-pill" data-status="failed" aria-pressed="false">Failed</button>
+            </div>
+          </div>
+          <div class="result-meta">
+            <span class="tabular" id="events-count-label">Showing 14 of 14 events</span>
+            <button type="button" class="btn-outline" id="btn-clear-filters" hidden>Reset</button>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th><button type="button" class="sort-btn active" data-sort="time">Timestamp <span data-arrow="time">↓</span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="endpoint">Endpoint <span data-arrow="endpoint"></span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="status">Status <span data-arrow="status"></span></button></th>
+                  <th>Customer</th>
+                  <th>Region</th>
+                  <th class="num"><button type="button" class="sort-btn" data-sort="latency">Latency <span data-arrow="latency"></span></button></th>
+                  <th class="num"><button type="button" class="sort-btn" data-sort="amount">Amount <span data-arrow="amount"></span></button></th>
+                </tr>
+              </thead>
+              <tbody id="events-tbody"></tbody>
+            </table>
+          </div>
+          <div id="events-empty" class="empty-state" hidden>No events match your current filter. Try clearing the search or selecting All statuses.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Slide-in Row Detail Panel -->
+<div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+<aside class="detail-drawer" id="detail-drawer" aria-label="Event inspection drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div><div class="drawer-id" id="drawer-event-id">evt_9a4f2c18</div><div style="font-size:12px;color:var(--ink-muted);" id="drawer-timestamp" class="tabular">2026-12-03 06:38:14 UTC</div></div>
+    <div class="drawer-actions">
+      <button type="button" class="btn-outline" id="btn-copy-trace" style="padding:4px 9px;font-size:11.5px;">Copy ID</button>
+      <button type="button" class="icon-btn" id="btn-drawer-prev" aria-label="Previous event"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 3L4.5 6.5L8 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="icon-btn" id="btn-drawer-next" aria-label="Next event"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M5 3L8.5 6.5L5 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="icon-btn" id="btn-drawer-close" aria-label="Close detail panel"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M3.2 3.2L9.8 9.8M9.8 3.2L3.2 9.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+  <div class="drawer-body">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <span id="drawer-status-pill" class="status-pill succeeded"><span class="status-dot"></span>Succeeded</span>
+      <span class="cell-mono" id="drawer-http">HTTP 200 OK</span>
+    </div>
+    <div class="drawer-kpi-strip">
+      <div class="drawer-tile"><div class="drawer-tile-k">Latency</div><div class="drawer-tile-v tabular" id="drawer-latency">84 ms</div></div>
+      <div class="drawer-tile"><div class="drawer-tile-k">Amount</div><div class="drawer-tile-v tabular" id="drawer-amount">$2,480.00</div></div>
+      <div class="drawer-tile"><div class="drawer-tile-k">Edge PoP</div><div class="drawer-tile-v" id="drawer-pop">iad-02</div></div>
+    </div>
+    <div><div class="kv-section-title">Request Timing Waterfall</div><div class="waterfall-bar" id="drawer-waterfall"></div><div class="wf-legend tabular" id="drawer-wf-legend"></div></div>
+    <div><div class="kv-section-title">Event Metadata</div><div class="kv-grid" id="drawer-metadata"></div></div>
+    <div><div class="kv-section-title">Event Payload</div><pre class="payload-box" id="drawer-payload"></pre></div>
+  </div>
+</aside>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const notify = () => { try { window.parent.postMessage({ type: "penecho-widget-updated" }, "*"); } catch (_) {} };
+  const regions = [["United States", "#2563EB"], ["European Union", "#3B82F6"], ["United Kingdom", "#10B981"], ["Asia-Pacific", "#6366F1"], ["Rest of World", "#9CA3AF"]];
+  const endpoints = [["POST", "/v2/charges"], ["GET", "/v2/treasury/rates"], ["POST", "/v2/webhooks/dispatch"], ["GET", "/v2/ledger/entries"], ["POST", "/v2/sessions/verify"]];
+
+  const data = {
+    "7D": {
+      label: "Last 7 days", cL: "Current 7 days", pL: "Previous 7 days", rps: "1,614 req/s",
+      kpis: { rev: ["$46,840", "+16.8%", 1, "vs $40,102 prior", [52, 58, 61, 66, 70, 74, 82]], ses: ["12,480", "+11.3%", 1, "1,783 daily avg", [48, 52, 50, 62, 68, 72, 79]], lat: ["109 ms", "-15.2%", 1, "P50 median 39 ms", [76, 70, 64, 60, 52, 48, 44]], cnv: ["4.94%", "+0.4%", 1, "616 paid orders", [54, 58, 56, 61, 65, 68, 72]] },
+      dates: ["Nov 27", "Nov 28", "Nov 29", "Nov 30", "Dec 01", "Dec 02", "Dec 03"],
+      series: {
+        revenue: ["Net Revenue", "$46,840", "+16.8% vs prior 7D", 1, "$", [5820, 6190, 6040, 6780, 7120, 7250, 7640], [5100, 5340, 5220, 5790, 6050, 6180, 6422]],
+        requests: ["API Requests", "1.42M", "+12.4% vs prior 7D", 1, "k", [184, 196, 191, 208, 214, 211, 218], [162, 174, 170, 184, 191, 188, 195]],
+        latency: ["P95 API Latency", "109 ms", "-15.2% vs prior 7D", 1, "ms", [126, 121, 118, 114, 111, 108, 104], [142, 138, 136, 132, 130, 127, 124]]
+      },
+      reg: [[45.4, "$21,265"], [27.9, "$13,068"], [14.3, "$6,698"], [9.1, "$4,262"], [3.3, "$1,547"]],
+      eps: [["412k", "92 ms", "99.98%", 0], ["368k", "44 ms", "99.99%", 0], ["249k", "164 ms", "98.72%", 1], ["218k", "78 ms", "99.96%", 0], ["173k", "61 ms", "99.95%", 0]]
+    },
+    "30D": {
+      label: "Last 30 days", cL: "Current 30 days", pL: "Previous 30 days", rps: "1,482 req/s",
+      kpis: { rev: ["$184,920", "+14.2%", 1, "vs $161,926 prior", [40, 46, 44, 53, 60, 58, 67, 74, 71, 80, 84, 89]], ses: ["48,312", "+8.7%", 1, "1,610 daily avg", [42, 45, 49, 47, 55, 59, 61, 66, 69, 73, 75, 78]], lat: ["118 ms", "-12.4%", 1, "P50 median 42 ms", [82, 78, 74, 75, 68, 64, 62, 56, 54, 51, 49, 46]], cnv: ["4.82%", "-0.3%", 0, "2,328 paid orders", [66, 68, 64, 62, 65, 61, 59, 62, 60, 58, 61, 59]] },
+      dates: ["Nov 04", "Nov 07", "Nov 10", "Nov 13", "Nov 16", "Nov 19", "Nov 22", "Nov 25", "Nov 28", "Nov 30", "Dec 02", "Dec 03"],
+      series: {
+        revenue: ["Net Revenue", "$184,920", "+14.2% vs prior 30D", 1, "$", [4920, 5340, 5180, 5790, 6240, 6090, 6680, 7140, 6950, 7520, 7890, 8140], [4380, 4620, 4590, 5020, 5410, 5290, 5820, 6190, 6080, 6540, 6780, 7010]],
+        requests: ["API Requests", "5.84M", "+9.8% vs prior 30D", 1, "k", [420, 446, 438, 468, 492, 484, 512, 528, 519, 546, 562, 578], [385, 404, 398, 422, 444, 438, 461, 478, 470, 492, 506, 518]],
+        latency: ["P95 API Latency", "118 ms", "-12.4% vs prior 30D", 1, "ms", [138, 134, 131, 129, 125, 123, 121, 118, 116, 114, 112, 110], [152, 149, 147, 145, 142, 140, 139, 136, 134, 132, 131, 129]]
+      },
+      reg: [[44.2, "$81,735"], [28.6, "$52,887"], [14.1, "$26,074"], [9.4, "$17,382"], [3.7, "$6,842"]],
+      eps: [["1.68M", "104 ms", "99.97%", 0], ["1.44M", "48 ms", "99.99%", 0], ["982k", "188 ms", "98.42%", 1], ["914k", "86 ms", "99.94%", 0], ["824k", "67 ms", "99.93%", 0]]
+    },
+    "90D": {
+      label: "Last 90 days", cL: "Current 90 days", pL: "Previous 90 days", rps: "1,319 req/s",
+      kpis: { rev: ["$518,460", "+22.6%", 1, "vs $422,887 prior", [30, 34, 38, 44, 49, 52, 59, 64, 69, 75, 81, 88]], ses: ["139,640", "+17.4%", 1, "1,552 daily avg", [32, 36, 40, 45, 48, 54, 58, 62, 66, 70, 76, 82]], lat: ["126 ms", "-9.1%", 1, "P50 median 45 ms", [86, 84, 80, 77, 74, 71, 67, 65, 60, 57, 54, 50]], cnv: ["4.76%", "+0.6%", 1, "6,647 paid orders", [48, 50, 52, 54, 56, 55, 59, 61, 62, 64, 65, 67]] },
+      dates: ["Sep 10", "Sep 18", "Sep 26", "Oct 04", "Oct 12", "Oct 20", "Oct 28", "Nov 05", "Nov 13", "Nov 21", "Nov 28", "Dec 03"],
+      series: {
+        revenue: ["Net Revenue", "$518,460", "+22.6% vs prior 90D", 1, "$", [34200, 36800, 38400, 40100, 41900, 43200, 44800, 45900, 47100, 47800, 48600, 49660], [28400, 29900, 31200, 32600, 34100, 35000, 36100, 37200, 38400, 39100, 39800, 41087]],
+        requests: ["API Requests", "16.4M", "+18.1% vs prior 90D", 1, "k", [1120, 1180, 1210, 1260, 1310, 1350, 1390, 1420, 1460, 1510, 1560, 1630], [940, 990, 1020, 1060, 1100, 1140, 1170, 1200, 1230, 1270, 1310, 1360]],
+        latency: ["P95 API Latency", "126 ms", "-9.1% vs prior 90D", 1, "ms", [148, 145, 142, 139, 136, 134, 130, 128, 124, 121, 118, 114], [158, 156, 154, 151, 149, 147, 145, 143, 140, 138, 136, 133]]
+      },
+      reg: [[43.5, "$225,530"], [29.2, "$151,390"], [14.4, "$74,658"], [9.2, "$47,698"], [3.7, "$19,184"]],
+      eps: [["4.82M", "112 ms", "99.96%", 0], ["4.15M", "51 ms", "99.99%", 0], ["2.89M", "194 ms", "98.35%", 1], ["2.48M", "91 ms", "99.95%", 0], ["2.06M", "72 ms", "99.94%", 0]]
+    }
+  };
+
+  const rawEvents = [
+    ["evt_9a4f2c18", "2026-12-03 06:38:14", 1796279894, "POST", "/v2/charges", "succeeded", "200 OK", "Acme Logistics", "us-east-1", "iad-02", 84, 2480, "Card · Visa", "trc_881a4f902b", [8, 14, 18, 28, 16]],
+    ["evt_7d2e8b41", "2026-12-03 06:36:52", 1796279812, "POST", "/v2/webhooks/dispatch", "degraded", "202 Accepted", "Nordic Labs GmbH", "eu-central-1", "fra-04", 312, 0, "Webhook TLS", "trc_712c9e014d", [14, 28, 22, 184, 64]],
+    ["evt_5c1a9f03", "2026-12-03 06:34:09", 1796279649, "POST", "/v2/charges", "succeeded", "200 OK", "Helios Cloud Corp", "us-west-2", "sjc-01", 96, 14200, "FedNow Instant", "trc_609f1b883e", [9, 16, 19, 34, 18]],
+    ["evt_4b8d3e29", "2026-12-03 06:31:44", 1796279504, "GET", "/v2/treasury/rates", "succeeded", "200 OK", "Alder Robotics UK", "eu-west-2", "lhr-03", 41, 0, "FX Quote API", "trc_540d7a221c", [5, 8, 9, 12, 7]],
+    ["evt_3e9c1d74", "2026-12-03 06:28:30", 1796279310, "POST", "/v2/charges", "failed", "402 Declined", "Boreal Compute", "us-east-1", "iad-01", 148, 6850, "Card · Amex", "trc_491b6c309a", [11, 18, 24, 71, 24]],
+    ["evt_2a6f0c55", "2026-12-03 06:25:19", 1796279119, "GET", "/v2/ledger/entries", "succeeded", "200 OK", "Kestrel AI Pte", "ap-southeast-1", "sin-02", 79, 0, "Ledger Read", "trc_418e5f772b", [7, 12, 15, 29, 16]],
+    ["evt_1f4b8a92", "2026-12-03 06:21:05", 1796278865, "POST", "/v2/charges", "succeeded", "200 OK", "Solstice Design BV", "eu-central-1", "ams-01", 108, 4920.5, "SEPA Instant", "trc_387d2e449f", [10, 17, 21, 38, 22]],
+    ["evt_0d8e7c11", "2026-12-03 06:17:48", 1796278668, "POST", "/v2/sessions/verify", "succeeded", "200 OK", "Vanguard Bio", "us-east-1", "iad-02", 62, 0, "3DS2 Auth", "trc_312c8b991e", [6, 11, 14, 20, 11]],
+    ["evt_9c3a5e60", "2026-12-03 06:14:22", 1796278462, "POST", "/v2/webhooks/dispatch", "degraded", "202 Accepted", "Thames Quantum", "eu-west-2", "lhr-01", 268, 0, "Webhook Retry #2", "trc_299a1f604c", [12, 24, 20, 158, 54]],
+    ["evt_8b2f4d17", "2026-12-03 06:09:57", 1796278197, "POST", "/v2/charges", "succeeded", "200 OK", "Cinder Health", "us-west-2", "pdx-01", 91, 8940, "ACH Same-Day", "trc_241f9e318d", [8, 15, 17, 33, 18]],
+    ["evt_7a1c3b85", "2026-12-03 06:04:11", 1796277851, "GET", "/v2/treasury/rates", "succeeded", "200 OK", "Mariner Freight", "ap-southeast-1", "sin-01", 47, 0, "FX Quote API", "trc_194b4d825a", [5, 9, 10, 14, 9]],
+    ["evt_6e0b2a44", "2026-12-03 05:58:39", 1796277519, "POST", "/v2/charges", "succeeded", "200 OK", "Stratos Avionics", "us-east-1", "iad-03", 102, 19600, "Card · Mastercard", "trc_152c7a491b", [9, 16, 20, 36, 21]],
+    ["evt_5d9a1c30", "2026-12-03 05:53:02", 1796277182, "POST", "/v2/sessions/verify", "failed", "504 Timeout", "Orbit Retail JP", "ap-northeast-1", "nrt-02", 492, 1240, "3DS2 Challenge", "trc_108e3f217c", [18, 32, 26, 342, 74]],
+    ["evt_4c8f0b19", "2026-12-03 05:47:26", 1796276846, "GET", "/v2/ledger/entries", "succeeded", "200 OK", "Acme Logistics", "us-east-1", "iad-02", 74, 0, "Ledger Read", "trc_082d9c610e", [7, 11, 14, 27, 15]]
+  ];
+  const eventsData = rawEvents.map(([id, ts, ep, m, path, st, http, cust, reg, pop, lat, amt, rail, trc, t]) => ({ id, ts, ep, m, path, st, http, cust, reg, pop, lat, amt, rail, trc, t }));
+
+  let activePage = "overview", activeRange = "30D", activeMetric = "revenue", showCompare = true;
+  let searchQuery = "", statusFilter = "all", sortCol = "time", sortDir = "desc", selectedEventId = null;
+
+  function setPage(page) {
+    activePage = page;
+    $("view-overview").hidden = page !== "overview";
+    $("view-events").hidden = page !== "events";
+    $("topbar-action-label").textContent = page === "overview" ? "Inspect logs" : "Back to overview";
+    document.querySelectorAll("[data-page]").forEach((el) => el.dataset.page === page ? el.setAttribute("aria-current", "page") : el.removeAttribute("aria-current"));
+    if (page === "overview") closeDrawer();
+    notify();
+  }
+  document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => setPage(b.dataset.page)));
+  $("btn-jump-events").addEventListener("click", () => setPage(activePage === "overview" ? "events" : "overview"));
+
+  const fmtVal = (v, u) => u === "$" ? `$${v.toLocaleString("en-US")}` : u === "k" ? `${v.toLocaleString("en-US")}k` : `${v} ms`;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const fmtAmt = (a) => a > 0 ? `$${a.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—";
+
+  function buildSpark(svg, vals, col) {
+    const w = 82, h = 30, p = 3, min = Math.min(...vals), span = Math.max(1, Math.max(...vals) - min);
+    const pts = vals.map((v, i) => [p + (i / (vals.length - 1)) * (w - p * 2), h - p - ((v - min) / span) * (h - p * 2)]);
+    const d = pts.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ");
+    svg.innerHTML = `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)} ${h} L${pts[0][0].toFixed(1)} ${h} Z" fill="${col}" fill-opacity="0.12"/><path d="${d}" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+
+  function cleanScale(minVal, maxVal) {
+    const rawStep = Math.max(1, (maxVal - minVal) / 2.6);
+    const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const norm = rawStep / mag;
+    const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    let yMin = Math.max(0, Math.floor((minVal - step * 0.2) / step) * step);
+    let yMax = yMin + step * 3;
+    while (yMax < maxVal * 1.03) { yMax += step; yMin += step; }
+    if (yMin > minVal) { yMin = Math.max(0, Math.floor(minVal / step) * step); yMax = yMin + step * 3; }
+    return { yMin, yMax, step };
+  }
+
+  function renderKPIs() {
+    const ds = data[activeRange];
+    $("cluster-rps").textContent = ds.rps;
+    [["rev", "#2563EB"], ["ses", "#10B981"], ["lat", "#2563EB"], ["cnv", ds.kpis.cnv[2] ? "#10B981" : "#F59E0B"]].forEach(([k, col]) => {
+      const [val, delta, up, sub, spark] = ds.kpis[k];
+      $(`kpi-${k}-val`).textContent = val;
+      const dEl = $(`kpi-${k}-delta`); dEl.textContent = delta; dEl.className = `delta-pill tabular ${up ? "up" : "warn"}`;
+      $(`kpi-${k}-sub`).textContent = sub;
+      buildSpark($(`spark-${k}`), spark, col);
+    });
+  }
+
+  function renderMainChart() {
+    const ds = data[activeRange], [title, summary, delta, up, unit, curr, prev] = ds.series[activeMetric], dates = ds.dates;
+    $("chart-metric-title").textContent = title;
+    $("chart-summary-val").textContent = summary;
+    const dEl = $("chart-summary-delta"); dEl.textContent = delta; dEl.className = `delta-pill tabular ${up ? "up" : "warn"}`;
+    $("legend-curr-label").textContent = ds.cL; $("legend-prev-label").textContent = ds.pL;
+    $("legend-prev-chip").style.opacity = showCompare ? "1" : "0.35";
+    $("chart-peak-note").textContent = `Peak: ${fmtVal(Math.max(...curr), unit)} · Hover or tap points to inspect`;
+
+    const svg = $("main-chart-svg"), W = 1000, H = 262, padL = 62, padR = 18, padT = 18, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+    const all = showCompare ? [...curr, ...prev] : curr;
+    const { yMin, yMax, step } = cleanScale(Math.min(...all), Math.max(...all));
+    const ySpan = Math.max(1, yMax - yMin);
+    const toX = (i) => padL + (i / (dates.length - 1)) * plotW;
+    const toY = (v) => padT + plotH - ((v - yMin) / ySpan) * plotH;
+    const smooth = (pts) => pts.reduce((a, p, i) => i ? `${a} C${((pts[i - 1][0] + p[0]) / 2).toFixed(1)} ${pts[i - 1][1].toFixed(1)},${((pts[i - 1][0] + p[0]) / 2).toFixed(1)} ${p[1].toFixed(1)},${p[0].toFixed(1)} ${p[1].toFixed(1)}` : `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`, "");
+
+    const cPts = curr.map((v, i) => [toX(i), toY(v)]), pPts = prev.map((v, i) => [toX(i), toY(v)]);
+    const cLine = smooth(cPts), cArea = `${cLine} L${cPts[cPts.length - 1][0].toFixed(1)} ${(padT + plotH).toFixed(1)} L${cPts[0][0].toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+    let grid = "";
+    for (let t = 0; t <= 3; t++) {
+      const val = Math.round(yMax - t * step), y = padT + (t / 3) * plotH;
+      grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#E5E7EB" stroke-dasharray="${t === 3 ? "none" : "3 4"}"/><text x="${padL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#6B7280" font-size="11" style="font-variant-numeric:tabular-nums;">${fmtVal(val, unit)}</text>`;
+    }
+    const last = dates.length - 1;
+    const xAxis = dates.map((lbl, i) => (dates.length <= 7 || (i % 2 === 0 && i < last - 1) || i === last) ? `<text x="${toX(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#6B7280" font-size="11" style="font-variant-numeric:tabular-nums;">${lbl}</text>` : "").join("");
+    const sliceW = plotW / dates.length;
+    const hits = dates.map((_, i) => `<rect data-pt="${i}" x="${Math.max(padL, toX(i) - sliceW / 2).toFixed(1)}" y="${padT}" width="${sliceW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`).join("");
+
+    svg.innerHTML = `<defs><linearGradient id="areaB" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.18"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.01"/></linearGradient></defs>${grid}${xAxis}<path d="${cArea}" fill="url(#areaB)"/>${showCompare ? `<path d="${smooth(pPts)}" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="4 4"/>` : ""}<path d="${cLine}" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><line id="h-guide" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#2563EB" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/><circle id="h-dot" cx="0" cy="0" r="4.5" fill="#2563EB" stroke="#FFF" stroke-width="2" visibility="hidden"/>${hits}`;
+
+    const tt = $("chart-tooltip"), guide = svg.getElementById("h-guide"), dot = svg.getElementById("h-dot");
+    const showPt = (i) => {
+      const [px, py] = cPts[i];
+      guide.setAttribute("x1", px.toFixed(1)); guide.setAttribute("x2", px.toFixed(1)); guide.setAttribute("visibility", "visible");
+      dot.setAttribute("cx", px.toFixed(1)); dot.setAttribute("cy", py.toFixed(1)); dot.setAttribute("visibility", "visible");
+      $("tt-date").textContent = dates[i]; $("tt-curr").textContent = fmtVal(curr[i], unit); $("tt-prev").textContent = fmtVal(prev[i], unit);
+      $("tt-prev-row").hidden = !showCompare;
+      tt.style.left = `${Math.min(88, Math.max(12, (px / W) * 100))}%`; tt.hidden = false;
+    };
+    svg.querySelectorAll("[data-pt]").forEach((r) => { const idx = Number(r.dataset.pt); r.addEventListener("mouseenter", () => showPt(idx)); r.addEventListener("click", () => showPt(idx)); });
+    svg.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tt.hidden = true; });
+  }
+
+  function renderBreakdowns() {
+    const ds = data[activeRange];
+    $("region-window-label").textContent = ds.label;
+    $("region-bars").innerHTML = ds.reg.map(([share, amt], i) => `<div class="bar-row"><div class="bar-row-top"><span class="bar-name">${regions[i][0]}</span><span class="bar-values tabular"><strong>${amt}</strong><span>${share.toFixed(1)}%</span></span></div><div class="bar-track"><div class="bar-fill" style="width:${share}%;background:${regions[i][1]};"></div></div></div>`).join("");
+    const epEl = $("endpoint-list");
+    epEl.innerHTML = ds.eps.map(([reqs, p95, ok, warn], i) => `<button type="button" class="endpoint-row" data-ep="${endpoints[i][1]}"><span class="ep-path"><span class="method-tag ${endpoints[i][0] === "POST" ? "post" : ""}">${endpoints[i][0]}</span><span class="path-text">${endpoints[i][1]}</span></span><span class="ep-num tabular">${reqs}</span><span class="ep-num tabular">${p95}</span><span class="health-pill tabular ${warn ? "warn" : "ok"}">${ok}</span></button>`).join("");
+    epEl.querySelectorAll("[data-ep]").forEach((b) => b.addEventListener("click", () => {
+      searchQuery = b.dataset.ep; $("events-search").value = searchQuery; statusFilter = "all"; syncPills(); renderTable(); setPage("events");
+    }));
+  }
+
+  function renderOverview() { renderKPIs(); renderMainChart(); renderBreakdowns(); }
+
+  document.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
+    activeRange = b.dataset.range; document.querySelectorAll("[data-range]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); renderOverview(); notify();
+  }));
+  document.querySelectorAll("[data-metric]").forEach((b) => b.addEventListener("click", () => {
+    activeMetric = b.dataset.metric; document.querySelectorAll("[data-metric]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); renderMainChart(); notify();
+  }));
+  $("btn-compare-toggle").addEventListener("click", (e) => { showCompare = !showCompare; e.currentTarget.setAttribute("aria-pressed", String(showCompare)); renderMainChart(); notify(); });
+
+  /* Events Table & Drawer */
+  function getFiltered() {
+    const q = searchQuery.trim().toLowerCase(), d = sortDir === "asc" ? 1 : -1;
+    return eventsData.filter((e) => (statusFilter === "all" || e.st === statusFilter) && (!q || `${e.id} ${e.path} ${e.cust} ${e.reg} ${e.rail}`.toLowerCase().includes(q)))
+      .sort((a, b) => sortCol === "time" ? (a.ep - b.ep) * d : sortCol === "latency" ? (a.lat - b.lat) * d : sortCol === "amount" ? (a.amt - b.amt) * d : sortCol === "endpoint" ? a.path.localeCompare(b.path) * d : a.st.localeCompare(b.st) * d);
+  }
+
+  function renderTable() {
+    const rows = getFiltered(), tbody = $("events-tbody");
+    $("events-count-label").textContent = `Showing ${rows.length} of ${eventsData.length} events`;
+    $("btn-clear-filters").hidden = !(searchQuery.trim() || statusFilter !== "all");
+    $("events-empty").hidden = rows.length > 0;
+    tbody.innerHTML = rows.map((e) =>
+      `<tr data-evt-id="${e.id}" tabindex="0" class="${e.id === selectedEventId ? "selected" : ""}"><td class="cell-mono tabular">${e.ts.slice(5)}</td><td><span class="method-tag ${e.m === "POST" ? "post" : ""}" style="margin-right:7px;">${e.m}</span><span class="cell-endpoint">${e.path}</span></td><td><span class="status-pill ${e.st}"><span class="status-dot"></span>${cap(e.st)}</span></td><td style="font-weight:500;">${e.cust}</td><td class="cell-mono">${e.reg}</td><td class="num tabular" style="${e.lat > 250 ? "color:var(--accent-amber-ink);font-weight:600;" : ""}">${e.lat} ms</td><td class="num tabular" style="font-weight:${e.amt > 0 ? "600" : "400"};">${fmtAmt(e.amt)}</td></tr>`
+    ).join("");
+    tbody.querySelectorAll("tr[data-evt-id]").forEach((tr) => {
+      const open = () => openDrawer(tr.dataset.evtId);
+      tr.addEventListener("click", open);
+      tr.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+    });
+    document.querySelectorAll(".sort-btn[data-sort]").forEach((b) => {
+      const active = b.dataset.sort === sortCol; b.classList.toggle("active", active);
+      const a = b.querySelector("[data-arrow]"); if (a) a.textContent = active ? (sortDir === "asc" ? "↑" : "↓") : "";
+    });
+  }
+
+  const syncPills = () => document.querySelectorAll("[data-status]").forEach((p) => p.setAttribute("aria-pressed", String(p.dataset.status === statusFilter)));
+  $("events-search").addEventListener("input", (e) => { searchQuery = e.target.value; renderTable(); });
+  document.querySelectorAll("[data-status]").forEach((p) => p.addEventListener("click", () => { statusFilter = p.dataset.status; syncPills(); renderTable(); notify(); }));
+  $("btn-clear-filters").addEventListener("click", () => { searchQuery = ""; statusFilter = "all"; $("events-search").value = ""; syncPills(); renderTable(); notify(); });
+  document.querySelectorAll(".sort-btn[data-sort]").forEach((b) => b.addEventListener("click", () => {
+    const col = b.dataset.sort;
+    sortDir = sortCol === col ? (sortDir === "desc" ? "asc" : "desc") : (col === "endpoint" || col === "status" ? "asc" : "desc");
+    sortCol = col; renderTable(); notify();
+  }));
+
+  const drawer = $("detail-drawer"), backdrop = $("drawer-backdrop"), copyBtn = $("btn-copy-trace");
+  function openDrawer(id) {
+    const e = eventsData.find((x) => x.id === id); if (!e) return;
+    selectedEventId = id; renderTable();
+    $("drawer-event-id").textContent = e.id; $("drawer-timestamp").textContent = `${e.ts} UTC`;
+    const pill = $("drawer-status-pill"); pill.className = `status-pill ${e.st}`; pill.innerHTML = `<span class="status-dot"></span>${cap(e.st)}`;
+    $("drawer-http").textContent = `HTTP ${e.http}`; $("drawer-latency").textContent = `${e.lat} ms`; $("drawer-amount").textContent = fmtAmt(e.amt); $("drawer-pop").textContent = e.pop;
+    const ph = [["DNS & TLS", e.t[0] + e.t[1], "#60A5FA"], ["Edge Auth", e.t[2], "#2563EB"], ["Compute", e.t[3], "#10B981"], ["Ledger Commit", e.t[4], "#F59E0B"]];
+    const tot = ph.reduce((s, p) => s + p[1], 0) || 1;
+    $("drawer-waterfall").innerHTML = ph.map(([n, v, c]) => `<div class="wf-seg" style="width:${((v / tot) * 100).toFixed(1)}%;background:${c};" title="${n}: ${v} ms"></div>`).join("");
+    $("drawer-wf-legend").innerHTML = ph.map(([n, v, c]) => `<div class="wf-item"><span class="wf-left"><span class="tt-dot" style="background:${c};margin:0;"></span>${n}</span><strong>${v} ms</strong></div>`).join("");
+    $("drawer-metadata").innerHTML = [["Endpoint", `${e.m} ${e.path}`], ["Customer", e.cust], ["Region", e.reg], ["Payment / Rail", e.rail], ["Trace ID", e.trc], ["API Version", "2026-11-01"]].map(([k, v]) => `<div class="kv-row"><span class="kv-k">${k}</span><span class="kv-v">${v}</span></div>`).join("");
+    $("drawer-payload").textContent = JSON.stringify({ id: e.id, object: "telemetry.event", endpoint: e.path, status: e.st, http_code: Number(e.http.slice(0, 3)), latency_ms: e.lat, amount_usd: e.amt, region: e.reg, edge_pop: e.pop, trace_id: e.trc }, null, 2);
+    copyBtn.textContent = "Copy ID"; drawer.classList.add("open"); backdrop.classList.add("open"); drawer.setAttribute("aria-hidden", "false"); notify();
+  }
+  function closeDrawer() {
+    selectedEventId = null; drawer.classList.remove("open"); backdrop.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); renderTable(); notify();
+  }
+  function stepDrawer(delta) { const list = getFiltered(), idx = list.findIndex((x) => x.id === selectedEventId); if (idx >= 0) openDrawer(list[(idx + delta + list.length) % list.length].id); }
+  $("btn-drawer-close").addEventListener("click", closeDrawer); backdrop.addEventListener("click", closeDrawer);
+  $("btn-drawer-prev").addEventListener("click", () => stepDrawer(-1)); $("btn-drawer-next").addEventListener("click", () => stepDrawer(1));
+  copyBtn.addEventListener("click", () => { if (!selectedEventId) return; navigator.clipboard?.writeText(selectedEventId).catch(() => {}); copyBtn.textContent = "Copied"; window.setTimeout(() => { copyBtn.textContent = "Copy ID"; }, 1200); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer.classList.contains("open")) closeDrawer(); });
+
+  renderOverview(); renderTable(); notify();
+})();
+
+;(() => {
+  const apply = p => { if (p) document.documentElement.setAttribute("data-palette", p); };
+  const q = new URLSearchParams(location.search).get("palette");
+  if (q) apply(q);
+  window.addEventListener("message", e => {
+    if (e?.data?.type === "penecho-ui-palette" && typeof e.data.palette === "string") apply(e.data.palette);
+  });
+})();
+</script>
+</body>
+</html>

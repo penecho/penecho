@@ -63,6 +63,7 @@
           draft:q.get('linesDraft') === '1',
           originLine:q.get('linesOriginLine') || '',
           originLabel:q.get('linesOriginLabel') || '',
+          example:q.get('linesExample') || '',
         };
       } catch { return null; }
     }
@@ -78,6 +79,7 @@
         draft:Boolean(input.draft),
         originLine:String(input.originLine || ''),
         originLabel:String(input.originLabel || ''),
+        example:String(input.example || ''),
       };
     }
     return null;
@@ -105,7 +107,7 @@
     return (/^(?:lines|topics)\/([^/]+)\.md$/.exec(target.doc || '') || [])[1] || target.originLine || '';
   }
 
-  function buildIframeSrc(target) {
+  function buildIframeSrc(target, { fresh = false } = {}) {
     const q = new URLSearchParams({
       shell:'1',
       linesProject:target.project,
@@ -117,8 +119,10 @@
     if (target.back) q.set('linesBack', target.back);
     if (target.seed) q.set('linesSeed', target.seed);
     if (target.draft) q.set('linesDraft', '1');
+    if (fresh || target.fresh) q.set('linesFresh', '1');
     if (target.originLine) q.set('linesOriginLine', target.originLine);
     if (target.originLabel) q.set('linesOriginLabel', target.originLabel);
+    if (target.example) q.set('linesExample', target.example);
     return frameSrc(q);
   }
   function frameSrc(q) {
@@ -142,6 +146,7 @@
       setTimeout(() => veil.remove(), 180);
     }
     state.frame?.classList.add('is-ready');
+    window.PenEchoOpening?.ready?.();
   }
 
   // at: where the Canvas will have this picture, so it only has to take its place. Anything else waits a moment (lines.css), so a quick opening shows none of it.
@@ -219,6 +224,8 @@
       fullscreen:document.documentElement.classList.contains('is-desktop-fullscreen'),
       ...historyAvailability(),
     });
+    // linesExample is one-shot so subsequent retries or history moves never re-draw it.
+    if (state.target === target && target.example) state.target = { ...target, example:'' };
   }
 
   function syncChrome() {
@@ -337,6 +344,11 @@
       if (document.hidden) document.addEventListener('visibilitychange', start, { once:true });
       else idle(warm, { timeout:3000 });
     };
+    // Wait until the startup opening has faded out so pre-warming the hidden Canvas never blocks Scene 2.
+    if (document.getElementById('peOpening') && typeof window.PenEchoOpening?.after === 'function') {
+      window.PenEchoOpening.after(() => setTimeout(start, 150));
+      return;
+    }
     setTimeout(start, WARM_AFTER_MS);
   }
 
@@ -359,7 +371,8 @@
     if (!target.back && state.lastRouteBeforeCanvas && !parseCanvasHash(state.lastRouteBeforeCanvas)) {
       target.back = state.lastRouteBeforeCanvas.replace(/^#/, '');
     }
-    targetCache.set(cacheKey(target.project, target.source), { ...target });
+    const storedTarget = { ...target, example:'' };
+    targetCache.set(cacheKey(target.project, target.source), storedTarget);
 
     // Close any open Settings modal before revealing the Canvas.
     const droppedSettings = Boolean(typeof settingsUp === 'function' && settingsUp() && typeof dropSettingsModal === 'function');
@@ -381,7 +394,7 @@
     if (typeof HOSTED !== 'undefined' && HOSTED && !HOSTED.shared && target.project && target.project !== HOSTED.key && typeof hostedRekey === 'function') {
       hostedRekey(target.project);
     }
-    if (typeof summaryOf === 'function' && summaryOf(target.project)) {
+    if (typeof summaryOf === 'function' && (summaryOf(target.project) || target.project === 'my-canvases')) {
       S.cur = target.project;
     }
     applyShellVisibility(true, target.draft);
@@ -391,12 +404,12 @@
     const h = canvasHashFor(target);
     if (pushHistory || replaceHistory) {
       S.hashWrite = h;
-      if (replaceHistory || location.hash === h) history.replaceState({ canvasTarget:target }, '', h);
-      else history.pushState({ canvasTarget:target }, '', h);
+      if (replaceHistory || location.hash === h) history.replaceState({ canvasTarget:storedTarget }, '', h);
+      else history.pushState({ canvasTarget:storedTarget }, '', h);
     }
     if (typeof hostedAddress === 'function') hostedAddress();
 
-    if (sameCanvas && !seeded) {
+    if (sameCanvas && !seeded && !target.example) {
       clearVeil();
       if (droppedSettings) postToFrame({ action:'sync-settings' });
       syncChrome();
@@ -410,7 +423,7 @@
       // A picture that is handed over needs the page there to take it: it is asked to open once it has started.
       const take = Boolean(state.handed?.picture);
       state.askedKey = take ? '' : keyOf(target);
-      makeFrame(take ? frameSrc(new URLSearchParams({ shell:'1', warm:'1' })) : buildIframeSrc(target), target.title || 'Canvas');
+      makeFrame(take ? frameSrc(new URLSearchParams({ shell:'1', warm:'1' })) : buildIframeSrc(target, { fresh:Boolean(fresh || target.fresh) }), target.title || 'Canvas');
       state.veilTimer = setTimeout(clearVeil, MAX_COLD_MS);
     } else {
       state.frame.title = target.title || 'Canvas';

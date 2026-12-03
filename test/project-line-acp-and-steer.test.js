@@ -11,7 +11,8 @@ const { PassThrough } = require("node:stream");
 const { parseHTML } = require("./helpers/dom.js");
 
 const { createAgents } = require("../src/server/project-lines/agents.js");
-const { parseAcpUpdate, flushAcpState } = require("../src/server/project-lines/activity.js");
+const { parseAcpUpdate, flushAcpState, parseAntigravityRetry } = require("../src/server/project-lines/activity.js");
+const { parseAntigravityStep } = require("../src/server/project-lines/antigravity-sessions.js");
 const { AcpServer, runAcpTurn, steerAcpTurn, acpPromptOutcome } = require("../src/server/project-lines/acp-server.js");
 const { createAgentCheck } = require("../src/server/project-lines/agent-check.js");
 const { Service } = require("../src/server/project-lines/service.js");
@@ -628,39 +629,39 @@ test("Antigravity ACP records per-step transcript usage live and on finish, comp
         } else if (msg.method === "session/prompt") {
           const now = new Date().toISOString();
           if (which === 1) {
-            // Work 1: 2 steps growing to 120k context (sum 140k, last step 120k -> over 60k limit so Work 2 starts fresh)
+            // Work 1: 2 steps growing to 150k context (sum 170k, last step 150k -> over Gemini 140k limit so Work 2 starts fresh)
             const rows = [
               { step_index:1, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:20000, cache_read_tokens:0, output_tokens:500, tool_calls:[{ name:"read_file", args:{ Path:'"/repo/main.js"' } }] },
               { step_index:2, type:"GENERIC", status:"DONE", created_at:now, content:"x".repeat(400) },
-              { step_index:3, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:100000, cache_read_tokens:20000, output_tokens:700 },
+              { step_index:3, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:130000, cache_read_tokens:20000, output_tokens:700 },
             ];
             const fullRows = [rows[0], { ...rows[1], content:"x".repeat(4400) }, rows[2]];
             writeTranscript(sid, rows, fullRows);
             c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"usage_update", used:20500, size:1048576 } } })}\n`);
             c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"agent_message_chunk", content:{ type:"text", text:"Work 1 done." } } } })}\n`);
-            c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ stopReason:"end_turn", usage:{ inputTokens:120000, cachedReadTokens:20000, cachedWriteTokens:0, outputTokens:1200, thoughtTokens:800, totalTokens:141200 } } })}\n`);
+            c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ stopReason:"end_turn", usage:{ inputTokens:150000, cachedReadTokens:20000, cachedWriteTokens:0, outputTokens:1200, thoughtTokens:800, totalTokens:171200 } } })}\n`);
           } else if (which === 2) {
-            // Work 2: fresh start with 3 small steps (15k -> 20k -> 25k, last step 25k < 60k so Work 3 continues!)
+            // Work 2: fresh start with 3 steps (15k -> 50k -> 85k, last step 85k < 140k even though sum is 150k >= 140k, so Work 3 continues!)
             const rows = [
               { step_index:1, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:15000, cache_read_tokens:0, output_tokens:400, tool_calls:[{ name:"read_file", args:{ Path:'"/repo/main.js"' } }] },
               { step_index:2, type:"GENERIC", status:"DONE", created_at:now, content:"x".repeat(400) },
-              { step_index:3, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:5000, cache_read_tokens:15000, output_tokens:300 },
-              { step_index:4, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:5000, cache_read_tokens:20000, output_tokens:300 },
+              { step_index:3, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:35000, cache_read_tokens:15000, output_tokens:300 },
+              { step_index:4, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:35000, cache_read_tokens:50000, output_tokens:300 },
             ];
             const fullRows = [rows[0], { ...rows[1], content:"x".repeat(2200) }, rows[2], rows[3]];
             writeTranscript(sid, rows, fullRows);
             c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"usage_update", used:15400, size:1048576 } } })}\n`);
             c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"agent_message_chunk", content:{ type:"text", text:"Work 2 done." } } } })}\n`);
-            c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ stopReason:"end_turn", usage:{ inputTokens:25000, cachedReadTokens:35000, cachedWriteTokens:0, outputTokens:1000, thoughtTokens:500, totalTokens:61000 } } })}\n`);
+            c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ stopReason:"end_turn", usage:{ inputTokens:85000, cachedReadTokens:65000, cachedWriteTokens:0, outputTokens:1000, thoughtTokens:500, totalTokens:151000 } } })}\n`);
           } else if (which === 3) {
-            // Work 3: resumes agy-sess-2 (because Work 2's real last request was 25k < 60k, even though Work 2's sum was 60k!)
+            // Work 3: resumes agy-sess-2 (because Work 2's real last request was 85k < 140k, even though Work 2's sum was 150k!)
             const dir = path.join(agyHome, "brain", sid, ".system_generated", "logs");
-            const appended = JSON.stringify({ step_index:6, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:3000, cache_read_tokens:25000, output_tokens:200 }) + "\n";
+            const appended = JSON.stringify({ step_index:6, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-xhigh", input_tokens:3000, cache_read_tokens:85000, output_tokens:200 }) + "\n";
             fs.appendFileSync(path.join(dir, "transcript.jsonl"), appended);
             fs.appendFileSync(path.join(dir, "transcript_full.jsonl"), appended);
-            c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"usage_update", used:28200, size:1048576 } } })}\n`);
+            c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"usage_update", used:88200, size:1048576 } } })}\n`);
             c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"agent_message_chunk", content:{ type:"text", text:"Work 3 resumed cleanly." } } } })}\n`);
-            c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ stopReason:"end_turn", usage:{ inputTokens:3000, cachedReadTokens:25000, cachedWriteTokens:0, outputTokens:200, thoughtTokens:50, totalTokens:28200 } } })}\n`);
+            c.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ stopReason:"end_turn", usage:{ inputTokens:3000, cachedReadTokens:85000, cachedWriteTokens:0, outputTokens:200, thoughtTokens:50, totalTokens:88200 } } })}\n`);
           }
         }
       });
@@ -678,37 +679,37 @@ test("Antigravity ACP records per-step transcript usage live and on finish, comp
   const s1 = Tokens.summary(ev1);
   assert.equal(ev1.attempts[0].sessionId, "agy-sess-1");
   assert.equal(s1.requests, 2);
-  assert.equal(s1.inputTokens, 140000);
+  assert.equal(s1.inputTokens, 170000);
   assert.equal(s1.outputTokens, 1200, "thoughtTokens not double-counted");
-  assert.equal(s1.lastRequest.input, 120000, "lastRequest is step 3 context, not whole-Work sum");
+  assert.equal(s1.lastRequest.input, 150000, "lastRequest is step 3 context, not whole-Work sum");
   assert.equal(ev1.attempts[0].reads[0].c, 4400, "settled reads come from transcript_full.jsonl");
 
-  // Ask 2 -> autoMode sees 120k >= 60k, starts fresh Work 2
+  // Ask 2 -> autoMode sees 150k >= 140k, starts fresh Work 2
   const ask2 = await service.saveUnsent(project, { topic:created.slug, text:"Second task" });
   await service.runUnsent(project, created.slug, { step:ask2.step, agent:"antigravity" });
   await until(() => !service.runs.size && !service.finishing.size && F.parseLine(service.readDoc(project, created.slug)).steps.filter(s => s.kind === "work").length === 2 && F.parseLine(service.readDoc(project, created.slug)).status === "done", "Work 2 finished");
 
-  assert.equal(resumedIds[1], null, "Work 2 started fresh because Work 1 last context was 120k >= 60k");
+  assert.equal(resumedIds[1], null, "Work 2 started fresh because Work 1 last context was 150k >= 140k");
   const lineAfter2 = service.stateOf(project).lines.find(l => l.slug === created.slug);
   const w2Station = lineAfter2.stations.find(s => s.id === "work-2");
   assert.equal(w2Station.tokens.requests, 3);
   assert.equal(w2Station.tokens.startup.status, "compared");
-  assert.equal(w2Station.tokens.startup.baseline.input, 120000);
+  assert.equal(w2Station.tokens.startup.baseline.input, 150000);
   assert.equal(w2Station.tokens.startup.first.input, 15000);
   assert.equal(w2Station.tokens.startup.cost.rereadTokens, 1000, "re-read of /repo/main.js counted accurately from transcript_full.jsonl");
   assert.ok(w2Station.tokens.startup.cost.costPercent > 0, "Work 2 reports positive savings instead of distorted aggregate cost");
 
-  // Ask 3 -> Work 2's real last request was 25k (< 60k), even though Work 2's total input was 60k!
+  // Ask 3 -> Work 2's real last request was 85k (< 140k), even though Work 2's total input was 150k!
   // So autoMode continues Work 2's session, and Work 3 only counts its own step 6 (never Work 2's steps 1..4).
   const ask3 = await service.saveUnsent(project, { topic:created.slug, text:"Quick follow-up" });
   await service.runUnsent(project, created.slug, { step:ask3.step, agent:"antigravity" });
   await until(() => !service.runs.size && !service.finishing.size && F.parseLine(service.readDoc(project, created.slug)).steps.filter(s => s.kind === "work").length === 3 && F.parseLine(service.readDoc(project, created.slug)).status === "done", "Work 3 finished");
 
-  assert.equal(resumedIds[2], "agy-sess-2", "autoMode continued because real last context (25k) < 60k even though sum was 60k");
+  assert.equal(resumedIds[2], "agy-sess-2", "autoMode continued because real last context (85k) < 140k even though sum was 150k");
   const ev3 = service.tokensOfDetail(project, F.detailPath(created.slug, "work-3"));
   const s3 = Tokens.summary(ev3);
   assert.equal(s3.requests, 1, "resumed Work 3 only counted its own step 6, never Work 2's steps");
-  assert.equal(s3.inputTokens, 28000);
+  assert.equal(s3.inputTokens, 88000);
   assert.equal(s3.lastRequest.requestId, "agy-sess-2:6");
 
   // Also verify backfillAntigravityTokens upgrades a legacy saved ACP aggregate record on disk.
@@ -718,13 +719,13 @@ test("Antigravity ACP records per-step transcript usage live and on finish, comp
     attempts:[{
       id:ev1.attempts[0].id, agent:"antigravity", config:ev1.attempts[0].config, sessionId:"", resumed:false,
       startedAt:ev1.attempts[0].startedAt, endedAt:ev1.attempts[0].endedAt, model:"gemini-4-neon",
-      requests:[{ id:"acp:agy-sess-1:4", model:"gemini-4-neon", at:ev1.attempts[0].endedAt, inputTokens:140000, outputTokens:2000, cacheReadInputTokens:20000, cacheWriteInputTokens:0 }],
-      events:[{ at:ev1.attempts[0].endedAt, inputTokens:140000, outputTokens:2000, cacheReadInputTokens:20000, cacheWriteInputTokens:0 }],
+      requests:[{ id:"acp:agy-sess-1:4", model:"gemini-4-neon", at:ev1.attempts[0].endedAt, inputTokens:170000, outputTokens:2000, cacheReadInputTokens:20000, cacheWriteInputTokens:0 }],
+      events:[{ at:ev1.attempts[0].endedAt, inputTokens:170000, outputTokens:2000, cacheReadInputTokens:20000, cacheWriteInputTokens:0 }],
       reads:[{ q:0, k:[], c:0 }],
-      totals:{ inputTokens:140000, outputTokens:2000, cacheReadInputTokens:20000, cacheWriteInputTokens:0 },
+      totals:{ inputTokens:170000, outputTokens:2000, cacheReadInputTokens:20000, cacheWriteInputTokens:0 },
       source:"antigravity prompt usage", complete:false,
     }],
-    startup:{ status:"unavailable", reason:"No earlier conversation", baseline:null, first:{ requestId:"acp:agy-sess-1:4", input:140000, model:"gemini-4-neon", agent:"antigravity", at:ev1.attempts[0].endedAt }, difference:null },
+    startup:{ status:"unavailable", reason:"No earlier conversation", baseline:null, first:{ requestId:"acp:agy-sess-1:4", input:170000, model:"gemini-4-neon", agent:"antigravity", at:ev1.attempts[0].endedAt }, difference:null },
   };
   service.store.writeText(project, F.detailPath(created.slug, "work-1").replace(/\.md$/, ".tokens.json"), JSON.stringify(legacyEv1));
   assert.equal(Tokens.summary(service.tokensOfDetail(project, F.detailPath(created.slug, "work-1"))).lastRequest, null, "legacy aggregate record has no lastRequest before backfill");
@@ -732,7 +733,7 @@ test("Antigravity ACP records per-step transcript usage live and on finish, comp
   const upgraded1 = service.tokensOfDetail(project, F.detailPath(created.slug, "work-1"));
   const upgradedSummary1 = Tokens.summary(upgraded1);
   assert.equal(upgradedSummary1.requests, 2, "backfillAntigravityTokens upgraded legacy record to real per-step requests");
-  assert.equal(upgradedSummary1.lastRequest.input, 120000);
+  assert.equal(upgradedSummary1.lastRequest.input, 150000);
   assert.equal(upgradedSummary1.outputTokens, 1200, "double-counted thoughtTokens fixed by transcript backfill");
 });
 
@@ -1021,4 +1022,173 @@ test("Antigravity supports switching between ACP (default) and stream-json via p
   assert.equal(oldRow.transport.default, "stream-json");
   assert.equal(oldRow.transport.acpSupported, false);
   assert.match((await oldCheck.pickTransport("antigravity", "acp")).error, /does not support ACP/i);
+});
+
+// =========================================================================
+// 11. Antigravity ACP mid-turn token-limit discard/retry visibility, billed ERROR step tokens,
+//     thinking `now` reset, and live quiet-output footer indicator (PE-1553)
+// =========================================================================
+test("Antigravity ACP surfaces discarded token-limit retries live, counts billed ERROR step tokens, clears stale tool `now` on thought chunks, and shows quiet duration in liveFooterText", async t => {
+  // Unit checks for parseAntigravityRetry & parseAntigravityStep
+  const r1 = parseAntigravityRetry("Error: A response attempt was discarded because it exceeded the output token limit\nPlease provide a shorter response\nRetries remaining: 3");
+  assert.equal(r1?.kind, "retry");
+  assert.equal(r1?.attempt, 2);
+  assert.equal(r1?.of, 4);
+  assert.equal(r1?.text, "A response attempt was discarded because it exceeded the output token limit. Trying again (2 of 4).");
+  const r2 = parseAntigravityRetry("A response attempt was discarded because it exceeded the output token limit\nPlease provide a shorter response\nRetries remaining: 2");
+  assert.equal(r2?.attempt, 3);
+  assert.equal(r2?.of, 4);
+  assert.equal(parseAntigravityRetry("A response attempt was discarded\nRetries remaining: 0"), null);
+  assert.equal(parseAntigravityRetry("Rate limit reached"), null);
+
+  const nonTerminalStep = parseAntigravityStep(JSON.stringify({
+    step_index:27, source:"SYSTEM", type:"ERROR_MESSAGE", status:"DONE", created_at:"2026-12-03T05:21:07Z",
+    error:"A response attempt was discarded because it exceeded the output token limit\nPlease provide a shorter response\nRetries remaining: 3",
+  }));
+  assert.equal(nonTerminalStep.changes.length, 1);
+  assert.equal(nonTerminalStep.changes[0].add?.kind, "retry");
+  assert.equal(nonTerminalStep.changes[0].failed, undefined, "mid-turn retry ERROR_MESSAGE must not mark external conversation failed");
+
+  const terminalStep = parseAntigravityStep(JSON.stringify({
+    step_index:28, source:"MODEL", type:"ERROR_MESSAGE", status:"ERROR", created_at:"2026-12-03T05:22:00Z",
+    error:"Rate limit reached",
+  }));
+  assert.equal(terminalStep.changes[0].failed, "Rate limit reached");
+
+  // End-to-end ACP run reproducing PE-1537 Work 4
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pe-agy-acp-retry-"));
+  const stateDir = path.join(root, "state"), docsDir = path.join(root, "docs"), agyHome = path.join(root, "agy-cli");
+  fs.mkdirSync(stateDir, { recursive:true });
+  const sid = "agy-retry-sess-1";
+  const txDir = path.join(agyHome, "brain", sid, ".system_generated", "logs");
+  fs.mkdirSync(txDir, { recursive:true });
+  const appendTx = rows => {
+    const body = rows.map(r => JSON.stringify(r)).join("\n") + "\n";
+    fs.appendFileSync(path.join(txDir, "transcript.jsonl"), body);
+    fs.appendFileSync(path.join(txDir, "transcript_full.jsonl"), body);
+  };
+
+  let acpChild = null;
+  let promptId = null;
+  const fakeAgents = {
+    available:() => [{ id:"antigravity", available:true, runs:true, name:"Antigravity" }],
+    nameOf:() => "Antigravity",
+    classifier:() => null,
+    command:(_id, opts) => ({
+      command:"agy",
+      args:["acp", "--dangerously-skip-permissions"],
+      cwd:opts.workdir,
+      protocol:"acp",
+      acp:{ agent:"antigravity", cwd:opts.workdir, resume:opts.resume || null, additionalDirectories:[opts.docs], model:"gemini-4-neon", effort:"high", mode:"", autoApprovePermissions:true },
+      dialect:"antigravity",
+      steerMode:"live",
+    }),
+  };
+  const service = new Service({
+    directory:stateDir,
+    agents:fakeAgents,
+    autoWatch:false,
+    conversations:{ env:{ ...process.env, HOME:root, ANTIGRAVITY_CLI_HOME:agyHome }, home:root },
+    spawnFn:() => {
+      acpChild = makeFakeChild(98910);
+      acpChild.on("rpc-in", msg => {
+        if (msg.method === "initialize") {
+          acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ protocolVersion:1, agentCapabilities:{ sessionCapabilities:{ resume:{}, close:{} } } } })}\n`);
+        } else if (msg.method === "session/new") {
+          acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ sessionId:sid, configOptions:[{ id:"model", category:"model", currentValue:"gemini-4-neon" }] } })}\n`);
+        } else if (msg.method === "session/set_config_option") {
+          acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:msg.id, result:{ configOptions:[{ id:"model", category:"model", currentValue:"gemini-4-neon" }] } })}\n`);
+        } else if (msg.method === "session/prompt") {
+          promptId = msg.id;
+          const now = new Date().toISOString();
+          appendTx([
+            { step_index:0, type:"USER_INPUT", source:"USER_EXPLICIT", status:"DONE", created_at:now, content:"redesign quick start" },
+            { step_index:1, type:"PLANNER_RESPONSE", status:"DONE", created_at:now, model:"gemini-4-neon-high", input_tokens:10000, cache_read_tokens:0, output_tokens:250, tool_calls:[{ name:"read_file", args:{ Path:"/repo/orchestrator.js" } }] },
+          ]);
+          acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"tool_call", toolCallId:"tc_1", name:"read_file", args:{ Path:"/repo/orchestrator.js" }, status:"in_progress", kind:"read" } } })}\n`);
+          acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"tool_call_update", toolCallId:"tc_1", name:"read_file", args:{ Path:"/repo/orchestrator.js" }, status:"completed", kind:"read", content:[{ type:"content", content:{ type:"text", text:"const x = 1;" } }] } } })}\n`);
+          acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"usage_update", used:10250, size:1048576 } } })}\n`);
+        }
+      });
+      return acpChild;
+    },
+  });
+  t.after(() => { service.runs.clear(); service.close(); fs.rmSync(root, { recursive:true, force:true }); });
+
+  const project = service.store.create({ name:"AgyRetryLive", docsPath:docsDir });
+  project.defaultAgent = "antigravity"; service.store.save();
+  const created = await service.createTopic(project, { text:"Redesign quick start", agent:"antigravity", kinds:["ask", "work"], start:true });
+
+  await until(() => service.activityOf(project, created.slug, 0).rows.some(r => r.kind === "tool" && r.state === "done"), "read_file completed");
+  assert.equal(service.activityOf(project, created.slug, 0).now, "Reading orchestrator.js");
+
+  // 1. Thought chunk arrives after completed tool -> `now` switches from stale "Reading orchestrator.js" to "Thinking"
+  acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"agent_thought_chunk", content:{ type:"text", text:"Comparing inline header layouts.\n\n" } } } })}\n`);
+  await until(() => service.activityOf(project, created.slug, 0).now === "Thinking", "thought chunk resets stale tool now to Thinking");
+
+  // 2. Attempt 1 overflows 262,144 output tokens: usage_update arrives slightly BEFORE transcript.jsonl flushes on disk
+  acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"usage_update", used:372029, size:1048576 } } })}\n`);
+  setTimeout(() => {
+    const now2 = new Date().toISOString();
+    appendTx([
+      { step_index:2, type:"PLANNER_RESPONSE", status:"ERROR", error:"response exceeded the output token limit", created_at:now2, model:"gemini-4-neon-high", input_tokens:3640, cache_read_tokens:106245, output_tokens:262144, thinking:"Comparing inline header layouts." },
+      { step_index:3, source:"SYSTEM", type:"ERROR_MESSAGE", status:"DONE", created_at:now2, error:"A response attempt was discarded because it exceeded the output token limit\nPlease provide a shorter response\nRetries remaining: 3", content:"Error: A response attempt was discarded because it exceeded the output token limit\nPlease provide a shorter response\nRetries remaining: 3" },
+    ]);
+  }, 60);
+
+  await until(() => service.activityOf(project, created.slug, 0).rows.some(r => r.kind === "retry"), "live retry row surfaced after delayed transcript flush");
+  const liveSnap = service.activityOf(project, created.slug, 0);
+  const thinkIdx = liveSnap.rows.findIndex(r => r.kind === "say" && r.thinking && /Comparing inline header layouts/.test(r.text || ""));
+  const retryIdx = liveSnap.rows.findIndex(r => r.kind === "retry");
+  assert.ok(thinkIdx >= 0 && thinkIdx < retryIdx, "discarded attempt's thought block flushed before the retry row");
+  assert.equal(liveSnap.rows[retryIdx].text, "A response attempt was discarded because it exceeded the output token limit. Trying again (2 of 4).");
+  assert.match(liveSnap.now, /exceeded the output token limit\. Trying again \(2 of 4\)/, "Work now reflects active retry reason");
+  assert.ok(liveSnap.heardAt > 0, "activityOf exposes heardAt for live quiet tracking");
+
+  // Live in-memory token evidence already counts the 262,144 output tokens of the status:"ERROR" planner step
+  const liveRun = service.runs.get(service.key(project, created.slug));
+  assert.equal(liveRun.tokenAttempt.totals.outputTokens, 250 + 262144, "live token totals include discarded ERROR step output tokens");
+
+  // 3. Attempt 2 succeeds cleanly -> settled token evidence keeps all 3 steps (including Step 2's 262,144 output tokens)
+  const now3 = new Date().toISOString();
+  appendTx([
+    { step_index:4, type:"PLANNER_RESPONSE", status:"DONE", created_at:now3, model:"gemini-4-neon-high", input_tokens:2075, cache_read_tokens:107872, output_tokens:1200, content:"Updated Quick Start design cleanly." },
+  ]);
+  acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", method:"session/update", params:{ sessionId:sid, update:{ sessionUpdate:"agent_message_chunk", content:{ type:"text", text:"Updated Quick Start design cleanly." } } } })}\n`);
+  acpChild.stdout.write(`${JSON.stringify({ jsonrpc:"2.0", id:promptId, result:{ stopReason:"end_turn", usage:{ inputTokens:15715, cachedReadTokens:214117, cachedWriteTokens:0, outputTokens:263594, thoughtTokens:4000, totalTokens:493426 } } })}\n`);
+
+  await until(() => !service.runs.size && !service.finishing.size && F.parseLine(service.readDoc(project, created.slug)).status === "done", "Work finished cleanly after retry");
+  const settled = Tokens.summary(service.tokensOfDetail(project, F.detailPath(created.slug, "work-1")));
+  assert.equal(settled.requests, 3, "settled per-step requests include Step 1, Step 2 (ERROR), and Step 4 (DONE)");
+  assert.equal(settled.outputTokens, 250 + 262144 + 1200);
+  assert.equal(settled.inputTokens, 10000 + (3640 + 106245) + (2075 + 107872));
+
+  // 4. UI liveFooterText shows quiet duration after >=3m of silence (and stays plain under 3m or while a tool is running)
+  const { document, window } = parseHTML('<html><body><div id="view"></div></body></html>');
+  const read = name => fs.readFileSync(path.join(__dirname, "../public/lines", name + ".js"), "utf8");
+  const c = vm.createContext({
+    document, window, console, navigator:{ platform:"Mac" }, location:{ hash:"#p/line/one" },
+    ACT:{}, SEND:{}, HOSTED:false, EMBED:null, STATE_COLOR:{}, LINE_STATUS:require("../public/lines/line-status.js"),
+    localStorage:{ getItem:() => null }, sessionStorage:{ getItem:() => null, setItem() {}, removeItem() {} },
+    addEventListener() {}, requestAnimationFrame:fn => fn(),
+    $: (sel, r = document) => r.querySelector(sel), $$: (sel, r = document) => [...r.querySelectorAll(sel)],
+    esc:s => String(s ?? ""), ic:() => "", av:() => "", reducedMotion:() => true, toast:() => {}, nowWhen:() => "",
+    can:() => true, availableAgents:() => [], agentInfo:id => ({ id, name:id, color:"#333", mono:"Ag" }), openQuestions:() => [], canStop:() => true,
+  });
+  vm.runInContext(read("state"), c);
+  vm.runInContext(read("composer"), c);
+  vm.runInContext(read("line"), c);
+
+  const baseAt = 1_700_000_000_000;
+  const doneToolRows = [{ kind:"tool", state:"done", verb:"Read", target:"/repo/orchestrator.js" }];
+  const retryRows = [...doneToolRows, { kind:"retry", text:"A response attempt was discarded because it exceeded the output token limit. Trying again (2 of 4)." }];
+  const runningToolRows = [{ kind:"tool", state:"running", verb:"Ran", summary:"Running tests", target:"npm test" }];
+
+  assert.equal(c.liveFooterText(doneToolRows, { workdir:"/repo" }, { heardAt:baseAt, now:"Thinking" }, { id:"work-1" }, false, baseAt + 2 * 60000), "Thinking…");
+  assert.equal(c.liveFooterText(doneToolRows, { workdir:"/repo" }, { heardAt:baseAt, now:"Thinking" }, { id:"work-1" }, false, baseAt + 17 * 60000), "Thinking… · no new output for 17m");
+  assert.equal(
+    c.liveFooterText(retryRows, { workdir:"/repo" }, { heardAt:baseAt, now:"Thinking" }, { id:"work-1" }, false, baseAt + 17 * 60000),
+    "A response attempt was discarded because it exceeded the output token limit. Trying again (2 of 4). · no new output for 17m",
+  );
+  assert.equal(c.liveFooterText(runningToolRows, { workdir:"/repo" }, { heardAt:baseAt, now:"Running tests" }, { id:"work-1" }, false, baseAt + 17 * 60000), "Ran · npm test");
 });

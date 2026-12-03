@@ -65,6 +65,9 @@ let serverLog = ""; server.stdout.on("data", d => { serverLog += d; }); server.s
     await until(() => plain.evaluate(() => Boolean(document.querySelector("#railAccount"))), "the sidebar");
     await wait(400);
     check("no bridge: the sidebar has no update hint", await plain.evaluate(() => !document.querySelector("#railUpdate")?.innerHTML));
+    await plain.evaluate(() => { location.hash = "#settings/general"; });
+    await until(() => plain.evaluate(() => Boolean(document.querySelector("#sysTab-general"))), "the Settings window");
+    check("no bridge: Settings has no Check for updates", await plain.evaluate(() => !document.querySelector("#sysCheckUpdates")));
     await plain.close();
 
     // ---------- In the desktop app ----------
@@ -140,15 +143,27 @@ let serverLog = ""; server.stdout.on("data", d => { serverLog += d; }); server.s
     await until(() => page.evaluate(() => Boolean(document.querySelector(".sys-update-row"))), "the About row");
     const about = () => page.evaluate(() => { const r = document.querySelector(".sys-update-row"); return { title:r.querySelector("strong").textContent, note:r.querySelector("small").textContent, buttons:[...r.querySelectorAll(".sys-acts > *")].map(b => b.textContent.trim()) }; });
     let a = await about();
-    check("About: version and Restart to update", a.title === "PenEcho 1.5.0" && a.note === "Version 1.6.0 is ready to install." && a.buttons.join("|") === "What’s new|Restart to update|Changelog", JSON.stringify(a));
+    check("About: version and Restart to update", a.title === "PenEcho 1.5.0" && a.note === "Version 1.6.0 is ready to install." && a.buttons.join("|") === "What’s new|Restart to update|Changelog|Send feedback", JSON.stringify(a));
     check("About: the old fixed version row is gone", await page.evaluate(() => ![...document.querySelectorAll("#sysPanel strong")].some(s => s.textContent === "PenEcho 1.5.0" && !s.closest(".sys-update-row"))));
     await page.locator("#sysPanel").screenshot({ path:path.join(shots, "5-about-ready.png") });
     await push({ status:"up-to-date", version:"1.5.0", ready:false, updateAvailable:false });
     a = await about();
-    check("About follows the state: up to date, Check for updates", a.note === "You have the latest version." && a.buttons.join("|") === "Check for updates|Changelog", JSON.stringify(a));
+    check("About follows the state: up to date, Check for updates", a.note === "You have the latest version." && a.buttons.join("|") === "Check for updates|Changelog|Send feedback", JSON.stringify(a));
     await page.click(".sys-update-row [data-act='update-check']");
     check("Check for updates asks the app", (await calls()).at(-1) === "check");
     check("the sidebar hint left with the update", (await hint()) === null);
+
+    // ---------- Settings' left panel: Check for updates under App ----------
+    const navItem = () => page.evaluate(() => { const b = document.querySelector("#sysCheckUpdates"); return b && { text:b.textContent.trim(), group:b.closest(".sysm-group")?.querySelector(".sysm-group-label")?.textContent, last:b === b.parentElement.lastElementChild, badge:b.querySelector("em")?.textContent || "" }; });
+    let n = await navItem();
+    check("left panel: Check for updates ends the App group", n?.text === "Check for updates" && n.group === "App" && n.last && !n.badge, JSON.stringify(n));
+    await page.locator(".sysm-nav").screenshot({ path:path.join(shots, "6-settings-check-updates.png") });
+    await push({ status:"available", version:"1.6.0", updateAvailable:true });
+    await until(async () => (await navItem())?.badge === "v1.6.0", "the found version beside Check for updates");
+    check("left panel: a found update shows its version", true);
+    await page.click("#sysCheckUpdates");
+    check("left panel: Check for updates opens the update window", (await calls()).at(-1) === "showWindow");
+    check("left panel: the Settings tab stays as it was", await page.evaluate(() => document.querySelector("#sysTab-general")?.getAttribute("aria-selected") === "true"));
 
     check("no page errors", errors.length === 0, errors.join(" | "));
   } catch (error) {

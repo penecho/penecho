@@ -172,7 +172,7 @@ test("home and line composers hide output buttons inside + and show only an acti
 
   ctx.ACT["cmp-plus"](form.querySelector(".cmp-plus"));
   assert.deepEqual(Array.from(plusMenu.filter(i => !i.sep), i => i.label), [
-    "Add images or files", "Add new canvas", "Diagram", "Explorer", "Slides", "Note card", "MeetCue",
+    "Add images or files", "Add new canvas", "Diagram", "Explorer", "Slides", "Note card", "UI Design", "MeetCue",
   ]);
 
   plusMenu.find(i => i.label === "Diagram").fn();
@@ -215,7 +215,7 @@ test("penecho.ai offers no Slides: not in +, not as a choice again, and an old S
   ctx.syncComposer(form);
   ctx.ACT["cmp-plus"](form.querySelector(".cmp-plus"));
   assert.deepEqual(Array.from(plusMenu.filter(i => !i.sep), i => i.label), [
-    "Add images or files", "Add new canvas", "Diagram", "Explorer", "Note card", "MeetCue",
+    "Add images or files", "Add new canvas", "Diagram", "Explorer", "Note card", "UI Design", "MeetCue",
   ]);
   ctx.chooseMake(form, "slides");
   assert.deepEqual([...form.querySelectorAll(".cmp-chip")], [], "Slides cannot be chosen another way either");

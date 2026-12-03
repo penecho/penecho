@@ -58,8 +58,8 @@
       大きな仕事を分割し、実タスクの評価とモデル価格をもとに各パートを最も得な Agent に割り当て、完了した実行から学んで低コストのまま品質を保ちます。
     </td>
     <td width="50%" valign="top">
-      <strong>4. インタラクティブな AI Canvas</strong><br><br>
-      クリックできるプロトタイプを操作し、画像に直接注釈や編集を加え、Canvas 上で AI と視覚的に作業できます。Agent はプロンプトと一緒にあなたの描き込みを見て、その場で更新します。
+      <strong>4. インタラクティブな AI Canvas とテンプレート</strong><br><br>
+      組み込みテンプレートから UI デザイン、5 枚構成の PPT スライド、図表、クリックできるプロトタイプを生成。Canvas 上の画像に直接描き込めば、Agent はプロンプトと一緒に見てその場で更新します。
     </td>
   </tr>
 </table>
@@ -100,7 +100,7 @@ Claude Code、Codex、OpenCode、Antigravity、Kimi、Pi、DeepSeek Harness、om
 
 アクセスコードを設定し、プロジェクトフォルダーを開いて、**設定 → Agents** からお使いの Agent を追加します。すでに契約中の Agent プラン、ご自身の API キー、または PenEcho モデルを利用できます。
 
-1.5.1 の新機能：Line ごとのデスクトップ内蔵ブラウザ、既定でオンになり記憶される Orchestrator 付きのクイックスタート、複数コードフォルダ対応プロジェクト、Work 単位の停止と即時アーカイブ、プロジェクトへのコピーとドキュメントフォルダーごとの既読マーク、Work 結果の LaTeX、Windows DeepSeek Harness の検出と Antigravity の ACP/stream-json 選択、Canvas 閲覧モードと Cloud および Canvas/MCP の改善、大規模プロジェクトの高速読み込み。詳しくは [変更履歴](../../CHANGELOG.md#151) をご覧ください。
+1.5.1 の新機能：20 種類の UI デザインテンプレートと 13 種類の 5 枚 PPT テンプレート（各 4 カラーパレット）＆ライブショーケースを備えた新しいクイックスタート `+` ギャラリー、Line ごとのデスクトップ内蔵ブラウザ、既定でオンの Orchestrator と複数コードフォルダ対応プロジェクト、統合されたプロジェクトホームと即時表示のインタラクティブ Canvas サンプル、Windows システムトレイ常駐と設定からの更新確認、Work 単位の停止、プロジェクトへのコピーと Line レールの Agent アバター、Work 結果の LaTeX、Windows DeepSeek Harness 検出と Antigravity ACP/stream-json 選択、Canvas 閲覧モードと刷新されたトップバー、大規模プロジェクトの高速読み込み。詳しくは [変更履歴](../../CHANGELOG.md#151) をご覧ください。
 
 ### ソースから実行する
 

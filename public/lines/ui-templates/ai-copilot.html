@@ -1,0 +1,547 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="warm-stone">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Looma — Reasoning Workbench &amp; Artifact Canvas</title>
+<style>
+:root,html[data-palette="warm-stone"]{--bg:#FAF9F6;--s1:#FFFFFF;--s2:#F3F1EC;--ink:#1C1B18;--ink2:#4A4740;--mut:#6E6A61;--ac:#C96442;--acb:#B45231;--act:#A24627;--aci:#FFFFFF;--acs:rgba(201,100,66,.10);--acln:rgba(201,100,66,.30);--ln:rgba(28,27,24,.10);--ln2:rgba(28,27,24,.18);--cbg:#F4F2EC;--ckw:#A24627;--cstr:#2F6F4E;--cnum:#7B4B94;--sh1:0 2px 10px rgba(28,27,24,.04);--sh2:0 24px 56px -18px rgba(28,27,24,.16);--cs:light}
+html[data-palette="midnight-iris"]{--bg:#0D0E12;--s1:#161821;--s2:#1D202C;--ink:#F2F4F8;--ink2:#C2C8D6;--mut:#8E95A8;--ac:#818CF8;--acb:#818CF8;--act:#A5B4FC;--aci:#0D0E12;--acs:rgba(129,140,248,.15);--acln:rgba(129,140,248,.38);--ln:rgba(242,244,248,.10);--ln2:rgba(242,244,248,.20);--cbg:#11131B;--ckw:#A5B4FC;--cstr:#6EE7B7;--cnum:#FCD34D;--sh1:0 2px 12px rgba(0,0,0,.35);--sh2:0 24px 64px -18px rgba(0,0,0,.72);--cs:dark}
+html[data-palette="ice-emerald"]{--bg:#F7FAF9;--s1:#FFFFFF;--s2:#EDF4F1;--ink:#111D19;--ink2:#3A4F47;--mut:#5C7269;--ac:#059669;--acb:#047857;--act:#047857;--aci:#FFFFFF;--acs:rgba(5,150,105,.10);--acln:rgba(5,150,105,.30);--ln:rgba(17,29,25,.10);--ln2:rgba(17,29,25,.18);--cbg:#EFF6F3;--ckw:#047857;--cstr:#1D4ED8;--cnum:#9A3412;--sh1:0 2px 10px rgba(17,29,25,.04);--sh2:0 24px 56px -18px rgba(17,29,25,.14);--cs:light}
+html[data-palette="slate-sky"]{--bg:#F8FAFC;--s1:#FFFFFF;--s2:#EFF4F9;--ink:#0F172A;--ink2:#334155;--mut:#64748B;--ac:#0284C7;--acb:#0369A1;--act:#0369A1;--aci:#FFFFFF;--acs:rgba(2,132,199,.10);--acln:rgba(2,132,199,.30);--ln:rgba(15,23,42,.10);--ln2:rgba(15,23,42,.18);--cbg:#F1F5F9;--ckw:#0369A1;--cstr:#047857;--cnum:#7C3AED;--sh1:0 2px 10px rgba(15,23,42,.04);--sh2:0 24px 56px -18px rgba(15,23,42,.14);--cs:light}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);color:var(--ink);color-scheme:var(--cs)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background-color .2s,color .2s}
+.sr{font-family:ui-serif,serif}
+.m{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:40;height:54px;background:var(--s1);border-bottom:1px solid var(--ln);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 18px;gap:12px}
+.tl{display:flex;align-items:center;gap:10px;min-width:0}
+.sb-tog{display:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--ln);align-items:center;justify-content:center;color:var(--ink2)}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-.02em}
+.mpill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--ln);background:var(--s2);font-size:12px;font-weight:500;color:var(--ink2);white-space:nowrap}
+.mpill:hover{border-color:var(--acln);color:var(--ink)}
+.mdot{width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.psw{display:inline-flex;padding:3px;border-radius:10px;background:var(--s2);border:1px solid var(--ln);gap:2px}
+.ptab{height:28px;padding:0 14px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.ptab:hover{color:var(--ink)}
+.ptab[aria-current="page"]{background:var(--s1);color:var(--ink);box-shadow:var(--sh1)}
+.tr{justify-self:end;display:flex;align-items:center;gap:8px}
+.bg,.bp{height:32px;border-radius:8px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bg{padding:0 11px;border:1px solid var(--ln);background:var(--s1);color:var(--ink2);font-weight:500}
+.bg:hover{border-color:var(--ln2);color:var(--ink);background:var(--s2)}
+.bp{padding:0 13px;background:var(--acb);color:var(--aci);font-weight:600}
+.bp:hover{filter:brightness(1.06)}
+
+.ws{height:calc(100vh - 54px);min-height:620px;display:grid;grid-template-columns:236px minmax(0,1fr) 430px;overflow:hidden}
+.ws.no-art{grid-template-columns:236px minmax(0,1fr)}
+.side{border-right:1px solid var(--ln);background:var(--bg);display:flex;flex-direction:column;min-height:0}
+.stop{padding:12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--ln)}
+.nbtn{width:100%;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--ln2);background:var(--s1);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.nbtn:hover{border-color:var(--ac)}
+.sinp{width:100%;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--ln);background:var(--s1);font-size:12.5px}
+.sinp::placeholder{color:var(--mut)}
+.tlist{flex:1;overflow-y:auto;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.tgrp{font-size:11px;font-weight:600;color:var(--mut);padding:10px 10px 4px;letter-spacing:.02em}
+.titem{width:100%;padding:9px 10px;border-radius:8px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.titem:hover{background:var(--s2)}
+.titem[aria-current="true"]{background:var(--s1);box-shadow:var(--sh1),inset 0 0 0 1px var(--ln)}
+.titem strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titem span{font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.sfoot{padding:12px 14px;border-top:1px solid var(--ln);display:flex;align-items:center;gap:10px}
+.av{width:28px;height:28px;border-radius:50%;background:var(--acs);border:1px solid var(--acln);color:var(--act);font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+.sfm strong{display:block;font-size:12.5px;line-height:1.2}
+.sfm small{font-size:11px;color:var(--mut)}
+
+.chat{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.chd{height:48px;padding:0 22px;border-bottom:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.ctit{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmet{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.pill{padding:2px 8px;border-radius:999px;background:var(--acs);color:var(--act);font-weight:600;font-size:11px}
+.msgs{flex:1;overflow-y:auto;padding:18px 24px 14px;display:flex;flex-direction:column;gap:16px}
+.mu{align-self:flex-end;max-width:84%;padding:10px 14px;border-radius:14px 14px 4px 14px;background:var(--s2);border:1px solid var(--ln);font-size:13.5px}
+.ma{display:flex;flex-direction:column;gap:10px}
+.ahd{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.abdg{width:22px;height:22px;border-radius:6px;background:var(--acs);border:1px solid var(--acln);display:grid;place-items:center}
+
+.tbox{border:1px solid var(--ln);border-radius:10px;background:var(--s1);overflow:hidden}
+.ttog{width:100%;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:500;color:var(--ink2);text-align:left}
+.ttog:hover{background:var(--s2)}
+.ttl{display:inline-flex;align-items:center;gap:8px}
+.chev{transition:transform .2s;color:var(--mut);display:inline-block}
+.tbox[data-open="true"] .chev{transform:rotate(90deg)}
+.tbody{padding:0 14px 12px 30px;border-top:1px solid var(--ln);background:var(--bg)}
+.tsteps{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:7px;font-size:12.5px;color:var(--mut)}
+.tsteps li{position:relative;padding-left:14px}
+.tsteps li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:var(--ac)}
+
+.prose{font-size:14px;line-height:1.58;color:var(--ink)}
+.prose p{margin:0 0 8px}
+.prose p:last-child{margin-bottom:0}
+.prose ul{margin:5px 0 8px;padding-left:18px;color:var(--ink2)}
+.prose li{margin-bottom:3px}
+.aref{display:inline-flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--ln2);background:var(--s1);box-shadow:var(--sh1);align-self:flex-start}
+.aref:hover{border-color:var(--ac)}
+.aico{width:28px;height:28px;border-radius:7px;background:var(--acs);color:var(--act);display:grid;place-items:center;font-size:13px;font-weight:700}
+.ameta strong{display:block;font-size:13px;line-height:1.2}
+.ameta small{font-size:11.5px;color:var(--mut)}
+.macts{display:flex;align-items:center;gap:6px}
+.tbtn{height:25px;padding:0 9px;border-radius:6px;font-size:11.5px;color:var(--mut);border:1px solid transparent}
+.tbtn:hover{background:var(--s2);color:var(--ink);border-color:var(--ln)}
+.fups{display:flex;flex-wrap:wrap;gap:7px}
+.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--ln2);background:var(--s1);font-size:12px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.chip:hover{border-color:var(--ac);background:var(--acs);color:var(--ink)}
+
+.cwrap{padding:10px 22px 14px;border-top:1px solid var(--ln);background:var(--bg)}
+.comp{border:1px solid var(--ln2);border-radius:14px;background:var(--s1);box-shadow:var(--sh1);padding:9px 12px 8px;display:flex;flex-direction:column;gap:7px}
+.comp:focus-within{border-color:var(--ac)}
+.comp textarea{width:100%;min-height:40px;max-height:110px;border:0;outline:0;resize:none;background:transparent;font-size:14px;line-height:1.45}
+.comp textarea::placeholder{color:var(--mut)}
+.cbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.copts{display:flex;align-items:center;gap:6px}
+.otog{height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--ln);background:var(--s2);font-size:11.5px;font-weight:500;color:var(--ink2)}
+.otog[aria-pressed="true"]{border-color:var(--acln);background:var(--acs);color:var(--act)}
+.sbtn{height:30px;padding:0 13px;border-radius:8px;background:var(--acb);color:var(--aci);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.sbtn:hover{filter:brightness(1.06)}
+
+.art{border-left:1px solid var(--ln);background:var(--s1);display:flex;flex-direction:column;min-width:0;min-height:0}
+.ahdr{height:48px;padding:0 14px;border-bottom:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.atg{min-width:0}
+.atg strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atg small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actrl{display:flex;align-items:center;gap:6px;flex:none}
+.seg{display:inline-flex;padding:2px;border-radius:8px;background:var(--s2);border:1px solid var(--ln)}
+.sgt{height:24px;padding:0 9px;border-radius:6px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.sgt[aria-pressed="true"]{background:var(--s1);color:var(--ink);box-shadow:var(--sh1)}
+.abody{flex:1;overflow-y:auto;padding:18px;background:var(--bg)}
+
+.pcard{border:1px solid var(--ln);border-radius:12px;background:var(--s1);padding:16px;box-shadow:var(--sh1)}
+.bbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px}
+.bpill{display:inline-flex;padding:2px;border-radius:999px;border:1px solid var(--ln);background:var(--s2)}
+.bpill button{height:24px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.bpill button[aria-pressed="true"]{background:var(--acb);color:var(--aci)}
+.tstack{display:grid;gap:10px}
+.tcard{padding:13px 14px;border-radius:10px;border:1px solid var(--ln);background:var(--bg)}
+.tcard.feat{border-color:var(--ac);background:var(--acs)}
+.ttop{display:flex;align-items:baseline;justify-content:space-between}
+.tprice{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.tlist2{margin:8px 0 0;padding-left:16px;font-size:12px;color:var(--ink2)}
+.ctbl{width:100%;border-collapse:collapse;font-size:12px}
+.ctbl th,.ctbl td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--ln)}
+.ctbl th:first-child,.ctbl td:first-child{text-align:left}
+.ccell{border-radius:4px;padding:3px 6px;display:inline-block;min-width:40px;text-align:center;font-weight:600}
+.etabs{display:flex;gap:6px;margin-bottom:12px}
+.etab{padding:5px 10px;border-radius:6px;border:1px solid var(--ln);font-size:11.5px;font-weight:600;color:var(--mut)}
+.etab[aria-pressed="true"]{background:var(--acs);border-color:var(--acln);color:var(--act)}
+.cview{margin:0;padding:14px;border-radius:10px;border:1px solid var(--ln);background:var(--cbg);font-size:12px;line-height:1.6;overflow-x:auto;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.ckw{color:var(--ckw);font-weight:600}
+.cstr{color:var(--cstr)}
+.cnum{color:var(--cnum)}
+
+.lib{max-width:1200px;margin:0 auto;padding:34px 28px 56px}
+.lhero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:24px;border-bottom:1px solid var(--ln);margin-bottom:22px}
+.lhero h1{margin:0;font-size:clamp(30px,3.6vw,42px);font-weight:600;letter-spacing:-.025em;line-height:1.08}
+.lhero p{margin:8px 0 0;max-width:560px;color:var(--ink2);font-size:15px}
+.lctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.crow{display:flex;flex-wrap:wrap;gap:6px}
+.cbtn{height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--ln);background:var(--s1);font-size:12.5px;font-weight:600;color:var(--ink2)}
+.cbtn:hover{border-color:var(--ln2);color:var(--ink)}
+.cbtn[aria-pressed="true"]{background:var(--acb);color:var(--aci);border-color:var(--acb)}
+.lsrch{width:240px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--ln2);background:var(--s1);font-size:13px}
+.wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.wcard{border:1px solid var(--ln);border-radius:14px;background:var(--s1);padding:18px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh1);transition:border-color .16s,transform .16s}
+.wcard:hover{border-color:var(--acln);transform:translateY(-1px)}
+.wtop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wcat{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--acs);color:var(--act)}
+.wcard h3{margin:0;font-size:16.5px;font-weight:600;letter-spacing:-.015em}
+.wcard p{margin:0;font-size:13.5px;color:var(--ink2)}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--ln);background:var(--s2);color:var(--ink2)}
+.wacts{margin-top:auto;padding-top:10px;border-top:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+.bd{position:fixed;inset:0;z-index:60;background:rgba(10,12,16,.45);display:flex;justify-content:flex-end}
+.drw{width:min(460px,100%);height:100%;background:var(--s1);border-left:1px solid var(--ln2);box-shadow:var(--sh2);display:flex;flex-direction:column}
+.dh{padding:18px 22px;border-bottom:1px solid var(--ln);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dh h2{margin:4px 0 0;font-size:19px;letter-spacing:-.02em}
+.dbody{flex:1;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.pfld{display:flex;flex-direction:column;gap:5px}
+.pfld label{font-size:12px;font-weight:600;color:var(--ink2)}
+.pfld input,.pfld select{height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--ln2);background:var(--bg);font-size:13.5px}
+.cbox{padding:14px;border-radius:10px;border:1px solid var(--ln);background:var(--cbg);font-size:12.5px;line-height:1.55;white-space:pre-wrap}
+.dfoot{padding:14px 22px;border-top:1px solid var(--ln);display:flex;justify-content:flex-end;gap:10px;background:var(--bg)}
+
+@media (max-width:1080px){
+  .ws{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);position:relative}
+  .ws.no-art{grid-template-columns:minmax(0,1fr)}
+  .sb-tog{display:inline-flex}
+  .side{position:absolute;left:0;top:0;bottom:0;width:248px;z-index:30;box-shadow:var(--sh2);transform:translateX(-104%);transition:transform .2s}
+  .side.open{transform:translateX(0)}
+  .mpill{display:none}
+}
+@media (max-width:720px){
+  .ws{grid-template-columns:1fr}
+  .art{display:none}
+  .wgrid{grid-template-columns:1fr}
+  .lib{padding:24px 16px 40px}
+  .lsrch{width:100%}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="tl">
+    <button type="button" class="sb-tog" id="sbTogBtn" aria-label="Toggle threads sidebar">☰</button>
+    <button type="button" class="brand" data-nav="workspace">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="6" fill="var(--acs)" stroke="var(--ac)" stroke-width="1.6"/>
+        <path d="M8 15.5C8 11.5 11 8.5 15.5 8.5M8.5 8.5C12.5 8.5 15.5 11.5 15.5 15.5" stroke="var(--ac)" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span>Looma</span>
+    </button>
+    <button type="button" class="mpill" id="modelBtn" title="Switch reasoning profile"><span class="mdot" aria-hidden="true"></span><span id="modelLbl">Looma 4.2 · Thinking</span></button>
+  </div>
+  <nav class="psw" aria-label="Primary views">
+    <button type="button" class="ptab" data-nav="workspace" aria-current="page">Workspace</button>
+    <button type="button" class="ptab" data-nav="library" aria-current="false">Library</button>
+  </nav>
+  <div class="tr">
+    <button type="button" class="bg" id="togArtBtn" aria-pressed="true">Artifact Pane</button>
+    <button type="button" class="bp" id="topNewBtn">+ New Thread</button>
+  </div>
+</header>
+
+<main id="page-workspace" class="ws">
+  <aside class="side" id="tSide" aria-label="Conversations">
+    <div class="stop">
+      <button type="button" class="nbtn" id="sideNewBtn"><span>New conversation</span><span class="m" style="font-size:11px;color:var(--mut)">⌘K</span></button>
+      <input type="search" class="sinp" id="tSearch" placeholder="Filter threads..." aria-label="Filter conversations">
+    </div>
+    <div class="tlist" id="tList"></div>
+    <div class="sfoot"><span class="av" aria-hidden="true">ML</span><div class="sfm"><strong>Maren Lind</strong><small>Looma Pro · 128k ctx</small></div></div>
+  </aside>
+
+  <section class="chat" aria-label="Active conversation">
+    <div class="chd">
+      <span class="ctit" id="cTitle">Pricing tier architecture</span>
+      <div class="cmet"><span class="pill" id="cTag">Interactive UI</span><span class="m" id="cTurns">2 turns</span></div>
+    </div>
+    <div class="msgs" id="mList" aria-live="polite"></div>
+    <div class="cwrap">
+      <form class="comp" id="cForm">
+        <textarea id="cInput" rows="2" placeholder="Ask Looma to refine the artifact, explore edge cases, or draft a new plan..."></textarea>
+        <div class="cbar">
+          <div class="copts">
+            <button type="button" class="otog" id="rTog" aria-pressed="true">Reasoning: Extended</button>
+            <span class="m" style="font-size:11px;color:var(--mut)">Enter to send</span>
+          </div>
+          <button type="submit" class="sbtn">Send ↗</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <aside class="art" id="aPane" aria-label="Live Artifact">
+    <div class="ahdr">
+      <div class="atg"><strong id="aTitle">Pricing Matrix · Interactive</strong><small class="m" id="aSub">artifact/pricing-tiers.html · v2</small></div>
+      <div class="actrl">
+        <div class="seg" role="group" aria-label="Artifact display mode">
+          <button type="button" class="sgt" data-amode="preview" aria-pressed="true">Preview</button>
+          <button type="button" class="sgt" data-amode="code" aria-pressed="false">Code</button>
+        </div>
+        <button type="button" class="bg" id="copyBtn" style="height:28px;padding:0 9px;font-size:11.5px">Copy</button>
+      </div>
+    </div>
+    <div class="abody" id="aBody"></div>
+  </aside>
+</main>
+
+<main id="page-library" class="lib" hidden>
+  <section class="lhero">
+    <div>
+      <h1 class="sr">Prompt &amp; Agent Workflows</h1>
+      <p>Structured reasoning routines with typed parameters and live artifact outputs. Configure inputs in the drawer or launch directly into Workspace.</p>
+    </div>
+    <button type="button" class="bg" data-nav="workspace">← Return to Workspace</button>
+  </section>
+  <div class="lctrl">
+    <div class="crow" role="group" aria-label="Workflow categories" id="cFilters">
+      <button type="button" class="cbtn" data-cat="All" aria-pressed="true">All (08)</button>
+      <button type="button" class="cbtn" data-cat="Product & Strategy" aria-pressed="false">Product &amp; Strategy</button>
+      <button type="button" class="cbtn" data-cat="Engineering" aria-pressed="false">Engineering</button>
+      <button type="button" class="cbtn" data-cat="Research" aria-pressed="false">Research</button>
+      <button type="button" class="cbtn" data-cat="Editorial" aria-pressed="false">Editorial</button>
+    </div>
+    <input type="search" class="lsrch" id="lSearch" placeholder="Search workflows..." aria-label="Search workflows">
+  </div>
+  <section class="wgrid" id="wfGrid" aria-label="Workflow cards"></section>
+</main>
+
+<div class="bd" id="pBd" hidden>
+  <div class="drw" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="dh">
+      <div><span class="wcat" id="dCat">Product &amp; Strategy</span><h2 id="dTitle">Pricing Matrix Architect</h2></div>
+      <button type="button" class="bg" id="clsDrw" aria-label="Close parameter drawer" style="width:32px;padding:0;justify-content:center">✕</button>
+    </div>
+    <div class="dbody">
+      <p id="dDesc" style="margin:0;color:var(--ink2);font-size:13.5px"></p>
+      <div id="dParams" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div>
+        <div style="font-size:11.5px;font-weight:600;color:var(--mut);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Compiled Prompt Preview</div>
+        <div class="cbox m" id="cPrev"></div>
+      </div>
+    </div>
+    <div class="dfoot">
+      <button type="button" class="bg" id="canDrw">Close</button>
+      <button type="button" class="bp" id="lnchDrw">Open in Workspace →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const THREADS=[
+  {id:"pricing",g:"Today",t:"Pricing tier architecture",tm:"14:22",tag:"Interactive UI",
+    art:{t:"Pricing Matrix · Interactive",sub:"artifact/pricing-tiers.html · v2",k:"pricing",bill:"annual",
+      code:`<section class="pricing-matrix" data-billing="annual">\n  <header class="billing-toggle">\n    <button data-cycle="monthly">Monthly</button>\n    <button data-cycle="annual" aria-pressed="true">Annual (-20%)</button>\n  </header>\n  <div class="tiers">\n    <article data-tier="starter" data-price="19">Starter · $19/seat</article>\n    <article data-tier="studio" data-price="49" data-featured="true">Studio · $49/seat</article>\n    <article data-tier="enterprise" data-price="custom">Enterprise · Custom SLA</article>\n  </div>\n</section>`},
+    msgs:[
+      {r:"user",tx:"Design a clear 3-tier pricing architecture for our collaborative drafting workspace. Anchor teams toward the middle Studio plan."},
+      {r:"ai",tm:"4.2s",st:["Evaluated seat-based vs. project-based value metrics for design teams.","Anchored Studio around version branching and shared component libraries rather than arbitrary file caps.","Generated an interactive Monthly / Annual billing comparison artifact with a 20% annual incentive."],
+        pr:`<p>Here is a restrained three-tier model structured around collaboration maturity:</p><ul><li><strong>Starter ($19/seat annual)</strong> — Individual creators, unlimited local revisions, vector &amp; mesh export.</li><li><strong>Studio ($49/seat annual · Recommended)</strong> — Shared part libraries, branching reviews, priority rendering.</li><li><strong>Enterprise (Custom)</strong> — Dedicated region isolation, SSO/SCIM provisioning, 99.95% uptime SLA.</li></ul><p>Use the billing toggle in the artifact pane to compare monthly and annual commitments.</p>`,
+        al:"Pricing Matrix · Interactive",am:"3 tiers · live billing toggle",
+        fu:["Add annual savings callout","Highlight Enterprise compliance SLA","Export tiers as JSON schema"]}
+    ]},
+  {id:"retention",g:"Today",t:"SQL cohort retention query",tm:"11:08",tag:"SQL + Matrix",
+    art:{t:"Weekly Retention Cohorts",sub:"queries/weekly_retention.sql · v1",k:"cohort",
+      code:`WITH first_seen AS (\n  SELECT workspace_id, DATE_TRUNC('week', MIN(event_at)) AS cohort_week\n  FROM workspace_events\n  WHERE event_name = 'artifact_created'\n  GROUP BY 1\n),\nactivity AS (\n  SELECT e.workspace_id, f.cohort_week,\n         FLOOR(EXTRACT(EPOCH FROM (e.event_at - f.cohort_week)) / 604800) AS week_num\n  FROM workspace_events e\n  JOIN first_seen f USING (workspace_id)\n)\nSELECT cohort_week,\n       COUNT(DISTINCT workspace_id) FILTER (WHERE week_num = 0) AS w0,\n       ROUND(100.0 * COUNT(DISTINCT workspace_id) FILTER (WHERE week_num = 4)\n         / NULLIF(COUNT(DISTINCT workspace_id) FILTER (WHERE week_num = 0), 0), 1) AS w4_pct\nFROM activity\nGROUP BY 1\nORDER BY 1 DESC;`},
+    msgs:[
+      {r:"user",tx:"Write a relational SQL cohort retention query anchored on first artifact creation, with safe division guards and a 4-week heatmap summary."},
+      {r:"ai",tm:"3.1s",st:["Anchored cohort entry on first artifact_created event to exclude passive signups.","Guarded ratios with NULLIF(..., 0) to prevent empty-bucket division errors.","Formatted a 4-week cohort retention matrix preview."],
+        pr:`<p>The query isolates activated workspaces using a <code>first_seen</code> CTE, maps activity into week offsets, and applies <code>NULLIF</code> guards across every retention ratio.</p><p>Week-4 retention climbed from <strong>58%</strong> to <strong>71%</strong> after guided workflow templates launched.</p>`,
+        al:"Weekly Retention Cohorts",am:"SQL query · 4-week matrix",
+        fu:["Segment by self-serve vs. sales","Add rolling 7-day active filter","Explain index strategy"]}
+    ]},
+  {id:"onboarding",g:"This week",t:"Onboarding email cadence",tm:"Tue",tag:"Lifecycle Copy",
+    art:{t:"3-Touch Onboarding Sequence",sub:"copy/onboarding-cadence.txt · v3",k:"emails",em:0,
+      code:`sequence: workspace-activation\ntouches: 3\ntone: calm-editorial\n\n[Day 0] Subject: Your first artifact is two clicks away\n[Day 3] Subject: One workflow that saves teams 4 hours a week\n[Day 7] Subject: Ready to share a live workspace?`},
+    msgs:[
+      {r:"user",tx:"Draft a calm, non-pushy 3-email onboarding sequence focused on getting new owners to publish their first shared artifact."},
+      {r:"ai",tm:"2.8s",st:["Mapped activation milestones: Day 0 setup, Day 3 template run, Day 7 collaborator invite.","Kept each message under 95 words with one concrete action."],
+        pr:`<p>Structured the sequence around three low-friction milestones across the first seven days. Inspect each day's preview in the right pane.</p>`,
+        al:"3-Touch Onboarding Sequence",am:"Day 0 · Day 3 · Day 7 previews",
+        fu:["Tighten Day 3 subject line","Add plain-text signature block","Adapt for engineering leads"]}
+    ]},
+  {id:"release",g:"This week",t:"Release notes · v2.8",tm:"Mon",tag:"Changelog",
+    art:{t:"Release Notes · v2.8",sub:"docs/changelog-2.8.txt · v1",k:"doc",
+      code:`v2.8 — Precision Artifacts & Trace Diffs\n- Added split-pane preview/code synchronization for live artifacts\n- Reduced cold-start reasoning latency by 34% on multi-file contexts\n- Improved keyboard navigation across workflow parameter drawers\n- Fixed table alignment in exported structured briefs`},
+    msgs:[
+      {r:"user",tx:"Synthesize our merged engineering milestones into crisp customer-facing release notes for v2.8."},
+      {r:"ai",tm:"2.4s",st:["Clustered 19 merged changes into 3 capability themes and 2 fixes.","Translated telemetry gains into plain user outcomes."],
+        pr:`<p>Version 2.8 centers on faster reasoning cold starts and synchronized preview-to-code artifact inspection.</p>`,
+        al:"Release Notes · v2.8",am:"3 highlights · 2 fixes",
+        fu:["Write a 2-sentence summary for email","Group by workspace role","Draft migration note"]}
+    ]}
+];
+
+const WFS=[
+  {id:"wf-pricing",cat:"Product & Strategy",d:"Deep reasoning · ~4s",t:"Pricing Matrix Architect",ds:"Models tiered packaging, value metrics, and interactive billing comparisons without feature clutter.",
+    ps:[{k:"product",l:"Product Category",tp:"text",v:"Collaborative drafting workspace"},{k:"tiers",l:"Tier Structure",tp:"select",o:["3 Tiers (Good / Better / Best)","4 Tiers (+ Free Sandbox)","Usage + Platform Base"],v:"3 Tiers (Good / Better / Best)"},{k:"discount",l:"Annual Incentive",tp:"select",o:["20% annual savings","2 months free","15% annual savings"],v:"20% annual savings"}],
+    tpl:p=>`Architect a ${p.tiers} pricing model for a ${p.product}. Include ${p.discount} and output an interactive Preview/Code billing matrix.`,ak:"pricing"},
+  {id:"wf-postmortem",cat:"Engineering",d:"Structured trace · ~5s",t:"Incident Postmortem Synthesizer",ds:"Transforms raw incident timelines into blameless root-cause summaries and prioritized remediation ledgers.",
+    ps:[{k:"service",l:"Affected Service",tp:"text",v:"Edge Webhook Dispatcher"},{k:"severity",l:"Severity Level",tp:"select",o:["SEV-1 · Customer Outage","SEV-2 · Degraded Latency","SEV-3 · Internal Pipeline"],v:"SEV-2 · Degraded Latency"},{k:"audience",l:"Primary Reader",tp:"select",o:["Engineering & SRE","Customer Status Update","Executive Brief"],v:"Engineering & SRE"}],
+    tpl:p=>`Synthesize a blameless ${p.severity} postmortem for ${p.service} tailored for ${p.audience}, with 5-whys trace and dated action owners.`,ak:"doc"},
+  {id:"wf-cohort",cat:"Engineering",d:"SQL verified · ~3s",t:"SQL Cohort & Funnel Auditor",ds:"Generates dialect-safe retention queries with zero-division guards and tabular cohort visualizations.",
+    ps:[{k:"event",l:"Activation Event",tp:"text",v:"artifact_created"},{k:"window",l:"Retention Window",tp:"select",o:["Weekly (W0—W4)","Monthly (M0—M6)","Daily (D1—D14)"],v:"Weekly (W0—W4)"},{k:"dialect",l:"SQL Engine",tp:"select",o:["Standard ANSI SQL","Columnar Warehouse SQL","Transactional Relational SQL"],v:"Standard ANSI SQL"}],
+    tpl:p=>`Write a ${p.dialect} ${p.window} cohort retention query anchored on '${p.event}' with NULLIF guards and a formatted retention matrix.`,ak:"cohort"},
+  {id:"wf-landscape",cat:"Research",d:"Synthesis · ~5s",t:"Competitive Landscape Brief",ds:"Structures positioning gaps, pricing signals, and buyer objection counters into an executive brief.",
+    ps:[{k:"segment",l:"Market Segment",tp:"text",v:"Local-first architecture tools"},{k:"buyer",l:"Target Buyer",tp:"select",o:["Principal & VP Engineering","Design Operations","Founder / Technical Lead"],v:"Principal & VP Engineering"},{k:"focus",l:"Decision Lens",tp:"select",o:["Packaging & Moats","Enterprise Security","Onboarding Velocity"],v:"Packaging & Moats"}],
+    tpl:p=>`Produce a concise competitive landscape brief for ${p.segment} aimed at ${p.buyer}, emphasizing ${p.focus} and concrete differentiation.`,ak:"doc"},
+  {id:"wf-lifecycle",cat:"Editorial",d:"Tone calibrated · ~3s",t:"Lifecycle Email Sequencer",ds:"Crafts cohesive 3-touch onboarding sequences tuned for editorial calm and measurable activation.",
+    ps:[{k:"milestone",l:"Activation Milestone",tp:"text",v:"First shared artifact"},{k:"tone",l:"Editorial Tone",tp:"select",o:["Calm & Direct","Warm Technical","Concise Executive"],v:"Calm & Direct"},{k:"cadence",l:"Send Cadence",tp:"select",o:["Day 0 · Day 3 · Day 7","Day 0 · Day 2 · Day 5","Weekly Digest"],v:"Day 0 · Day 3 · Day 7"}],
+    tpl:p=>`Draft a ${p.tone} onboarding email sequence (${p.cadence}) guiding new members toward '${p.milestone}' with crisp previews.`,ak:"emails"},
+  {id:"wf-api",cat:"Engineering",d:"Spec audit · ~4s",t:"API Contract Reviewer",ds:"Audits REST pagination cursors, idempotency headers, and error envelopes before public release.",
+    ps:[{k:"resource",l:"Endpoint Family",tp:"text",v:"/v2/workspaces/{id}/artifacts"},{k:"style",l:"Pagination Pattern",tp:"select",o:["Opaque Cursor","Keyset Timestamp","Offset / Limit"],v:"Opaque Cursor"},{k:"strict",l:"Breaking Policy",tp:"select",o:["Zero Breaking Changes","Additive v2 Migration"],v:"Zero Breaking Changes"}],
+    tpl:p=>`Review the API contract for ${p.resource} using ${p.style} pagination under a '${p.strict}' policy and flag schema ambiguities.`,ak:"doc"},
+  {id:"wf-memo",cat:"Product & Strategy",d:"Decision trace · ~4s",t:"Executive Decision Memo",ds:"Distills open-ended proposals into a one-page recommendation with explicit tradeoffs and rollback criteria.",
+    ps:[{k:"topic",l:"Decision Topic",tp:"text",v:"Regional EU data residency rollout"},{k:"horizon",l:"Planning Horizon",tp:"select",o:["Next Quarter","6 Months","Annual Roadmap"],v:"Next Quarter"},{k:"format",l:"Memo Style",tp:"select",o:["Options & Tradeoffs Table","Six-Paragraph Narrative"],v:"Options & Tradeoffs Table"}],
+    tpl:p=>`Write a one-page executive decision memo on '${p.topic}' (${p.horizon}) structured as an ${p.format} with clear go/no-go criteria.`,ak:"doc"},
+  {id:"wf-interviews",cat:"Research",d:"Evidence clustered · ~4s",t:"User Interview Pattern Miner",ds:"Clusters raw discovery notes into ranked friction themes backed by verbatim customer signals.",
+    ps:[{k:"cohort",l:"Interview Cohort",tp:"text",v:"12 Interface Architecture Leads"},{k:"output",l:"Artifact Output",tp:"select",o:["Ranked Theme Matrix","Opportunity Tree","Roadmap Evidence Deck"],v:"Ranked Theme Matrix"},{k:"signal",l:"Minimum Signal",tp:"select",o:["3+ independent mentions","2+ independent mentions"],v:"3+ independent mentions"}],
+    tpl:p=>`Mine interview insights from ${p.cohort} into a ${p.output}, surfacing only themes with ${p.signal} and direct quotes.`,ak:"cohort"}
+];
+
+const $=id=>document.getElementById(id);
+let tId="pricing",aMode="preview",cat="All",curWf=null,pVals={},extReason=true;
+
+function setPage(p){
+  const lib=p==="library";
+  $("page-workspace").hidden=lib;$("page-library").hidden=!lib;$("togArtBtn").hidden=lib;
+  document.querySelectorAll(".ptab").forEach(b=>b.setAttribute("aria-current",b.dataset.nav===p?"page":"false"));
+  try{history.replaceState(null,"","#"+p);}catch{}
+}
+document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.nav)));
+
+const MODELS=["Looma 4.2 · Thinking","Looma 4.2 · Balanced","Looma 4.2 · Fast"];let mIdx=0;
+$("modelBtn").addEventListener("click",()=>{mIdx=(mIdx+1)%MODELS.length;$("modelLbl").textContent=MODELS[mIdx];});
+$("sbTogBtn").addEventListener("click",()=>$("tSide").classList.toggle("open"));
+$("togArtBtn").addEventListener("click",function(){
+  const h=$("page-workspace").classList.toggle("no-art");$("aPane").hidden=h;this.setAttribute("aria-pressed",String(!h));
+});
+
+const getT=()=>THREADS.find(t=>t.id===tId)||THREADS[0];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hi=c=>esc(c).replace(/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|JOIN|USING|WITH|AS|AND|FILTER|COUNT|DISTINCT|ROUND|NULLIF|section|header|button|div|article)\b/g,'<span class="ckw">$1</span>').replace(/(&quot;[^&]*&quot;|&#39;[^&]*&#39;)/g,'<span class="cstr">$1</span>').replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="cnum">$1</span>');
+
+function drawThreads(q=""){
+  const term=q.trim().toLowerCase(),el=$("tList");let html="";
+  ["Today","This week"].forEach(g=>{
+    const items=THREADS.filter(t=>t.g===g&&(!term||t.t.toLowerCase().includes(term)||t.tag.toLowerCase().includes(term)));
+    if(!items.length)return;
+    html+=`<div class="tgrp">${g}</div>`+items.map(t=>`<button type="button" class="titem" data-th="${t.id}" aria-current="${t.id===tId}"><strong>${esc(t.t)}</strong><span><span>${esc(t.tag)}</span><span class="m">${esc(t.tm)}</span></span></button>`).join("");
+  });
+  el.innerHTML=html||`<div style="padding:16px 10px;font-size:12.5px;color:var(--mut)">No matching threads.</div>`;
+  el.querySelectorAll(".titem").forEach(b=>b.addEventListener("click",()=>{tId=b.dataset.th;$("tSide").classList.remove("open");drawWs(false);}));
+}
+
+function drawArt(){
+  const a=getT().art;$("aTitle").textContent=a.t;$("aSub").textContent=a.sub;
+  document.querySelectorAll("[data-amode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.amode===aMode)));
+  const bd=$("aBody");
+  if(aMode==="code"){bd.innerHTML=`<pre class="cview m">${hi(a.code)}</pre>`;return;}
+  if(a.k==="pricing"){
+    const ann=a.bill!=="monthly",p1=ann?"$19":"$24",p2=ann?"$49":"$62";
+    bd.innerHTML=`<div class="pcard"><div class="bbar"><strong style="font-size:14px">Workspace Plans</strong><div class="bpill" role="group" aria-label="Billing cycle"><button type="button" data-bill="monthly" aria-pressed="${!ann}">Monthly</button><button type="button" data-bill="annual" aria-pressed="${ann}">Annual -20%</button></div></div><div class="tstack"><div class="tcard"><div class="ttop"><strong>Starter</strong><span class="tprice m">${p1}<small style="font-size:11px;font-weight:500;color:var(--mut)">/seat</small></span></div><ul class="tlist2"><li>Unlimited local revisions</li><li>Standard vector &amp; mesh export</li></ul></div><div class="tcard feat"><div class="ttop"><strong>Studio <span class="pill" style="margin-left:6px">Recommended</span></strong><span class="tprice m">${p2}<small style="font-size:11px;font-weight:500;color:var(--mut)">/seat</small></span></div><ul class="tlist2"><li>Shared component libraries &amp; branching</li><li>Priority cloud render queue</li><li>Live collaborator review links</li></ul></div><div class="tcard"><div class="ttop"><strong>Enterprise</strong><span class="tprice m" style="font-size:16px">Custom</span></div><ul class="tlist2"><li>Dedicated region isolation &amp; SSO</li><li>99.95% uptime SLA guarantee</li></ul></div></div></div>`;
+    bd.querySelectorAll("[data-bill]").forEach(b=>b.addEventListener("click",()=>{a.bill=b.dataset.bill;drawArt();}));
+  }else if(a.k==="cohort"){
+    const rows=[["Oct 05",412,82,69,61,58],["Oct 12",448,84,72,65,62],["Oct 19",495,86,75,69,66],["Oct 26",530,89,79,74,71]];
+    bd.innerHTML=`<div class="pcard"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><strong style="font-size:14px">Activated Workspace Retention</strong><span class="m" style="font-size:11px;color:var(--act)">+13 pts W4 lift</span></div><table class="ctbl m"><thead><tr><th>Cohort</th><th>W0</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td>${r.slice(2).map(v=>`<td><span class="ccell" style="background:var(--acs);color:var(--act);opacity:${(v/100+.15).toFixed(2)}">${v}%</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }else if(a.k==="emails"){
+    const ems=[
+      {d:"Day 0",s:"Your first artifact is two clicks away",b:"Welcome to Looma. Pick any template from your library to see live reasoning traces paired with an editable preview."},
+      {d:"Day 3",s:"One workflow that saves teams 4 hours a week",b:"Most workspaces start with Pricing Matrix or SQL Cohort Auditor. Configure parameters and share the live artifact link."},
+      {d:"Day 7",s:"Ready to share a live workspace?",b:"Invite a teammate to review your current artifact side by side. Every revision keeps its reasoning trace attached."}
+    ];
+    const i=a.em||0,e=ems[i];
+    bd.innerHTML=`<div class="pcard"><div class="etabs">${ems.map((x,k)=>`<button type="button" class="etab" data-em="${k}" aria-pressed="${k===i}">${x.d}</button>`).join("")}</div><div style="font-size:11.5px;color:var(--mut);margin-bottom:4px" class="m">SUBJECT</div><div style="font-weight:600;font-size:14.5px;margin-bottom:12px">${e.s}</div><p style="margin:0;color:var(--ink2);font-size:13.5px;line-height:1.6">${e.b}</p></div>`;
+    bd.querySelectorAll("[data-em]").forEach(b=>b.addEventListener("click",()=>{a.em=Number(b.dataset.em);drawArt();}));
+  }else{
+    bd.innerHTML=`<div class="pcard"><span class="pill" style="display:inline-block;margin-bottom:10px">Verified Output</span><h3 style="margin:0 0 10px;font-size:16px">${esc(a.t)}</h3><pre style="margin:0;font-family:inherit;white-space:pre-wrap;font-size:13.5px;color:var(--ink2);line-height:1.6">${esc(a.code)}</pre></div>`;
+  }
+}
+
+function drawWs(scrollBottom){
+  const t=getT();$("cTitle").textContent=t.t;$("cTag").textContent=t.tag;$("cTurns").textContent=`${t.msgs.length} turns`;
+  drawThreads($("tSearch").value);
+  const box=$("mList");
+  box.innerHTML=t.msgs.map((m,i)=>{
+    if(m.r==="user")return `<div class="mu">${esc(m.tx)}</div>`;
+    const last=i===t.msgs.length-1;
+    return `<article class="ma"><div class="ahd"><span class="abdg" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M7 16C7 11 11 7 16 7M7 7C12 7 16 11 16 16" stroke="var(--ac)" stroke-width="2.2" stroke-linecap="round"/></svg></span><strong style="color:var(--ink)">Looma</strong><span class="m">· ${esc(m.tm||"2.9s")}</span></div>${m.st?`<div class="tbox" data-open="false"><button type="button" class="ttog" aria-expanded="false"><span class="ttl"><span class="chev" aria-hidden="true">▸</span><span>Thought process · ${m.st.length} steps (${esc(m.tm||"2.9s")})</span></span><span class="m" style="font-size:11px;color:var(--mut)">Inspect</span></button><div class="tbody" hidden><ol class="tsteps">${m.st.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div></div>`:""}<div class="prose">${m.pr}</div>${m.al?`<button type="button" class="aref" data-fart><span class="aico" aria-hidden="true">↗</span><span class="ameta" style="text-align:left"><strong>${esc(m.al)}</strong><small>${esc(m.am||"Live preview ready")}</small></span></button>`:""}<div class="macts"><button type="button" class="tbtn" data-cp>Copy</button><button type="button" class="tbtn" data-rt>Helpful</button></div>${last&&m.fu?`<div class="fups">${m.fu.map(f=>`<button type="button" class="chip" data-fu="${esc(f)}">${esc(f)} ↗</button>`).join("")}</div>`:""}</article>`;
+  }).join("");
+  box.querySelectorAll(".ttog").forEach(b=>b.addEventListener("click",()=>{
+    const p=b.closest(".tbox"),bd=p.querySelector(".tbody"),nx=p.dataset.open!=="true";
+    p.dataset.open=String(nx);b.setAttribute("aria-expanded",String(nx));bd.hidden=!nx;
+  }));
+  box.querySelectorAll("[data-fart]").forEach(b=>b.addEventListener("click",()=>{$("page-workspace").classList.remove("no-art");$("aPane").hidden=false;$("togArtBtn").setAttribute("aria-pressed","true");}));
+  box.querySelectorAll("[data-cp]").forEach(b=>b.addEventListener("click",()=>{b.textContent="Copied";setTimeout(()=>{b.textContent="Copy";},1400);}));
+  box.querySelectorAll("[data-rt]").forEach(b=>b.addEventListener("click",()=>{b.textContent="Marked helpful";b.style.color="var(--act)";}));
+  box.querySelectorAll("[data-fu]").forEach(b=>b.addEventListener("click",()=>sendPrompt(b.dataset.fu)));
+  drawArt();
+  box.scrollTop=scrollBottom?box.scrollHeight:0;
+}
+
+function sendPrompt(raw){
+  const tx=raw.trim();if(!tx)return;
+  const t=getT();t.msgs.push({r:"user",tx});
+  const low=tx.toLowerCase();
+  let pr=`<p>Updated workspace context for <strong>${esc(tx)}</strong>. Preserved existing structure while tightening hierarchy and verifying edge-case alignment.</p><p>Toggle between <strong>Preview</strong> and <strong>Code</strong> in the right pane to inspect the synchronized artifact.</p>`;
+  const st=[`Parsed intent and checked constraints against active artifact (${t.art.t}).`,extReason?"Evaluated two layout variants and selected the highest-clarity option.":"Applied direct single-pass refinement.","Synchronized live artifact state and prepared follow-up chips."];
+  if(low.includes("json")){
+    aMode="code";t.art.sub="artifact/pricing-tiers.json · v3";
+    t.art.code=JSON.stringify({currency:"USD",annualDiscountPct:20,tiers:[{id:"starter",monthly:24,annual:19},{id:"studio",monthly:62,annual:49,recommended:true},{id:"enterprise",custom:true,sla:"99.95%"}]},null,2);
+    pr=`<p>Exported the pricing architecture as a typed JSON schema in the <strong>Code</strong> tab, preserving monthly and annual rates alongside the Enterprise SLA flag.</p>`;
+  }else if(low.includes("annual")||low.includes("savings")){
+    t.art.bill="annual";
+    pr=`<p>Switched the live artifact preview to <strong>Annual (-20%)</strong> so the $13/seat monthly savings on Studio is immediately visible.</p>`;
+  }else if(low.includes("sla")||low.includes("enterprise")){
+    pr=`<p>Added explicit Enterprise commitments: <strong>99.95% contractual uptime</strong>, dedicated regional keys, and 2-hour incident response.</p>`;
+  }
+  if(low.includes("code view"))aMode="code";
+  t.msgs.push({r:"ai",tm:extReason?"3.4s":"1.2s",st,pr,al:t.art.t,am:"Updated just now",fu:["Summarize key decisions","Switch to Code view","Prepare handoff note"]});
+  $("cInput").value="";drawWs(true);
+}
+
+$("cForm").addEventListener("submit",e=>{e.preventDefault();sendPrompt($("cInput").value);});
+$("cInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendPrompt(e.target.value);}});
+$("rTog").addEventListener("click",function(){extReason=!extReason;this.setAttribute("aria-pressed",String(extReason));this.textContent=extReason?"Reasoning: Extended":"Reasoning: Concise";});
+$("tSearch").addEventListener("input",e=>drawThreads(e.target.value));
+
+function newThread(){
+  const id="th-"+Date.now();
+  THREADS.unshift({id,g:"Today",t:"Untitled workbench session",tm:"Now",tag:"Draft",
+    art:{t:"Scratchpad Brief",sub:"artifact/brief.txt · v1",k:"doc",code:"New Session\nDescribe a UI component, SQL query, or structured brief in the composer to generate a synchronized artifact."},
+    msgs:[{r:"ai",tm:"0.8s",st:["Initialized clean 128k context window.","Attached live Preview/Code artifact canvas."],pr:"<p>Workspace ready. Ask me to architect a feature, audit a query, or pick a curated routine from the <strong>Library</strong> tab.</p>",fu:["Draft a 3-tier pricing matrix","Audit a SQL retention query","Write v2.9 release notes"]}]});
+  tId=id;aMode="preview";setPage("workspace");drawWs(false);$("cInput").focus();
+}
+$("topNewBtn").addEventListener("click",newThread);
+$("sideNewBtn").addEventListener("click",newThread);
+document.querySelectorAll("[data-amode]").forEach(b=>b.addEventListener("click",()=>{aMode=b.dataset.amode;drawArt();}));
+$("copyBtn").addEventListener("click",function(){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(getT().art.code).catch(()=>{});
+  this.textContent="Copied";setTimeout(()=>{this.textContent="Copy";},1400);
+});
+
+function drawLib(){
+  const q=$("lSearch").value.trim().toLowerCase();
+  const list=WFS.filter(w=>(cat==="All"||w.cat===cat)&&(!q||w.t.toLowerCase().includes(q)||w.ds.toLowerCase().includes(q)));
+  const g=$("wfGrid");
+  g.innerHTML=list.map(w=>`<article class="wcard"><div class="wtop"><span class="wcat">${esc(w.cat)}</span><span class="m" style="font-size:11px;color:var(--mut)">${esc(w.d)}</span></div><h3>${esc(w.t)}</h3><p>${esc(w.ds)}</p><div class="pchips m">${w.ps.map(p=>`<span class="pchip">${esc(p.k)}</span>`).join("")}</div><div class="wacts"><button type="button" class="bg" data-insp="${w.id}">Preview Parameters</button><button type="button" class="bp" data-lnch="${w.id}">Open in Workspace →</button></div></article>`).join("");
+  g.querySelectorAll("[data-insp]").forEach(b=>b.addEventListener("click",()=>openDrw(WFS.find(w=>w.id===b.dataset.insp))));
+  g.querySelectorAll("[data-lnch]").forEach(b=>b.addEventListener("click",()=>{
+    const w=WFS.find(x=>x.id===b.dataset.lnch),v={};w.ps.forEach(p=>{v[p.k]=p.v;});launchWf(w,v);
+  }));
+}
+document.querySelectorAll("#cFilters .cbtn").forEach(b=>b.addEventListener("click",()=>{
+  cat=b.dataset.cat;document.querySelectorAll("#cFilters .cbtn").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));drawLib();
+}));
+$("lSearch").addEventListener("input",drawLib);
+
+const syncPrev=()=>{if(curWf)$("cPrev").textContent=curWf.tpl(pVals);};
+function openDrw(w){
+  curWf=w;pVals={};w.ps.forEach(p=>{pVals[p.k]=p.v;});
+  $("dCat").textContent=w.cat;$("dTitle").textContent=w.t;$("dDesc").textContent=w.ds;
+  const c=$("dParams");
+  c.innerHTML=w.ps.map(p=>p.tp==="select"
+    ?`<div class="pfld"><label for="p-${p.k}">${esc(p.l)}</label><select id="p-${p.k}" data-pk="${p.k}">${p.o.map(o=>`<option value="${esc(o)}" ${o===p.v?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`
+    :`<div class="pfld"><label for="p-${p.k}">${esc(p.l)}</label><input id="p-${p.k}" type="text" data-pk="${p.k}" value="${esc(p.v)}"></div>`).join("");
+  c.querySelectorAll("[data-pk]").forEach(el=>{const fn=()=>{pVals[el.dataset.pk]=el.value;syncPrev();};el.addEventListener("input",fn);el.addEventListener("change",fn);});
+  syncPrev();$("pBd").hidden=false;
+}
+const clsDrw=()=>{$("pBd").hidden=true;};
+$("clsDrw").addEventListener("click",clsDrw);$("canDrw").addEventListener("click",clsDrw);
+$("pBd").addEventListener("click",e=>{if(e.target===$("pBd"))clsDrw();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pBd").hidden)clsDrw();});
+
+function launchWf(w,vals){
+  const prompt=w.tpl(vals),id="wf-"+Date.now();
+  THREADS.unshift({id,g:"Today",t:w.t,tm:"Now",tag:w.cat,
+    art:{t:`${w.t} · Output`,sub:`workflow/${w.id}.txt · v1`,k:w.ak,bill:"annual",em:0,
+      code:`${w.t}\n\nParameters:\n${Object.entries(vals).map(([k,v])=>`- ${k}: ${v}`).join("\n")}\n\nGenerated Brief:\n${prompt}`},
+    msgs:[{r:"user",tx:prompt},{r:"ai",tm:"3.6s",st:[`Loaded workflow template '${w.t}' (${w.cat}).`,`Validated ${Object.keys(vals).length} typed parameters and bound output schema.`,"Compiled deliverable into the right-hand live Artifact pane."],
+      pr:`<p>Launched <strong>${esc(w.t)}</strong> with your configured parameters. The synchronized artifact is live in the right pane.</p>`,
+      al:`${w.t} · Output`,am:"Launched from Library",fu:["Tighten executive summary","Switch to Code view","Add edge-case checklist"]}]});
+  tId=id;aMode="preview";clsDrw();setPage("workspace");drawWs(false);
+}
+$("lnchDrw").addEventListener("click",()=>{if(curWf)launchWf(curWf,pVals);});
+
+drawWs(false);drawLib();
+if(location.hash==="#library")setPage("library");
+
+(()=>{const a=p=>{if(p)document.documentElement.setAttribute("data-palette",p);};const q=new URLSearchParams(location.search).get("palette");if(q)a(q);window.addEventListener("message",e=>{if(e?.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")a(e.data.palette);});})();
+</script>
+</body>
+</html>

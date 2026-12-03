@@ -1,0 +1,846 @@
+<!doctype html>
+<!-- MIT License · PenEcho Visual Explorer Showcase: Transformer Architecture -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transformer Architecture — Visual Explorer</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --paper: #ffffff;
+    --ink: #111827;
+    --ink-2: #374151;
+    --muted: #64748b;
+    --line: #dfe4ec;
+    --line-soft: #edf1f6;
+    --blue: #2563eb; --blue-bg: #eff6ff; --blue-bd: #bfdbfe;
+    --teal: #0f766e; --teal-bg: #f0fdfa; --teal-bd: #99f6e4;
+    --orange: #c2410c; --orange-bg: #fff7ed; --orange-bd: #fed7aa;
+    --purple: #6d28d9; --purple-bg: #f5f3ff; --purple-bd: #ddd6fe;
+    --green: #15803d; --green-bg: #f0fdf4; --green-bd: #bbf7d0;
+    --red: #b91c1c; --red-bg: #fef2f2; --red-bd: #fecaca;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .ve {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 12px 18px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  /* Header */
+  .ve-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .ve-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 700 9.5px/1 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 3px;
+  }
+  .ve-eyebrow i {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--orange); display: inline-block;
+  }
+  .ve-title {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -.025em;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+  .ve-sub {
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--ink-2);
+    max-width: 720px;
+  }
+  .ve-facts {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 4px 14px;
+    padding: 7px 13px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .ve-fact small {
+    display: block;
+    font: 600 9px/1.1 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .ve-fact strong {
+    font: 700 12px/1.15 var(--mono);
+    color: var(--ink);
+  }
+
+  /* Shared module surface */
+  .mod {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 13px;
+  }
+  .mod-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 7px;
+  }
+  .mod-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 700 10px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mod-kicker b { color: var(--ink); font-family: var(--sans); font-size: 12.5px; letter-spacing: -.01em; text-transform: none; }
+  .mod-hint {
+    font: 500 11px/1.2 var(--sans);
+    color: var(--muted);
+  }
+
+  /* Level 1: Global Overview */
+  .stages {
+    display: grid;
+    grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr;
+    align-items: stretch;
+  }
+  .stage {
+    position: relative;
+    text-align: left;
+    background: #fcfcfd;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--st-c, var(--blue));
+    border-radius: 9px;
+    padding: 9px 10px 8px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stage:hover { background: #fff; border-color: var(--st-c); }
+  .stage.is-on {
+    background: var(--st-bg);
+    border-color: var(--st-c);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-c) 18%, transparent);
+  }
+  .stage-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .stage-num {
+    font: 700 10px/1 var(--mono);
+    color: var(--st-c);
+    background: var(--st-bg);
+    border: 1px solid var(--st-bd);
+    border-radius: 4px;
+    padding: 2px 5px;
+  }
+  .stage-shape {
+    font: 600 10px/1 var(--mono);
+    color: var(--muted);
+  }
+  .stage-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .stage-sub {
+    font-size: 11px;
+    color: var(--ink-2);
+    line-height: 1.3;
+  }
+  .arr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+  }
+  .stream-bar {
+    margin-top: 8px;
+    padding: 7px 11px;
+    background: #f8fafc;
+    border: 1px solid var(--line-soft);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+  .stream-bar strong { color: var(--ink); }
+  .stream-pill {
+    font: 600 10.5px/1 var(--mono);
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* Level 2: Detailed Panels A, B, C */
+  .panels {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 9px;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+  .p-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .p-badge {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: 800 11.5px/1 var(--mono);
+    flex-shrink: 0;
+    border: 1px solid;
+  }
+  .p-badge.o { color: var(--orange); background: var(--orange-bg); border-color: var(--orange-bd); }
+  .p-badge.t { color: var(--teal); background: var(--teal-bg); border-color: var(--teal-bd); }
+  .p-badge.p { color: var(--purple); background: var(--purple-bg); border-color: var(--purple-bd); }
+  .p-badge.g { color: var(--green); background: var(--green-bg); border-color: var(--green-bd); }
+  .p-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .p-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.25;
+  }
+  .formula {
+    font: 600 11px/1.35 var(--mono);
+    background: #f8fafc;
+    border: 1px solid var(--line-soft);
+    border-left: 3px solid var(--orange);
+    border-radius: 6px;
+    padding: 6px 9px;
+    color: var(--ink);
+  }
+  .formula span { color: var(--muted); font-weight: 500; display: block; margin-top: 2px; font-size: 10px; }
+
+  /* Panel A: Interactive Attention Matrix */
+  .attn-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .attn-grid {
+    display: grid;
+    grid-template-columns: 52px repeat(5, 1fr);
+    gap: 3px;
+    align-items: center;
+  }
+  .attn-col {
+    text-align: center;
+    font: 600 10px/1.2 var(--mono);
+    color: var(--muted);
+    padding-bottom: 2px;
+  }
+  .attn-row-btn {
+    text-align: right;
+    padding: 5px 7px 5px 4px;
+    font: 600 10.5px/1 var(--mono);
+    color: var(--ink-2);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .attn-row-btn:hover { background: var(--orange-bg); color: var(--orange); }
+  .attn-row-btn.is-on {
+    background: var(--orange-bg);
+    border-color: var(--orange-bd);
+    color: var(--orange);
+    font-weight: 700;
+  }
+  .attn-cell {
+    height: 21px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 600 10px/1 var(--mono);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .12s, border-color .12s;
+  }
+  .attn-cell.masked {
+    background: #f3f4f6;
+    color: #9ca3af;
+    border-color: #e5e7eb;
+  }
+  .attn-cell.row-hi { border-color: rgba(194,65,12,.38); }
+  .attn-note {
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--ink-2);
+    background: var(--orange-bg);
+    border: 1px solid var(--orange-bd);
+    border-radius: 6px;
+    padding: 6px 9px;
+  }
+  .attn-note strong { color: var(--orange); }
+
+  /* Panel B: Multi-Head & Tensor Shapes */
+  .seg {
+    display: inline-flex;
+    background: #f1f5f9;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+    margin-left: auto;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font: 600 10px/1.1 var(--mono);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .seg button.is-on {
+    background: var(--paper);
+    color: var(--teal);
+    box-shadow: 0 1px 2px rgba(15,23,42,.08);
+  }
+  .mh-svg { width: 100%; height: 126px; display: block; }
+  .shape-kv {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .kv-box {
+    background: #f8fafc;
+    border: 1px solid var(--line-soft);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .kv-box small { display: block; font: 600 9.5px/1.1 var(--mono); color: var(--muted); text-transform: uppercase; }
+  .kv-box strong { display: block; margin-top: 3px; font: 700 11.5px/1.2 var(--mono); color: var(--ink); }
+
+  /* Panel C: Residual + FFN & Complexity */
+  .ffn-split {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .block-svg { width: 112px; height: 158px; display: block; }
+  .metrics-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .m-item {
+    background: #f8fafc;
+    border: 1px solid var(--line-soft);
+    border-left: 3px solid var(--mc, var(--purple));
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .m-item-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .m-item-top span { font-size: 11px; font-weight: 700; color: var(--ink); }
+  .m-item-top code { font: 700 10.5px/1 var(--mono); color: var(--mc, var(--purple)); }
+  .m-item p { margin-top: 2px; font-size: 10.5px; line-height: 1.3; color: var(--ink-2); }
+
+  .mh-note {
+    font-size: 10.8px;
+    line-height: 1.35;
+    color: var(--ink-2);
+    background: var(--teal-bg);
+    border: 1px solid var(--teal-bd);
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+  .mh-note strong { color: var(--teal); }
+  /* Level 3: Bottom Comparison Strip */
+  .comp {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 7px 13px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .comp-lead {
+    width: 165px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .comp-table th {
+    text-align: left;
+    font: 700 9px/1.15 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    padding: 0 8px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .comp-table td {
+    padding: 4px 8px 3px;
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: middle;
+  }
+  .comp-table tr:last-child td { border-bottom: 0; padding-bottom: 0; }
+  .tag {
+    display: inline-block;
+    font: 700 10px/1 var(--mono);
+    padding: 2.5px 6px;
+    border-radius: 4px;
+    border: 1px solid;
+  }
+  .tag.b { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-bd); }
+  .tag.o { color: var(--orange); background: var(--orange-bg); border-color: var(--orange-bd); }
+  .tag.g { color: var(--green); background: var(--green-bg); border-color: var(--green-bd); }
+
+  .ve-foot {
+    display: flex;
+    justify-content: space-between;
+    font: 500 10.5px/1.2 var(--mono);
+    color: var(--muted);
+    padding: 0 2px;
+  }
+
+  @media (max-width: 1080px) {
+    .ve { padding: 9px 12px 8px; gap: 6px; }
+    .ve-title { font-size: 19px; }
+    .ve-sub { font-size: 10.5px; margin-top: 2px; }
+    .ve-facts { gap: 3px 10px; padding: 6px 10px; }
+    .ve-fact strong { font-size: 10.5px; }
+    .mod { padding: 7px 10px; }
+    .mod-bar { margin-bottom: 5px; }
+    .stage { padding: 6px 7px 6px; gap: 2px; }
+    .stage-name { font-size: 11px; }
+    .stage-sub { font-size: 9.8px; line-height: 1.2; }
+    .stream-bar { margin-top: 6px; padding: 5px 8px; font-size: 10.5px; }
+    .panels { gap: 7px; }
+    .panel { padding: 7px 9px; gap: 5px; }
+    .p-title { font-size: 12px; }
+    .p-sub { font-size: 10px; }
+    .formula { font-size: 9.8px; padding: 4px 7px; }
+    .formula span { font-size: 9px; }
+    .attn-grid { grid-template-columns: 42px repeat(5, 1fr); gap: 2px; }
+    .attn-cell { height: 18px; font-size: 9.2px; }
+    .attn-note, .mh-note { font-size: 9.8px; padding: 4px 7px; }
+    .mh-svg { height: 106px; }
+    .kv-box { padding: 4px 6px; }
+    .kv-box strong { font-size: 10.2px; }
+    .ffn-split { grid-template-columns: 94px 1fr; gap: 7px; }
+    .block-svg { width: 94px; height: 138px; }
+    .m-item { padding: 4px 6px; }
+    .m-item-top span { font-size: 10px; }
+    .m-item-top code { font-size: 9.5px; }
+    .m-item p { font-size: 9.5px; }
+    .comp { padding: 5px 10px; gap: 10px; }
+    .comp-lead { width: 138px; }
+    .comp-table { font-size: 9.8px; }
+    .comp-table td { padding: 3px 6px 2px; }
+    .ve-foot { font-size: 9.5px; }
+  }
+  @media (max-width: 760px) {
+    .ve-head { flex-direction: column; }
+    .stages { grid-template-columns: 1fr; gap: 6px; }
+    .arr { display: none; }
+    .panels { grid-template-columns: 1fr; }
+    .comp { flex-direction: column; align-items: stretch; }
+    .comp-lead { width: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="ve">
+  <!-- Header -->
+  <header class="ve-head">
+    <div>
+      <div class="ve-eyebrow"><i aria-hidden="true"></i>Visual Explorer · System Breakdown</div>
+      <h1 class="ve-title">Transformer Architecture</h1>
+      <p class="ve-sub">How an autoregressive Transformer turns discrete tokens into contextual vectors and next-token probabilities in parallel.</p>
+    </div>
+    <div class="ve-facts" aria-label="Reference dimensions">
+      <div class="ve-fact"><small>Hidden dim</small><strong id="fDim">d = 512</strong></div>
+      <div class="ve-fact"><small>Heads</small><strong id="fHeads">h = 8 (dₖ=64)</strong></div>
+      <div class="ve-fact"><small>Attn cost</small><strong>O(T²·d)</strong></div>
+      <div class="ve-fact"><small>Depth steps</small><strong>O(1) parallel</strong></div>
+    </div>
+  </header>
+
+  <!-- Level 1: Global Overview -->
+  <section class="mod" aria-label="Global overview">
+    <div class="mod-bar">
+      <div class="mod-kicker"><span>Level 1 · Global Overview</span> <b>Forward Pass (Repeated × N Layers)</b></div>
+      <span class="mod-hint">Click any stage to inspect tensor shape &amp; role</span>
+    </div>
+    <div class="stages" role="tablist" aria-label="Forward pass stages">
+      <button type="button" class="stage" data-stage="0" role="tab" aria-selected="false" style="--st-c:var(--blue);--st-bg:var(--blue-bg);--st-bd:var(--blue-bd)">
+        <div class="stage-top"><span class="stage-num">01</span><span class="stage-shape">[B, T, d]</span></div>
+        <div class="stage-name">Token + Pos Embed</div>
+        <div class="stage-sub">Lookup vectors + RoPE / sinusoidal order</div>
+      </button>
+      <div class="arr" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 18 12"><path d="M1 6h14M11 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <button type="button" class="stage is-on" data-stage="1" role="tab" aria-selected="true" style="--st-c:var(--orange);--st-bg:var(--orange-bg);--st-bd:var(--orange-bd)">
+        <div class="stage-top"><span class="stage-num">02</span><span class="stage-shape">[B, h, T, dₖ]</span></div>
+        <div class="stage-name">Masked Self-Attn</div>
+        <div class="stage-sub">Tokens mix past context via Q·Kᵀ / √dₖ</div>
+      </button>
+      <div class="arr" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 18 12"><path d="M1 6h14M11 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <button type="button" class="stage" data-stage="2" role="tab" aria-selected="false" style="--st-c:var(--teal);--st-bg:var(--teal-bg);--st-bd:var(--teal-bd)">
+        <div class="stage-top"><span class="stage-num">03</span><span class="stage-shape">[B, T, d]</span></div>
+        <div class="stage-name">Add &amp; LayerNorm</div>
+        <div class="stage-sub">Residual highway x + sublayer(LN(x))</div>
+      </button>
+      <div class="arr" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 18 12"><path d="M1 6h14M11 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <button type="button" class="stage" data-stage="3" role="tab" aria-selected="false" style="--st-c:var(--purple);--st-bg:var(--purple-bg);--st-bd:var(--purple-bd)">
+        <div class="stage-top"><span class="stage-num">04</span><span class="stage-shape">d → 4d → d</span></div>
+        <div class="stage-name">Position-wise FFN</div>
+        <div class="stage-sub">Non-linear MLP applied per token (~⅔ params)</div>
+      </button>
+      <div class="arr" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 18 12"><path d="M1 6h14M11 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <button type="button" class="stage" data-stage="4" role="tab" aria-selected="false" style="--st-c:var(--green);--st-bg:var(--green-bg);--st-bd:var(--green-bd)">
+        <div class="stage-top"><span class="stage-num">05</span><span class="stage-shape">[B, T, V]</span></div>
+        <div class="stage-name">LM Head &amp; Softmax</div>
+        <div class="stage-sub">Unembed to vocab logits → P(next token)</div>
+      </button>
+    </div>
+    <div class="stream-bar" id="stageReadout">
+      <div><strong>02 Masked Self-Attention:</strong> Projects x into Q, K, V; every token attends only to positions j ≤ i so training mirrors generation.</div>
+      <span class="stream-pill" id="stageShape">In [B,T,512] → Out [B,T,512]</span>
+    </div>
+  </section>
+
+  <!-- Level 2: Detailed Panels A, B, C -->
+  <section class="panels" aria-label="Detailed mechanism panels">
+    <!-- Panel A -->
+    <article class="panel">
+      <div class="p-head">
+        <span class="p-badge o">A</span>
+        <div>
+          <h2 class="p-title">Scaled Dot-Product Attention</h2>
+          <p class="p-sub">Click a query row to inspect illustrative causal weights</p>
+        </div>
+      </div>
+      <div class="formula">
+        Attn(Q, K, V) = softmax((Q·Kᵀ) / √dₖ + M) · V
+        <span>1/√dₖ keeps variance ≈ 1; causal mask M sets future j &gt; i to −∞.</span>
+      </div>
+      <div class="attn-wrap">
+        <div class="attn-grid" id="attnGrid" role="grid" aria-label="Causal attention weights"></div>
+        <div class="attn-note" id="attnNote"></div>
+      </div>
+    </article>
+
+    <!-- Panel B -->
+    <article class="panel">
+      <div class="p-head">
+        <span class="p-badge t">B</span>
+        <div>
+          <h2 class="p-title">Multi-Head Split &amp; Shapes</h2>
+          <p class="p-sub">Parallel subspaces concatenated via Wₒ</p>
+        </div>
+        <div class="seg" role="group" aria-label="Model scale">
+          <button type="button" class="is-on" data-scale="base">Base</button>
+          <button type="button" data-scale="large">7B</button>
+        </div>
+      </div>
+      <svg class="mh-svg" viewBox="0 0 340 126" aria-label="Multi-head projection diagram">
+        <rect x="4" y="42" width="58" height="42" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+        <text x="33" y="60" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1e3a8a">Input X</text>
+        <text id="svgIn" x="33" y="75" text-anchor="middle" font-size="8.6" font-family="ui-monospace,monospace" fill="#2563eb">[T, 512]</text>
+        <path d="M62 63h16M78 22v82M78 22h14M78 49h14M78 77h14M78 104h14" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+        <rect x="92" y="10" width="104" height="24" rx="5" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+        <text x="144" y="25" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9a3412">Head 1 · Syntax</text>
+        <rect x="92" y="38" width="104" height="24" rx="5" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2"/>
+        <text x="144" y="53" text-anchor="middle" font-size="9.5" font-weight="700" fill="#115e59">Head 2 · Coref</text>
+        <rect x="92" y="66" width="104" height="24" rx="5" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.2"/>
+        <text x="144" y="81" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b21b6">Head 3 · Local</text>
+        <rect x="92" y="94" width="104" height="22" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="3 2" stroke-width="1.2"/>
+        <text id="svgHeadN" x="144" y="108" text-anchor="middle" font-size="8.6" font-family="ui-monospace,monospace" fill="#475569">… #8 [T, 64]</text>
+        <path d="M196 22h14M196 50h14M196 78h14M196 105h14M210 22v83M210 63h13" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+        <rect x="223" y="36" width="44" height="54" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.3"/>
+        <text x="245" y="60" text-anchor="middle" font-size="9.3" font-weight="700" fill="#115e59">Concat</text>
+        <text id="svgCat" x="245" y="74" text-anchor="middle" font-size="8.4" font-family="ui-monospace,monospace" fill="#0f766e">8×64</text>
+        <path d="M267 63h11" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+        <rect x="278" y="42" width="58" height="42" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="1.3"/>
+        <text x="307" y="60" text-anchor="middle" font-size="10" font-weight="700" fill="#166534">Wₒ</text>
+        <text id="svgOut" x="307" y="75" text-anchor="middle" font-size="8.6" font-family="ui-monospace,monospace" fill="#15803d">[T, 512]</text>
+      </svg>
+      <div class="shape-kv">
+        <div class="kv-box"><small>Per head <span style="text-transform:none">dₖ</span></small><strong id="kvDk">64</strong></div>
+        <div class="kv-box"><small>FFN inner</small><strong id="kvFfn">2,048 (4d)</strong></div>
+        <div class="kv-box"><small>1-Layer params</small><strong id="kvParams">3.15M</strong></div>
+      </div>
+      <div class="mh-note"><strong>Why split heads?</strong> Independent subspaces let the layer track syntax, coreference, and position simultaneously before <strong>Wₒ</strong> re-mixes them.</div>
+    </article>
+
+    <!-- Panel C -->
+    <article class="panel">
+      <div class="p-head">
+        <span class="p-badge p">C</span>
+        <div>
+          <h2 class="p-title">Pre-Norm Block &amp; Scaling Limits</h2>
+          <p class="p-sub">Residual gradient path and compute bottlenecks</p>
+        </div>
+      </div>
+      <div class="ffn-split">
+        <svg class="block-svg" viewBox="0 0 112 158" aria-label="Pre-LN Transformer block">
+          <defs><marker id="a" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64748b"/></marker></defs>
+          <text x="54" y="11" text-anchor="middle" font-size="8.5" font-family="ui-monospace,monospace" fill="#64748b">x (residual)</text>
+          <line x1="54" y1="15" x2="54" y2="27" stroke="#64748b" stroke-width="1.2" marker-end="url(#a)"/>
+          <!-- Skip 1 -->
+          <path d="M54 21H14V73H45" fill="none" stroke="#0f766e" stroke-width="1.3" stroke-dasharray="3 2" marker-end="url(#a)"/>
+          <rect x="26" y="29" width="56" height="16" rx="4" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.1"/>
+          <text x="54" y="40" text-anchor="middle" font-size="8.5" font-weight="700" fill="#115e59">LayerNorm</text>
+          <line x1="54" y1="45" x2="54" y2="49" stroke="#64748b" stroke-width="1.2"/>
+          <rect x="26" y="49" width="56" height="16" rx="4" fill="#fff7ed" stroke="#c2410c" stroke-width="1.1"/>
+          <text x="54" y="60" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9a3412">Multi-Head</text>
+          <line x1="54" y1="65" x2="54" y2="66.5" stroke="#64748b" stroke-width="1.2"/>
+          <circle cx="54" cy="73" r="6.5" fill="#fff" stroke="#0f766e" stroke-width="1.3"/>
+          <text x="54" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">+</text>
+          <line x1="54" y1="80" x2="54" y2="91" stroke="#64748b" stroke-width="1.2" marker-end="url(#a)"/>
+          <!-- Skip 2 -->
+          <path d="M54 85H14V137H45" fill="none" stroke="#6d28d9" stroke-width="1.3" stroke-dasharray="3 2" marker-end="url(#a)"/>
+          <rect x="26" y="93" width="56" height="16" rx="4" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.1"/>
+          <text x="54" y="104" text-anchor="middle" font-size="8.5" font-weight="700" fill="#115e59">LayerNorm</text>
+          <line x1="54" y1="109" x2="54" y2="113" stroke="#64748b" stroke-width="1.2"/>
+          <rect x="26" y="113" width="56" height="16" rx="4" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.1"/>
+          <text x="54" y="124" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5b21b6">FFN (4d)</text>
+          <line x1="54" y1="129" x2="54" y2="130.5" stroke="#64748b" stroke-width="1.2"/>
+          <circle cx="54" cy="137" r="6.5" fill="#fff" stroke="#6d28d9" stroke-width="1.3"/>
+          <text x="54" y="140" text-anchor="middle" font-size="10" font-weight="700" fill="#6d28d9">+</text>
+          <line x1="54" y1="143.5" x2="54" y2="147.5" stroke="#15803d" stroke-width="1.2"/>
+          <text x="54" y="156" text-anchor="middle" font-size="8.5" font-family="ui-monospace,monospace" fill="#15803d">x_next</text>
+        </svg>
+        <div class="metrics-list">
+          <div class="m-item" style="--mc:var(--red)">
+            <div class="m-item-top"><span>Quadratic Attention</span><code>O(T²·d)</code></div>
+            <p>Dominates at long context; inference caches K &amp; V across tokens.</p>
+          </div>
+          <div class="m-item" style="--mc:var(--purple)">
+            <div class="m-item-top"><span>FFN Capacity</span><code>8·d² params</code></div>
+            <p>Holds ~67% of block weights; acts as key–value factual memory.</p>
+          </div>
+          <div class="m-item" style="--mc:var(--teal)">
+            <div class="m-item-top"><span>Pre-LN Stability</span><code>No warmup clip</code></div>
+            <p>Normalizing before sublayers keeps the skip path unobstructed.</p>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Level 3: Comparison Strip -->
+  <section class="comp" aria-label="Architecture family comparison">
+    <div class="comp-lead">
+      <span class="p-badge g">D</span>
+      <div>
+        <h2 class="p-title">3 Variant Families</h2>
+        <p class="p-sub">Same attention core, different masks</p>
+      </div>
+    </div>
+    <table class="comp-table">
+      <thead>
+        <tr><th>Family</th><th>Attention Mask</th><th>Objective</th><th>Typical Use</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="tag b">Encoder-Only</span></td><td>Bidirectional (full T×T)</td><td>Masked token reconstruction</td><td>Embeddings, retrieval, classification</td></tr>
+        <tr><td><span class="tag o">Decoder-Only</span></td><td>Causal lower-triangle (−∞ future)</td><td>Next-token prediction</td><td>Modern LLMs, code &amp; reasoning generation</td></tr>
+        <tr><td><span class="tag g">Encoder–Decoder</span></td><td>Bidirectional enc + causal cross-attn</td><td>Conditional seq-to-seq</td><td>Translation, summarization, structured edit</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer class="ve-foot">
+    <span>Illustrative causal weights (5 tokens) · Vaswani et al. (2017) with Pre-LN.</span>
+    <span>Interactive: click stages, matrix cells, or Base / 7B.</span>
+  </footer>
+</main>
+<script>
+(function () {
+  const STAGES = [
+    {
+      title: '01 Token + Positional Embedding',
+      text: 'Maps integer token IDs to dense vectors and injects sequence order (sinusoidal or RoPE) since attention itself is permutation-invariant.',
+      shape: { base: 'IDs [B,T] → [B,T,512]', large: 'IDs [B,T] → [B,T,4096]' }
+    },
+    {
+      title: '02 Masked Self-Attention',
+      text: 'Projects x into Q, K, V; every token attends only to positions j ≤ i so parallel training matches autoregressive generation.',
+      shape: { base: 'In [B,T,512] → Out [B,T,512]', large: 'In [B,T,4096] → Out [B,T,4096]' }
+    },
+    {
+      title: '03 Add & LayerNorm',
+      text: 'Adds the sublayer delta back onto the residual stream x, preventing vanishing gradients across dozens of stacked blocks.',
+      shape: { base: 'Residual [B,T,512] preserved', large: 'Residual [B,T,4096] preserved' }
+    },
+    {
+      title: '04 Position-wise FFN',
+      text: 'Expands each token independently (d → 4d → d with GELU/SwiGLU) to mix channels after attention mixes sequence positions.',
+      shape: { base: '512 → 2048 → 512 / token', large: '4096 → 11008 → 4096 / token' }
+    },
+    {
+      title: '05 LM Head & Softmax',
+      text: 'Multiplies the final residual state by the unembedding matrix W_U to score every vocabulary token and form P(x_{t+1} | x_{≤t}).',
+      shape: { base: '[B,T,512] → [B,T,50k logits]', large: '[B,T,4096] → [B,T,128k logits]' }
+    }
+  ];
+
+  const TOKENS = ['The', 'cat', 'sat', 'on', 'mat'];
+  const WEIGHTS = [
+    [1.00, null, null, null, null],
+    [0.34, 0.66, null, null, null],
+    [0.10, 0.58, 0.32, null, null],
+    [0.08, 0.21, 0.49, 0.22, null],
+    [0.06, 0.36, 0.14, 0.28, 0.16]
+  ];
+  const NOTES = [
+    '<strong>"The"</strong> can only attend to itself (1.00) — all future keys are masked to −∞.',
+    '<strong>"cat"</strong> binds strongly to itself (0.66) and its determiner <strong>"The"</strong> (0.34).',
+    '<strong>"sat"</strong> places 0.58 weight on its subject <strong>"cat"</strong> to link verb and agent.',
+    '<strong>"on"</strong> attends to the predicate <strong>"sat"</strong> (0.49) to resolve the spatial phrase.',
+    '<strong>"mat"</strong> links back to <strong>"cat"</strong> (0.36) and preposition <strong>"on"</strong> (0.28) to complete the clause.'
+  ];
+
+  const SCALES = {
+    base: { dim: 'd = 512', heads: 'h = 8 (dₖ=64)', inT: '[T, 512]', headN: '… #8 [T, 64]', cat: '8×64', outT: '[T, 512]', dk: '64', ffn: '2,048 (4d)', params: '3.15M' },
+    large: { dim: 'd = 4096', heads: 'h = 32 (dₖ=128)', inT: '[T, 4096]', headN: '… #32 [T, 128]', cat: '32×128', outT: '[T, 4096]', dk: '128', ffn: '11k SwiGLU', params: '202M' }
+  };
+
+  let curStage = 1;
+  let curRow = 2;
+  let curScale = 'base';
+
+  function renderStage() {
+    document.querySelectorAll('.stage').forEach(btn => {
+      const on = Number(btn.dataset.stage) === curStage;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    const s = STAGES[curStage];
+    document.getElementById('stageReadout').innerHTML =
+      `<div><strong>${s.title}:</strong> ${s.text}</div><span class="stream-pill">${s.shape[curScale]}</span>`;
+  }
+
+  function renderAttn() {
+    const grid = document.getElementById('attnGrid');
+    let html = '<div class="attn-col">Q \\ K</div>' + TOKENS.map(t => `<div class="attn-col">${t}</div>`).join('');
+    TOKENS.forEach((tok, r) => {
+      const on = r === curRow;
+      html += `<button type="button" class="attn-row-btn${on ? ' is-on' : ''}" data-row="${r}">${tok}</button>`;
+      WEIGHTS[r].forEach(w => {
+        if (w === null) {
+          html += `<div class="attn-cell masked" data-row="${r}">−∞</div>`;
+        } else {
+          const alpha = (0.08 + w * 0.72).toFixed(2);
+          const fg = w >= 0.65 ? '#ffffff' : '#431407';
+          html += `<div class="attn-cell${on ? ' row-hi' : ''}" data-row="${r}" style="background:rgba(194,65,12,${alpha});color:${fg}">${w.toFixed(2)}</div>`;
+        }
+      });
+    });
+    grid.innerHTML = html;
+    document.getElementById('attnNote').innerHTML = NOTES[curRow];
+  }
+
+  function renderScale() {
+    const sc = SCALES[curScale];
+    document.getElementById('fDim').textContent = sc.dim;
+    document.getElementById('fHeads').textContent = sc.heads;
+    document.getElementById('svgIn').textContent = sc.inT;
+    document.getElementById('svgHeadN').textContent = sc.headN;
+    document.getElementById('svgCat').textContent = sc.cat;
+    document.getElementById('svgOut').textContent = sc.outT;
+    document.getElementById('kvDk').textContent = sc.dk;
+    document.getElementById('kvFfn').textContent = sc.ffn;
+    document.getElementById('kvParams').textContent = sc.params;
+    document.querySelectorAll('[data-scale]').forEach(btn => btn.classList.toggle('is-on', btn.dataset.scale === curScale));
+    renderStage();
+  }
+
+  document.querySelectorAll('.stage').forEach(btn => btn.addEventListener('click', () => {
+    curStage = Number(btn.dataset.stage);
+    renderStage();
+  }));
+  document.getElementById('attnGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-row]');
+    if (!btn) return;
+    curRow = Number(btn.dataset.row);
+    renderAttn();
+  });
+  document.querySelectorAll('[data-scale]').forEach(btn => btn.addEventListener('click', () => {
+    curScale = btn.dataset.scale;
+    renderScale();
+  }));
+
+  renderAttn();
+  renderScale();
+})();
+</script>
+</body>
+</html>

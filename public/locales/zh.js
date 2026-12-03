@@ -328,7 +328,7 @@ window.PENECHO_LOCALES.zh = {
   canvasGuestWelcomeBody: "在这里书写或绘画。登录后可保存你的作品。",
   canvasTrialWelcomeBody: "随处都可以画。草稿会保留在这个浏览器中，登录即可保存到你的账户。",
   canvasBrowserWelcomeBody: "在设置中选择 PenEcho 云端模型，即可在线处理当前画布。本地文件和你自己的连接在电脑上的 PenEcho 里。",
-  canvasWelcomeBody: "在任意位置书写或绘画。选中内容，然后点击「运行 AI」。",
+  canvasWelcomeBody: "在任意位置书写或绘画。在画布上使用 Canvas AI，或在「笔记与 AI」中运行工作线。",
   saveLocation: "存储位置",
   storageThisDevice: "本机",
   storagePenEchoServer: "服务器",

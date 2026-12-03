@@ -193,4 +193,11 @@ test("the eight shown first on an empty Canvas, each with its card words and wha
   assert.equal(first[6].card.title.en, "Wireframe to prototype");
   assert.equal(examples.savedResult("class-3d"), "examples/results/class-3d.html");
   assert.equal(examples.savedResult("functions"), "");
+  for (const scenario of examples.SCENARIOS) {
+    const allCopy = ["title", "description", "coach", "tip", "learned", "prompt"]
+      .flatMap((key) => scenario[key] ? [scenario[key].en, scenario[key].zh] : [])
+      .join("\n");
+    assert.doesNotMatch(allCopy, /PenEcho Agent|the Agent|in your Library|in the Library|to the Library|资料库/, `${scenario.id} avoids retired PenEcho Agent and hidden Library copy`);
+    assert.equal(Boolean(examples.savedResult(scenario.id)), scenario.route !== "instant", `${scenario.id} savedResult matches route`);
+  }
 });

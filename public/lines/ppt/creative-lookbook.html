@@ -1,0 +1,459 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="espresso-ochre">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creative Lookbook — Maison Solara</title>
+<style>
+:root, html[data-palette="espresso-ochre"] {
+  --bg:#F9F5EF; --surface:#EFE7DC; --ink:#221812; --accent:#A84816;
+  --muted:#645147; --on-accent:#FFF9F2; color-scheme:light;
+}
+html[data-palette="silk-burgundy"] {
+  --bg:#FAF5F6; --surface:#F1E4E7; --ink:#251318; --accent:#8F243B;
+  --muted:#71545D; --on-accent:#FFF8FA; color-scheme:light;
+}
+html[data-palette="noir-champagne"] {
+  --bg:#11100F; --surface:#1C1A18; --ink:#F5F0E8; --accent:#D4AF6A;
+  --muted:#B9AEA0; --on-accent:#17130D; color-scheme:dark;
+}
+html[data-palette="coastal-cobalt"] {
+  --bg:#F5F8FA; --surface:#E8EFF5; --ink:#121C29; --accent:#1F51B5;
+  --muted:#52657A; --on-accent:#F8FBFF; color-scheme:light;
+}
+html {
+  --line:color-mix(in srgb,var(--ink) 18%,transparent);
+  --line-strong:color-mix(in srgb,var(--ink) 36%,transparent);
+  --wash:color-mix(in srgb,var(--accent) 11%,var(--bg));
+  --wash-strong:color-mix(in srgb,var(--accent) 25%,var(--bg));
+  --tint:color-mix(in srgb,var(--accent) 48%,var(--surface));
+  --serif:"Iowan Old Style","Baskerville","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:color-mix(in srgb,var(--ink) 7%,var(--bg));color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px 24px 100px}
+.stage-shell{position:relative;flex:none}
+.stage-scale{width:1280px;height:720px;transform-origin:0 0;position:relative}
+.slide{display:none;width:1280px;height:720px;overflow:hidden;position:relative;background:var(--bg);color:var(--ink);box-shadow:0 18px 60px color-mix(in srgb,var(--ink) 18%,transparent)}
+.slide.active{display:block}
+.slide h1,.slide h2,.slide h3,.slide p,.slide figure,.slide blockquote{margin:0}
+.serif{font-family:var(--serif)}
+.kicker{font-size:11px;line-height:1.3;font-weight:650;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.kicker.accent{color:var(--accent)}
+.rule{height:1px;background:var(--line)}
+.slide-no{font-family:var(--serif);font-size:13px;font-style:italic;color:var(--muted)}
+.slide-head{display:flex;align-items:flex-end;justify-content:space-between;padding:42px 56px 0}
+.slide-head h2{font-family:var(--serif);font-size:46px;line-height:1.02;font-weight:400;letter-spacing:-.035em;margin-top:10px}
+.slide-head .head-note{max-width:280px;text-align:right;font-size:12px;line-height:1.55;color:var(--muted);padding-bottom:4px}
+/* Cover */
+.cover.active{display:grid;grid-template-columns:48% 52%}
+.cover-copy{position:relative;padding:48px 58px 42px 64px;display:flex;flex-direction:column}
+.cover-top{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.cover-top .house{font-family:var(--serif);font-size:18px;letter-spacing:.08em}
+.edition{text-align:right;font-size:10px;line-height:1.5;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.cover-title{margin-top:116px}
+.cover-title h1{font-family:var(--serif);font-weight:400;font-size:91px;line-height:.88;letter-spacing:-.06em;margin:17px 0 28px}
+.cover-title h1 em{display:block;font-weight:400;color:var(--accent)}
+.cover-deck{width:370px;font-family:var(--serif);font-size:19px;line-height:1.45;color:var(--muted)}
+.cover-meta{margin-top:auto;border-top:1px solid var(--line-strong);padding-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.cover-meta strong{display:block;font-family:var(--serif);font-size:24px;line-height:1.1;font-weight:400}
+.cover-meta span{display:block;margin-top:7px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.cover-art{position:relative;background:var(--surface);overflow:hidden;border-left:1px solid var(--line)}
+.cover-art svg{display:block;width:100%;height:100%}
+.cover-art-label{position:absolute;right:26px;top:50%;writing-mode:vertical-rl;transform:translateY(-50%);font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.cover-index{position:absolute;left:22px;bottom:24px;color:var(--on-accent);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+/* Triptych */
+.triptych{display:grid;grid-template-columns:1.06fr .94fr 1.06fr;gap:18px;margin:28px 56px 0;height:432px}
+.triptych figure{background:var(--surface);overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
+.triptych svg{display:block;width:100%;height:340px;flex:none}
+.triptych figcaption{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 17px;border-top:1px solid var(--line);flex:1}
+.triptych figcaption strong{font-family:var(--serif);font-weight:400;font-size:20px;line-height:1.05}
+.triptych figcaption span{display:block;font-size:9px;line-height:1.5;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.triptych figcaption .fig-no{font-family:var(--serif);font-style:italic;font-size:13px;color:var(--accent);margin:0;letter-spacing:0}
+.swatch-bar{display:grid;grid-template-columns:168px 1fr;gap:20px;align-items:stretch;margin:24px 56px 0;height:66px}
+.swatch-label{display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+.swatch-label strong{font-family:var(--serif);font-weight:400;font-size:17px}
+.swatch-label span{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.swatches{display:grid;grid-template-columns:1.2fr 1fr 1.35fr .8fr 1fr}
+.swatch{position:relative;background:var(--sw);color:var(--sw-text,var(--on-accent));padding:10px 12px;display:flex;align-items:flex-end;font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+.swatch.light{--sw-text:var(--ink)}
+/* Manifesto */
+.manifesto-quote{padding:45px 60px 34px;border-bottom:1px solid var(--line-strong);height:363px;position:relative}
+.manifesto-quote .kicker{display:flex;justify-content:space-between}
+.manifesto-quote blockquote{font-family:var(--serif);font-size:56px;line-height:1.04;letter-spacing:-.035em;font-style:italic;font-weight:400;margin-top:31px;max-width:1120px}
+.manifesto-quote blockquote em{color:var(--accent);font-style:italic}
+.narrative-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:62px;padding:30px 60px 0}
+.narrative-grid h3{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:650;margin-bottom:17px;color:var(--muted)}
+.direction-row{display:grid;grid-template-columns:32px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.direction-row .num{font-family:var(--serif);font-size:14px;font-style:italic;color:var(--accent);padding-top:2px}
+.direction-row strong{font-family:var(--serif);font-size:18px;font-weight:400}
+.direction-row p{font-size:11px;line-height:1.45;color:var(--muted);margin-top:3px;max-width:440px}
+.audience-copy{font-family:var(--serif);font-size:20px;line-height:1.45;letter-spacing:-.01em}
+.audience-copy em{color:var(--accent)}
+.audience-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:25px}
+.audience-facts div{border-top:2px solid var(--accent);padding-top:10px}
+.audience-facts strong{display:block;font-family:var(--serif);font-size:23px;font-weight:400}
+.audience-facts span{display:block;font-size:8px;line-height:1.4;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+/* Collection architecture */
+.collection.active{display:grid;grid-template-columns:49% 51%}
+.collection-art{position:relative;overflow:hidden;background:var(--accent)}
+.collection-art svg{width:100%;height:100%;display:block}
+.art-caption{position:absolute;left:30px;right:30px;bottom:28px;display:flex;justify-content:space-between;align-items:flex-end;color:var(--ink);border-top:1px solid var(--line-strong);padding-top:13px}
+.art-caption strong{font-family:var(--serif);font-size:18px;font-weight:400}
+.art-caption span{font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+.collection-copy{padding:44px 50px 34px 48px}
+.collection-copy h2{font-family:var(--serif);font-size:42px;font-weight:400;line-height:1.04;letter-spacing:-.035em;margin:9px 0 24px}
+.arch-row{display:grid;grid-template-columns:35px 1fr auto;gap:12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+.arch-row .arch-no{font-family:var(--serif);font-style:italic;color:var(--accent);font-size:14px}
+.arch-row strong{font-family:var(--serif);font-size:20px;font-weight:400}
+.arch-row p{font-size:10px;line-height:1.4;color:var(--muted);margin-top:4px}
+.arch-row .price{font-family:var(--serif);font-size:18px;white-space:nowrap}
+.material-title{font-size:9px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted);margin-top:20px}
+.materials{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.material{border:1px solid var(--line-strong);padding:7px 10px;font-size:9px;letter-spacing:.09em;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.material i{display:block;width:9px;height:9px;border-radius:50%;background:var(--dot)}
+.cadence{margin-top:22px;padding-top:15px;border-top:1px solid var(--line-strong)}
+.cadence-head{display:flex;justify-content:space-between;align-items:center}
+.cadence-head strong{font-family:var(--serif);font-size:18px;font-weight:400}
+.cadence-head span{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cadence-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.cadence-grid div{background:var(--surface);padding:11px 12px}
+.cadence-grid b{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.cadence-grid strong{display:block;font-family:var(--serif);font-size:20px;font-weight:400;margin-top:5px}
+.cadence-grid span{font-size:9px;color:var(--muted)}
+/* Calendar */
+.calendar-layout{display:grid;grid-template-columns:1.58fr .82fr;gap:36px;margin:34px 56px 0}
+.wave-board{border-top:1px solid var(--line-strong)}
+.months{display:grid;grid-template-columns:176px repeat(3,1fr);padding:13px 0 10px;border-bottom:1px solid var(--line);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.months span:not(:first-child){text-align:center}
+.wave{display:grid;grid-template-columns:176px 1fr;min-height:104px;border-bottom:1px solid var(--line);align-items:center}
+.wave-info{padding-right:18px}
+.wave-info b{display:block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.wave-info strong{display:block;font-family:var(--serif);font-size:18px;font-weight:400;margin-top:5px;white-space:nowrap}
+.wave-info span{display:block;font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.wave-track{height:54px;background:var(--surface);position:relative;overflow:hidden}
+.wave-fill{position:absolute;top:0;bottom:0;left:var(--start);width:var(--length);background:var(--fill);color:var(--text);display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+.wave-fill strong{font-family:var(--serif);font-size:18px;font-weight:400;letter-spacing:0;text-transform:none}
+.calendar-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.calendar-notes div{border-left:2px solid var(--accent);padding-left:10px}
+.calendar-notes b{font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.calendar-notes p{font-size:10px;line-height:1.45;color:var(--muted);margin-top:5px}
+.channel-panel{background:var(--surface);padding:22px 24px;height:467px}
+.channel-panel h3{font-family:var(--serif);font-weight:400;font-size:25px}
+.channel-panel .sub{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.donut{width:210px;height:210px;display:block;margin:10px auto 5px}
+.donut .base{fill:none;stroke:var(--line);stroke-width:24}
+.donut .segment{fill:none;stroke-width:24;transform:rotate(-90deg);transform-origin:105px 105px}
+.donut text{font-family:var(--serif);fill:var(--ink);text-anchor:middle}
+.channel-list{margin-top:3px}
+.channel-row{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.channel-row i{width:8px;height:8px;background:var(--c)}
+.channel-row span{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.channel-row strong{font-family:var(--serif);font-size:18px;font-weight:400}
+/* Deck chrome */
+.deck-bar{position:fixed;z-index:10;left:50%;bottom:18px;transform:translateX(-50%);height:58px;display:flex;align-items:center;gap:14px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px color-mix(in srgb,var(--ink) 15%,transparent)}
+.deck-bar button{border:0;background:transparent;cursor:pointer}
+.nav-arrow{width:32px;height:32px;border:1px solid var(--line)!important;font-size:17px}
+.nav-arrow:hover{border-color:var(--accent)!important;color:var(--accent)}
+.slide-buttons{display:flex;gap:5px}
+.slide-buttons button{width:34px;height:32px;font-size:11px;color:var(--muted);border:1px solid transparent!important}
+.slide-buttons button.active{background:var(--ink);color:var(--bg)}
+.deck-title{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--serif);font-size:13px;padding:0 5px}
+.palette-dots{display:flex;gap:8px;padding-left:12px;border-left:1px solid var(--line)}
+.palette-dots button{width:21px;height:21px;border-radius:50%;border:1px solid var(--line-strong)!important;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);padding:0}
+.palette-dots button.active{outline:2px solid var(--ink);outline-offset:2px}
+body.embed .deck-bar,body.thumb .deck-bar{display:none}
+body.embed .viewport{padding:24px}
+body.thumb .viewport{padding:0}
+body.thumb .slide{box-shadow:none;border-radius:0}
+</style>
+</head>
+<body>
+<main class="viewport" aria-label="Creative Lookbook slide viewer">
+  <div class="stage-shell" id="shell">
+    <div class="stage-scale" id="scale">
+      <section class="slide cover active" data-slide="1" data-slide-title="Autumn Objects — Cover">
+        <div class="cover-copy">
+          <div class="cover-top">
+            <div class="house">MAISON SOLARA</div>
+            <div class="edition">Collection N° 04<br>Edition MMXXVI</div>
+          </div>
+          <div class="cover-title">
+            <div class="kicker accent">A study in sculpted warmth</div>
+            <h1>Autumn<em>Objects</em></h1>
+            <p class="cover-deck">A seasonal collection where quiet architecture meets the rituals of gathering.</p>
+          </div>
+          <div class="cover-meta">
+            <div><strong>12</strong><span>Numbered objects</span></div>
+            <div><strong>04</strong><span>Material stories</span></div>
+            <div><strong>09—11</strong><span>Seasonal release</span></div>
+          </div>
+        </div>
+        <div class="cover-art">
+          <svg viewBox="0 0 666 720" role="img" aria-label="Abstract editorial sculpture in arches and geometric color blocks">
+            <rect width="666" height="720" fill="var(--surface)"/>
+            <rect width="176" height="720" fill="var(--accent)"/>
+            <rect x="176" width="490" height="108" fill="var(--wash-strong)"/>
+            <circle cx="462" cy="211" r="146" fill="var(--tint)"/>
+            <path d="M176 720V326C176 173 285 82 415 82s239 91 239 244v394H532V333c0-82-49-135-117-135s-117 53-117 135v387Z" fill="var(--bg)"/>
+            <path d="M298 720V333c0-82 49-135 117-135s117 53 117 135v387Z" fill="var(--ink)"/>
+            <path d="M336 720V354c0-55 32-91 79-91s79 36 79 91v366Z" fill="var(--accent)"/>
+            <ellipse cx="415" cy="535" rx="79" ry="24" fill="var(--on-accent)" opacity=".22"/>
+            <path d="M176 176h122M176 192h84" stroke="var(--on-accent)" stroke-width="1" opacity=".65"/>
+            <path d="M60 84h54M87 57v54" stroke="var(--on-accent)" stroke-width="1"/>
+            <circle cx="87" cy="84" r="4" fill="var(--on-accent)"/>
+            <path d="M574 585v76M536 623h76" stroke="var(--bg)" stroke-width="1" opacity=".6"/>
+            <text x="200" y="60" fill="var(--ink)" font-family="var(--sans)" font-size="9" letter-spacing="3">FORM / LIGHT / RITUAL</text>
+          </svg>
+          <div class="cover-art-label">Maison Solara · Autumn Objects · Look 01</div>
+          <div class="cover-index">Lookbook / 2026</div>
+        </div>
+      </section>
+
+      <section class="slide" data-slide="2" data-slide-title="Curated Forms — Visual Triptych">
+        <header class="slide-head">
+          <div><div class="kicker accent">Chapter 01 · Curated forms</div><h2>Three studies in presence</h2></div>
+          <p class="head-note">Architectural silhouettes, softened by touch.<br>Objects 01—06 / The autumn edit</p>
+        </header>
+        <div class="triptych">
+          <figure>
+            <svg viewBox="0 0 360 340" role="img" aria-label="Arched vessel and low plinth composition">
+              <rect width="360" height="340" fill="var(--surface)"/>
+              <rect y="259" width="360" height="81" fill="var(--wash-strong)"/>
+              <path d="M44 259V125C44 65 83 30 133 30s89 35 89 95v134h-48V129c0-31-16-50-41-50s-41 19-41 50v130Z" fill="var(--accent)"/>
+              <path d="M188 259V170c0-43 27-70 66-70s66 27 66 70v89Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2"/>
+              <path d="M216 259v-76c0-24 14-39 38-39s38 15 38 39v76Z" fill="var(--tint)"/>
+              <rect x="27" y="259" width="293" height="14" fill="var(--ink)"/>
+              <ellipse cx="259" cy="290" rx="65" ry="9" fill="var(--ink)" opacity=".12"/>
+              <path d="M26 41h24M38 29v24" stroke="var(--ink)" stroke-width="1"/>
+              <text x="26" y="319" fill="var(--muted)" font-size="9" font-family="var(--sans)" letter-spacing="2">VESSEL / OCHRE CLAY</text>
+            </svg>
+            <figcaption><div><strong>The Arch Vessel</strong><span>Hand-finished clay · Objects 01—02</span></div><span class="fig-no">I</span></figcaption>
+          </figure>
+          <figure>
+            <svg viewBox="0 0 330 340" role="img" aria-label="Sculptural lamp with stacked geometric volumes">
+              <rect width="330" height="340" fill="var(--wash)"/>
+              <rect x="0" y="0" width="76" height="340" fill="var(--ink)"/>
+              <circle cx="199" cy="128" r="87" fill="var(--accent)"/>
+              <circle cx="199" cy="128" r="57" fill="var(--bg)"/>
+              <rect x="190" y="127" width="18" height="125" fill="var(--ink)"/>
+              <path d="M127 259h144l28 26H99Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+              <rect x="89" y="284" width="220" height="11" fill="var(--accent)"/>
+              <path d="M39 54v182M25 68l14-14 14 14M25 222l14 14 14-14" fill="none" stroke="var(--bg)" stroke-width="1" opacity=".75"/>
+              <path d="M105 47h110" stroke="var(--ink)" stroke-width="1"/>
+              <circle cx="105" cy="47" r="3" fill="var(--ink)"/>
+              <text x="100" y="319" fill="var(--muted)" font-size="9" font-family="var(--sans)" letter-spacing="2">LIGHT / SPUN METAL</text>
+            </svg>
+            <figcaption><div><strong>Halo Table Light</strong><span>Brushed alloy · Objects 03—04</span></div><span class="fig-no">II</span></figcaption>
+          </figure>
+          <figure>
+            <svg viewBox="0 0 360 340" role="img" aria-label="Low lounge chair expressed as sculpted editorial geometry">
+              <rect width="360" height="340" fill="var(--surface)"/>
+              <path d="M0 0h360v98L0 266Z" fill="var(--wash-strong)"/>
+              <path d="M85 225V125c0-42 30-70 73-70h54c39 0 66 26 66 62v108Z" fill="var(--accent)"/>
+              <path d="M110 205v-74c0-27 18-44 47-44h48c25 0 42 16 42 41v77Z" fill="var(--bg)"/>
+              <path d="M68 205h199c23 0 39 15 39 36v20H68Z" fill="var(--ink)"/>
+              <path d="M92 260v37M280 260v37" stroke="var(--ink)" stroke-width="10"/>
+              <path d="M52 302h265" stroke="var(--ink)" stroke-width="1"/>
+              <path d="m284 44 24-24M291 55l30-30" stroke="var(--accent)" stroke-width="2"/>
+              <text x="25" y="324" fill="var(--muted)" font-size="9" font-family="var(--sans)" letter-spacing="2">SEAT / WOVEN WOOL</text>
+            </svg>
+            <figcaption><div><strong>Cove Lounge</strong><span>Woven wool · Objects 05—06</span></div><span class="fig-no">III</span></figcaption>
+          </figure>
+        </div>
+        <div class="swatch-bar">
+          <div class="swatch-label"><strong>Tactile palette</strong><span>Seasonal direction / 05 tones</span></div>
+          <div class="swatches" aria-label="Collection material color swatches">
+            <div class="swatch" style="--sw:var(--ink)">Umber</div>
+            <div class="swatch" style="--sw:var(--accent)">Ember</div>
+            <div class="swatch light" style="--sw:var(--surface)">Raw linen</div>
+            <div class="swatch light" style="--sw:var(--wash-strong)">Clay wash</div>
+            <div class="swatch light" style="--sw:var(--bg)">Chalk</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-slide="3" data-slide-title="The Quiet Theater — Manifesto">
+        <div class="manifesto-quote">
+          <div class="kicker"><span>Chapter 02 · Collection manifesto</span><span>Maison Solara / Autumn Objects</span></div>
+          <blockquote>“A room becomes memorable not through abundance, but through <em>one precise gesture</em> — the weight of clay, the low glow of metal, the invitation to stay.”</blockquote>
+        </div>
+        <div class="narrative-grid">
+          <div>
+            <h3>Campaign direction / The quiet theater</h3>
+            <div class="direction-row"><span class="num">01</span><div><strong>Frame the pause</strong><p>Compose each scene around a single act of arrival: a coat released, a lamp lit, a chair drawn close.</p></div></div>
+            <div class="direction-row"><span class="num">02</span><div><strong>Let materials speak first</strong><p>Macro texture meets wide architectural frames; copy enters only after the object has held the room.</p></div></div>
+            <div class="direction-row"><span class="num">03</span><div><strong>Move from object to ritual</strong><p>The story opens on silhouette and closes on belonging, making each piece feel collected rather than consumed.</p></div></div>
+          </div>
+          <div>
+            <h3>Audience narrative</h3>
+            <p class="audience-copy">For the <em>considered host</em> — a design-literate collector who values emotional durability over novelty. They entertain intuitively, buy slowly, and notice how a room feels after everyone leaves.</p>
+            <div class="audience-facts">
+              <div><strong>32—48</strong><span>Core collector age</span></div>
+              <div><strong>2—3</strong><span>Objects acquired yearly</span></div>
+              <div><strong>68%</strong><span>Discover through editorial</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide collection" data-slide="4" data-slide-title="Collection Architecture — Objects & Materials">
+        <div class="collection-art">
+          <svg viewBox="0 0 627 720" role="img" aria-label="Bold color-blocked editorial still life with vessel, table and textile">
+            <rect width="627" height="720" fill="var(--accent)"/>
+            <rect x="0" y="0" width="627" height="112" fill="var(--ink)"/>
+            <rect x="418" y="112" width="209" height="608" fill="var(--wash-strong)"/>
+            <circle cx="205" cy="290" r="150" fill="var(--bg)"/>
+            <path d="M78 566V350c0-90 57-146 133-146s133 56 133 146v216h-66V361c0-53-25-85-67-85s-67 32-67 85v205Z" fill="var(--surface)"/>
+            <path d="M144 566V361c0-53 25-85 67-85s67 32 67 85v205Z" fill="var(--ink)"/>
+            <path d="M375 326h182v31H375zM398 357h18v213h-18zM516 357h18v213h-18z" fill="var(--bg)"/>
+            <path d="M431 324v-91c0-32 19-52 48-52s48 20 48 52v91Z" fill="var(--accent)" stroke="var(--ink)" stroke-width="2"/>
+            <path d="M0 590h627v130H0z" fill="var(--bg)"/>
+            <path d="m0 720 201-130h153L153 720Z" fill="var(--tint)"/>
+            <path d="M50 52h170" stroke="var(--bg)" stroke-width="1" opacity=".7"/>
+            <text x="50" y="77" fill="var(--bg)" font-family="var(--serif)" font-size="25" font-style="italic">A composition in twelve objects</text>
+          </svg>
+          <div class="art-caption"><strong>The collected interior</strong><span>Form study / 04</span></div>
+        </div>
+        <div class="collection-copy">
+          <div class="kicker accent">Chapter 03 · The collection system</div>
+          <h2>Designed as a family.<br>Released as a rhythm.</h2>
+          <div class="arch-row"><span class="arch-no">I</span><div><strong>Foundation</strong><p>Four enduring silhouettes anchor the room across seasons.</p></div><span class="price">€180—420</span></div>
+          <div class="arch-row"><span class="arch-no">II</span><div><strong>Atmosphere</strong><p>Five tactile accents shift light, sound and the sense of ease.</p></div><span class="price">€95—260</span></div>
+          <div class="arch-row"><span class="arch-no">III</span><div><strong>Signature</strong><p>Three numbered editions made in small atelier runs.</p></div><span class="price">€640—980</span></div>
+          <div class="material-title">Material library / Honest surfaces</div>
+          <div class="materials">
+            <span class="material"><i style="--dot:var(--accent)"></i>Fired clay</span>
+            <span class="material"><i style="--dot:var(--tint)"></i>Brushed alloy</span>
+            <span class="material"><i style="--dot:var(--ink)"></i>Oiled walnut</span>
+            <span class="material"><i style="--dot:var(--surface);border:1px solid var(--line-strong)"></i>Looped wool</span>
+          </div>
+          <div class="cadence">
+            <div class="cadence-head"><strong>Pricing cadence</strong><span>Good / Better / Collectible</span></div>
+            <div class="cadence-grid">
+              <div><b>Preview</b><strong>€95—180</strong><span>Entry rituals · Wave 01</span></div>
+              <div><b>Core</b><strong>€220—420</strong><span>Volume drivers · Wave 02</span></div>
+              <div><b>Numbered</b><strong>€640—980</strong><span>Collector editions · Wave 03</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-slide="5" data-slide-title="Autumn Launch Waves — Campaign Calendar">
+        <header class="slide-head">
+          <div><div class="kicker accent">Chapter 04 · Campaign calendar</div><h2>A season in three waves</h2></div>
+          <p class="head-note">September—November 2026<br>One narrative, building in intimacy.</p>
+        </header>
+        <div class="calendar-layout">
+          <div>
+            <div class="wave-board">
+              <div class="months"><span>Launch wave</span><span>September</span><span>October</span><span>November</span></div>
+              <div class="wave">
+                <div class="wave-info"><b>Wave 01 / Reveal</b><strong>The First Light</strong><span>Sep 03—24 · Tease & reveal</span></div>
+                <div class="wave-track"><div class="wave-fill" style="--start:0%;--length:52%;--fill:var(--accent);--text:var(--on-accent)"><strong>Atmosphere</strong><span>03—24 SEP</span></div></div>
+              </div>
+              <div class="wave">
+                <div class="wave-info"><b>Wave 02 / Gather</b><strong>Rooms in Dialogue</strong><span>Oct 01—Nov 08 · Core launch</span></div>
+                <div class="wave-track"><div class="wave-fill" style="--start:26%;--length:66%;--fill:var(--ink);--text:var(--bg)"><strong>Collection</strong><span>01 OCT—08 NOV</span></div></div>
+              </div>
+              <div class="wave">
+                <div class="wave-info"><b>Wave 03 / Collect</b><strong>The Numbered Room</strong><span>Nov 12—30 · Private editions</span></div>
+                <div class="wave-track"><div class="wave-fill" style="--start:70%;--length:30%;--fill:var(--tint);--text:var(--ink)"><strong>Editions</strong><span>12—30</span></div></div>
+              </div>
+            </div>
+            <div class="calendar-notes">
+              <div><b>01 / Editorial</b><p>Film portrait, maker journal and the seasonal print folio.</p></div>
+              <div><b>02 / Experience</b><p>Private previews, atelier appointments and host salons.</p></div>
+              <div><b>03 / Continuity</b><p>Collector notes, care rituals and numbered certificates.</p></div>
+            </div>
+          </div>
+          <aside class="channel-panel">
+            <h3>Channel composition</h3>
+            <div class="sub">Share of seasonal attention</div>
+            <svg class="donut" viewBox="0 0 210 210" role="img" aria-label="Donut chart showing channel mix: editorial 38 percent, private client 27 percent, social film 21 percent, partnerships 14 percent">
+              <circle class="base" cx="105" cy="105" r="72"/>
+              <circle class="segment" cx="105" cy="105" r="72" stroke="var(--accent)" stroke-dasharray="171.9 280.5" stroke-dashoffset="0"/>
+              <circle class="segment" cx="105" cy="105" r="72" stroke="var(--ink)" stroke-dasharray="122.1 330.3" stroke-dashoffset="-171.9"/>
+              <circle class="segment" cx="105" cy="105" r="72" stroke="var(--tint)" stroke-dasharray="95 357.4" stroke-dashoffset="-294"/>
+              <circle class="segment" cx="105" cy="105" r="72" stroke="var(--muted)" stroke-dasharray="63.3 389.1" stroke-dashoffset="-389"/>
+              <text x="105" y="101" font-size="34">03</text>
+              <text x="105" y="124" font-size="12" font-style="italic">launch waves</text>
+            </svg>
+            <div class="channel-list">
+              <div class="channel-row"><i style="--c:var(--accent)"></i><span>Editorial stories</span><strong>38%</strong></div>
+              <div class="channel-row"><i style="--c:var(--ink)"></i><span>Private client</span><strong>27%</strong></div>
+              <div class="channel-row"><i style="--c:var(--tint)"></i><span>Social film</span><strong>21%</strong></div>
+              <div class="channel-row"><i style="--c:var(--muted)"></i><span>Partnerships</span><strong>14%</strong></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<nav class="deck-bar" aria-label="Deck controls">
+  <button class="nav-arrow" id="prev" aria-label="Previous slide">←</button>
+  <div class="slide-buttons" id="slideButtons"></div>
+  <button class="nav-arrow" id="next" aria-label="Next slide">→</button>
+  <div class="deck-title" id="deckTitle">Autumn Objects — Cover</div>
+  <div class="palette-dots" aria-label="Color palettes">
+    <button data-palette="espresso-ochre" style="--a:#F9F5EF;--b:#C45B24" aria-label="Espresso Ochre palette" title="Espresso Ochre"></button>
+    <button data-palette="silk-burgundy" style="--a:#FAF5F6;--b:#8F243B" aria-label="Silk Burgundy palette" title="Silk Burgundy"></button>
+    <button data-palette="noir-champagne" style="--a:#11100F;--b:#D4AF6A" aria-label="Noir Champagne palette" title="Noir Champagne"></button>
+    <button data-palette="coastal-cobalt" style="--a:#F5F8FA;--b:#1F51B5" aria-label="Coastal Cobalt palette" title="Coastal Cobalt"></button>
+  </div>
+</nav>
+<script>
+(()=>{
+  const slides=[...document.querySelectorAll('.slide')];
+  const palettes=['espresso-ochre','silk-burgundy','noir-champagne','coastal-cobalt'];
+  const params=new URLSearchParams(location.search);
+  const embed=params.get('embed')==='1',thumb=params.get('thumb')==='1';
+  if(embed)document.body.classList.add('embed');
+  if(thumb)document.body.classList.add('thumb');
+  let active=thumb?1:Math.min(5,Math.max(1,parseInt(params.get('slide'),10)||1));
+  const root=document.documentElement,shell=document.getElementById('shell'),scale=document.getElementById('scale');
+  const requested=params.get('palette');
+  if(palettes.includes(requested))root.dataset.palette=requested;
+  const buttons=document.getElementById('slideButtons');
+  slides.forEach((slide,i)=>{
+    const b=document.createElement('button');b.textContent=String(i+1);b.setAttribute('aria-label','Go to slide '+(i+1));b.onclick=()=>go(i+1);buttons.appendChild(b);
+  });
+  function emit(){
+    const data={type:'penecho-slide-state',slide:active,total:5,title:slides[active-1].dataset.slideTitle,palette:root.dataset.palette};
+    if(window.parent)window.parent.postMessage(data,'*');
+  }
+  function sync(){
+    slides.forEach((s,i)=>s.classList.toggle('active',i===active-1));
+    [...buttons.children].forEach((b,i)=>{b.classList.toggle('active',i===active-1);b.setAttribute('aria-pressed',i===active-1?'true':'false')});
+    document.getElementById('deckTitle').textContent=slides[active-1].dataset.slideTitle;
+    document.querySelectorAll('.palette-dots button').forEach(b=>{const on=b.dataset.palette===root.dataset.palette;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false')});
+    emit();
+  }
+  function go(n){const next=Math.min(5,Math.max(1,Number(n)||1));if(next===active){sync();return}active=next;sync()}
+  function setPalette(p){if(!palettes.includes(p))return;root.dataset.palette=p;sync()}
+  document.getElementById('prev').onclick=()=>go(active-1);
+  document.getElementById('next').onclick=()=>go(active+1);
+  document.querySelectorAll('.palette-dots button').forEach(b=>b.onclick=()=>setPalette(b.dataset.palette));
+  function fit(){
+    const pad=thumb?0:24,bottom=(!embed&&!thumb)?100:pad;
+    const s=Math.max(.1,Math.min((innerWidth-pad*2)/1280,(innerHeight-pad-bottom)/720));
+    shell.style.width=(1280*s)+'px';shell.style.height=(720*s)+'px';scale.style.transform='scale('+s+')';
+  }
+  addEventListener('resize',fit);fit();sync();
+  addEventListener('message',e=>{
+    const d=e.data||{};
+    if((d.type==='penecho-slide-palette'||d.type==='penecho-ui-palette')&&typeof d.palette==='string')setPalette(d.palette);
+    if(d.type==='penecho-slide-go')go(d.slide);
+    if(d.type==='penecho-slide-step')go(active+(Number(d.delta)||0));
+  });
+  if(!embed&&!thumb)addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(active-1);if(e.key==='ArrowRight')go(active+1)});
+})();
+</script>
+</body>
+</html>

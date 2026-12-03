@@ -30,6 +30,7 @@ function testStateDir(overrides) {
 }
 
 function serverEnv(overrides = {}) {
+  const stateDir = testStateDir(overrides);
   return {
     ...process.env,
     AI_PROVIDER: "codex-cli",
@@ -38,14 +39,17 @@ function serverEnv(overrides = {}) {
     CODEX_HOME: TEST_CODEX_HOME,
     CODEX_CLI_TIMEOUT_SECONDS: "",
     AI_EFFORT: "",
+    DEEPSEEK_SEARCH_PROVIDER: "",
+    PENECHO_CONFIG_FILE: path.join(stateDir, "config.env"),
     NODE_ENV: "test",
     PENECHO_TEST_OPEN_ACCESS: "1",
-    PENECHO_STATE_DIR: testStateDir(overrides),
+    PENECHO_STATE_DIR: stateDir,
     ...overrides,
   };
 }
 
 function apiServerEnv(origin, overrides = {}) {
+  const stateDir = testStateDir(overrides);
   return {
     ...process.env,
     AI_PROVIDER: "api",
@@ -55,14 +59,17 @@ function apiServerEnv(origin, overrides = {}) {
     AI_API_URL: `${origin}/v1`,
     AI_API_MODEL: "test-model",
     AI_EFFORT: "",
+    DEEPSEEK_SEARCH_PROVIDER: "",
+    PENECHO_CONFIG_FILE: path.join(stateDir, "config.env"),
     NODE_ENV: "test",
     PENECHO_TEST_OPEN_ACCESS: "1",
-    PENECHO_STATE_DIR: testStateDir(overrides),
+    PENECHO_STATE_DIR: stateDir,
     ...overrides,
   };
 }
 
 function claudeServerEnv(fakeCli, overrides = {}) {
+  const stateDir = testStateDir(overrides);
   return {
     ...process.env,
     AI_PROVIDER:"claude-cli",
@@ -72,9 +79,11 @@ function claudeServerEnv(fakeCli, overrides = {}) {
     CLAUDE_CLI_MODEL:"sonnet",
     CLAUDE_CLI_TIMEOUT_SECONDS:"",
     AI_EFFORT:"",
+    DEEPSEEK_SEARCH_PROVIDER:"",
+    PENECHO_CONFIG_FILE:path.join(stateDir, "config.env"),
     NODE_ENV:"test",
     PENECHO_TEST_OPEN_ACCESS:"1",
-    PENECHO_STATE_DIR:testStateDir(overrides),
+    PENECHO_STATE_DIR:stateDir,
     ...overrides,
   };
 }
@@ -3483,7 +3492,7 @@ test("F5: this computer is never asked, also after a restart; another device nee
   let running=await startServer(env),code,device,session;
   try {
     const page=await fetch(running.origin);
-    assert.match(await page.text(),/Handwritten AI Canvas/,"this computer opens on its first page");
+    assert.match(await page.text(),/Projects · PenEcho Lines/,"this computer opens on its first page");
     assert.ok(cookiesOf(page).some(cookie=>cookie.startsWith("penecho_ai_session_")));
     const mine=await fetch(`${running.origin}/api/local-access/status`).then(r=>r.json());
     assert.deepEqual([mine.unlocked,mine.thisComputer,mine.setupRequired,mine.mode],[true,true,false,"pin"]);
@@ -3493,7 +3502,7 @@ test("F5: this computer is never asked, also after a restart; another device nee
     code=network.code;
     // Another device: the code page, nothing else.
     const theirs=await fetch(running.origin,{headers:OTHER});
-    assert.doesNotMatch(await theirs.text(),/Handwritten AI Canvas/);
+    assert.doesNotMatch(await theirs.text(),/Projects · PenEcho Lines/);
     const locked=await fetch(`${running.origin}/api/local-access/status`,{headers:OTHER}).then(r=>r.json());
     assert.deepEqual([locked.unlocked,locked.thisComputer,locked.mode,locked.setupRequired],[false,false,"pin",false]);
     assert.doesNotMatch(await fetch(`${running.origin}/api/config.js`,{headers:OTHER}).then(r=>r.text()),/accessSessionToken/);
@@ -3508,7 +3517,7 @@ test("F5: this computer is never asked, also after a restart; another device nee
     assert.match(raw,/; Max-Age=7776000; HttpOnly; SameSite=Strict/);
     session=unlocked.accessSessionToken;
     const withDevice={...OTHER,Cookie:device};
-    assert.match(await fetch(running.origin,{headers:withDevice}).then(r=>r.text()),/Handwritten AI Canvas/);
+    assert.match(await fetch(running.origin,{headers:withDevice}).then(r=>r.text()),/Projects · PenEcho Lines/);
     assert.equal((await fetch(`${running.origin}/api/canvases`,{headers:{...withDevice,"X-PenEcho-Session":session}})).status,200);
     assert.equal((await fetch(`${running.origin}/api/ai/command`,{method:"POST",headers:{...withDevice,"X-PenEcho-Session":session,"Content-Type":"application/json",Origin:running.origin},body:"{}"})).status,400,"past the access check");
     // Wrong codes: the limits as before (five in five minutes, then a wait).
@@ -3528,7 +3537,7 @@ test("F5: this computer is never asked, also after a restart; another device nee
     const withDevice={...OTHER,Cookie:device};
     const back=await fetch(`${running.origin}/api/local-access/status`,{headers:withDevice});
     assert.equal((await back.json()).unlocked,true,"the device is still remembered");
-    assert.match(await fetch(running.origin,{headers:withDevice}).then(r=>r.text()),/Handwritten AI Canvas/);
+    assert.match(await fetch(running.origin,{headers:withDevice}).then(r=>r.text()),/Projects · PenEcho Lines/);
     const fresh=await fetch(`${running.origin}/api/local-access/network`,{method:"POST",headers:{"Content-Type":"application/json",Origin:running.origin},body:JSON.stringify({newCode:true})}).then(r=>r.json());
     assert.notEqual(fresh.code,code);
     assert.deepEqual(fresh.devices,[]);
@@ -3615,7 +3624,7 @@ test("F5: network access off and on without a restart; this computer's page keep
     assert.equal(refused.status,403);
     assert.match(await refused.text(),/not open to other devices/);
     assert.equal((await fetch(`${running.origin}/api/local-access/status`,{headers:OTHER})).status,403);
-    assert.match(await fetch(running.origin).then(r=>r.text()),/Handwritten AI Canvas/,"this computer is not cut off");
+    assert.match(await fetch(running.origin).then(r=>r.text()),/Projects · PenEcho Lines/,"this computer is not cut off");
     assert.equal((await fetch(`${running.origin}/api/canvases`)).status,200);
     assert.equal((await set({on:true})).on,true);
     assert.equal((await fetch(`${running.origin}/api/local-access/status`,{headers:OTHER}).then(r=>r.json())).mode,"pin");

@@ -50,13 +50,30 @@ test("the chart library draws charts and fits the slide to a smaller frame", () 
   assert.deepEqual(Array.from(window.SC.ticks(-40, 32)), [-40, -20, 0, 20, 40]);
 });
 
-test("every template master styles the shared structure", () => {
-  assert.deepEqual(templates.names, ["healthcare", "investor", "market"]);
+test("every template master styles the shared structure and 4 palettes without pseudo-elements", () => {
+  assert.deepEqual(templates.names, [
+    "healthcare", "investor", "market",
+    "keynote-launch", "swiss-editorial", "executive-strategy", "annual-impact",
+    "venture-pitch", "tech-architecture", "minimal-studio", "academic-research",
+    "creative-lookbook", "workshop-playbook",
+  ]);
   for (const name of templates.names) {
-    const css = templates.css(name);
-    for (const part of [".slide{", ".hd", ".body{", ".ft{", ".slide.cover", ".chart{"]) assert.ok(css.includes(part), `${name} styles ${part}`);
-    assert.doesNotMatch(css, /::?(before|after)/, "nothing visible lives in pseudo-elements, which PowerPoint would lose");
+    const pals = templates.palettes(name);
+    assert.equal(pals.length, 4, `${name} defines 4 palettes`);
+    for (const pal of pals) {
+      const css = templates.css(name, pal);
+      for (const part of [".slide{", ".hd", ".body{", ".ft{", ".slide.cover", ".chart{"]) assert.ok(css.includes(part), `${name}/${pal} styles ${part}`);
+      assert.match(css, /--sc-ink:/, `${name}/${pal} sets SC chart ink token`);
+      assert.match(css, /--sc-halo:/, `${name}/${pal} sets SC chart halo token`);
+      assert.doesNotMatch(css, /::?(before|after)/, "nothing visible lives in pseudo-elements, which PowerPoint would lose");
+    }
   }
+  const darkSlide = slides.expandSlide('<div class="slide" data-penecho-slide data-penecho-template="venture-pitch" data-penecho-palette="obsidian-violet" data-penecho-deck="Pitch"><div class="hd"><h1>Traction</h1></div></div>');
+  assert.match(darkSlide, /data-penecho-master="venture-pitch" data-penecho-palette="obsidian-violet"/);
+  assert.ok(darkSlide.includes("--bg:#090A10"), "dark palette background variable inlined");
+  assert.ok(darkSlide.includes("--accent:#7C5CFF"), "dark palette accent variable inlined");
+  assert.equal(slides.expandSlide(darkSlide), darkSlide, "expanding a paletted slide twice is idempotent");
+  assert.equal(slides.slidePalette(darkSlide), "obsidian-violet");
 });
 
 test("ppt-slides is guidance the Canvas agent and MCP agents load, and routing sends decks to it", () => {
@@ -266,4 +283,25 @@ test("a chart picture is only ever a fallback, never on top of its chart", () =>
   const host = fs.readFileSync(path.join(__dirname, "../public/widget-host.js"), "utf8"), tools = fs.readFileSync(path.join(__dirname, "../src/client/ink-lab-tools.js"), "utf8");
   assert.match(host, /svgPicture\(chartSvg, svgRect\.width, svgRect\.height, placed\)/, "the picture leaves out marks placed on top");
   assert.match(tools, /JSZip,expression/, "the browser bundle offers JSZip for the fallbacks");
+});
+
+test("Download PPT applies dark-theme chart colors (ink, muted, grid, axis, donut halo)", async () => {
+  const PptxGenJS = require("pptxgenjs"), JSZip = require("jszip"), { buildDeck } = slideBuilder();
+  const darkTheme = { ink:"#F5F6FA", muted:"#A4AAC2", grid:"#283244", axis:"#54637A", halo:"#131520" };
+  const items = [
+    chartItem({ kind:"bar", categories:["Q1", "Q2", "Q3"], series:[{ name:"ARR", values:[2.4, 4.8, 8.4], color:"#7C5CFF" }], format:"${}M", decimals:1, lo:0, hi:10, step:2, axis:true, nativeLabels:true, theme:darkTheme, plot }),
+    chartItem({ kind:"line", categories:["Q1", "Q2", "Q3"], series:[{ name:"Latency", values:[9.4, 6.2, 4.2], color:"#38BDF8" }], format:"{} ms", decimals:1, lo:0, hi:10, step:2, theme:darkTheme, plot }),
+    chartItem({ kind:"donut", items:[{ label:"Core", value:60, color:"#7C5CFF" }, { label:"Edge", value:40, color:"#38BDF8" }], inner:0.58, theme:darkTheme, plot:{ x:0.2, y:0.1, w:0.6, h:0.8 } }),
+  ];
+  const zip = await JSZip.loadAsync(await buildDeck(PptxGenJS, [{ data:{ width:1280, height:720, background:"090A10", items }, title:"Dark charts" }], "Dark charts", { JSZip, type:"nodebuffer" }));
+  const charts = await Promise.all(Object.keys(zip.files).filter(name => /^ppt\/charts\/chart\d+\.xml$/.test(name)).map(name => zip.file(name).async("string")));
+  assert.equal(charts.length, 3);
+  const [barXml, lineXml, donutXml] = ["ARR", "Latency", "Core"].map(name => charts.find(xml => xml.includes(`<c:v>${name}</c:v>`)));
+  for (const xml of [barXml, lineXml]) {
+    assert.match(xml, /F5F6FA/, "dark theme ink applied to category/data labels");
+    assert.match(xml, /A4AAC2/, "dark theme muted applied to value axis labels");
+    assert.match(xml, /283244/, "dark theme gridline color applied");
+    assert.match(xml, /54637A/, "dark theme axis line color applied");
+  }
+  assert.match(donutXml, /131520/, "dark theme halo applied to donut slice borders");
 });

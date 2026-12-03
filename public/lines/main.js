@@ -17,7 +17,7 @@ function hashToRoute(hash) {
   let parts;
   try { parts = hash.replace(/^#/, '').split('/').map(decodeURIComponent); } catch { return null; }
   const id = parts[0];
-  if (!id || !S.projects.some(p => p.id === id)) return null;
+  if (!id || (!S.projects.some(p => p.id === id) && (HOSTED || id !== 'my-canvases'))) return null;
   const v = parts[1];
   if (!v) return { cur:id, route:{ view:'home' } };
   // A link saved before every click led to one page still opens at the right place.
@@ -112,6 +112,8 @@ function go(route, options = {}) {
   if (!savedEdit) saveOpenEdit();
   if (typeof recordDocNavigation === 'function') recordDocNavigation(route, { from, back, docBack, keepDocTrail });
   const wasNewPage = Boolean(S.newPage), wasQuickStart = Boolean(S.quickStart), wasShelfPage = Boolean(S.shelfPage), wasView = S.route.view;
+  const qsLaunch = S.qsLaunch;
+  S.qsLaunch = null;
   S.newPage = false; S.quickStart = false; S.shelfPage = false;
   const rectOf = el => typeof pageRect === 'function' ? pageRect(el) : (el?.getBoundingClientRect?.() || null);
   const prevNode = $('#view > *'), prevRect = prevNode ? rectOf(prevNode) : null, rect = from?.getBoundingClientRect ? rectOf(from) : null;
@@ -119,10 +121,14 @@ function go(route, options = {}) {
   const wasHome = !projectChanged && !wasNewPage && !wasQuickStart && !wasShelfPage && wasView === 'home';
   const fromHomeLines = route.view === 'line' && wasHome && fromHomeLinesClick(from, route.line);
   const backToHomeLines = Boolean(back && wasLine && route.view === 'home' && hasHomeLinesOrigin(S.cur, wasLine));
+  const fromQuickStart = Boolean(route.view === 'line' && $('#qsRoot') && qsLaunch && qsLaunch.projectId === S.cur && qsLaunch.line === route.line);
   const interrupted = S.flightSnapshot?.();
   endFlight();
-  // Only clicking a line from All lines on the project homepage (and returning back) animates.
-  const flight = fromHomeLines ? flightToLine(route.line, from, interrupted) : backToHomeLines ? flightToHome(wasLine, interrupted) : null;
+  // Clicking a line from All lines (and returning back), or launching a new line from Quick Start, animates.
+  const flight = fromHomeLines ? flightToLine(route.line, from, interrupted)
+    : backToHomeLines ? flightToHome(wasLine, interrupted)
+    : fromQuickStart && typeof flightFromQuickStart === 'function' ? flightFromQuickStart(route.line)
+    : null;
   const nextHomeLinesOrigin = route.view === 'line'
     ? (fromHomeLines ? { project:S.cur, line:route.line } : restoredHomeLinesOrigin || docBack?.homeLinesOrigin || (wasLine === route.line && hasHomeLinesOrigin(S.cur, route.line) ? { project:S.cur, line:route.line } : null))
     : null;
@@ -135,11 +141,16 @@ function go(route, options = {}) {
   S.homeLinesOrigin = nextHomeLinesOrigin;
   if (typeof setDocRouteProject === 'function') setDocRouteProject(S.cur);
   syncHash(replace, restoredOrigin || docBack?.orchestratorOrigin || null, lineOrigin || docBack?.lineOrigin || null, nextHomeLinesOrigin);
-  render();
-  readOpenedLine();
-  if (typeof recordOpenedLine === 'function') recordOpenedLine();
-  if (wasLine && S.route.view === 'home') showRow(wasLine);
-  if (docBack && typeof restoreDocOriginScroll === 'function') restoreDocOriginScroll(docBack);
+  try {
+    render();
+    readOpenedLine();
+    if (typeof recordOpenedLine === 'function') recordOpenedLine();
+    if (wasLine && S.route.view === 'home') showRow(wasLine);
+    if (docBack && typeof restoreDocOriginScroll === 'function') restoreDocOriginScroll(docBack);
+  } catch (error) {
+    endFlight();
+    throw error;
+  }
   const page = $('#view > *');
   if (flight) { lastFrom = null; flight(); return; }
   // Switching projects, clicking from the sidebar, or opening a line/home outside All lines shows the page directly without zooming out.
@@ -167,7 +178,7 @@ ACT['doc-back'] = () => {
   go(entry.route, { back:true, docBack:entry });
 };
 function syncHash(replace, restoredOrigin, restoredLineOrigin, restoredHomeLinesOrigin) {
-  if (S.newPage || S.quickStart || S.shelfPage || S.underSettings) return;
+  if (S.newPage || S.quickStart || S.shelfPage || S.underSettings || S.bootingFirstCanvas || (typeof window !== 'undefined' && window.PenEchoCanvasShell?.active)) return;
   rememberProjectRoute();
   const h = '#' + routeToHash(S.route);
   if (location.hash === h || h === '#') return;
@@ -221,6 +232,7 @@ function render() {
 function renderPage() {
   const p = project(), view = $('#view');
   if (Pano.sheet?.isConnected) homeTop[Pano.owner] = view.scrollTop;
+  if (typeof saveComposerCarets === 'function') saveComposerCarets(view);
   // New pages with a server still running the old code would only show errors.
   if (S.needsRestart) { refreshChrome(); view.innerHTML = '<div class="page"><p class="empty-line">Restart PenEcho to finish this update, then reload this page.</p></div>'; return; }
   if (typeof cloudPageRender === 'function' && cloudPageRender(view)) return;   // Cloud: a project that is only in PenEcho Cloud (cloud.js)
@@ -295,7 +307,9 @@ function renderPage() {
   if (S.route.view === 'line') readLineFiles(p, S.route.line);
   if (focusOrchGoal) {
     const scroll = $('#orchScroll', view); if (scroll) scroll.scrollTop = 0;
-    $('#orchGoal', view)?.focus({ preventScroll:true });
+    const goal = $('#orchGoal', view);
+    if (typeof focusComposerInput === 'function') focusComposerInput(goal, { preventScroll:true });
+    else goal?.focus({ preventScroll:true });
   }
   if (S.route.view === 'home') view.scrollTop = homeTop[p.id] || 0;
 }
@@ -340,7 +354,18 @@ function afterRender(p, r) {
   // Beside a Canvas the panel opens with it, and the keys stay with the Canvas: P is still the pen.
   if (r.view === 'newline' && !EMBED) {
     if ($('#qsRoot .qs-composer') && typeof mountQuickStart === 'function') mountQuickStart();
-    else $('#view .lp-dock .cmp-input, #view .qs-dock .cmp-input, #view .qs-input')?.focus();
+    else {
+      const qsRoot = $('#qsRoot');
+      if (qsRoot && $('#qsAdd', qsRoot) && typeof qsSyncAddShells === 'function') {
+        qsSyncAddShells(qsRoot);
+        if (typeof QS === 'object' && QS?.addOpen && typeof qsRefreshAddPanel === 'function') {
+          qsRefreshAddPanel($('.composer', qsRoot));
+        }
+      }
+      const ta = $('#view .lp-dock .cmp-input, #view .qs-dock .cmp-input, #view .qs-input');
+      if (typeof focusComposerInput === 'function') focusComposerInput(ta);
+      else ta?.focus();
+    }
   }
   if (r.view === 'markup') mountMarkup(p, r);
 }
@@ -415,7 +440,7 @@ async function poll() {
     if (changed && known && !S.syncing) for (const l of allLines(project())) if (!known.has(l.id) && l.source) toast(`New in ${l.source}: ${l.title}`, { label:'Open', fn:() => go({ view:'line', line:l.id }) });
     if (Date.now() - listed > LIST_MS) {
       listed = Date.now();
-      await Promise.all([loadProjects(), loadAgents(), syncReads()]);
+      await Promise.all([loadProjects({ first:Boolean(S.foldersHeld) }), loadAgents(), syncReads()]);
       renderRail();
       if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
       if (!$('#switcher').hidden) renderSwitcher();
@@ -461,7 +486,7 @@ function bindGlobal() {
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
-    if (el.matches('a[data-act="preview-work-file"], a[data-act="viewer-line"]') && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+    if (el.matches('a[data-act="preview-work-file"], a[data-act="viewer-line"], a[data-act="view-activity-pic"]') && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
     const handler = ACT[el.dataset.act];
     if (!handler) return;
     e.preventDefault();
@@ -626,6 +651,13 @@ function bindGlobal() {
     if (S.route.view === 'line') refreshLine();
   });
   $('#lightbox').addEventListener('pointerdown', e => { if (e.target.id === 'lightbox') closeLightbox(); });
+  $('#projbar')?.addEventListener('pointerdown', e => {
+    if (!e.target?.closest?.('button, a, input, select, [role="button"]')) return;
+    if ($('#lightbox') && !$('#lightbox').hidden) { if (typeof fvShown === 'function' && fvShown()) fvClose(); else closeLightbox(); }
+    if ($('#switcher') && !$('#switcher').hidden && !e.target.closest('[data-act="open-switcher"]')) closeSwitcher();
+    if (typeof settingsUp === 'function' && settingsUp()) closeSettings();
+    if (S.route.view === 'line' && S.panelPopped && typeof setPanelPopped === 'function') setPanelPopped(false);
+  }, true);
   document.addEventListener('change', e => {
     if (e.target.id === 'projectMemory' || e.target.id === 'projectTopics') {
       const on = e.target.checked, key = e.target.id, what = key === 'projectMemory' ? 'Project memory' : 'Project Topics';
@@ -700,7 +732,7 @@ async function boot() {
   if (typeof showColdSkeleton === 'function' && (!hasRail || !hasPage)) showColdSkeleton({ rail:!hasRail, view:!hasPage });
   try { if (sessionStorage.getItem('penecho-lines-zoomed')) { sessionStorage.removeItem('penecho-lines-zoomed'); document.body.classList.add('zoomed-in'); } } catch { /* Only the last part of the animation depends on this. */ }
   bindGlobal(); wireDrop();
-  try { await Promise.all([restoreBoxes(), loadProjects().then(railFromList), loadAgents()]); }
+  try { await Promise.all([restoreBoxes(), loadProjects({ first:true }).then(railFromList), loadAgents()]); }
   catch (error) {
     railPictureOnly = false; $('#railList').replaceChildren(); railLive();
     // Another PenEcho runs these Lines: open them there, or wait here; this page comes back by itself once this PenEcho has taken over.
@@ -713,13 +745,15 @@ async function boot() {
     return;
   }
   S.routes = Object.create(null);
+  let savedLastStay = false;
   try {
     const saved = JSON.parse(localStorage.getItem('penecho-lines') || '{}');
     S.tabs = (Array.isArray(saved.tabs) ? saved.tabs : []).filter(id => summaryOf(id)); S.cur = summaryOf(saved.cur) ? saved.cur : null;
     for (const p of S.projects) if (saved.routes?.[p.id]) S.routes[p.id] = projectRoute(saved.routes[p.id]);
+    savedLastStay = Boolean(S.cur);
   } catch { /* Tabs simply start fresh. */ }
   const initialCanvasHash = window.PenEchoCanvasShell?.enabled?.() ? window.PenEchoCanvasShell.parseCanvasHash(location.hash) : null;
-  if (initialCanvasHash && summaryOf(initialCanvasHash.project)) S.cur = initialCanvasHash.project;
+  if (initialCanvasHash && (summaryOf(initialCanvasHash.project) || (!HOSTED && initialCanvasHash.project === 'my-canvases'))) S.cur = initialCanvasHash.project;
   const lastProject = S.cur, r = hashToRoute(location.hash);
   if (r) { S.cur = r.cur; S.route = r.route; }
   S.newPage = location.hash === '#new';
@@ -737,31 +771,50 @@ async function boot() {
     }
   }
   S.shelfPage = S.quickStart ? false : parseShelfPage(location.hash);
-  // Opened with nothing asked for while you have no project of your own (only My Canvases and the examples): New project, with the examples in the sidebar.
-  if (!location.hash && !S.projects.some(p => !p.myCanvases && !p.example) && !HOSTED && !EMBED) { S.newPage = true; S.hashWrite = '#new'; history.replaceState(null, '', '#new'); }
   if (typeof cloudPageFromHash === 'function') cloudPageFromHash();   // Cloud: #cloud/<key> is a page too (cloud.js)
-  // Open the last project, or the next one whose folder can still be found.
-  const desktopStartup = !location.hash && window.PenEchoOpening?.desktopLaunch;
-  const recent = S.projects.filter(p => !p.missing && (!desktopStartup || (!p.example && !p.myCanvases && !p.archived)))
-    .sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0)).map(p => p.id);
-  const wanted = S.cur;
-  for (const id of [...new Set([S.cur, ...recent])].filter(Boolean)) {
-    try { await loadState(id, { force:true, route:r?.cur === id ? r.route : lastProjectRoute(id) }); S.cur = id; applyRoles(project()); break; }
-    catch { S.cur = null; S.route = { view:'home' }; }
+  // A fresh user (no saved last-stay, no own project, no saved canvas or quick line) lands directly on a new blank Canvas in My Canvases.
+  const hasOwnProject = S.projects.some(p => !p.myCanvases && !p.quickLines && !p.example && !p.archived);
+  const hasSavedCanvas = S.projects.some(p => p.myCanvases && (Number(p.pictures) > 0 || (p.lines?.length || 0) > 0 || (p.landed?.length || 0) > 0));
+  const hasQuickLine = S.projects.some(p => p.quickLines && ((p.lines?.length || 0) + (p.landed?.length || 0) + (p.backlog?.length || 0) > 0));
+  const isFreshUser = !location.hash && !HOSTED && !EMBED && !savedLastStay && (
+    S.firstOpen === true ||
+    (!hasOwnProject && !hasSavedCanvas && !hasQuickLine && !S.projects.some(p => !p.myCanvases && !p.quickLines && !p.example))
+  );
+  const mineProjectId = S.projects.find(p => p.myCanvases)?.id || 'my-canvases';
+  const firstCanvasTarget = isFreshUser && window.PenEchoCanvasShell?.enabled?.()
+    ? { project:mineProjectId, source:'files/canvases/canvas-1/canvas-1.penecho.json', title:'Canvas 1', back:`${mineProjectId}/canvases`, fresh:true }
+    : null;
+  // Open the last project, or the next available one (own projects first, then My Canvases / Quick Lines, then Demo examples).
+  const byRecent = (a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0);
+  const available = S.projects.filter(p => !p.missing && !p.archived);
+  const ownRecent = available.filter(p => !p.example && !p.myCanvases && !p.quickLines).sort(byRecent);
+  const specialRecent = available.filter(p => p.myCanvases || p.quickLines).sort(byRecent);
+  const exampleRecent = available.filter(p => p.example).sort(byRecent);
+  const recent = [...ownRecent, ...specialRecent, ...exampleRecent].map(p => p.id);
+  const wanted = firstCanvasTarget ? null : S.cur;
+  if (firstCanvasTarget) {
+    S.cur = firstCanvasTarget.project;
+    S.route = { view:'canvases' };
+    try { await loadState(firstCanvasTarget.project, { force:true, route:S.route }); applyRoles(project()); } catch { /* Virtual empty state fallback when offline. */ }
+  } else {
+    for (const id of [...new Set([S.cur, ...recent])].filter(Boolean)) {
+      try { await loadState(id, { force:true, route:r?.cur === id ? r.route : lastProjectRoute(id) }); S.cur = id; applyRoles(project()); break; }
+      catch { S.cur = null; S.route = { view:'home' }; }
+    }
+    if (!r || r.cur !== S.cur) S.route = lastProjectRoute(S.cur);
   }
-  if (!r || r.cur !== S.cur) S.route = lastProjectRoute(S.cur);
   S.homeLinesOrigin = S.route.view === 'line' && typeof lineHomeLinesOrigin === 'function' ? lineHomeLinesOrigin(S.cur, S.route.line) : null;
   if (typeof setDocRouteProject === 'function') setDocRouteProject(S.cur);
-  if (S.cur && !S.tabs.includes(S.cur)) S.tabs.push(S.cur);
+  if (S.cur && !firstCanvasTarget && !S.tabs.includes(S.cur)) S.tabs.push(S.cur);
   // Old boxes did not include a project ID. Only the last project's explicitly open line identifies an owner.
   if (r?.cur === lastProject && S.cur === lastProject && S.route.view === 'line') {
     const name = 'conv-' + S.route.line, old = name.replace(/[^A-Za-z0-9_-]/g, ch => `_${ch.codePointAt(0).toString(36)}`);
     const nameWithProject = 'conv-' + S.cur + '-' + S.route.line, key = nameWithProject.replace(/[^A-Za-z0-9_-]/g, ch => `_${ch.codePointAt(0).toString(36)}`);
     if (S.comp[old] && !S.comp[key]) { S.comp[key] = S.comp[old]; S.comp[key].project = S.cur; delete S.comp[old]; }
   }
-  const pendingDrawId = !initialCanvasHash && typeof pendingDrawing === 'function' ? (pendingDrawing()?.project || '') : '';
+  const pendingDrawId = !initialCanvasHash && !firstCanvasTarget && typeof pendingDrawing === 'function' ? (pendingDrawing()?.project || '') : '';
   if (project()) {
-    if (!initialCanvasHash && (!pendingDrawId || pendingDrawId === S.cur)) await takeDrawing(project()).catch(error => toast(error.message));
+    if (!initialCanvasHash && !firstCanvasTarget && (!pendingDrawId || pendingDrawId === S.cur)) await takeDrawing(project()).catch(error => toast(error.message));
     boxUrls(project());
   }
   if (pendingDrawId && pendingDrawId !== S.cur && S.quickStart) {
@@ -773,14 +826,22 @@ async function boot() {
     }
   }
   if (wanted && S.cur !== wanted) toast('That project\'s folder could not be found. Choose it in the sidebar to fix it.');
-  render();
-  railLive();
-  if (typeof saveWarmRail === 'function') saveWarmRail();
-  if (initialCanvasHash && window.PenEchoCanvasShell?.enabled?.()) {
-    void window.PenEchoCanvasShell.openFromHash(location.hash, history.state?.canvasTarget || null);
+  S.bootingFirstCanvas = Boolean(firstCanvasTarget);
+  try {
+    render();
+    railLive();
+    if (typeof saveWarmRail === 'function') saveWarmRail();
+    if (firstCanvasTarget && window.PenEchoCanvasShell?.enabled?.()) {
+      void window.PenEchoCanvasShell.open(firstCanvasTarget, { fresh:true, pushHistory:false, replaceHistory:true });
+    } else if (initialCanvasHash && window.PenEchoCanvasShell?.enabled?.()) {
+      void window.PenEchoCanvasShell.openFromHash(location.hash, history.state?.canvasTarget || null);
+    } else {
+      window.PenEchoOpening?.ready();
+    }
+  } finally {
+    S.bootingFirstCanvas = false;
   }
-  window.PenEchoOpening?.ready();   // An opening carried on from the Canvas page fades now that there is a page under it (opening.js)
-  // Made by the Canvas page's New project, which comes here (start.js).
+  // Made by New project (start.js).
   try { const made = !EMBED && sessionStorage.getItem('penecho-lines-made'); if (made) { sessionStorage.removeItem('penecho-lines-made'); syncIfNew(made); } } catch { /* Sync conversations is still a click. */ }
   readOpenedLine();
   syncReads();
@@ -792,6 +853,6 @@ async function boot() {
   setInterval(pollActivity, ACTIVITY_MS);
   setInterval(() => { if (!document.hidden && S.route?.view === 'home' && typeof tickRecentTimes === 'function') tickRecentTimes(); }, 20000);
   window.__lines = { S, project, go, poll, lineById, lineState };
-  window.PenEchoCanvasShell?.warmSoon?.();
+  if (!firstCanvasTarget && !initialCanvasHash) window.PenEchoCanvasShell?.warmSoon?.();
 }
 boot();

@@ -12,6 +12,7 @@ function harness({ embed = null, partial = "", files = true } = {}) {
   const storage = new Map(), calls = [];
   const p = { id:"p", partial, files:files ? drawingFiles() : [], pictures:[] };
   const c = { S:{ cur:"p", route:{view:"home"}, comp:{}, data:{p} }, EMBED:embed, HOSTED:false,
+    document:{ activeElement:null, querySelectorAll:() => [] }, $$:() => [],
     navigator:{ platform:"Mac" }, ACT:{}, console, setTimeout, clearTimeout,
     sessionStorage:{ getItem:k => storage.get(k) || null, setItem:(k, v) => storage.set(k, String(v)), removeItem:k => storage.delete(k) },
     project:id => c.S.data[id || c.S.cur], pathFor:id => `/projects/${id}`, apiUrl:x => x,
