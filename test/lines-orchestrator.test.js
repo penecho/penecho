@@ -123,7 +123,7 @@ test('the Start picker follows manual visibility even when a hidden preset was s
   hidden.showInPicker = false;
   h.render();
   const options = [...h.openPicker()].filter(item => 'checked' in item);
-  assert.deepEqual(options.map(item => item.label), [`${manual.name} · Runner default model · Runner default effort`]);
+  assert.deepEqual(options.map(item => item.label), [manual.name]);
   assert.equal(options[0].checked, true);
   manual.showInPicker = false;
   h.render();
@@ -144,7 +144,7 @@ test('the Start picker sorts visible names without changing the coordinator prec
 
   h.render();
   assert.deepEqual([...h.openPicker()].filter(item => 'checked' in item).map(item => item.label),
-    ['Codex 2', 'Codex 10', 'omp', 'OpenCode', 'PenEcho'].map(name => `${name} · Runner default model · Runner default effort`));
+    ['Codex 2', 'Codex 10', 'omp', 'OpenCode', 'PenEcho']);
   assert.equal(selected(), 'saved');
   assert.deepEqual(h.c.S.presets.presets.map(preset => preset.id), ['first', 'saved', 'open', 'two', 'omp']);
 
@@ -168,15 +168,18 @@ test('the Start picker shows compact rows and ends with Manage agents without se
   ];
   h.render();
   type(h, 'Keep this draft');
-  assert.match(h.document.querySelector('#orchAgent').getAttribute('aria-label'), /Codex · configured-model · xhigh effort/);
+  assert.match(h.document.querySelector('#orchAgent').getAttribute('aria-label'), /Codex · configured-model · xhigh$/);
   const [auto, pinned, saved, omp, separator, manage] = h.openPicker();
   assert.equal(h.menus.at(-1).options.className, 'run-menu');
-  assert.equal(auto.label, 'PenEcho Auto · Model and effort chosen automatically');
-  assert.equal(pinned.label, 'Claude Code · opus · high effort · full access');
-  assert.equal(saved.label, 'Codex · configured-model · xhigh effort');
+  assert.equal(auto.label, 'PenEcho Auto');
+  assert.equal(auto.note, 'Model and effort chosen automatically');
+  assert.equal(pinned.label, 'Claude Code');
+  assert.equal(pinned.note, 'opus · high');
+  assert.equal(saved.label, 'Codex');
+  assert.equal(saved.note, 'configured-model · xhigh');
   assert.equal(saved.checked, true);
-  assert.equal(omp.label, 'omp · Runner default model · Runner default effort');
-  assert.ok([auto, pinned, saved, omp].every(item => !item.note));
+  assert.equal(omp.label, 'omp');
+  assert.equal(omp.note, undefined);
   assert.equal(separator.sep, true);
   assert.equal(manage.label, 'Manage agents…');
   assert.equal(manage.icon, 'gear');
@@ -192,6 +195,49 @@ test('the Start picker shows compact rows and ends with Manage agents without se
   assert.equal(h.requests.length, 0);
   h.c.HOSTED = true;
   assert.ok(h.openPicker().every(item => 'checked' in item));
+});
+
+test('picking an agent returns focus to the composer input instead of the picker button', () => {
+  const h = harness();
+  type(h, 'Keep writing this');
+  let focused = [];
+  const goal = h.document.querySelector('#orchGoal'), picker = h.document.querySelector('#orchAgent');
+  goal.focus = () => { focused.push('goal'); };
+  picker.focus = () => { focused.push('picker'); };
+  const first = h.openPicker().filter(item => 'checked' in item).find(item => item.label === 'First agent');
+  first.fn();
+  assert.deepEqual(focused, ['goal'], 'an Orchestrator box returns the caret to #orchGoal');
+  assert.equal(h.document.querySelector('#orchAgent').dataset.orchPreset, 'first');
+
+  // Quick Start hosts the same picker in its own composer, without #orchGoal.
+  h.document.querySelector('#orchBox').innerHTML = '<form class="composer qs-composer" data-comp="quick-start"><textarea class="cmp-input qs-input" id="qsGoal"></textarea><button type="button" id="orchAgent" data-act="orch-agent">x</button></form>';
+  const qsGoal = h.document.querySelector('#qsGoal'), qsPicker = h.document.querySelector('#orchAgent');
+  focused = [];
+  qsGoal.focus = () => { focused.push('qs'); };
+  qsPicker.focus = () => { focused.push('picker'); };
+  h.c.orchAgentMenu(qsPicker);
+  h.menus.at(-1).items.filter(item => 'checked' in item).find(item => item.label === 'First agent').fn();
+  assert.deepEqual(focused, ['qs'], 'a host composer returns the caret to its own input');
+});
+
+test('agent labels are Agent · model · effort: no effort word, no provider prefix, no duplicate alias, and a model line under the menu name', () => {
+  const h = harness();
+  h.c.S.presets.presets = [
+    { id:'ds', name:'dsh · deepseek-official/ds5.1 · high effort', pickerName:'dsh', agent:'dsh', available:true, model:'deepseek-official/ds5.1', effort:'high' },
+    { id:'kimi', name:'dsh · magpie/moonshot-cn/kimi-k3.1-pro · medium effort', pickerName:'dsh', agent:'dsh', available:true, model:'magpie/moonshot-cn/kimi-k3.1-pro', effort:'medium' },
+    { id:'opus', name:'Claude Code · opus · high effort', pickerName:'Claude Code', agent:'claude', available:true, effectiveModel:'claude-opus-5-5', effort:'high', access:'full' },
+  ];
+  h.c.S.presets.default = 'ds';
+  h.render();
+  const picker = h.document.querySelector('#orchAgent');
+  assert.equal(picker.querySelector('.orch-agent-name').textContent, 'dsh · ds5.1 · high');
+  assert.equal(picker.getAttribute('title'), 'dsh · ds5.1 · high');
+  const items = h.openPicker().filter(item => 'checked' in item);
+  assert.deepEqual(items.map(item => item.label), ['Claude Code', 'dsh', 'dsh']);
+  assert.deepEqual(items.map(item => item.note), ['opus 5.5 · high', 'ds5.1 · high', 'kimi-k3.1-pro · medium']);
+  assert.equal(picker.querySelector('.orch-agent-name').dataset.parts, JSON.stringify(['dsh', 'ds5.1', 'high']));
+  assert.equal(items.some(item => /effort|Runner default/.test(`${item.label} ${item.note}`)), false);
+  assert.match(items.find(item => item.label === 'Claude Code').title, /full access/, 'the access note stays in the tooltip, out of the short label');
 });
 
 test('Start posts the unprefixed question and saved preset, and ignores any stale reviewForYou draft flag', async () => {
@@ -604,7 +650,7 @@ test('Slides and its template are job requirements, not text edits or a separate
   let plusMenu = null;
   h.c.openMenu = (_el, items) => { plusMenu = items; };
   h.c.ACT['orch-attach'](find('[data-act="orch-attach"]'));
-  assert.deepEqual(Array.from(plusMenu.filter(item => !item.sep), item => item.label), ['Add images or files', 'Add new canvas', 'Diagram', 'Explorer', 'Slides', 'Note card', 'MeetCue']);
+  assert.deepEqual(Array.from(plusMenu.filter(item => !item.sep), item => item.label), ['Add images or files', 'Add new canvas', 'Diagram', 'Explorer', 'Slides', 'Note card', 'UI Design', 'MeetCue']);
   type(h, 'Show the decision to the board.');
   plusMenu.find(item => item.label === 'Slides').fn();
   assert.deepEqual([...h.document.querySelectorAll('.orch-bar [data-kind]')].map(el => el.textContent), ['Slides']);
@@ -613,7 +659,7 @@ test('Slides and its template are job requirements, not text edits or a separate
   assert.equal(find('[data-sub="investor"]').getAttribute('aria-checked'), 'true');
   assert.equal(h.requests.length, 0);
   const first = h.c.orchStart(), id = h.requests[0].options.body.requestId;
-  assert.deepEqual({ ...h.requests[0].options.body.make }, { kind:'slides', sub:'investor' });
+  assert.deepEqual({ ...h.requests[0].options.body.make }, { kind:'slides', sub:'investor', color:'corporate-navy' });
   assert.equal(find('.orch-bar .cmp-chips').hidden, true);
   h.requests[0].reject(new Error('No')); await first;
   h.c.ACT['orch-job-edit'](jobButton(h, 'edit'));
@@ -869,8 +915,10 @@ test('Orchestrator keeps its composer, sessions and tools and points to Statisti
   assert.match(h.document.querySelector('.orch-top [data-view="stats"]').textContent, /Agent record & prices/);
   h.state.data = { sessions:[], tools:[] };
   assert.match(h.run('orchSessionsHTML(project())'), /rates each Work from 1 to 5/);
-  assert.doesNotMatch(h.run('orchestratorHTML({ id:"project", myCanvases:true })'), /data-view="stats"/);
+  assert.match(h.run('orchestratorHTML({ id:"project", myCanvases:true })'), /data-view="stats"/, 'local My Canvases Orchestrator links to Statistics');
   h.c.HOSTED = true;
+  assert.doesNotMatch(h.run('orchestratorHTML(project())'), /data-view="stats"/, 'hosted Orchestrator omits Statistics');
+  assert.doesNotMatch(h.run('orchestratorHTML({ id:"project", myCanvases:true })'), /data-view="stats"/, 'hosted My Canvases Orchestrator omits Statistics');
   assert.doesNotMatch(h.run('orchestratorHTML(project())'), /orchAgentsPanel|orch-agents-toggle/, 'a hosted page shows no local agents panel');
   assert.match(h.run('orchestratorHTML(project())'), /class="page orch-page agents-hidden"/);
   h.c.HOSTED = false;
@@ -1767,4 +1815,24 @@ test('orchRefreshBox and forced orchPaint preserve #orchGoal focus and selection
   h.c.orchRefreshBox();
   assert.ok(h.document.querySelector('#orchGoal'));
   assert.equal(active, other, 'does not steal focus from another focused control');
+});
+
+test('Orchestrator Start picker omits PenEcho Auto and falls back when every saved preset is excluded from orchestrator', () => {
+  const h = harness({ preferences:new Map([['penecho-orchestrator-agent-v1', 'auto']]) });
+  h.run("Object.assign(ORCHSET, { project:'project', data:{} })");
+  h.c.S.presets.presets = [
+    { id:'first', name:'First agent', agent:'first', available:true, allowDelegation:false },
+    { id:'saved', name:'Saved agent', agent:'saved', available:true, allowDelegation:false },
+  ];
+  h.render();
+  assert.equal(h.document.querySelector('#orchAgent').dataset.orchPreset, 'first', 'falls back from remembered auto to a visible preset');
+  const labels = h.openPicker().filter(item => 'checked' in item).map(item => item.label);
+  assert.equal(labels.some(l => l.startsWith('PenEcho Auto')), false, 'PenEcho Auto hidden when no preset allows orchestrator assignments');
+  assert.equal(labels.length, 2, 'manual visible presets remain selectable');
+
+  h.c.S.presets.presets[1].allowDelegation = true;
+  h.render();
+  assert.equal(h.document.querySelector('#orchAgent').dataset.orchPreset, 'auto', 'restores PenEcho Auto once an eligible preset exists');
+  assert.equal(h.openPicker()[0].label, 'PenEcho Auto');
+  assert.equal(h.openPicker()[0].note, 'Model and effort chosen automatically');
 });

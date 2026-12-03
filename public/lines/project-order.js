@@ -21,12 +21,12 @@ function railProjectOrder(group, projects) {
 }
 function moveRailProject(id, target, after = false) {
   const p = summaryOf(id), to = summaryOf(target);
-  if (!p || !to || id === target || p.archived || to.archived || p.myCanvases || to.myCanvases || !!p.pinned !== !!to.pinned) return false;
+  if (!p || !to || id === target || p.archived || to.archived || p.myCanvases || to.myCanvases || p.quickLines || to.quickLines || !!p.pinned !== !!to.pinned) return false;
   const group = p.pinned ? 'pinned' : 'recent', shown = railGroups()[group].map(p => p.id);
   if (!shown.includes(id) || !shown.includes(target)) return false;
   const next = shown.filter(x => x !== id); next.splice(next.indexOf(target) + Number(after), 0, id);
   if (next.join('\n') === shown.join('\n')) return false;
-  const all = S.projects.filter(p => !p.archived && !p.myCanvases && !!p.pinned === !!to.pinned);
+  const all = S.projects.filter(p => !p.archived && !p.myCanvases && !p.quickLines && !!p.pinned === !!to.pinned);
   const ids = railProjectOrder(group, all).map(p => p.id).filter(x => x !== id);
   ids.splice(ids.indexOf(target) + Number(after), 0, id);
   projectOrders[group] = ids;
@@ -225,7 +225,8 @@ function updateRailProjectGesture(g) {
   if (!valid || hit.over.unit === g.unit) return;
   const target = hit.over, b = target.unit.getBoundingClientRect(), h = target.line ? target.header.getBoundingClientRect() : b;
   const after = typeof hit.after === 'boolean' ? hit.after : g.y > h.top + h.height / 2;
-  const indent = target.line ? Number(target.header.style.getPropertyValue('--rail-depth')) * 14 : 0;
+  const depth = target.line ? Number(target.header.style.getPropertyValue('--rail-depth')) : 0;
+  const indent = depth ? 22 + (depth - 1) * 18 : 0;
   g.target = { id:target.id, after };
   Object.assign(g.mark.style, { left:`${h.left / z + indent + 4}px`, width:`${h.width / z - indent - 8}px`, top:`${Math.min(bounds.bottom / z - 3, Math.max(bounds.top / z, (after ? b.bottom : b.top) / z - 1))}px` });
   g.mark.hidden = false;

@@ -1,0 +1,387 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="alabaster-vermilion">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lintel — No. 14, Thresholds</title>
+<style>
+:root{
+  --paper:#F7F4EE; --plate:#EFE9DE; --wall:#E3DACA; --reveal:#D3C7B2; --sky:#F9F5EC;
+  --ink:#161513; --stone:#6B665D; --rule:#DDD7CC; --accent:#B8432E;
+  --display:"Didot","Bodoni 72","Bodoni MT","Baskerville","Libre Baskerville",Georgia,serif;
+  --serif:"Iowan Old Style","Baskerville","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Arial,sans-serif;
+  --kick:.12em; --measure:34em; --r:2px;
+}
+body[data-paper="sepia"]{--paper:#F1E5CF;--plate:#E9DAC0;--wall:#DCCAAC;--reveal:#CBB492;--sky:#F5EBD8;--ink:#2A2118;--stone:#76695A;--rule:#D9C8AC}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);-webkit-font-smoothing:antialiased;transition:background .5s,color .5s}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:1.5px solid var(--accent);outline-offset:3px}
+[tabindex="-1"]:focus{outline:none}
+.k{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:var(--kick);text-transform:uppercase}
+.mut{color:var(--stone)}
+.acc{color:var(--accent)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 40px}
+
+/* masthead */
+.mast{border-bottom:1px solid var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:center;height:38px;border-bottom:1px solid var(--rule);color:var(--stone)}
+.sub{position:relative}
+.subBtn{background:none;border:1px solid var(--ink);color:var(--ink);padding:5px 12px;border-radius:var(--r);cursor:pointer;transition:background .2s,color .2s}
+.subBtn:hover,.subBtn[aria-expanded="true"]{background:var(--ink);color:var(--paper)}
+.pop{position:absolute;right:0;top:calc(100% + 10px);z-index:20;width:300px;background:var(--paper);border:1px solid var(--ink);padding:20px;display:none;color:var(--ink)}
+.pop.on{display:block}
+.pop h3{font-family:var(--display);font-weight:400;font-size:26px;line-height:1.1;margin:8px 0 14px}
+.pop form{display:flex;border-bottom:1px solid var(--ink)}
+.pop input{flex:1;border:0;background:none;padding:8px 0;font-family:var(--serif);font-size:16px;outline:0}
+.pop button{border:0;background:none;cursor:pointer;color:var(--accent)}
+.pop p{font-size:14px;font-style:italic;margin-top:10px;color:var(--stone)}
+.brand{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;padding:18px 0 14px;transition:padding .4s}
+.brand .l{max-width:15em;font-style:italic;font-size:15px;line-height:1.35;color:var(--stone)}
+.brand .r{justify-self:end;text-align:right}
+.word{font-family:var(--display);font-weight:400;font-size:clamp(72px,9.4vw,132px);line-height:.86;letter-spacing:-.02em;text-align:center;transition:font-size .4s}
+.word i{font-style:normal;color:var(--accent)}
+.nav{display:flex;justify-content:center;gap:40px;border-top:1px solid var(--rule);height:42px;align-items:center}
+.nav a{position:relative;padding:4px 0}
+.nav a[aria-current="page"]::after{content:"";position:absolute;left:0;right:0;bottom:-11px;height:2px;background:var(--accent)}
+.nav a:hover{color:var(--accent)}
+body[data-page="essay"] .word{font-size:56px}
+body[data-page="essay"] .brand{padding:10px 0 8px}
+body[data-page="essay"] .brand .l{font-size:13px}
+
+.page{display:none}
+.page.on{display:block;animation:fade .55s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* plates */
+.plate{stroke:var(--ink);fill:none;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+.plate .bg{fill:var(--plate);stroke:none}.plate .wl{fill:var(--wall);stroke:none}.plate .rv{fill:var(--reveal);stroke:none}
+.plate .sk{fill:var(--sky);stroke:none}.plate .fi{fill:var(--ink);stroke:none}.plate .ac{fill:var(--accent);stroke:none}
+.plate .as{stroke:var(--accent)}.plate .lt{fill:var(--sky);stroke:none;opacity:.9}.plate .th{stroke-width:.6}
+.plate rect,.plate circle,.plate ellipse,.plate path{transition:fill .5s}
+
+/* lead */
+.lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:56px;padding:36px 0 44px;align-items:end;border-bottom:1px solid var(--rule)}
+.lead figure svg,.ehead svg{border:1px solid var(--ink)}
+.lead figure svg{display:block;width:100%;height:min(600px,calc(100vh - 290px));min-height:380px}
+figcaption{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:13px;font-style:italic;color:var(--stone)}
+.lead .txt{padding-bottom:6px}
+.lead h1{font-family:var(--display);font-weight:400;font-size:clamp(52px,5.6vw,84px);line-height:.98;letter-spacing:-.015em;margin:18px 0 22px}
+.lead h1 em{font-style:italic}
+.deck{font-size:20px;line-height:1.45;color:var(--ink);max-width:24em}
+.by{display:flex;gap:18px;align-items:center;margin-top:26px;padding-top:16px;border-top:1px solid var(--rule)}
+.read{margin-left:auto;display:inline-flex;align-items:center;gap:10px;color:var(--accent);font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:var(--kick);text-transform:uppercase}
+.read span{display:inline-block;transition:transform .25s}
+.read:hover span{transform:translateX(4px)}
+
+/* index */
+.idx{padding:30px 0 64px}
+.idxHead{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding-bottom:16px;border-bottom:1px solid var(--ink);flex-wrap:wrap}
+.idxHead h2{font-family:var(--display);font-weight:400;font-size:34px;letter-spacing:-.01em}
+.idxHead h2 em{font-style:italic;color:var(--stone)}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pills button{background:none;border:1px solid var(--rule);border-radius:999px;padding:6px 13px;cursor:pointer;transition:all .2s;color:var(--stone)}
+.pills button:hover{border-color:var(--ink);color:var(--ink)}
+.pills button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);margin-left:-1px;clip-path:inset(0 0 0 2px)}
+.essay{border-left:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:26px 30px 28px;display:flex;flex-direction:column;gap:12px;transition:opacity .3s}
+.essay[hidden]{display:none}
+.essay svg{display:block;width:100%;height:150px;margin-bottom:6px}
+.essay .meta{display:flex;justify-content:space-between}
+.essay h3{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.08;letter-spacing:-.005em}
+.essay p{font-size:15px;font-style:italic;color:var(--stone)}
+.foot{border-top:1px solid var(--ink);padding:18px 0 28px;display:flex;justify-content:space-between;color:var(--stone)}
+
+/* essay */
+.util{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);transition:background .5s}
+.util .wrap{display:flex;align-items:center;justify-content:space-between;height:48px;gap:20px}
+.back{display:inline-flex;gap:8px;align-items:center}
+.back:hover{color:var(--accent)}
+.ctl{display:flex;gap:22px;align-items:center}
+.seg{display:flex;align-items:center;gap:8px}
+.seg button{background:none;border:0;border-bottom:1px solid transparent;padding:3px 1px;cursor:pointer;color:var(--stone);font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:var(--kick);text-transform:uppercase}
+.seg button[aria-pressed="true"]{color:var(--ink);border-color:var(--accent)}
+.seg i{width:1px;height:12px;background:var(--rule)}
+.bar{position:absolute;left:0;bottom:-1px;height:1px;width:0;background:var(--accent)}
+.ehead{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:64px;align-items:end;padding:56px 0 40px;border-bottom:1px solid var(--rule)}
+.ehead h1{font-family:var(--display);font-weight:400;font-size:clamp(54px,6.2vw,92px);line-height:.96;letter-spacing:-.02em;margin:18px 0 24px}
+.ehead h1 em{font-style:italic}
+.ehead .deck{font-style:italic;font-size:22px;color:var(--stone)}
+.ehead svg{display:block;width:100%;height:440px}
+.ehead .by{border:0;padding:0;margin-top:30px}
+.body{display:grid;grid-template-columns:1fr minmax(0,var(--measure)) 1fr;column-gap:56px;padding:56px 0 24px;transition:all .4s}
+.body>*{grid-column:2}
+.body p{font-size:20px;line-height:1.66;margin-bottom:1.15em;hyphens:auto;text-wrap:pretty}
+.body p.first::first-letter{float:left;font-family:var(--display);font-size:5.4em;line-height:.78;padding:.06em .1em 0 0;color:var(--accent)}
+.body p.first::first-line{font-variant:small-caps;letter-spacing:.04em}
+.note{grid-column:1;grid-row:span 2;justify-self:end;max-width:200px;font-size:14px;line-height:1.5;color:var(--stone);font-style:italic;border-top:1px solid var(--ink);padding-top:10px;margin-top:8px;align-self:start}
+.note b{font-style:normal;font-family:var(--sans);font-size:11px;letter-spacing:var(--kick);color:var(--accent);display:block;margin-bottom:6px}
+sup{color:var(--accent);font-family:var(--sans);font-size:11px;font-weight:600;margin-left:1px}
+blockquote{grid-column:1/-1;margin:22px auto 40px;max-width:820px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:30px 20px 28px;text-align:center}
+blockquote p{font-family:var(--display);font-style:italic;font-size:clamp(30px,3.4vw,44px)!important;line-height:1.18!important;margin:0!important}
+blockquote cite{display:block;margin-top:16px;font-style:normal}
+.end{display:inline-block;width:10px;height:10px;background:var(--accent);margin-left:6px;vertical-align:baseline}
+.next{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:20px;border-top:1px solid var(--ink);margin-top:40px;padding:22px 0 48px}
+.next a{font-family:var(--display);font-size:30px}
+.next a:hover{color:var(--accent)}
+
+@media (max-width:1000px){
+  .lead,.ehead{grid-template-columns:1fr;gap:28px}
+  .lead figure svg{height:520px}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .body{grid-template-columns:1fr;padding-left:0;padding-right:0}
+  .body>*,.note,blockquote{grid-column:1;justify-self:stretch;max-width:none}
+  .note{grid-row:auto;margin:0 0 24px}
+  .brand{grid-template-columns:1fr}.brand .l,.brand .r{display:none}
+  .ctl .k.mut{display:none}
+}
+@media (max-width:640px){.wrap{padding:0 20px}.grid{grid-template-columns:1fr}.ctl{gap:12px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* PenEcho UI Color Palettes (MIT) */
+html[data-palette="newsprint-forest"]{--paper:#F5F4F0;--plate:#EAE9E2;--wall:#DFDDD3;--reveal:#CECBBF;--sky:#F7F6F2;--ink:#141816;--stone:#5B635E;--rule:#D6D4CA;--accent:#255B44}
+html[data-palette="linen-cobalt"]{--paper:#FAF8F5;--plate:#F0ECE4;--wall:#E4DFD5;--reveal:#D5CFC3;--sky:#FBF9F6;--ink:#161A24;--stone:#5E6575;--rule:#DCD7CC;--accent:#2850A7}
+html[data-palette="nocturne-ochre"]{--paper:#141311;--plate:#1E1C19;--wall:#282521;--reveal:#34302A;--sky:#191714;--ink:#F2EDE4;--stone:#ABA294;--rule:#302C26;--accent:#D98A4E}
+</style>
+</head>
+<body data-page="issue" data-paper="ivory">
+
+<header class="mast">
+  <div class="wrap">
+    <div class="top k">
+      <span>Winter 2026 · Issue No. 14</span>
+      <span>Thresholds</span>
+      <div class="sub">
+        <button class="subBtn k" id="subBtn" aria-expanded="false" aria-controls="pop">Subscribe</button>
+        <div class="pop" id="pop" role="dialog" aria-label="Subscribe">
+          <span class="k acc">Four issues · €64</span>
+          <h3>Slow reading, delivered quarterly.</h3>
+          <form id="subForm"><input type="email" required placeholder="Email address" aria-label="Email address"><button class="k" type="submit">Join →</button></form>
+          <p id="subMsg" hidden>Thank you. No. 15 ships in March.</p>
+        </div>
+      </div>
+    </div>
+    <div class="brand">
+      <span class="l">A quarterly of architecture, craft &amp; slow places</span>
+      <a class="word" href="#issue" aria-label="Lintel, home">Lintel<i>.</i></a>
+      <span class="r k mut">Lisbon · Copenhagen<br>€18</span>
+    </div>
+    <nav class="nav k" aria-label="Sections">
+      <a href="#issue" data-link="issue">The Issue</a>
+      <a href="#essay" data-link="essay">The Essay</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="page" id="p-issue" aria-labelledby="h-issue">
+  <div class="wrap">
+    <article class="lead">
+      <figure>
+        <svg class="plate" id="plateLead" viewBox="0 0 600 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Arched vestibule with an olive branch and a low winter sun"></svg>
+        <figcaption><span>Vestibule, Casa Lumen, Porto</span><span>Plate I</span></figcaption>
+      </figure>
+      <div class="txt">
+        <span class="k acc">Feature · Architecture</span>
+        <h1 id="h-issue" tabindex="-1">The Architecture <em>of Waiting</em></h1>
+        <p class="deck">On porches, vestibules and the rooms we pass through on the way to somewhere else.</p>
+        <div class="by"><span class="k">Ines Vahl</span><span class="k mut">14 min</span><a class="read" href="#essay">Read <span>→</span></a></div>
+      </div>
+    </article>
+
+    <section class="idx" aria-labelledby="h-idx">
+      <div class="idxHead">
+        <h2 id="h-idx">In this issue <em>— six essays</em></h2>
+        <div class="pills k" role="group" aria-label="Filter by section">
+          <button aria-pressed="true" data-f="all">All</button>
+          <button aria-pressed="false" data-f="architecture">Architecture</button>
+          <button aria-pressed="false" data-f="craft">Craft</button>
+          <button aria-pressed="false" data-f="botany">Botany</button>
+          <button aria-pressed="false" data-f="travel">Travel</button>
+        </div>
+      </div>
+      <div class="grid" id="grid">
+        <article class="essay" data-c="craft">
+          <svg class="plate" viewBox="0 0 300 150" aria-hidden="true"><rect class="bg" x="-300" width="900" height="150"/><g transform="rotate(-24 150 75)"><rect x="40" y="64" width="110" height="22" rx="10"/><path d="M58 64v22M70 64v22" class="th"/><rect x="150" y="69" width="18" height="12"/><path d="M168 70h70l14 5-14 5h-70z"/><path d="M180 75h56" class="th"/></g><path class="as" d="M210 118c10-14 30-14 32 0s-18 14-20 4 10-12 16-6M236 128c8-8 22-6 22 4"/></svg>
+          <div class="meta k"><span class="acc">Craft</span><span class="mut">02</span></div>
+          <h3>A Year with One Chisel</h3>
+          <p>Tomas Oyelaran · 9 min</p>
+        </article>
+        <article class="essay" data-c="botany">
+          <svg class="plate" viewBox="0 0 300 150" aria-hidden="true"><rect class="bg" x="-300" width="900" height="150"/><path d="M40 128c4-34 40-58 104-60s110 22 116 60z" class="wl"/><path d="M40 128c4-34 40-58 104-60s110 22 116 60"/><path d="M30 128h240"/><path d="M76 92c18-14 52-22 90-20s58 10 74 26" class="th"/><g class="th"><path d="M110 74v-18M126 70v-24M146 68v-14M168 70v-20M188 74v-12"/></g><g class="ac"><circle cx="110" cy="55" r="2.6"/><circle cx="126" cy="45" r="2.6"/><circle cx="146" cy="53" r="2.6"/><circle cx="168" cy="49" r="2.6"/><circle cx="188" cy="61" r="2.6"/></g></svg>
+          <div class="meta k"><span class="acc">Botany</span><span class="mut">03</span></div>
+          <h3>Moss, Slowly</h3>
+          <p>Hana Ricci · 6 min</p>
+        </article>
+        <article class="essay" data-c="travel">
+          <svg class="plate" viewBox="0 0 300 150" aria-hidden="true"><rect class="bg" x="-300" width="900" height="150"/><g class="th"><path d="M20 10l-6 24M60 4l-6 24M100 12l-6 24M140 2l-6 24M180 10l-6 24M220 4l-6 24M260 12l-6 24M290 2l-6 24"/></g><path d="M30 92c40-6 70-26 90-44 20 18 50 38 90 44" class="wl"/><path d="M30 92c40-6 70-26 90-44 20 18 50 38 90 44M60 92v40M180 92v40M60 112h120"/><path d="M150 112c30-4 50-18 64-30 14 12 34 26 64 30" /><path d="M170 112v26M262 112v26"/><path class="ac" d="M232 66a22 22 0 0 1 44 0z"/><path d="M254 66v26c0 4-6 4-6 0"/></svg>
+          <div class="meta k"><span class="acc">Travel</span><span class="mut">04</span></div>
+          <h3>Kyoto After the Rain</h3>
+          <p>Mirela Saar · 12 min</p>
+        </article>
+        <article class="essay" data-c="architecture">
+          <svg class="plate" viewBox="0 0 300 150" aria-hidden="true"><rect class="bg" x="-300" width="900" height="150"/><rect x="110" y="16" width="70" height="120" class="wl"/><path d="M110 16v120M180 16v120M110 56h70M110 96h70"/><path class="ac" d="M110 56l70 0 60 40h-70z" opacity=".22"/><g class="th"><path d="M110 26l10-10M110 40l24-24M110 54l38-38M148 16l32 32M164 16l16 16M110 108l12-12M110 122l26-26M110 136l40-40M136 136l44-40M164 136l16-16"/></g><path d="M30 136h240"/><path d="M180 56h66M180 96h66" class="th"/></svg>
+          <div class="meta k"><span class="acc">Architecture</span><span class="mut">05</span></div>
+          <h3>In Praise of Thick Walls</h3>
+          <p>Ruben Achterberg · 11 min</p>
+        </article>
+        <article class="essay" data-c="craft">
+          <svg class="plate" viewBox="0 0 300 150" aria-hidden="true"><rect class="bg" x="-300" width="900" height="150"/><path d="M60 18h180M60 132h180"/><g class="th"><path d="M72 18v114M84 18v114M96 18v114M108 18v114M120 18v114M132 18v114M144 18v114M156 18v114M168 18v114M180 18v114M192 18v114M204 18v114M216 18v114M228 18v114"/></g><rect class="ac" x="66" y="78" width="168" height="26"/><g stroke="var(--paper)" class="th"><path d="M66 84h168M66 91h168M66 98h168"/></g><path d="M240 60l26-8v12z"/></svg>
+          <div class="meta k"><span class="acc">Craft</span><span class="mut">06</span></div>
+          <h3>The Loom Room</h3>
+          <p>Aya Lindqvist · 8 min</p>
+        </article>
+        <article class="essay" data-c="travel">
+          <svg class="plate" viewBox="0 0 300 150" aria-hidden="true"><rect class="bg" x="-300" width="900" height="150"/><path d="M40 138h40v-20h30v-20h30v-20h30v-20h30v-20h40v100z" class="wl"/><path d="M40 138h40v-20h30v-20h30v-20h30v-20h30v-20h40"/><path d="M70 104l140-80M70 104v14M110 82v16M150 58v20M190 36v20" class="th"/><rect class="ac" x="236" y="10" width="20" height="28"/><path d="M40 138h230"/></svg>
+          <div class="meta k"><span class="acc">Travel</span><span class="mut">07</span></div>
+          <h3>Lisbon, by Stairs</h3>
+          <p>Paulo Mendes · 7 min</p>
+        </article>
+      </div>
+    </section>
+  </div>
+  <div class="wrap"><footer class="foot k"><span>© Lintel Quarterly 2026</span><span>Printed on Munken Pure, 120 gsm</span></footer></div>
+</section>
+
+<section class="page" id="p-essay" aria-labelledby="h-essay">
+  <div class="util">
+    <div class="wrap">
+      <a class="back k" href="#issue">← Issue 14</a>
+      <span class="k mut">Architecture · 14 min</span>
+      <div class="ctl">
+        <span class="k mut">Width</span>
+        <div class="seg" role="group" aria-label="Reading width"><button aria-pressed="true" data-w="34em">Narrow</button><i></i><button aria-pressed="false" data-w="42em">Wide</button></div>
+        <span class="k mut">Paper</span>
+        <div class="seg" role="group" aria-label="Paper tone"><button aria-pressed="true" data-p="ivory">Ivory</button><i></i><button aria-pressed="false" data-p="sepia">Sepia</button></div>
+      </div>
+    </div>
+    <div class="bar" id="bar"></div>
+  </div>
+  <div class="wrap">
+    <header class="ehead">
+      <div>
+        <span class="k acc">Feature · Architecture</span>
+        <h1 id="h-essay" tabindex="-1">The Architecture <em>of Waiting</em></h1>
+        <p class="deck">On porches, vestibules and the rooms we pass through on the way to somewhere else.</p>
+        <div class="by"><span class="k">Words · Ines Vahl</span><span class="k mut">Plates · Otto Brem</span></div>
+      </div>
+      <svg class="plate" id="plateEssay" viewBox="0 0 600 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    </header>
+
+    <div class="body" id="body">
+      <p class="first">There is a room in my grandmother’s house in Porto that nobody ever sat in. It held a coat stand, a chair no one trusted, and a tiled floor that rang when you crossed it. It was not a room for living. It was a room for arriving.</p>
+      <aside class="note"><b>1 · Vestibulum</b>Latin: the forecourt between the street and a Roman house, where clients waited for an audience.</aside>
+      <p>Architects call it the vestibule<sup>1</sup>, and for most of the last century they tried to design it away. Space was expensive; corridors were waste. The front door opened, more and more, straight onto the sofa.</p>
+      <p>But something was lost in the editing. A threshold gives the body a moment to change its pace — to set down the weather, the street, the day. It is a pause written in plaster and stone.</p>
+      <blockquote><p>“A doorway is a promise made in stone: something is about to change.”</p><cite class="k mut">Ines Vahl</cite></blockquote>
+      <p>In Kyoto, the <em>genkan</em> drops a single step so that shoes, and the outside, stay below. In Danish farmhouses, the <em>bislag</em> was built to hold back snow and gossip in equal measure. Each is a different answer to the same question: how should we come in?</p>
+      <p>The new architects of waiting are quieter about it. A deeper window reveal. A bench where the hall widens. A change of floor from stone to oak, felt through the soles before it is seen.</p>
+      <p>My grandmother’s house was sold last spring. The new owners, I am told, have opened the vestibule into the kitchen. It is brighter now. I hope they are happy. I hope, sometimes, they pause at the door anyway.<span class="end" aria-hidden="true"></span></p>
+      <nav class="next" aria-label="Next essay"><span class="k mut">Next in No. 14</span><a href="#issue" data-filter="architecture">In Praise of Thick Walls →</a></nav>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+  // Plate I — vestibule
+  var floor='', i, xb;
+  for(i=-6;i<=12;i++){xb=i*75;floor+='<path class="th" d="M'+(300+(xb-300)*.5)+' 470L'+xb+' 640"/>';}
+  [492,520,556,604,680].forEach(function(y){floor+='<path class="th" d="M-300 '+y+'H900"/>';});
+  var hatch='';
+  for(i=0;i<14;i++){hatch+='<path class="th" d="M'+(96+i*7)+' 470V'+(150+i*3)+'"/>';}
+  var leaves='', pts=[[512,600,-30],[500,560,40],[488,520,-38],[478,482,46],[466,446,-34],[458,408,50],[446,372,-30],[440,336,54],[430,302,-26],[426,268,58],[418,236,-20],[416,206,60]];
+  pts.forEach(function(p,j){var s=j%2?1:-1, l=34-j*1.2;
+    leaves+='<path class="fi" transform="translate('+p[0]+' '+p[1]+') rotate('+p[2]+')" d="M0 0C'+(s*8)+' '+(-l*.35)+' '+(s*8)+' '+(-l*.75)+' 0 '+(-l)+'C'+(-s*5)+' '+(-l*.7)+' '+(-s*4)+' '+(-l*.3)+' 0 0z" opacity="'+(.92-j*.02)+'"/>';});
+  var plate=
+    '<rect class="bg" x="-300" y="-300" width="1200" height="1240"/>'+
+    '<rect class="sk" x="200" y="110" width="200" height="360"/>'+
+    '<circle class="ac" cx="336" cy="300" r="52"/>'+
+    '<path class="wl" d="M200 372c40-18 80-22 120-14s60 2 80-8V470H200z"/><path d="M200 372c40-18 80-22 120-14s60 2 80-8"/>'+
+    '<path class="th" d="M200 404c50-10 110-8 200-14M200 432c60-6 120-4 200-8"/>'+
+    '<path class="wl" fill-rule="evenodd" d="M-300 -300H900V470H-300zM200 470V220A100 100 0 0 1 400 220V470z"/>'+
+    '<path class="rv" d="M200 470V220A100 100 0 0 1 300 120V138A82 82 0 0 0 218 220V470z"/>'+
+    hatch+
+    '<path d="M200 470V220A100 100 0 0 1 400 220V470"/><path d="M218 470V220A82 82 0 0 1 382 220V470"/>'+
+    '<path d="M172 470V220A128 128 0 0 1 428 220V470" class="th"/><path d="M160 470V220A140 140 0 0 1 440 220V470"/>'+
+    '<path d="M150 214h20M430 214h20M290 92h20" class="th"/><rect x="292" y="74" width="16" height="22"/>'+
+    '<path class="lt" d="M218 470H382L470 640H130z"/>'+
+    '<path d="M-300 470H900"/>'+floor+
+    '<path class="as" d="M218 470L130 640M382 470L470 640" stroke-dasharray="2 5"/>'+
+    '<path d="M520 640C510 560 470 470 440 380S414 240 416 190" stroke-width="2.2"/>'+leaves+
+    '<g class="ac"><circle cx="470" cy="512" r="4.5"/><circle cx="478" cy="522" r="3.5"/><circle cx="452" cy="420" r="4"/></g>'+
+    '';
+  document.getElementById('plateLead').innerHTML=plate;
+  document.getElementById('plateEssay').innerHTML=plate;
+
+  // filters
+  var pills=document.querySelectorAll('.pills button'), cards=document.querySelectorAll('.essay');
+  function filter(f){
+    pills.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.f===f));});
+    cards.forEach(function(c){c.hidden=!(f==='all'||c.dataset.c===f);});
+  }
+  pills.forEach(function(b){b.addEventListener('click',function(){filter(b.dataset.f);});});
+
+  // reading width / paper
+  document.querySelectorAll('[data-w]').forEach(function(b){b.addEventListener('click',function(){
+    document.documentElement.style.setProperty('--measure',b.dataset.w);
+    document.querySelectorAll('[data-w]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+  });});
+  document.querySelectorAll('[data-p]').forEach(function(b){b.addEventListener('click',function(){
+    document.body.dataset.paper=b.dataset.p;
+    document.querySelectorAll('[data-p]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+  });});
+
+  // subscribe
+  var sb=document.getElementById('subBtn'), pop=document.getElementById('pop');
+  function setPop(o){pop.classList.toggle('on',o);sb.setAttribute('aria-expanded',String(o));if(o)pop.querySelector('input').focus();}
+  sb.addEventListener('click',function(e){e.stopPropagation();setPop(!pop.classList.contains('on'));});
+  pop.addEventListener('click',function(e){e.stopPropagation();});
+  document.addEventListener('click',function(){setPop(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pop.classList.contains('on')){setPop(false);sb.focus();}});
+  document.getElementById('subForm').addEventListener('submit',function(e){e.preventDefault();this.hidden=true;document.getElementById('subMsg').hidden=false;});
+
+  // next essay → issue, filtered
+  document.querySelector('[data-filter]').addEventListener('click',function(){filter(this.dataset.filter);});
+
+  // progress
+  var bar=document.getElementById('bar'), body=document.getElementById('body');
+  function prog(){
+    if(document.body.dataset.page!=='essay')return;
+    var r=body.getBoundingClientRect(), h=r.height-innerHeight*.6;
+    bar.style.width=Math.max(0,Math.min(1,-r.top/Math.max(h,1)+.02))*100+'%';
+  }
+  addEventListener('scroll',prog,{passive:true});
+
+  // routing
+  function show(first){
+    var p=location.hash==='#essay'?'essay':'issue';
+    document.body.dataset.page=p;
+    document.querySelectorAll('.page').forEach(function(s){s.classList.toggle('on',s.id==='p-'+p);});
+    document.querySelectorAll('[data-link]').forEach(function(a){if(a.dataset.link===p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+    if(!first){
+      if(p==='issue'&&document.querySelector('.pills [aria-pressed=true]').dataset.f!=='all'){document.getElementById('h-idx').scrollIntoView();}
+      else scrollTo(0,0);
+      document.getElementById(p==='essay'?'h-essay':'h-issue').focus({preventScroll:true});
+    }
+    prog();
+  }
+  addEventListener('hashchange',function(){show(false);});
+  show(true);
+})();
+
+;(() => {
+  const apply = p => { if (p) document.documentElement.setAttribute("data-palette", p); };
+  const q = new URLSearchParams(location.search).get("palette");
+  if (q) apply(q);
+  window.addEventListener("message", e => {
+    if (e?.data?.type === "penecho-ui-palette" && typeof e.data.palette === "string") apply(e.data.palette);
+  });
+})();
+</script>
+</body>
+</html>

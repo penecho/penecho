@@ -72,6 +72,30 @@ test('A run that fails says why and shows the Ask Not sent again', async () => {
   assert.deepEqual(h.toasts, ['PenEcho cannot run Codex on this computer. Paste it instead.']);
 });
 
+test('Edit takes the only unsent Ask back to its own Line composer', async () => {
+  const h = harness(), id = 'ask-2', ask = h.line().stations.find(s => s.id === id);
+  h.line().stations = [ask];
+  const view = h.c.document.querySelector('#view');
+  view.innerHTML = '<div class="lp-dock"><form class="composer" data-on="step" data-comp="conv-p-one"></form></div>';
+  const form = view.querySelector('form'), calls = [];
+  const draft = { text:ask.text, alone:false, files:[{ name:'shot.png', path:'files/_incoming/shot.png', image:true }] };
+  Object.assign(h.c, {
+    act:async (line, verb, body) => { calls.push([line.id, verb, { ...body }]); return draft; },
+    askIntoBox:(p, key, line, s, taken) => calls.push([p.id, key, line.id, s.id, taken]),
+    rememberBoxes:() => calls.push('remember'),
+    focusBox:box => calls.push(box === form ? 'focus' : 'wrong box'),
+    go:() => calls.push('navigate'),
+  });
+  await h.c.ACT['unsent-edit']({ dataset:{ line:'one', step:id } });
+  assert.deepEqual(calls, [
+    ['one', 'take-unsent', { step:id, keepLine:true }],
+    ['p', 'conv-p-one', 'one', id, draft],
+    'remember',
+    'focus',
+  ]);
+  assert.deepEqual(h.toasts, []);
+});
+
 test('Retry, Carry on with and Approve show the line working before the server answers', async () => {
   for (const [verb, start] of [['retry', h => h.c.ACT['line-do']({ dataset:{ line:'one', verb:'retry' }, disabled:false })],
     ['carry-on', h => h.c.carryOnWith(h.line(), h.line().stations[1], 'codex', '', 'Codex')],
@@ -194,6 +218,10 @@ test('an unsent Ask without a code folder offers PenEcho Auto directly and first
   h.S.presets.presets = [{ ...manual, showInPicker:false }]; render();
   assert.equal(Boolean(autoButton()), false);
   assert.equal(picker(), null);
+  h.S.presets.presets = [{ ...manual, allowDelegation:false }]; render();
+  assert.equal(Boolean(autoButton()), false, 'Run with PenEcho Auto hidden when all saved presets are excluded from orchestrator');
+  assert.equal(picker(), null, 'single manual preset needs no Run with menu when Auto is unavailable');
+  assert.match(view.textContent, new RegExp(`Run with ${manual.name}`));
   h.S.presets.presets = [manual];
   h.c.HOSTED = {}; render();
   assert.equal(Boolean(autoButton()), false);

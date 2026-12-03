@@ -104,7 +104,7 @@ test("a reattached OMP keeper keeps input open through an interim end", async t 
   send("fixture_finish");
   await until(() => fs.existsSync(endMarker), "final end to close input");
   assert.equal(run.lastFailed, false);
-  assert.equal(run.answer, "Done");
+  assert.equal(run.said, "Done");
 });
 
 for (const agent of ["pi", "omp"]) {

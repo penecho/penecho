@@ -43,5 +43,9 @@ test("a page asks for its scripts and styles by their content, so a browser that
     assert.equal((await fetch(`${base}/app.js?v=${version}`)).headers.get('cache-control'),'public, max-age=0, must-revalidate','the old address is not kept for good with the new content');
     assert.equal(await (await fetch(`${base}/app.js?v=${changed}`)).text(),'two, changed');
     const plain=await request(server.address().port,{});assert.equal(plain.headers['cache-control'],'public, max-age=0, must-revalidate');
+    await fs.writeFile(page,'<!doctype html><html><head><link rel="stylesheet" href="lines/a.css"></head><body><script src="app.js"></script></body></html>');
+    const headed=await (await fetch(`${base}/?page`)).text(),appHash=/src="app\.js\?v=([a-f0-9]{10})"/.exec(headed)?.[1];
+    assert.ok(appHash,headed);
+    assert.match(headed,new RegExp(`<link rel="preload" as="script" href="app\\.js\\?v=${appHash}" fetchpriority="high">`));
   }finally{await new Promise(resolve=>server.close(resolve));await fs.rm(temp,{recursive:true,force:true});}
 });

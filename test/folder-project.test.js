@@ -219,31 +219,50 @@ function tabStrip({ closed = [] } = {}) {
     companionCanvasesCopy: en => en,
     companionCanvasesChoose: async (id, options) => { actions.push(["choose", id, options?.create === true]); },
     canvasDocumentsUiAction: work => { actions.push(["ui"]); return work(); },
-    requestCanvasTransition: transition => { actions.push(["transition", transition.type, transition.documentId]); return Promise.resolve(true); },
+    requestCanvasTransition: transition => { actions.push(["transition", transition.type, transition.documentId, Boolean(transition.allowInactive)]); return Promise.resolve(true); },
+    canvasDocumentsShow: async id => { actions.push(["show", id]); context.canvasDocuments.activeId = id; },
     setStatus: () => {}, innerWidth: 400,
     runtimeElementStyle: (node, key) => node === menu && key === "companion-tab-menu" ? { setProperty: (name, value) => { position[name] = value; } } : null,
   });
   vm.runInContext(`${clientFunction("src/client/app/companion-canvases.js", "companionTabMenu")}\n${clientFunction("src/client/app/companion-canvases.js", "renderCompanionTabs")}\nglobalThis.render=renderCompanionTabs;`, context);
   const docs = ids => ids.map(id => ({ documentId: id, title: id.toUpperCase() }));
-  const names = () => nav.children.map(child => child.className.includes("companion-project") ? "project" : child.className.includes("tab-close") ? "×" : child.className.includes("tab-new") ? "+" : child.textContent);
+  const names = () => nav.children.map(child => {
+    if (child.className.includes("companion-tab-item")) {
+      const tab = child.querySelector(".companion-tab"), close = child.querySelector(".companion-tab-close");
+      return `${tab.textContent}${child.dataset.active === "true" ? "*" : ""}${close ? "×" : ""}`;
+    }
+    return child.className.includes("companion-project") ? "project" : child.className.includes("tab-new") ? "+" : child.textContent;
+  });
   return { nav, menu, position, actions, context, docs, names, render: (ids, current) => { context.canvasDocuments.activeId = current; context.render(docs(ids), current, false); } };
 }
 
-test("the tab strip keeps opening order, puts the close button on the open tab and reuses its buttons", async () => {
+test("the tab strip keeps opening order, gives every tab a close button (including inactive tabs), and reuses its buttons", async () => {
   const strip = tabStrip();
   strip.render(["c", "a", "b"], "b");
-  assert.deepEqual(strip.names(), ["A", "B", "×", "C", "+"]);
-  const [a, b, close] = strip.nav.children;
+  assert.deepEqual(strip.names(), ["A×", "B*×", "C×", "+"]);
+  const [aItem, bItem, cItem] = strip.nav.children;
   strip.render(["c", "a", "b"], "a");
-  assert.deepEqual(strip.names(), ["A", "×", "B", "C", "+"]);
-  assert.equal(strip.nav.children[0], a, "tabs are moved, not rebuilt");
-  assert.equal(strip.nav.children[1], close);
-  assert.equal(strip.nav.children[2], b);
-  strip.nav.children[1].listeners.click();
+  assert.deepEqual(strip.names(), ["A*×", "B×", "C×", "+"]);
+  assert.equal(strip.nav.children[0], aItem, "tab items are moved/updated in place, not rebuilt");
+  assert.equal(strip.nav.children[1], bItem);
+  assert.equal(strip.nav.children[2], cItem);
+  // Closing the active tab flushes and closes without allowInactive.
+  aItem.querySelector(".companion-tab-close").listeners.click();
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(plain(strip.actions), [["ui"], ["flush"], ["transition", "close", "a"]], "a pending autosave goes before closing");
+  assert.deepEqual(plain(strip.actions), [["ui"], ["flush"], ["transition", "close", "a", false]], "a pending autosave goes before closing active tab");
+  // Closing an inactive tab closes it in the background with allowInactive=true.
+  strip.actions.length = 0;
+  cItem.querySelector(".companion-tab-close").listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(plain(strip.actions), [["ui"], ["flush"], ["transition", "close", "c", true]], "an inactive clean tab closes without switching away");
+  // Closing an inactive tab that has unsaved changes switches to it first to prompt.
+  strip.actions.length = 0;
+  strip.context.canvasDocumentHasUnsavedChanges = doc => doc === strip.context.canvasDocuments.records.get("b");
+  bItem.querySelector(".companion-tab-close").listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(plain(strip.actions), [["ui"], ["flush"], ["show", "b"], ["transition", "close", "b", false]], "an inactive unsaved tab switches before closing so the user can save or discard");
   strip.render(["b", "c"], "b");
-  assert.deepEqual(strip.names(), ["B", "×", "C", "+"]);
+  assert.deepEqual(strip.names(), ["B*×", "C×", "+"]);
 });
 
 test("every page of a folder shows its project's tabs in the project's order, then its other Canvases", () => {
@@ -251,7 +270,7 @@ test("every page of a folder shows its project's tabs in the project's order, th
   strip.context.window.PenEchoFolderProject.tabOrder = () => ["canvas-c", "canvas-a"];
   strip.context.canvasDocuments.records = new Map([["a", { firstSeenAt: 1, locator: { location: "cloud", id: "canvas-a" } }], ["b", { firstSeenAt: 2 }], ["c", { firstSeenAt: 3, locator: { location: "cloud", id: "canvas-c" } }]]);
   strip.render(["a", "b", "c"], "a");
-  assert.deepEqual(strip.names(), ["C", "A", "×", "B", "+"], "this page opened A first, the project opened C first");
+  assert.deepEqual(strip.names(), ["C×", "A*×", "B×", "+"], "this page opened A first, the project opened C first");
 });
 
 test("+ opens a new Canvas, or lists the project's closed Canvases to reopen", () => {
@@ -619,6 +638,7 @@ test("a guest's folder page shows when Cloud clears it, with Download PDF and Si
   host.parentNode = body; host.after = node => body.insertBefore(node, null);
   const byId = id => body.querySelectorAll(`.${id === "liveExpiry" ? "live-expiry" : id === "liveExpiryMenu" ? "live-expiry-menu" : "-"}`)[0] || (id === "liveParticipants" ? host : null);
   const until = new Date(2026, 10, 9, 12).getTime();
+  const expectedDay = new Date(until).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const context = vm.createContext({
     document: { getElementById: byId, createElement: element, body, addEventListener: () => {}, removeEventListener: () => {} },
     window: { PenEchoFolderProject: { expiresAt: () => until, guest: () => true }, PenEchoBrowserDraft: { signIn: options => signIns.push(options.intent) }, PENECHO_CONFIG: {} },
@@ -627,7 +647,7 @@ test("a guest's folder page shows when Cloud clears it, with Download PDF and Si
   vm.runInContext(`${clientFunction("src/client/app/live-canvas.js", "liveCanvasRenderExpiry")}\n${clientFunction("src/client/app/live-canvas.js", "liveCanvasExpiryMenu")}\nglobalThis.render=liveCanvasRenderExpiry;globalThis.menu=liveCanvasExpiryMenu;`, context);
   context.render();
   const chip = byId("liveExpiry");
-  assert.equal(chip.textContent, "Until Nov 9");
+  assert.equal(chip.textContent, `Until ${expectedDay}`);
   assert.match(chip.title, /folder's Canvases 7 days after their last change unless you sign in and keep them/);
   chip.focus = () => {};
   context.menu({ currentTarget: chip });
@@ -643,6 +663,7 @@ test("a free account's project beyond its 3 kept shows when it moves to Trash, w
   host.parentNode = body; host.after = node => body.insertBefore(node, null);
   const byId = id => body.querySelectorAll(`.${id === "liveExpiry" ? "live-expiry" : id === "liveExpiryMenu" ? "live-expiry-menu" : "-"}`)[0] || (id === "liveParticipants" ? host : null);
   const until = new Date(2026, 10, 9, 12).getTime();
+  const expectedDay = new Date(until).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const context = vm.createContext({
     document: { getElementById: byId, createElement: element, body, addEventListener: () => {}, removeEventListener: () => {} },
     window: { PenEchoFolderProject: { expiresAt: () => until, guest: () => false, overFreeLimit: () => true }, PenEchoCloudSettings: { origin: () => "https://penecho.ai" },
@@ -653,7 +674,7 @@ test("a free account's project beyond its 3 kept shows when it moves to Trash, w
   vm.runInContext(`${clientFunction("src/client/app/live-canvas.js", "liveCanvasRenderExpiry")}\n${clientFunction("src/client/app/live-canvas.js", "liveCanvasExpiryMenu")}\nglobalThis.render=liveCanvasRenderExpiry;globalThis.menu=liveCanvasExpiryMenu;`, context);
   context.render();
   const chip = byId("liveExpiry");
-  assert.deepEqual([chip.textContent, chip.dataset.expiry], ["Until Nov 9", "folder"], "a narrow side panel keeps a folder project's date");
+  assert.deepEqual([chip.textContent, chip.dataset.expiry], [`Until ${expectedDay}`, "folder"], "a narrow side panel keeps a folder project's date");
   assert.equal(chip.title, "Free keeps 3 projects. This one moves to Trash 7 days after its last change unless you keep it with Plus.");
   chip.focus = () => {};
   context.menu({ currentTarget: chip });

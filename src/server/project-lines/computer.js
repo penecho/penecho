@@ -25,6 +25,7 @@ const CA = require("./computer-asks.js");
 const { failure, writeAtomic, clip } = require("./store.js");
 
 const ROUND_MS = 10_000;
+const IDLE_ROUND_MS = 30_000;
 // An Ask that could not start here is not tried again for this long (an agent that fails at once would otherwise start every round).
 const RETRY_AFTER_MS = 60_000;
 // A Cloud that has no round route yet (older than R4) is asked again after this.
@@ -40,7 +41,7 @@ function machineName(platform = process.platform) {
 }
 const cleanName = value => clip(String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " "), 80).trim();
 
-function createComputer({ directory, service, cloudShare, connector, everyMs = ROUND_MS, name = machineName, logger = null }) {
+function createComputer({ directory, service, cloudShare, connector, everyMs = ROUND_MS, idleMs = null, name = machineName, logger = null }) {
   const file = path.join(directory, "computer.json");
   let saved = {};
   try { saved = JSON.parse(fs.readFileSync(file, "utf8")) || {}; } catch { /* Made below, once. */ }
@@ -62,7 +63,22 @@ function createComputer({ directory, service, cloudShare, connector, everyMs = R
       .filter(p => /^[a-z0-9][a-z0-9._-]{0,39}$/i.test(String(p.agent || "")));
   };
   const failedAt = new Map(), looking = new Set();
-  let last = null, busy = null, laterUntil = 0, lookAll = false, timer = null;
+  const idleDelay = idleMs != null ? idleMs : (everyMs === ROUND_MS ? IDLE_ROUND_MS : everyMs);
+  let last = null, busy = null, laterUntil = 0, lookAll = false, timer = null, closed = false;
+  function hasActiveHold() {
+    for (const run of service.runs.values()) if (run?.lease?.id) return true;
+    return false;
+  }
+  function nextDelay() { return hasActiveHold() ? everyMs : Math.max(everyMs, idleDelay); }
+  function schedule(delay = nextDelay()) {
+    if (closed || everyMs <= 0) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      round().catch(() => {}).finally(() => schedule());
+    }, delay);
+    timer.unref?.();
+  }
 
   // The Asks held for this computer on one project it syncs: each whose agent is ready here runs as a Send here runs it, after this
   // computer has taken the line in Cloud (two computers: the one that takes it runs it, once). Switch off: nothing is started.
@@ -104,6 +120,7 @@ function createComputer({ directory, service, cloudShare, connector, everyMs = R
         await cloudShare.syncNow(project).catch(() => {});
       }
     } finally { looking.delete(project.id); }
+    if (started > 0) schedule();
     return started;
   }
 
@@ -157,7 +174,7 @@ function createComputer({ directory, service, cloudShare, connector, everyMs = R
     })().finally(() => { busy = null; });
     return busy;
   }
-  if (everyMs > 0) { timer = setInterval(() => { round().catch(() => {}); }, everyMs); timer.unref?.(); }
+  if (everyMs > 0) schedule();
 
   const view = () => ({ id:state.id, name:state.name, runsAsks:state.runsAsks, agents:agents(), signedIn:signedIn(), round:last });
   // The switch and the name. Only on this computer: what runs here is decided here.
@@ -170,11 +187,11 @@ function createComputer({ directory, service, cloudShare, connector, everyMs = R
     save();
     if (turnedOn) { lookAll = true; laterUntil = 0; }
     // Cloud hears of it at once, so a page on penecho.ai says the right thing.
-    round().catch(() => {});
+    round().catch(() => {}).finally(() => schedule());
     return view();
   }
 
-  return { id:() => state.id, name:() => state.name, runsAsks:() => state.runsAsks, agents, view, set, round, runHeld, close:() => clearInterval(timer) };
+  return { id:() => state.id, name:() => state.name, runsAsks:() => state.runsAsks, agents, view, set, round, runHeld, close:() => { closed = true; if (timer) { clearTimeout(timer); timer = null; } } };
 }
 
-module.exports = { createComputer, machineName, ROUND_MS };
+module.exports = { createComputer, machineName, ROUND_MS, IDLE_ROUND_MS };

@@ -77,7 +77,7 @@ test("a run's own instructions stay small, and name nothing to read first or wri
   assert.match(envelope, /PenEcho saves your last message there as this Work's result/);
   assert.doesNotMatch(envelope, /Canvas shows/);
   assert.match(C.runEnvelope({ ...ctx, shown:["files/a/a.explorer.html"] }, step, { mode:"new" }, ""), /Canvas shows files\/a\/a\.explorer\.html\. If the request changes what that shows, update that file too/);
-  assert.match(told, new RegExp(AgentHelp.NAME.replace(".", "\\.")), "pictures and browser checks are read only when needed");
+  assert.match(told, new RegExp(AgentHelp.nameFor().replace(".", "\\.")), "pictures and browser checks are read only when needed");
   assert.ok(AgentHelp.text().includes("name.diagram.json"), "the help file has what the picture rules said");
 });
 

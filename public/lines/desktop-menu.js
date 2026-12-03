@@ -4,7 +4,7 @@
   const desktop = !EMBED && !HOSTED && window.penechoDesktop;
   if (!desktop?.onMenuCommand || !desktop?.setMenuState) return;
   const VIEWS_BY_COMMAND = { 'view-home':'home', 'view-topics':'topics' };
-  const onProject = () => Boolean(S.cur && project() && !S.newPage);
+  const onProject = () => Boolean(S.cur && project() && !S.newPage && !S.quickStart);
   const quiet = () => !document.querySelector('dialog[open]') && $('#lightbox').hidden;
   function menuState() {
     if (window.PenEchoCanvasShell?.active && !settingsUp()) {
@@ -14,7 +14,7 @@
     // The same pages the project bar offers: My Canvases is only its Canvases until one becomes a line.
     const work = open && allLines(p).length > 0, lines = open && !p.myCanvases;
     const enabled = {
-      'new-line':lines, 'new-note':lines, 'lines-new-canvas':open, find:open, 'new-project':any,
+      'new-line':any, 'new-note':lines, 'lines-new-canvas':open, find:open, 'new-project':any,
       'view-home':lines || work, 'view-topics':work && p.projectTopics !== false, 'view-files':open,
       'go-back':any && mayGo(-1), 'go-forward':any && mayGo(1),
       'open-settings':any, 'open-agents':any, 'open-mcp':any, 'open-archived':any,
@@ -46,6 +46,7 @@
           return;
         }
         case 'new-project': void window.PenEchoCanvasShell.close().then(closed => { if (closed) ACT['new-project'](); }); return;
+        case 'new-line': void window.PenEchoCanvasShell.close().then(closed => { if (closed) ACT['open-quick-start']?.(); }); return;
         case 'open-settings': window.PenEchoCanvasShell.openSettingsOverCanvas('#settings'); return;
         case 'open-agents': window.PenEchoCanvasShell.openSettingsOverCanvas('#agents'); return;
         case 'open-mcp': window.PenEchoCanvasShell.openSettingsOverCanvas('#agents/apps'); return;
@@ -61,6 +62,10 @@
       case 'go-back': history.go(-1); return;
       case 'go-forward': history.go(1); return;
       case 'new-project': ACT['new-project'](); return;
+      case 'new-line':
+        leaveOverlays();
+        ACT['open-quick-start']?.();
+        return;
       case 'open-settings': ACT['open-settings'](); return;
       case 'open-agents': openAgents(); return;
       case 'open-mcp': openAgents('apps'); return;
@@ -70,7 +75,6 @@
     leaveOverlays();
     if (VIEWS_BY_COMMAND[command]) go({ view:VIEWS_BY_COMMAND[command] });
     else if (command === 'view-files') go({ view:project().myCanvases ? 'canvases' : 'files' });
-    else if (command === 'new-line') { if (S.route.view !== 'home') go({ view:'home' }); requestAnimationFrame(() => ACT['new-line-here']()); }
     else if (command === 'new-note') ACT['new-note-quick']();
     else if (command === 'lines-new-canvas') ACT['new-canvas']();
     else if (command === 'find') { if (S.route.view !== 'find') go({ view:'find' }); requestAnimationFrame(() => $('#findInput')?.focus()); }

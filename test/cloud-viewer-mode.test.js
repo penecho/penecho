@@ -219,6 +219,7 @@ test("Viewer Widget initialization recovers when the host's first ready message 
       functionSource(canvas, "probeWidgetHost"),
       functionSource(canvas, "sendWidgetInit"),
       functionSource(canvas, "sendWidgetHostState"),
+      functionSource(canvas, "companionResponsiveDiagramFrame"),
       functionSource(canvas, "markWidgetHostReady"),
       `async ${functionSource(canvas, "handleWidgetMessage")}`,
     ].join("\n"),
@@ -320,6 +321,7 @@ test("Viewer fit produces visible transforms for a multi-Widget Canvas", () => {
       ${functionSource(canvas, "fit")}
       ${functionSource(canvas, "updateWidgetRenderVisibility")}
       ${functionSource(canvas, "syncCanvasWidgetCarrier")}
+      ${functionSource(canvas, "companionResponsiveDiagramFrame")}
       ${functionSource(canvas, "positionWidget")}
       return { fit, positionWidget, syncCanvasWidgetCarrier };
     })()`, {

@@ -36,7 +36,7 @@ test("signed out is a problem, with the sign-in command and a prompt for another
   assert.equal(agents[0].state, "problem");
   assert.equal(problem.title, "Not signed in");
   assert.equal(problem.command, "claude auth login");
-  assert.match(problem.prompt, /Claude has a problem/);
+  assert.match(problem.prompt, /PenEcho needs Claude/);
   assert.match(problem.prompt, /Run `claude auth login`/);
 });
 
@@ -87,7 +87,6 @@ test("installed where PenEcho does not look is a problem, not missing", async ()
   assert.equal(agents[0].state, "problem");
   assert.equal(agents[0].problems[0].title, "Installed, but PenEcho cannot find it");
   assert.match(agents[0].problems[0].prompt, /installed at .*\.npm-global\/bin\/codex/);
-  assert.match(agents[0].problems[0].prompt, /PenEcho looks for commands in: \/usr\/bin:\/bin/);
   assert.deepEqual(calls, []);
 });
 
@@ -103,7 +102,21 @@ test("not installed is listed with an install prompt, and is not counted as a pr
   assert.equal(problems, 0);
   assert.equal(agents[0].state, "missing");
   assert.equal(agents[0].problems[0].command, "curl -fsSL https://opencode.ai/install | bash");
-  assert.match(agents[0].problems[0].prompt, /Install it with `curl -fsSL https:\/\/opencode.ai\/install \| bash`/);
+  assert.equal(agents[0].problems[0].prompt, "Install the latest version of the Opencode CLI (`opencode`) on this computer, with its official installer: `curl -fsSL https://opencode.ai/install | bash`.");
+});
+
+test("a missing dsh on Windows gets the app and npm routes, with the launcher paths", async () => {
+  const { run } = runner({});
+  const { agents } = await createAgentCheck(list([agent("dsh", { launch:null, install:"npm install -g @deepseek-ai/dsh@latest" })]), { env, run, platform:"win32" }).check();
+  const [problem] = agents[0].problems;
+  assert.equal(problem.command, "npm install -g @deepseek-ai/dsh@latest");
+  assert.match(problem.prompt, /DeepSeek Harness/);
+  assert.match(problem.prompt, /npm install -g @deepseek-ai\/dsh@latest/);
+  assert.ok(problem.prompt.includes("resources\\runtime\\cli\\bin\\dsh.cmd"));
+  assert.ok(problem.prompt.includes("%APPDATA%\\npm\\dsh.cmd"));
+  assert.doesNotMatch(problem.prompt, /Install the `dsh` command from the DeepSeek Harness app\./);
+  assert.doesNotMatch(problem.prompt, /PenEcho looks for commands in/);
+  assert.ok(problem.prompt.split("\n").length <= 10, "the copied prompt stays short");
 });
 
 test("an app alone is ready to paste into, with a tip for runs; an old app gets a tip too", async () => {

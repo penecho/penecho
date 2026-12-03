@@ -27,7 +27,7 @@ function tempDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-test("desktop startup route boots directly into Projects when personal projects exist without reading project folders", () => {
+test("desktop startup route always boots into the Projects shell at / without reading project folders", () => {
   const dir = tempDir("penecho-startup-route-");
   try {
     assert.equal(hasOwnProjects(dir), false);
@@ -45,7 +45,11 @@ test("desktop startup route boots directly into Projects when personal projects 
         { id:"old", archived:true, docsPath:"/nonexistent/old" },
       ],
     }));
-    assert.equal(hasOwnProjects(dir), false, "examples, My Canvases, and archived projects stay on first-run welcome");
+    assert.equal(hasOwnProjects(dir), false, "examples, My Canvases, and archived projects do not count as own projects");
+    assert.equal(
+      initialDesktopUrl("http://127.0.0.1:3888/", { stateDir:dir, desktopLaunch:"def" }),
+      "http://127.0.0.1:3888/?desktopLaunch=def"
+    );
 
     fs.writeFileSync(path.join(regDir, "projects.json"), JSON.stringify({
       projects:[
@@ -56,7 +60,7 @@ test("desktop startup route boots directly into Projects when personal projects 
     assert.equal(hasOwnProjects(dir), true);
     assert.equal(
       initialDesktopUrl("http://127.0.0.1:3888/", { stateDir:dir, desktopLaunch:"xyz" }),
-      "http://127.0.0.1:3888/projects.html?desktopLaunch=xyz"
+      "http://127.0.0.1:3888/?desktopLaunch=xyz"
     );
   } finally {
     fs.rmSync(dir, { recursive:true, force:true });
@@ -320,16 +324,24 @@ test("desktop shell opens same-origin local pages in the system browser and clea
   assert.equal(canOpen("file:///etc/passwd", () => true), false);
   assert.equal(canOpen("javascript:alert(1)", () => true), false);
 
-  // Popups open below the 46px window bar, take their own clicks, and leave the bar itself to move the window (PE-1127).
+  // Popups, presentations and dialogs open below the 46px top bar everywhere (web and desktop), never cover it, and leave the bar draggable on desktop.
   const studioCss = fs.readFileSync(path.join(ROOT, "public", "studio-shell.css"), "utf8");
   const lineCss = fs.readFileSync(path.join(ROOT, "public", "lines", "line.css"), "utf8");
   const bundle = fs.readFileSync(path.join(ROOT, "public", "lines", "bundle.css"), "utf8");
+  const navJs = fs.readFileSync(path.join(ROOT, "src", "client", "app", "canvas-navigation.js"), "utf8");
+  const linesMainJs = fs.readFileSync(path.join(ROOT, "public", "lines", "main.js"), "utf8");
   assert.match(linesCss, /\.projbar \{[^}]*height: 46px/);
+  assert.match(linesCss, /:root \{ --top-bar: 46px; \}/);
   assert.match(linesCss, /html\[data-desktop="win32"\], html\[data-desktop="darwin"\]:not\(\.is-desktop-fullscreen\) \{ --win-bar: 46px; \}/);
-  for (const popup of ["#lightbox", ".sysm-layer", ".sw-overlay"]) assert.match(linesCss, new RegExp(`html\\[data-desktop\\] ${popup.replace(".", "\\.")} \\{ padding-top: max\\([^;]*var\\(--win-bar, 0px\\)`));
-  for (const popup of [".lp-panel.is-popped", ":is(.line-command-dialog, .token-proof-dialog)"]) assert.ok(linesCss.includes(`html[data-desktop] ${popup} { top: var(--win-bar, 0px);`), popup);
+  assert.match(linesCss, /html:not\(\.is-embed\) :is\(#lightbox, \.sysm-layer, \.sw-overlay, \.pld-back, \.lp-panel-backdrop\) \{ top: var\(--top-bar, 0px\); \}/);
+  for (const popup of [".lp-panel.is-popped", ":is(.line-command-dialog, .token-proof-dialog)"]) {
+    assert.ok(linesCss.includes(`html:not(.is-embed) ${popup} { top: var(--top-bar, 0px);`), popup);
+  }
+  assert.match(linesCss, /html:not\(\.is-embed\) \.project-lines-error \{ top: max\(16px, calc\(var\(--top-bar, 0px\) \+ 10px\)\); \}/);
+  assert.match(linesCss, /html\[data-desktop="win32"\] \.step-top \{ padding-right: calc\(138px \/ var\(--window-scale, 1\) \+ 10px\); \}/);
+  assert.match(linesCss, /html\[data-desktop="darwin"\]:not\(\.is-desktop-fullscreen\) \.step-top \{ padding-left: 84px; \}/);
   const cards = linesCss.match(/html\[data-desktop\] :is\((#lightbox > \*[^\n]*)\) \{ -webkit-app-region: no-drag; \}/)?.[1].split(", ") || [];
-  for (const card of [".sw-panel", ".sysm", ".menu", "dialog", ".lp-panel.is-popped", ".lp-review-pop"]) assert.ok(cards.includes(card), card);
+  for (const card of [".sw-panel", ".sysm", ".menu", "dialog", ".lp-panel", ".lp-panel.is-popped", ".lp-review-pop"]) assert.ok(cards.includes(card), card);
   const under = linesCss.match(/html\[data-desktop\]:has\(([^\n]*)\) :is\(([^)]*)\) \{ -webkit-app-region: no-drag; \}/);
   assert.ok(under?.[1].includes("#lightbox:not([hidden])") && under[1].includes("dialog[open]"));
   assert.deepEqual(under[2].split(", "), [".rail-top", ".lp-head", ".lp-side-top"]);
@@ -337,7 +349,18 @@ test("desktop shell opens same-origin local pages in the system browser and clea
   assert.match(linesCss, /html\[data-desktop="darwin"\]:not\(\.is-desktop-fullscreen\) \.rail \{ --rail-pad-top: 40px; \}/);
   assert.match(linesCss, /html\[data-desktop\] \.rail-top \{[^}]*margin: calc\(-1 \* var\(--rail-pad-top\)\) calc\(-1 \* var\(--rail-pad-inline\)\) 0;[^}]*-webkit-app-region: drag;/);
   assert.match(linesCss, /html\[data-desktop\] :is\(\.rail-top,[^)]*\) :is\(button,[^)]*\) \{ -webkit-app-region: no-drag; \}/);
+  assert.match(studioCss, /html\[data-desktop="win32"\], html\[data-desktop="darwin"\]:not\(\.is-desktop-fullscreen\) \{ --win-bar: 46px; \}/);
+  assert.match(studioCss, /html:not\(\.viewer-mode\) body\[data-theme="studio"\]:not\(\.canvas-view-mode\) \{ --canvas-top-bar: var\(--pe-shell-bar-h, 46px\); \}/);
   assert.match(studioCss, /html\[data-desktop\] body\[data-theme="studio"\] :is\(\.settings-panel,[^)]*\.plugin-modal,[^)]*dialog, \[popover\]\) \{ -webkit-app-region: no-drag; \}/);
+  assert.match(studioCss, /html:not\(\.viewer-mode\) body\[data-theme="studio"\] #viewport \.canvas-widget\.widget-maximized \{\s*top: var\(--canvas-top-bar, 0px\);\s*height: calc\(var\(--penecho-canvas-page-dynamic-height, 100dvh\) - var\(--canvas-top-bar, 0px\)\) !important;/);
+  assert.match(studioCss, /html:not\(\.viewer-mode\) body\[data-theme="studio"\] \.canvas-image-presentation \{\s*top: var\(--canvas-top-bar, 0px\);\s*height: calc\(var\(--penecho-canvas-page-dynamic-height, 100dvh\) - var\(--canvas-top-bar, 0px\)\);/);
+  assert.match(studioCss, /html\[data-desktop\] \.canvas-view-actions \{ top: max\(12px, calc\(var\(--win-bar, 0px\) \+ 8px\)\); \}/);
+  assert.match(studioCss, /html:not\(\.viewer-mode\) body\[data-theme="studio"\] :is\(\.settings-layer, \.configuration-layer, \.plugin-modal-layer, \.penecho-cloud-overlay, \.history-backdrop, \.pld-back\) \{ top: var\(--canvas-top-bar, 0px\); \}/);
+  assert.match(studioCss, /html:not\(\.viewer-mode\) body\[data-theme="studio"\] \.example-done \{ top: calc\(var\(--canvas-top-bar, 0px\) \+ 12px\); \}/);
+  assert.match(studioCss, /html\[data-desktop="win32"\] body\[data-theme="studio"\] \.topbar > \.top-row \{ padding-right: calc\(138px \/ var\(--window-scale, 1\) \+ 10px\) !important; \}/);
+  assert.match(navJs, /document\.querySelector\('\.topbar'\)\?\.addEventListener\('pointerdown'/);
+  assert.match(linesMainJs, /\$\('#projbar'\)\?\.addEventListener\('pointerdown'/);
   assert.match(bundle, /--win-bar:\s*46px/);
+  assert.match(bundle, /--top-bar:\s*46px/);
   assert.match(filesCss, /\.fv-head \.fv-fav\s*\{[^}]*margin:\s*0;/);
 });

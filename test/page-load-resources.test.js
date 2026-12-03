@@ -9,9 +9,12 @@ test('every startup script and stylesheet, MathJax extension and Widget host loa
   const child=spawn(process.execPath,[path.join(root,'server.js')],{cwd:root,env:{...process.env,NODE_ENV:'test',PENECHO_TEST_OPEN_ACCESS:'1',PENECHO_STATE_DIR:path.join(temp,'state'),PENECHO_CLOUD_STATE_DIR:path.join(temp,'state'),PENECHO_CONFIG_FILE:path.join(temp,'config.env'),HOST:'127.0.0.1',PORT:'0',AI_PROVIDER:'api',AI_API_KEY:'fixture',AI_API_URL:'http://127.0.0.1:1/v1',AI_API_MODEL:'fixture',PENECHO_JEVISION_ENABLED:'false',PENECHO_CANVAS_AGENT_AUTO_OPEN:'false',PENECHO_REQUEST_TRACE:'false'},stdio:['ignore','pipe','pipe']});
   try{
     const origin=await new Promise((resolve,reject)=>{let output='';const timer=setTimeout(()=>reject(Error('Isolated server startup timed out')),15000);child.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/PenEcho: http:\/\/127\.0\.0\.1:(\d+)/);if(match){clearTimeout(timer);resolve(`http://127.0.0.1:${match[1]}`);}});child.once('exit',code=>{clearTimeout(timer);reject(Error(`Isolated server exited: ${code}`));});});
-    const page=await fetch(origin),html=await page.text(),cookie=(page.headers.get('set-cookie')||'').split(';')[0];
+    const home=await fetch(origin),homeHtml=await home.text(),cookie=(home.headers.get('set-cookie')||'').split(';')[0];
+    assert.equal(home.status,200);assert.equal(home.headers.get('cache-control'),'no-store');assert.equal(home.headers.get('etag'),null);
+    const page=await fetch(`${origin}/index.html`,{headers:{cookie}}),html=await page.text();
     assert.equal(page.status,200);assert.equal(page.headers.get('cache-control'),'no-store');assert.equal(page.headers.get('etag'),null);
-    const resources=[...new Set([...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match=>match[1]).filter(url=>/\.(?:js|css)(?:\?|$)/.test(url)&&!url.startsWith('http')))];
+    const extractResources=doc=>[...doc.matchAll(/(?:src|href)="([^"]+)"/g)].map(match=>match[1]).filter(url=>/\.(?:js|css)(?:\?|$)/.test(url)&&!url.startsWith('http'));
+    const resources=[...new Set([...extractResources(homeHtml),...extractResources(html)])];
     assert.ok(resources.length>30);
     for(const resource of resources){
       const response=await fetch(new URL(resource,`${origin}/`),{headers:{cookie}});assert.equal(response.status,200,resource);

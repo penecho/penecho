@@ -1,0 +1,485 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="titanium-cobalt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koda One — Sound, machined.</title>
+<style>
+:root{
+  --black:#000000; --obsidian:#0A0A0C; --fog:#F5F5F7; --white:#FFFFFF;
+  --ink:#1D1D1F; --muted:#6E6E73; --hair:#D2D2D7; --night-muted:#86868B;
+  --blue:#0071E3; --blue-hover:#0077ED; --accent:#FF5B1F; --ok:#34C759;
+  --r-xl:28px; --r-l:18px; --r-m:12px; --pill:980px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Inter,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --nav-h:48px; --ease:cubic-bezier(.22,.61,.36,1);
+}
+@property --b1{syntax:'<color>';inherits:true;initial-value:#ccc}
+@property --b2{syntax:'<color>';inherits:true;initial-value:#999}
+@property --e1{syntax:'<color>';inherits:true;initial-value:#888}
+@property --e2{syntax:'<color>';inherits:true;initial-value:#555}
+@property --k1{syntax:'<color>';inherits:true;initial-value:#bbb}
+@property --k2{syntax:'<color>';inherits:true;initial-value:#888}
+@property --n1{syntax:'<color>';inherits:true;initial-value:#eee}
+@property --n2{syntax:'<color>';inherits:true;initial-value:#888}
+@property --ik{syntax:'<color>';inherits:true;initial-value:#444}
+[data-finish="titanium"]{--b1:#D9D3CA;--b2:#9A9389;--e1:#8A8379;--e2:#57514A;--k1:#C3BCB2;--k2:#8E877D;--n1:#F1ECE5;--n2:#8C857B;--ik:#4A453F}
+[data-finish="obsidian"]{--b1:#45464C;--b2:#1A1B1E;--e1:#2C2D31;--e2:#09090B;--k1:#323338;--k2:#16171A;--n1:#6A6B72;--n2:#1C1D20;--ik:#A3A4AA}
+[data-finish="silver"]{--b1:#FAFBFC;--b2:#C3C6CC;--e1:#AEB1B8;--e2:#7A7D84;--k1:#ECEEF1;--k2:#B6B9BF;--n1:#FFFFFF;--n2:#AEB1B7;--ik:#6B6E75}
+.dev{transition:--b1 .7s var(--ease),--b2 .7s var(--ease),--e1 .7s var(--ease),--e2 .7s var(--ease),--k1 .7s var(--ease),--k2 .7s var(--ease),--n1 .7s var(--ease),--n2 .7s var(--ease),--ik .7s var(--ease)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);color:var(--ink);background:var(--white);}
+body[data-page="overview"]{background:#000}
+body{-webkit-font-smoothing:antialiased;letter-spacing:-.011em;line-height:1.4}
+button,input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:8px}
+[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1024px)/2));backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);transition:background .4s,color .4s,border-color .4s;border-bottom:1px solid transparent}
+body[data-page="overview"] .nav{background:rgba(10,10,12,.84);color:#F5F5F7;border-color:rgba(255,255,255,.08)}
+body[data-page="configure"] .nav{background:rgba(255,255,255,.76);color:var(--ink);border-color:rgba(0,0,0,.08)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.02em}
+.brand svg{display:block}
+.links{display:flex;gap:30px;font-size:13px}
+.links a{opacity:.72;transition:opacity .2s;padding:6px 2px}
+.links a:hover,.links a[aria-current="page"]{opacity:1}
+.links a[aria-current="page"]{font-weight:600}
+.navr{display:flex;align-items:center;gap:16px}
+.bag{position:relative;display:grid;place-items:center;width:32px;height:32px;border:0;background:none;cursor:pointer;opacity:.85}
+.bag b{position:absolute;right:0;bottom:2px;min-width:15px;height:15px;border-radius:8px;background:var(--blue);color:#fff;font-size:10px;line-height:15px;text-align:center;font-weight:600;transform:scale(0);transition:transform .35s var(--ease)}
+.bag.has b{transform:scale(1)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:var(--pill);background:var(--blue);color:#fff;font-size:17px;padding:11px 22px;cursor:pointer;transition:background .2s,transform .2s;white-space:nowrap}
+.pill:hover{background:var(--blue-hover)}
+.pill:active{transform:scale(.98)}
+.pill.sm{font-size:12px;padding:5px 13px}
+.lnk{color:#2997FF;font-size:17px;display:inline-flex;gap:4px;align-items:center}
+.lnk:hover{text-decoration:underline}
+
+.page{display:none}
+.page.on{display:block;animation:in .5s var(--ease)}
+@keyframes in{from{opacity:0}to{opacity:1}}
+
+/* hero */
+.hero{background:radial-gradient(60% 55% at 50% 58%,#1d1d22 0%,#0A0A0C 55%,#000 100%);color:#F5F5F7;text-align:center;padding:clamp(26px,5vh,52px) 22px clamp(36px,6vh,64px);overflow:hidden;min-height:calc(100vh - var(--nav-h));display:flex;flex-direction:column;align-items:center;justify-content:center}
+.eyebrow{font-size:clamp(17px,2.4vh,24px);font-weight:600;color:var(--night-muted);letter-spacing:-.01em}
+.eyebrow i{font-style:normal;color:var(--accent)}
+.hero h1{font-size:clamp(48px,min(7.4vw,11vh),108px);line-height:1;font-weight:700;letter-spacing:-.045em;margin-top:6px;background:linear-gradient(180deg,#FFFFFF 30%,#A1A1A6 120%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.06em}
+.stage{position:relative;width:min(820px,90vw,calc((100vh - 330px) * 1.92));margin:clamp(6px,2vh,22px) auto 0}
+.stage::before{content:"";position:absolute;inset:8% 6% 2%;background:radial-gradient(closest-side,rgba(255,255,255,.12),transparent);filter:blur(10px);pointer-events:none}
+.stage svg{position:relative;display:block;width:100%;height:auto}
+.heroBar{display:flex;align-items:center;justify-content:center;gap:40px;margin-top:clamp(10px,2.4vh,26px);flex-wrap:wrap}
+.swatches{display:flex;align-items:center;gap:14px}
+.sw{position:relative;cursor:pointer}
+.sw input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.sw span{display:block;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 0 0 0 transparent;transition:box-shadow .25s}
+.sw input:checked+span{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 0 0 2px #0A0A0C,0 0 0 3.5px #F5F5F7}
+.sw input:focus-visible+span{outline:2px solid #2997FF;outline-offset:5px}
+.c-titanium{background:linear-gradient(140deg,#EDE7DE,#9A9389)}
+.c-obsidian{background:linear-gradient(140deg,#5A5B61,#111214)}
+.c-silver{background:linear-gradient(140deg,#FFFFFF,#BFC2C8)}
+.fname{min-width:72px;text-align:left;font-size:14px;color:#D2D2D7}
+.buy{display:flex;align-items:center;gap:18px}
+.buy small{font-size:14px;color:var(--night-muted)}
+
+/* bento */
+.inside{background:var(--fog);padding:96px 22px 88px}
+.wrap{max-width:1024px;margin:0 auto}
+.inside h2{font-size:clamp(40px,5vw,64px);font-weight:700;letter-spacing:-.04em;line-height:1.04;margin-bottom:40px}
+.inside h2 span{color:var(--muted)}
+.bento{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.cell{background:var(--white);border-radius:var(--r-xl);padding:26px 26px 24px;min-height:246px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative}
+.cell.w2{grid-column:span 2}
+.cell.dark{background:#000;color:#F5F5F7}
+.k{font-size:14px;font-weight:600;color:var(--muted)}
+.dark .k{color:var(--night-muted)}
+.big{font-size:56px;font-weight:700;letter-spacing:-.045em;line-height:1}
+.big sub{font-size:24px;vertical-align:baseline;letter-spacing:-.02em;margin-left:3px;font-weight:600}
+.huge{font-size:132px;font-weight:700;letter-spacing:-.06em;line-height:.85;background:linear-gradient(180deg,#fff,#6E6E73);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cap{font-size:14px;color:var(--muted);margin-top:6px}
+.dark .cap{color:var(--night-muted)}
+.row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.cell svg{display:block}
+.foot{background:var(--fog);border-top:1px solid var(--hair);padding:18px 22px;font-size:12px;color:var(--muted)}
+.foot .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* configure */
+.cfg{max-width:1120px;margin:0 auto;padding:40px 22px 80px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:start}
+.preview{position:sticky;top:calc(var(--nav-h) + 24px);background:var(--fog);border-radius:var(--r-xl);height:min(580px,calc(100vh - var(--nav-h) - 48px));display:flex;flex-direction:column;justify-content:center;padding:28px 22px 24px}
+.preview svg{width:100%;height:auto;display:block}
+.pcap{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;font-size:14px;color:var(--muted)}
+.pcap strong{color:var(--ink);font-weight:600}
+.opts h1{font-size:44px;font-weight:700;letter-spacing:-.04em;line-height:1.06}
+.opts .sub{font-size:17px;color:var(--muted);margin-top:8px}
+fieldset{border:0;margin-top:40px}
+legend{font-size:22px;font-weight:600;letter-spacing:-.02em;margin-bottom:14px}
+legend span{color:var(--muted);font-weight:400}
+.tiles{display:grid;gap:12px}
+.tiles.t3{grid-template-columns:repeat(3,1fr)}
+.tile{position:relative;display:flex;align-items:center;gap:14px;border:1px solid var(--hair);border-radius:var(--r-m);padding:16px 18px;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s;background:var(--white)}
+.tile:hover{border-color:var(--muted)}
+.tile input{position:absolute;opacity:0;pointer-events:none}
+.tile:has(input:checked){border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.tile:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:3px}
+.tile.fin{flex-direction:column;align-items:flex-start;gap:12px}
+.tile.fin span.dot{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.tile .nm{font-size:15px;font-weight:600}
+.tile .meta{font-size:13px;color:var(--muted);margin-top:2px}
+.tile .pr{margin-left:auto;font-size:15px;white-space:nowrap}
+.tile.fin .pr{margin-left:0;font-size:13px;color:var(--muted)}
+.tile .ck{width:20px;height:20px;border-radius:6px;border:1.5px solid #AEAEB2;display:grid;place-items:center;flex:none;transition:all .2s}
+.tile .ck svg{opacity:0;transition:opacity .2s}
+.tile:has(input:checked) .ck{background:var(--blue);border-color:var(--blue)}
+.tile:has(input:checked) .ck svg{opacity:1}
+.eng{display:flex;align-items:center;border:1px solid var(--hair);border-radius:var(--r-m);padding:0 16px;background:var(--white);transition:border-color .2s,box-shadow .2s}
+.eng:focus-within{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.eng input{flex:1;border:0;outline:0;background:none;padding:16px 0;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
+.eng input::placeholder{text-transform:none;letter-spacing:0;color:var(--muted)}
+.eng small{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sum{margin-top:40px;border-top:1px solid var(--hair);padding-top:24px}
+.sumrow{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.total{font-size:32px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.sumrow p{font-size:14px;color:var(--muted)}
+.ship{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin-top:14px}
+.add{width:100%;margin-top:22px;padding:15px 22px}
+.add.done{background:var(--ok)}
+.add.done:hover{background:#30B651}
+.toast{position:fixed;top:calc(var(--nav-h) + 12px);right:max(22px,calc((100vw - 1120px)/2 + 22px));z-index:30;width:320px;background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(0,0,0,.08);border-radius:var(--r-l);box-shadow:0 18px 50px rgba(0,0,0,.14);padding:18px 18px 16px;transform:translateY(-10px);opacity:0;visibility:hidden;pointer-events:none;transition:all .35s var(--ease)}
+.toast.on{transform:none;opacity:1;visibility:visible;pointer-events:auto}
+.toast h3{font-size:15px;font-weight:600;display:flex;gap:8px;align-items:center}
+.toast p{font-size:13px;color:var(--muted);margin:6px 0 14px}
+.toast .tr{display:flex;justify-content:space-between;align-items:center}
+
+@media (max-width:900px){
+  .bento{grid-template-columns:repeat(2,1fr)}
+  .cfg{grid-template-columns:1fr;gap:28px}
+  .preview{position:relative;top:0;height:auto}
+  .links{gap:20px}
+}
+@media (max-width:560px){
+  .bento{grid-template-columns:1fr}.cell.w2{grid-column:auto}
+  .tiles.t3{grid-template-columns:1fr}
+  .huge{font-size:96px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* PenEcho UI Color Palettes (MIT) */
+html[data-palette="obsidian-signal"]{--black:#08080A;--obsidian:#111115;--fog:#141418;--white:#1C1C22;--ink:#F5F5F7;--muted:#A1A1AA;--hair:rgba(255,255,255,.14);--blue:#FF5B1F;--blue-hover:#FF6E38;--accent:#FF5B1F;color-scheme:dark}
+html[data-palette="obsidian-signal"] .specs,html[data-palette="obsidian-signal"] #p-configure{background:var(--fog);color:var(--ink)}
+html[data-palette="obsidian-signal"] .cfg-card{background:var(--white);color:var(--ink);border-color:var(--hair)}
+html[data-palette="obsidian-signal"] body[data-page="configure"]{background:var(--fog)}
+html[data-palette="obsidian-signal"] body[data-page="configure"] .nav{background:rgba(17,17,21,.88);color:var(--ink);border-color:var(--hair)}
+html[data-palette="obsidian-signal"] .toast{background:rgba(28,28,34,.94);border-color:var(--hair);color:var(--ink)}
+html[data-palette="obsidian-signal"] .tile .ck{border-color:var(--muted)}
+html[data-palette="silver-sage"]{--black:#0D1210;--obsidian:#131B18;--fog:#F2F5F3;--white:#FFFFFF;--ink:#151C19;--muted:#5B6861;--hair:#D3DDD7;--blue:#2F7A57;--blue-hover:#266648;--accent:#2F7A57}
+html[data-palette="bronze-ivory"]{--black:#120F0D;--obsidian:#1A1512;--fog:#F7F3EE;--white:#FFFFFF;--ink:#1F1A17;--muted:#6D635B;--hair:#DFD6CC;--blue:#B86B35;--blue-hover:#9E5A2B;--accent:#B86B35}
+</style>
+</head>
+<body data-page="overview" data-finish="titanium">
+
+<header class="nav">
+  <a class="brand" href="#overview" aria-label="Koda home">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="4" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7.5" cy="11" r="2.4" fill="currentColor"/><circle cx="14.5" cy="11" r="2.4" fill="#FF5B1F"/></svg>
+    koda
+  </a>
+  <nav class="links" aria-label="Primary">
+    <a href="#overview" data-link="overview">Overview</a>
+    <a href="#configure" data-link="configure">Configure</a>
+  </nav>
+  <div class="navr">
+    <button class="bag" id="bagBtn" aria-label="Bag, 0 items">
+      <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 5.5h12l-.9 10.2a1.5 1.5 0 0 1-1.5 1.3H4.4a1.5 1.5 0 0 1-1.5-1.3Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 5.5V4a3 3 0 0 1 6 0v1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      <b id="bagCount">0</b>
+    </button>
+    <a class="pill sm" href="#configure" id="navBuy">Buy</a>
+  </div>
+</header>
+
+<main>
+<section class="page" id="p-overview" aria-labelledby="h-over">
+  <div class="hero">
+    <p class="eyebrow">Koda One <i>·</i> Instrument</p>
+    <h1 id="h-over" tabindex="-1">Sound, machined.</h1>
+    <div class="stage" id="heroDev"></div>
+    <div class="heroBar">
+      <div class="swatches" role="radiogroup" aria-label="Finish">
+        <label class="sw"><input type="radio" name="finish-hero" value="titanium" checked aria-label="Titanium"><span class="c-titanium"></span></label>
+        <label class="sw"><input type="radio" name="finish-hero" value="obsidian" aria-label="Obsidian"><span class="c-obsidian"></span></label>
+        <label class="sw"><input type="radio" name="finish-hero" value="silver" aria-label="Silver"><span class="c-silver"></span></label>
+        <span class="fname" id="heroFinish" aria-live="polite">Titanium</span>
+      </div>
+      <div class="buy">
+        <small>From $1,199</small>
+        <a class="pill" href="#configure">Configure</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="inside">
+    <div class="wrap">
+      <h2>One block of aluminium.<br><span>Everything inside it.</span></h2>
+      <div class="bento">
+        <article class="cell dark w2">
+          <div class="row" style="align-items:flex-start"><span class="k">Polyphony</span><span class="k">Studio · Pro</span></div>
+          <div class="row">
+            <div><div class="huge">32</div><p class="cap">voices, zero voice‑stealing</p></div>
+            <svg width="230" height="110" viewBox="0 0 230 110" aria-hidden="true" id="voices"></svg>
+          </div>
+        </article>
+        <article class="cell">
+          <span class="k">Round‑trip latency</span>
+          <div><div class="big">1.9<sub>ms</sub></div><p class="cap">Key to speaker.</p></div>
+        </article>
+        <article class="cell">
+          <span class="k">Battery</span>
+          <div>
+            <svg width="120" height="44" viewBox="0 0 120 44" aria-hidden="true" style="margin-bottom:18px"><rect x="1" y="1" width="106" height="42" rx="11" fill="none" stroke="#C7C7CC" stroke-width="2"/><rect x="110" y="15" width="7" height="14" rx="3" fill="#C7C7CC"/><rect x="6" y="6" width="82" height="32" rx="7" fill="#34C759"/></svg>
+            <div class="big">14<sub>h</sub></div><p class="cap">USB‑C, 0–80% in 45 min.</p>
+          </div>
+        </article>
+        <article class="cell w2">
+          <div class="row" style="align-items:flex-start"><span class="k">Frequency response</span><span class="k">±0.5 dB</span></div>
+          <svg viewBox="0 0 600 150" width="100%" height="130" aria-label="Flat response from 5 Hz to 40 kHz" role="img">
+            <g stroke="#E5E5EA" stroke-width="1"><line x1="40" y1="20" x2="560" y2="20"/><line x1="40" y1="70" x2="560" y2="70"/><line x1="40" y1="120" x2="560" y2="120"/><line x1="80" y1="14" x2="80" y2="126"/><line x1="213.6" y1="14" x2="213.6" y2="126"/><line x1="346.8" y1="14" x2="346.8" y2="126"/><line x1="480" y1="14" x2="480" y2="126"/></g>
+            <rect x="40" y="62" width="520" height="16" fill="#0071E3" opacity=".07"/>
+            <path d="M40 118C56 86 74 74 104 71.5S170 69 214 70.4 300 71 347 69.6 440 70.8 480 70.2 528 71 541 76 556 98 560 110" fill="none" stroke="#0071E3" stroke-width="2.4" stroke-linecap="round"/>
+            <g font-size="11" fill="#86868B" font-family="ui-monospace,Menlo,monospace" text-anchor="middle"><text x="80" y="144">10</text><text x="213.6" y="144">100</text><text x="346.8" y="144">1k</text><text x="480" y="144">10k</text><text x="575" y="74" text-anchor="start">0</text></g>
+          </svg>
+          <div class="big" style="font-size:40px">5 Hz – 40 kHz</div>
+        </article>
+        <article class="cell">
+          <span class="k">Thermals</span>
+          <svg width="100%" height="92" viewBox="0 0 200 92" aria-hidden="true">
+            <defs><radialGradient id="heat" cx=".72" cy=".38" r=".55"><stop offset="0" stop-color="#FF5B1F"/><stop offset=".35" stop-color="#FFB25B"/><stop offset=".7" stop-color="#FFE7C2" stop-opacity=".6"/><stop offset="1" stop-color="#E8F1FF" stop-opacity="0"/></radialGradient></defs>
+            <rect x="4" y="6" width="192" height="80" rx="14" fill="#EEF4FF"/><rect x="4" y="6" width="192" height="80" rx="14" fill="url(#heat)"/><rect x="4" y="6" width="192" height="80" rx="14" fill="none" stroke="#D2D2D7"/>
+          </svg>
+          <div><div class="big">38<sub>°C</sub></div><p class="cap">Fanless. Silent at full load.</p></div>
+        </article>
+        <article class="cell">
+          <span class="k">Chassis</span>
+          <svg width="100%" height="92" viewBox="0 0 200 92" aria-hidden="true" fill="none" stroke="#C7C7CC" stroke-width="1"><rect x="4" y="6" width="192" height="80" rx="16"/><rect x="14" y="14" width="172" height="64" rx="12"/><rect x="24" y="22" width="152" height="48" rx="9"/><rect x="34" y="30" width="132" height="32" rx="6"/><rect x="44" y="38" width="112" height="16" rx="4" stroke="#1D1D1F"/></svg>
+          <div><div class="big">1.18<sub>kg</sub></div><p class="cap">6061 aluminium, one billet.</p></div>
+        </article>
+      </div>
+    </div>
+  </div>
+  <footer class="foot"><div class="wrap"><span>© 2026 Koda Instruments ApS · Copenhagen</span><span>Free delivery and returns</span></div></footer>
+</section>
+
+<section class="page" id="p-configure" aria-labelledby="h-cfg">
+  <div class="cfg">
+    <div class="preview">
+      <div id="cfgDev"></div>
+      <div class="pcap"><span><strong id="capEd">Koda One Studio</strong> · <span id="capFin">Titanium</span></span><span id="capEng"></span></div>
+    </div>
+    <form class="opts" id="cfgForm" onsubmit="return false">
+      <h1 id="h-cfg" tabindex="-1">Configure Koda One.</h1>
+      <p class="sub">Machined to order in Copenhagen.</p>
+
+      <fieldset>
+        <legend>Finish</legend>
+        <div class="tiles t3">
+          <label class="tile fin"><input type="radio" name="finish" value="silver"><span class="dot c-silver"></span><span><span class="nm">Silver</span><br><span class="pr">Included</span></span></label>
+          <label class="tile fin"><input type="radio" name="finish" value="obsidian"><span class="dot c-obsidian"></span><span><span class="nm">Obsidian</span><br><span class="pr">Included</span></span></label>
+          <label class="tile fin"><input type="radio" name="finish" value="titanium" checked><span class="dot c-titanium"></span><span><span class="nm">Titanium</span><br><span class="pr">+ $150</span></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Edition</legend>
+        <div class="tiles">
+          <label class="tile"><input type="radio" name="edition" value="core"><span><span class="nm">Core</span><span class="meta" style="display:block">16 voices · 32 GB</span></span><span class="pr">$1,199</span></label>
+          <label class="tile"><input type="radio" name="edition" value="studio" checked><span><span class="nm">Studio</span><span class="meta" style="display:block">32 voices · 128 GB · Spatial</span></span><span class="pr">$1,499</span></label>
+          <label class="tile"><input type="radio" name="edition" value="pro"><span><span class="nm">Pro</span><span class="meta" style="display:block">64 voices · 512 GB · Balanced I/O</span></span><span class="pr">$1,899</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Engraving <span>· Free</span></legend>
+        <label class="eng"><input id="engrave" aria-label="Engraving text" maxlength="16" placeholder="Add your name or a line" autocomplete="off"><small id="engCount">0/16</small></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Add‑ons</legend>
+        <div class="tiles">
+          <label class="tile"><input type="checkbox" name="addon" value="89" data-n="Travel case"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="nm">Travel case</span><span class="meta" style="display:block">Moulded, felt‑lined</span></span><span class="pr">$89</span></label>
+          <label class="tile"><input type="checkbox" name="addon" value="59" data-n="Walnut stand"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="nm">Walnut stand</span><span class="meta" style="display:block">12° rake</span></span><span class="pr">$59</span></label>
+          <label class="tile"><input type="checkbox" name="addon" value="29" data-n="Braided cable kit"><span class="ck"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="nm">Braided cable kit</span><span class="meta" style="display:block">USB‑C, 1/4″, MIDI</span></span><span class="pr">$29</span></label>
+        </div>
+      </fieldset>
+
+      <div class="sum">
+        <div class="sumrow"><p id="sumLine">Koda One Studio · Titanium</p><span class="total" id="total" aria-live="polite">$1,649</span></div>
+        <div class="sumrow" style="margin-top:4px"><p>or <span id="mo">$137.42</span>/mo. for 12 mo.</p><p>Tax at checkout</p></div>
+        <p class="ship"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 2h10v8H1zM11 5h3.5L17 8v2h-6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="4.5" cy="11.5" r="1.5" fill="#fff" stroke="currentColor" stroke-width="1.2"/><circle cx="13.5" cy="11.5" r="1.5" fill="#fff" stroke="currentColor" stroke-width="1.2"/></svg>Delivers Dec 9 – Dec 11. Free.</p>
+        <button type="button" class="pill add" id="addBtn">Add to Bag</button>
+      </div>
+    </form>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <h3><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#34C759"/><path d="M5 9.3 7.6 12 13 6.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Added to Bag</h3>
+  <p id="toastLine">Koda One Studio · Titanium</p>
+  <div class="tr"><strong id="toastTotal">$1,649</strong><button class="pill sm" type="button" id="toastClose">Review Bag</button></div>
+</div>
+
+<script>
+(function(){
+  var KEYS=16, STEPS=[0,3,4,7,8,10,12,15];
+  var ED={core:{n:'Core',p:1199,v:16,acc:'#3DDC97'},studio:{n:'Studio',p:1499,v:32,acc:'#FF5B1F'},pro:{n:'Pro',p:1899,v:64,acc:'#5AC8FA'}};
+  var FIN={titanium:{n:'Titanium',p:150},obsidian:{n:'Obsidian',p:0},silver:{n:'Silver',p:0}};
+  var S={finish:'titanium',edition:'studio',engrave:'',bag:0};
+
+  function device(id,dark){
+    var g='', i, x;
+    var knobs=[[360,'TONE',-40],[440,'SPACE',30],[520,'DRIVE',110]];
+    g+='<defs>'+
+      '<linearGradient id="'+id+'t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--b1)"/><stop offset="1" style="stop-color:var(--b2)"/></linearGradient>'+
+      '<linearGradient id="'+id+'s" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".38" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
+      '<linearGradient id="'+id+'e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--e1)"/><stop offset="1" style="stop-color:var(--e2)"/></linearGradient>'+
+      '<linearGradient id="'+id+'k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--k1)"/><stop offset="1" style="stop-color:var(--k2)"/></linearGradient>'+
+      '<radialGradient id="'+id+'n" cx=".34" cy=".28" r=".85"><stop offset="0" style="stop-color:var(--n1)"/><stop offset="1" style="stop-color:var(--n2)"/></radialGradient>'+
+      '<radialGradient id="'+id+'a" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#FF9A6B"/><stop offset="1" stop-color="#D93E0B"/></radialGradient>'+
+      '<radialGradient id="'+id+'h" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity="'+(dark?'.9':'.38')+'"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>'+
+      '<linearGradient id="'+id+'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16181C"/><stop offset="1" stop-color="#050506"/></linearGradient>'+
+    '</defs>';
+    g+='<ellipse cx="410" cy="420" rx="372" ry="26" fill="url(#'+id+'h)"/>';
+    g+='<rect x="50" y="84" width="720" height="318" rx="30" fill="url(#'+id+'e)"/>';
+    g+='<rect x="50.5" y="84.5" width="719" height="317" rx="29.5" fill="none" stroke="#000" stroke-opacity=".28"/>';
+    g+='<rect x="128" y="384" width="24" height="7" rx="3.5" fill="#0B0B0D" opacity=".8"/><rect x="164" y="384" width="9" height="7" rx="3.5" fill="#0B0B0D" opacity=".8"/><rect x="186" y="384" width="9" height="7" rx="3.5" fill="#0B0B0D" opacity=".8"/>';
+    g+='<rect x="50" y="70" width="720" height="306" rx="30" fill="url(#'+id+'t)"/>';
+    g+='<rect x="50" y="70" width="720" height="306" rx="30" fill="url(#'+id+'s)"/>';
+    g+='<rect x="50.75" y="70.75" width="718.5" height="304.5" rx="29.25" fill="none" stroke="#fff" stroke-opacity="'+(dark?'.42':'.6')+'" stroke-width="1.5"/>';
+    // screen
+    g+='<rect x="88" y="106" width="216" height="110" rx="13" fill="#000" fill-opacity=".22"/>';
+    g+='<rect x="91" y="109" width="210" height="104" rx="11" fill="url(#'+id+'g)"/>';
+    g+='<text x="106" y="130" font-family="ui-monospace,Menlo,monospace" font-size="9" letter-spacing="1.4" fill="#8A8F98" class="dEd">STUDIO · 32 VOICES</text>';
+    g+='<path class="dAcc" d="M106 172c8 0 10-24 18-24s10 48 18 48 10-36 18-36 10 24 18 24 10-14 18-14 8 8 14 8" fill="none" stroke="#FF5B1F" stroke-width="2" stroke-linecap="round"/>';
+    for(i=0;i<6;i++){g+='<rect x="'+(256+i*6)+'" y="'+(198-[30,42,24,50,36,18][i])+'" width="3" height="'+[30,42,24,50,36,18][i]+'" rx="1.5" fill="#fff" fill-opacity="'+(.25+i*.05)+'"/>';}
+    g+='<path d="M95 112h150" stroke="#fff" stroke-opacity=".08" stroke-width="2" stroke-linecap="round"/>';
+    // knobs
+    knobs.forEach(function(k,j){
+      var cx=k[0],cy=150,a=k[2]*Math.PI/180,ex=cx+Math.sin(a)*17,ey=cy-Math.cos(a)*17;
+      g+='<circle cx="'+cx+'" cy="'+(cy+3)+'" r="33" fill="#000" fill-opacity=".2"/>';
+      g+='<circle cx="'+cx+'" cy="'+cy+'" r="28" fill="url(#'+id+(j==2?'a':'n')+')" stroke="#000" stroke-opacity=".25"/>';
+      g+='<circle cx="'+cx+'" cy="'+cy+'" r="20" fill="none" stroke="#fff" stroke-opacity=".38"/>';
+      g+='<circle cx="'+cx+'" cy="'+cy+'" r="14" fill="none" stroke="#000" stroke-opacity=".08"/>';
+      g+='<line x1="'+cx+'" y1="'+cy+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="'+(j==2?'#fff':'var(--ik)')+'" style="stroke:'+(j==2?'#fff':'var(--ik)')+'" stroke-width="3" stroke-linecap="round"/>';
+      g+='<text x="'+cx+'" y="204" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="8.5" font-weight="600" letter-spacing="1.6" style="fill:var(--ik)" opacity=".75">'+k[1]+'</text>';
+    });
+    // grille
+    for(var r=0;r<6;r++)for(var c=0;c<9;c++){g+='<circle cx="'+(592+c*17)+'" cy="'+(120+r*17)+'" r="2.7" fill="#000" fill-opacity=".42"/>';}
+    // keys
+    for(i=0;i<KEYS;i++){
+      x=92+i*40;
+      g+='<circle class="led" data-i="'+i+'" cx="'+(x+18)+'" cy="232" r="2.4" fill="'+(STEPS.indexOf(i)>-1?'#FF5B1F':'#000')+'" fill-opacity="'+(STEPS.indexOf(i)>-1?'1':'.28')+'"/>';
+      g+='<rect x="'+x+'" y="244" width="36" height="88" rx="7" fill="#000" fill-opacity=".22"/>';
+      g+='<rect x="'+(x+1)+'" y="244" width="34" height="85" rx="6.5" fill="url(#'+id+'k)"/>';
+      g+='<rect x="'+(x+3)+'" y="245.5" width="30" height="1.6" rx=".8" fill="#fff" fill-opacity=".45"/>';
+    }
+    g+='<rect class="ph" x="93" y="244" width="34" height="85" rx="6.5" fill="#fff" fill-opacity="0"/>';
+    g+='<text x="92" y="358" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="-.2" style="fill:var(--ik)">koda one</text>';
+    g+='<text class="dEng" x="728" y="358" text-anchor="end" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="500" letter-spacing="2.4" style="fill:var(--ik)" opacity=".8"></text>';
+    return '<svg class="dev" viewBox="30 54 760 396" role="img" aria-label="Koda One instrument"><title>Koda One</title>'+g+'</svg>';
+  }
+
+  var heroEl=document.getElementById('heroDev'), cfgEl=document.getElementById('cfgDev');
+  heroEl.innerHTML=device('h',true);
+  cfgEl.innerHTML=device('c',false);
+
+  // voices meter
+  (function(){var v=document.getElementById('voices'),s='<defs><linearGradient id="vg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5B1F"/><stop offset="1" stop-color="#FFC27A"/></linearGradient></defs>';
+    for(var i=0;i<32;i++){var h=18+Math.round(Math.abs(Math.sin(i*.55)*60+Math.cos(i*1.3)*22));s+='<rect x="'+(i*7.2)+'" y="'+(110-h)+'" width="4" height="'+h+'" rx="2" fill="url(#vg)" opacity="'+(.45+.55*(i/31))+'"/>';}
+    v.innerHTML=s;})();
+
+  function money(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});}
+  function addons(){return Array.prototype.slice.call(document.querySelectorAll('input[name=addon]:checked'));}
+
+  function render(){
+    var e=ED[S.edition], f=FIN[S.finish];
+    document.body.setAttribute('data-finish',S.finish);
+    document.querySelectorAll('input[name=finish],input[name=finish-hero]').forEach(function(r){r.checked=r.value===S.finish;});
+    document.getElementById('heroFinish').textContent=f.n;
+    document.querySelectorAll('.dEd').forEach(function(t){t.textContent=e.n.toUpperCase()+' · '+e.v+' VOICES';});
+    document.querySelectorAll('.dAcc').forEach(function(p){p.setAttribute('stroke',e.acc);});
+    document.querySelectorAll('.dEng').forEach(function(t){t.textContent=S.engrave?S.engrave.toUpperCase():(S.edition==='core'?'':e.n.toUpperCase());});
+    var ads=addons(), total=e.p+f.p+ads.reduce(function(a,b){return a+ +b.value;},0);
+    var line='Koda One '+e.n+' · '+f.n+(ads.length?' + '+ads.length+' add‑on'+(ads.length>1?'s':''):'');
+    document.getElementById('capEd').textContent='Koda One '+e.n;
+    document.getElementById('capFin').textContent=f.n;
+    document.getElementById('capEng').textContent=S.engrave?'“'+S.engrave.toUpperCase()+'”':'';
+    document.getElementById('sumLine').textContent=line;
+    document.getElementById('total').textContent=money(total);
+    document.getElementById('mo').textContent=money(Math.round(total/12*100)/100);
+    document.getElementById('toastLine').textContent=line;
+    document.getElementById('toastTotal').textContent=money(total);
+  }
+
+  function resetAdd(){var b=document.getElementById('addBtn');if(b.classList.contains('done')){b.classList.remove('done');b.textContent='Add to Bag';}}
+
+  document.addEventListener('change',function(ev){
+    var t=ev.target;
+    if(t.name==='finish'||t.name==='finish-hero')S.finish=t.value;
+    else if(t.name==='edition')S.edition=t.value;
+    else if(t.name!=='addon')return;
+    resetAdd();render();
+  });
+  var eng=document.getElementById('engrave');
+  eng.addEventListener('input',function(){S.engrave=eng.value.trim();document.getElementById('engCount').textContent=eng.value.length+'/16';resetAdd();render();});
+
+  var toast=document.getElementById('toast'),tt;
+  document.getElementById('addBtn').addEventListener('click',function(){
+    var b=this;
+    if(b.classList.contains('done')){showToast();return;}
+    S.bag++;b.classList.add('done');
+    b.innerHTML='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.3 6.6 11.4 12.5 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Added to Bag';
+    var bag=document.getElementById('bagBtn');bag.classList.add('has');bag.setAttribute('aria-label','Bag, '+S.bag+' item'+(S.bag>1?'s':''));
+    document.getElementById('bagCount').textContent=S.bag;
+    showToast();
+  });
+  function showToast(){toast.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove('on');},4200);}
+  document.getElementById('toastClose').addEventListener('click',function(){toast.classList.remove('on');});
+  document.getElementById('bagBtn').addEventListener('click',function(){if(S.bag)showToast();else location.hash='#configure';});
+
+  // routing
+  function show(first){
+    var p=location.hash==='#configure'?'configure':'overview';
+    document.body.setAttribute('data-page',p);
+    document.querySelectorAll('.page').forEach(function(s){s.classList.toggle('on',s.id==='p-'+p);});
+    document.querySelectorAll('[data-link]').forEach(function(a){if(a.dataset.link===p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+    document.getElementById('navBuy').style.visibility=p==='configure'?'hidden':'visible';
+    toast.classList.remove('on');
+    if(!first){window.scrollTo(0,0);var h=document.getElementById(p==='configure'?'h-cfg':'h-over');h&&h.focus({preventScroll:true});}
+  }
+  window.addEventListener('hashchange',function(){show(false);});
+  show(true);render();
+
+  // step sequencer playhead
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    var step=0;
+    setInterval(function(){
+      var root=document.querySelector('.page.on .dev');if(!root)return;
+      var ph=root.querySelector('.ph');ph.setAttribute('x',93+step*40);ph.setAttribute('fill-opacity',STEPS.indexOf(step)>-1?'.16':'.07');
+      root.querySelectorAll('.led').forEach(function(l){var i=+l.dataset.i,on=STEPS.indexOf(i)>-1;l.setAttribute('fill',i===step?'#fff':(on?'#FF5B1F':'#000'));l.setAttribute('fill-opacity',i===step||on?'1':'.28');});
+      step=(step+1)%KEYS;
+    },180);
+  }
+})();
+
+;(() => {
+  const apply = p => { if (p) document.documentElement.setAttribute("data-palette", p); };
+  const q = new URLSearchParams(location.search).get("palette");
+  if (q) apply(q);
+  window.addEventListener("message", e => {
+    if (e?.data?.type === "penecho-ui-palette" && typeof e.data.palette === "string") apply(e.data.palette);
+  });
+})();
+</script>
+</body>
+</html>

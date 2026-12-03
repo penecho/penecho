@@ -10,7 +10,7 @@ function harness({ view = 'home', embed = null } = {}) {
     adoptState:state => { c.S.data[state.project.id] = { ...state, id:state.project.id, partial:c.run('statePartial')(state), everyLine:!state.view || state.full === '*', openLines:Array.isArray(state.full) ? state.full : [], parts:state.parts || [] }; },
   });
   c.run = code => vm.runInContext(code, c);
-  vm.runInContext(source.slice(source.indexOf('const stateView ='), source.indexOf('async function loadProjects()')), c);
+  vm.runInContext(source.slice(source.indexOf('const stateView ='), source.indexOf('async function loadProjects(')), c);
   const snapshot = (rev, extra = {}) => ({ format:2, rev, project:{id:'p'}, lines:[{id:'first',text:'All of the first Ask'}, {id:'second',text:'All of the other Ask'}], files:[{path:'files/result.md'}], ...extra });
   return {c, requests, snapshot, run:code => vm.runInContext(code, c)};
 }

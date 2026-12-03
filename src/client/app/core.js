@@ -86,7 +86,6 @@
     canvasNavigationLock = document.querySelector("#canvasNavigationLock"),
     canvasViewButton = document.querySelector("#canvasViewBtn"),
     canvasViewActions = document.querySelector("#canvasViewActions"),
-    canvasViewShareButton = document.querySelector("#canvasViewShareBtn"),
     canvasViewDownloadButton = document.querySelector("#canvasViewDownloadBtn"),
     canvasViewCloseButton = document.querySelector("#canvasViewCloseBtn"),
     eraserToolControl = document.querySelector("#eraserToolControl"),
@@ -284,6 +283,8 @@
     minimax:Object.freeze(["MiniMax-M3", "MiniMax-M2.7"]),
   });
   const ILLUSTRATION_STYLE_STORAGE_KEY = "penecho-illustration-style", ILLUSTRATION_BACKGROUND_STORAGE_KEY = "penecho-illustration-background";
+  const AI_COLOR_STORAGE_KEY = "penecho-ai-color",
+    AI_COLOR_DEFAULT = "#2563eb";
   const AI_FONT_STORAGE_KEY = "penecho-ai-font",
     AI_FONT_DEFAULT = "ui-rounded, system-ui, sans-serif",
     AI_FONT_HANDWRITTEN = "Bradley Hand, Segoe Print, Comic Sans MS, cursive",
@@ -464,6 +465,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       autoAI: "Auto AI",
       autoEnabled: "Auto ({delay}s)",
       autoDisabled: "Manual AI",
+      aiMode: "AI run mode",
+      aiModeManual: "Manual",
+      aiModeAuto: "Auto",
+      aiModeAutoDelay: "{delay}s",
       autoDelay: "Auto AI delay",
       autoToolboxPending: "Auto AI paused: settle the open toolbox or trigger AI manually",
       aiTools: "AI tools",
@@ -814,6 +819,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       settingsDownloadMac: "Download for macOS",
       settingsDownloadWin: "Download for Windows",
       settingsGitHub: "GitHub repository",
+      settingsChangelog: "Changelog",
       summonUnderstanding: "Understanding this part of the canvas...",
       summonPhrase1: "I’m following the trail your pen left behind...",
       summonPhrase2: "Give me a moment—I’m fitting the pieces on the canvas together.",
@@ -991,6 +997,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       settingsCanvasAI: "AI on the canvas",
       settingsDisplay: "Display and navigation",
       settingsAutoHelp: "Respond to your handwriting after you pause.",
+      settingsAiColorHelp: "The color AI uses when it writes on the canvas.",
       settingsAiFontHelp: "The lettering AI uses when it writes onto the canvas.",
       settingsIllustrationStyleHelp: "How sketch illustration suggestions look: Storybook uses soft pastel picture-book art; 3D uses glossy soft volumes like a toy figure.",
       settingsIllustrationBackgroundHelp: "Auto adds a simple fitting scene when you drew none. None illustrates only what you drew. A background you draw is always kept.",
@@ -1006,7 +1013,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       widgetDelete: "Delete widget",
       widgetAskAgent: "Ask Agent",
       canvasWelcomeTitle: "Start with a sketch, or try one of these",
-      canvasWelcomeBody: "Write or draw anywhere. Select your work and choose Run AI.",
+      canvasWelcomeBody: "Write or draw anywhere. Use Canvas AI right on the page, or Notes & AI to run a Line.",
       canvasBrowserWelcomeTitle: "Start sketching on your Cloud Canvas",
       canvasGuestWelcomeBody: "Draw or write here. Sign in to save your work.",
       canvasTrialWelcomeBody: "Draw anywhere. Your draft stays in this browser. Sign in to save it to your account.",
@@ -1557,6 +1564,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     if (font === AI_FONT_HANDWRITTEN_LEGACY) return AI_FONT_HANDWRITTEN;
     return AI_FONT_OPTIONS.has(font) ? font : AI_FONT_DEFAULT;
   }
+  function normalizeAiColor(value) {
+    const color = String(value || "").trim().toLowerCase();
+    return /^#[0-9a-f]{6}$/.test(color) ? color : "";
+  }
   function normalizeTextBoxFontFamily(value) {
     const font = String(value || "").trim();
     if (!font) return TEXT_EDITOR_FONT_FAMILY;
@@ -1573,6 +1584,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     storedCanvasHintsEnabled = localStorage.getItem("penecho-canvas-hints-enabled"),
     storedWidgetShadowEnabled = localStorage.getItem("penecho-widget-shadow"),
     storedAiFont = localStorage.getItem(AI_FONT_STORAGE_KEY),
+    storedAiColor = localStorage.getItem(AI_COLOR_STORAGE_KEY),
     storedIllustrationStyle = localStorage.getItem(ILLUSTRATION_STYLE_STORAGE_KEY),
     storedIllustrationBackground = localStorage.getItem(ILLUSTRATION_BACKGROUND_STORAGE_KEY),
     storedSnapshotLocation = localStorage.getItem("penecho-snapshot-location"),
@@ -1590,11 +1602,12 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     configuredAccessSession = String(window.PENECHO_CONFIG?.accessSessionToken || sessionStorage.getItem("penecho-access-session") || ""),
     serverAutoDelay = Number.isFinite(configuredAutoDelay) && configuredAutoDelay >= 0 ? configuredAutoDelay : DEFAULT_AUTO_DELAY,
     initialAutoDelay = Number.isFinite(storedAutoDelay) && storedAutoDelay >= 0 && storedAutoDelay <= 10000 ? storedAutoDelay : Math.min(10000, serverAutoDelay),
-    initialAutoEnabled = storedAutoEnabled === "true",
+    initialAutoEnabled = storedAutoEnabled !== "false",
     initialSummonEnabled = storedSummonEnabled === null ? true : storedSummonEnabled === "true",
     initialCanvasHintsEnabled = storedCanvasHintsEnabled !== "false",
     initialWidgetShadowEnabled = storedWidgetShadowEnabled === "true",
     initialAiFont = normalizeAiFont(storedAiFont),
+    initialAiColor = normalizeAiColor(storedAiColor) || AI_COLOR_DEFAULT,
     initialEraserMode = ["eraser", "area-eraser"].includes(storedEraserMode) ? storedEraserMode : "eraser",
     // The public viewer shares the Cloud origin (and therefore localStorage)
     // with editable Cloud Canvases. Never inherit their last-selected Cloud
@@ -1714,7 +1727,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       illustrationStyle: PenEchoIllustrationStyle.normalize(storedIllustrationStyle),
       illustrationBackground: PenEchoIllustrationStyle.normalizeBackground(storedIllustrationBackground),
       inkColor: "#1f2937",
-      aiColor: "#2563eb",
+      aiColor: initialAiColor,
       drawing: null,
       pointers: new Map(),
       touches: new Map(),
@@ -1996,7 +2009,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function syncCanvasHintVisibility(restart = false) {
     if (!canvasHint) return;
     const blocked = canvasHintNativePopoverOpen || Boolean(document.querySelector(
-      "#eraserToolMenu:not([hidden]), #inkColorPopover:not([hidden]), #aiColorPopover:not([hidden]), " +
+      "#eraserToolMenu:not([hidden]), #inkColorPopover:not([hidden]), " +
       "#autoDelayPopover:not([hidden]), #effortPopover:not([hidden]), " +
       '#smartSuggestLayer > .assist-bar:is([data-mode="tools"], [data-mode="tool"])'
     ));
@@ -3412,6 +3425,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     settingsWidgetShadowToggle.classList.toggle("on", state.widgetShadowEnabled);
     settingsWidgetShadowToggle.setAttribute("aria-checked", String(state.widgetShadowEnabled));
     document.querySelector("#aiFont").value = state.aiFont;
+    syncAiColorControls();
     const illustrationStyle = document.querySelector("#illustrationStyle");
     if (illustrationStyle) illustrationStyle.value = state.illustrationStyle;
     const illustrationBackground = document.querySelector("#illustrationBackground");
@@ -3440,15 +3454,22 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       if (!card) return;
       selectSettingsPage(card.dataset.settingsPageJump, { focus:true });
     });
+    const aiColor = document.getElementById("settingsAiColor");
+    aiColor?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-ai-color]");
+      if (button) setAiColor(button.dataset.aiColor);
+    });
+    document.getElementById("settingsAiColorCustom")?.addEventListener("change", (event) => setAiColor(event.target.value));
     window.addEventListener("storage", (event) => {
       if (!event.key) return;
       if (event.key === "penecho-summon-enabled") setSummonEnabled(event.newValue !== "false");
       else if (event.key === AI_FONT_STORAGE_KEY) setAiFont(event.newValue);
+      else if (event.key === AI_COLOR_STORAGE_KEY) setAiColor(event.newValue);
       else if (event.key === ILLUSTRATION_STYLE_STORAGE_KEY) setIllustrationStyle(event.newValue);
       else if (event.key === ILLUSTRATION_BACKGROUND_STORAGE_KEY) setIllustrationBackground(event.newValue);
       else if (event.key === "penecho-canvas-hints-enabled") setCanvasHintsEnabled(event.newValue !== "false");
       else if (event.key === "penecho-widget-shadow") setWidgetShadowEnabled(event.newValue === "true");
-      else if (event.key === "penecho-auto-ai") setAutoEnabled(event.newValue === "true", false);
+      else if (event.key === "penecho-auto-ai") setAutoEnabled(event.newValue !== "false", false);
       else if (event.key === "penecho-language") {
         const next = event.newValue === "zh" ? "zh" : "en";
         if (next !== state.language) { state.language = next; applyLanguage(); }
@@ -3474,28 +3495,36 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     setWheelZoom(on("penecho-wheel-zoom", false), false);
     const delayText = stored("penecho-auto-delay-ms"), delay = delayText === null ? NaN : Number(delayText);
     if (Number.isFinite(delay) && delay >= 0 && delay <= 10000 && delay !== state.autoDelayMs) { state.autoDelayMs = delay; updateAutoControl(); }
-    if (on("penecho-auto-ai", false) !== state.autoPreference) setAutoEnabled(!state.autoPreference);
+    if (on("penecho-auto-ai", true) !== state.autoPreference) setAutoEnabled(!state.autoPreference);
     if (on("penecho-summon-enabled", true) !== state.summonEnabled) setSummonEnabled(!state.summonEnabled);
     if ((stored("penecho-canvas-hints-enabled") !== "false") !== state.canvasHintsEnabled) setCanvasHintsEnabled(!state.canvasHintsEnabled);
     if (on("penecho-widget-shadow", false) !== state.widgetShadowEnabled) setWidgetShadowEnabled(!state.widgetShadowEnabled);
-    const font = stored(AI_FONT_STORAGE_KEY), style = stored(ILLUSTRATION_STYLE_STORAGE_KEY), background = stored(ILLUSTRATION_BACKGROUND_STORAGE_KEY);
+    const font = stored(AI_FONT_STORAGE_KEY), aiColor = normalizeAiColor(stored(AI_COLOR_STORAGE_KEY)), style = stored(ILLUSTRATION_STYLE_STORAGE_KEY), background = stored(ILLUSTRATION_BACKGROUND_STORAGE_KEY);
     if (normalizeAiFont(font) !== state.aiFont) setAiFont(font);
+    if (aiColor && aiColor !== state.aiColor) setAiColor(aiColor);
     if (PenEchoIllustrationStyle.normalize(style) !== state.illustrationStyle) setIllustrationStyle(style);
     if (PenEchoIllustrationStyle.normalizeBackground(background) !== state.illustrationBackground) setIllustrationBackground(background);
     const effort = normalizeToolbarReasoningEffort(stored("penecho-ai-effort"));
     if (effort && effort !== state.reasoningEffort) { state.reasoningEffort = effort; updateEffortControl(); }
-    if ((stored(SMART_SUGGEST_STORAGE_KEY) !== "false") !== smartSuggest.enabled) setSmartSuggestEnabled(!smartSuggest.enabled);
+    if ((stored(SMART_SUGGEST_STORAGE_KEY) === "true") !== smartSuggest.enabled) setSmartSuggestEnabled(!smartSuggest.enabled);
     const pen = penIntelStoredSettings();
     for (const name of ["gestures", "stepCheck"]) if ((pen[name] !== false) !== penIntelSetting(name)) setPenIntelSetting(name, pen[name] !== false);
     void mcpSyncWakeLock();
     mcpRenderSettings();
+    if (typeof keyboardShortcutLoadBindings === "function") {
+      keyboardShortcutBindings = keyboardShortcutLoadBindings();
+      keyboardShortcutRecordingId = "";
+      renderKeyboardShortcuts();
+    }
     // The model Canvas AI answers with, and the keys and sign-in it is picked from.
     renderConnectionLists();
     syncLocalConnectionSelection();
     canvasAgentConnectionDidChange();
+    window.PenEchoExamples?.refresh?.();
     void loadCanvasSettings();
   }
   window.PenEchoOpenSettingsPage = (page = "canvas") => {
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(page)) return;
     if (page === "canvas") selectSettingsPage("canvas");
     else if (page) settings.activePage = page;
     if (!openSettings()) selectSettingsPage(page);
@@ -3539,6 +3568,25 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     localStorage.setItem(AI_FONT_STORAGE_KEY, state.aiFont);
     document.querySelector("#aiFont").value = state.aiFont;
   }
+  function syncAiColorControls() {
+    const control = document.querySelector("#settingsAiColor");
+    if (!control) return;
+    control.querySelectorAll("[data-ai-color]").forEach((button) => {
+      const active = button.dataset.aiColor === state.aiColor;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-checked", String(active));
+    });
+    const custom = control.querySelector("[data-ai-color-custom]");
+    if (custom) custom.value = state.aiColor;
+  }
+  function setAiColor(value) {
+    const color = normalizeAiColor(value);
+    if (!color) return false;
+    state.aiColor = color;
+    try { localStorage.setItem(AI_COLOR_STORAGE_KEY, color); } catch {}
+    syncAiColorControls();
+    return true;
+  }
   // Selects the look of sketch illustrations (Canvas AI, Agent and Widget Refine).
   function setIllustrationStyle(value) {
     state.illustrationStyle = PenEchoIllustrationStyle.normalize(value);
@@ -3570,8 +3618,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function maybeStartOnboarding() {
     if (window.PENECHO_CONFIG?.runtime === "viewer" || settings.open) return false;
-    // PenEcho opened by itself may be on its way to a new Canvas in My Canvases (project-lines-bridge.js). That Canvas greets you; this page waits to know.
-    if (window.projectLinesAlone === true && projectLinesStayed !== true) { if (projectLinesStayed === null) void projectLinesStaying.then(stays => { if (stays) maybeStartOnboarding(); }); return false; }
     // Only the small first-use Canvas AI hint remains.
     maybeShowCanvasHint();
   }
@@ -3599,8 +3645,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function maybeShowCanvasHint() {
     const config = window.PENECHO_CONFIG || {};
     if (!canvasAiHint || !canvasHintDue() || config.runtime === "viewer" || config.browserDraftId || CANVAS_COMPANION_REQUESTED || state.viewMode) return false;
-    // Over PenEcho Lines' first page it waits until the Canvas itself is in front.
-    if (window.projectLinesWelcomeOpen) return false;
     canvasAiHint.hidden = false;
     placeCanvasHint();
     return !canvasAiHint.hidden;
@@ -3612,7 +3656,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   if (canvasAiHint) {
     document.querySelector("#canvasAiHintDone")?.addEventListener("click", doneCanvasHint);
     // The first stroke on the Canvas puts it away for good.
-    document.querySelector("#viewport")?.addEventListener("pointerdown", event => { if (!canvasAiHint.hidden && !event.target.closest?.("#projectLinesEntry, #canvasWelcomeExamples")) doneCanvasHint(); }, true);
+    document.querySelector("#viewport")?.addEventListener("pointerdown", event => { if (!canvasAiHint.hidden && !event.target.closest?.("#canvasWelcomeExamples")) doneCanvasHint(); }, true);
     window.addEventListener("resize", placeCanvasHint);
   }
   function autoDelayText() {
@@ -3621,14 +3665,28 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function updateAutoControl() {
     const button = document.querySelector("#auto"),
+      badge = document.querySelector("#autoDelayBadge"),
       range = document.querySelector("#autoDelayRange"),
       value = document.querySelector("#autoDelayValue"),
-      disabled = state.mode === "hand" && state.auto;
+      pausedInHand = state.mode === "hand" && state.auto;
     button.classList.toggle("active", state.auto);
     button.setAttribute("aria-pressed", String(state.auto));
-    button.disabled = disabled;
-    button.setAttribute("aria-disabled", String(disabled));
-    document.querySelector("#autoLabel").textContent = state.auto ? t("autoEnabled").replace("{delay}", autoDelayText()) : t("autoDisabled");
+    button.disabled = false;
+    button.setAttribute("aria-disabled", "false");
+    button.dataset.paused = pausedInHand ? "hand" : "false";
+    const autoLabel = document.querySelector("#autoLabel");
+    if (autoLabel) autoLabel.textContent = t(state.auto ? "aiModeAuto" : "aiModeManual");
+    if (badge) {
+      badge.hidden = !state.auto;
+      badge.disabled = false;
+      badge.setAttribute("aria-disabled", "false");
+      badge.textContent = state.auto ? t("aiModeAutoDelay").replace("{delay}", autoDelayText()) : "";
+    }
+    const autoTitle = pausedInHand
+      ? `${t("autoEnabled").replace("{delay}", autoDelayText())} · ${t("handAutoAIManual")}`
+      : t(state.auto ? "autoEnabled" : "autoAI").replace("{delay}", autoDelayText());
+    button.setAttribute("title", autoTitle);
+    button.setAttribute("aria-label", autoTitle);
     range.value = String(state.autoDelayMs / 1000);
     value.textContent = `${autoDelayText()} s`;
     const delaySelect = document.querySelector("#settingsCanvasAutoDelay");
@@ -3675,7 +3733,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     positionToolbarPopover("#effortControl", "#effortPopover");
     positionToolbarPopover("#eraserToolControl", "#eraserToolMenu", { align:"center", gap:6 });
     positionToolbarPopover('[data-color-control="ink"]', "#inkColorPopover", { align:"center", gap:6 });
-    positionToolbarPopover('[data-color-control="ai"]', "#aiColorPopover", { align:"center", gap:6 });
   }
   function updateEffortControl() {
     state.reasoningEffort = normalizeToolbarReasoningEffort(state.reasoningEffort) || "config";
@@ -3705,6 +3762,15 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     button.setAttribute("title", titleText);
     button.setAttribute("aria-expanded", String(!document.querySelector("#effortPopover").hidden));
     control.dataset.effort = state.reasoningEffort === "config" && defaultEffort ? defaultEffort : state.reasoningEffort;
+    const bars = document.querySelector("#effortBars");
+    if (bars) {
+      const effective = control.dataset.effort || "medium";
+      bars.dataset.level = effective === "none"
+        ? "none"
+        : ["high", "xhigh", "max"].includes(effective)
+          ? "high"
+          : ["minimal", "low"].includes(effective) ? "low" : "medium";
+    }
     if (customInput && document.activeElement !== customInput) customInput.value = levelKey ? "" : state.reasoningEffort;
     document.querySelectorAll("#effortOptions .effort-option").forEach((option) => {
       const optionKey = { config:"effortConfigured", none:"effortNone", minimal:"effortMinimal", low:"effortLow", medium:"effortMedium", high:"effortHigh", xhigh:"effortXhigh", max:"effortMaximum" }[option.dataset.effort] || "effortConfigured";
@@ -3721,6 +3787,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     state.autoPopoverTimer = 0;
     document.querySelector("#autoDelayPopover").hidden = true;
     document.querySelector("#auto").setAttribute("aria-expanded", "false");
+    document.querySelector("#autoDelayBadge")?.setAttribute("aria-expanded", "false");
   }
   function keepAutoDelayControlOpen() {
     clearTimeout(state.autoPopoverTimer);
@@ -3729,6 +3796,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function showAutoDelayControl() {
     document.querySelector("#autoDelayPopover").hidden = false;
     document.querySelector("#auto").setAttribute("aria-expanded", "true");
+    document.querySelector("#autoDelayBadge")?.setAttribute("aria-expanded", "true");
     positionToolbarPopover("#autoControl", "#autoDelayPopover");
     requestAnimationFrame(positionOpenToolbarPopovers);
     keepAutoDelayControlOpen();
@@ -4855,6 +4923,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     return true;
   }
   function invokeAIAction(action, options = null) {
+    if (action === "auto" && !options?.fromSuggestBar && state.selection?.phase !== "active"
+      && typeof exampleCanvasesRunCurrent === "function" && exampleCanvasesRunCurrent()) {
+      return;
+    }
     cancelWidgetRefinement("manual-action");
     clearTimeout(state.timer);
     state.timer = 0;

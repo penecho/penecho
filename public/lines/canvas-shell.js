@@ -12,10 +12,16 @@
     frame:null,
     booted:false,
     openingId:0,
+    // A new Canvas being made: the stage is up and waits for it (openNew). opens counts every Canvas asked for since.
+    making:0,
+    makes:0,
+    opens:0,
     // asked: the Canvas the frame was last told to open, and by which request. shown: the one it says is open in it now.
     askedKey:'',
     askedId:'',
     shown:null,
+    // A Canvas read ahead for, until the page in the frame has started and can take it.
+    pendingPrefetch:null,
     closing:null,
     leaveWaiters:new Map(),
     veilTimer:0,
@@ -24,9 +30,10 @@
   };
 
   function enabled() {
-    if (typeof window === 'undefined' || window.top !== window) return false;
+    if (typeof window === 'undefined') return false;
     if (typeof EMBED !== 'undefined' && EMBED) return false;
-    if (typeof HOSTED !== 'undefined' && HOSTED) return false;
+    if (typeof HOSTED !== 'undefined' && HOSTED) return !HOSTED.read && Boolean(stageEl());
+    if (window.top !== window) return false;
     return true;
   }
 
@@ -56,6 +63,7 @@
           draft:q.get('linesDraft') === '1',
           originLine:q.get('linesOriginLine') || '',
           originLabel:q.get('linesOriginLabel') || '',
+          example:q.get('linesExample') || '',
         };
       } catch { return null; }
     }
@@ -71,6 +79,7 @@
         draft:Boolean(input.draft),
         originLine:String(input.originLine || ''),
         originLabel:String(input.originLabel || ''),
+        example:String(input.example || ''),
       };
     }
     return null;
@@ -98,7 +107,7 @@
     return (/^(?:lines|topics)\/([^/]+)\.md$/.exec(target.doc || '') || [])[1] || target.originLine || '';
   }
 
-  function buildIframeSrc(target) {
+  function buildIframeSrc(target, { fresh = false } = {}) {
     const q = new URLSearchParams({
       shell:'1',
       linesProject:target.project,
@@ -110,15 +119,18 @@
     if (target.back) q.set('linesBack', target.back);
     if (target.seed) q.set('linesSeed', target.seed);
     if (target.draft) q.set('linesDraft', '1');
+    if (fresh || target.fresh) q.set('linesFresh', '1');
     if (target.originLine) q.set('linesOriginLine', target.originLine);
     if (target.originLabel) q.set('linesOriginLabel', target.originLabel);
+    if (target.example) q.set('linesExample', target.example);
     return frameSrc(q);
   }
   function frameSrc(q) {
     const desktop = document.documentElement.dataset.desktop;
     if (desktop) q.set('desktopPlatform', desktop);
     if (typeof lineProjectsHidden !== 'undefined' && lineProjectsHidden) q.set('railHidden', '1');
-    return `/index.html?${q.toString()}`;
+    const hosted = typeof HOSTED !== 'undefined' && HOSTED && !HOSTED.read;
+    return `${hosted ? '/canvas/project' : '/index.html'}?${q.toString()}`;
   }
 
   function stageEl() { return document.getElementById('canvasStage'); }
@@ -134,6 +146,7 @@
       setTimeout(() => veil.remove(), 180);
     }
     state.frame?.classList.add('is-ready');
+    window.PenEchoOpening?.ready?.();
   }
 
   // at: where the Canvas will have this picture, so it only has to take its place. Anything else waits a moment (lines.css), so a quick opening shows none of it.
@@ -182,6 +195,23 @@
     return true;
   }
 
+  function historyAvailability() {
+    if (typeof historyState === 'function') return historyState();
+    const read = win => {
+      try {
+        const nav = win?.navigation;
+        return nav && typeof nav.canGoBack === 'boolean' ? nav : null;
+      } catch { return null; }
+    };
+    const own = read(window);
+    const top = window.top && window.top !== window ? read(window.top) : null;
+    if (!own && !top) return { canGoBack:true, canGoForward:true };
+    return {
+      canGoBack:Boolean(own?.canGoBack || top?.canGoBack),
+      canGoForward:Boolean(own?.canGoForward || top?.canGoForward),
+    };
+  }
+
   function askToOpen(target) {
     state.askedKey = keyOf(target);
     state.askedId = `open-${++state.openingId}`;
@@ -192,7 +222,10 @@
       handed:state.handed,
       railHidden:Boolean(typeof lineProjectsHidden !== 'undefined' && lineProjectsHidden),
       fullscreen:document.documentElement.classList.contains('is-desktop-fullscreen'),
+      ...historyAvailability(),
     });
+    // linesExample is one-shot so subsequent retries or history moves never re-draw it.
+    if (state.target === target && target.example) state.target = { ...target, example:'' };
   }
 
   function syncChrome() {
@@ -201,7 +234,13 @@
       action:'shell-ui',
       railHidden:Boolean(typeof lineProjectsHidden !== 'undefined' && lineProjectsHidden),
       fullscreen:document.documentElement.classList.contains('is-desktop-fullscreen'),
+      ...historyAvailability(),
     });
+  }
+
+  function syncHistory() {
+    if (!state.active || !state.frame?.contentWindow || !state.booted) return;
+    syncChrome();
   }
 
   function syncSettings() {
@@ -229,6 +268,20 @@
     }
   }
 
+  function navigateFallback(url) {
+    if (typeof url !== 'string' || !url) return;
+    if (typeof HOSTED !== 'undefined' && HOSTED && typeof hostedGo === 'function') {
+      try {
+        const resolved = new URL(url, location.href);
+        if (resolved.origin === location.origin) {
+          hostedGo(resolved.pathname + resolved.search + resolved.hash);
+          return;
+        }
+      } catch {}
+    }
+    location.assign(url);
+  }
+
   function makeFrame(src, title) {
     const frame = document.createElement('iframe');
     frame.id = 'canvasFrame';
@@ -244,7 +297,30 @@
       try { canvas = frame.contentWindow.projectLinesInShell === true; } catch { /* Another page. */ }
       if (canvas) return;
       frameGone();
-      if (state.active) { clearVeil(); return; }
+      if (state.active) {
+        if (typeof HOSTED !== 'undefined' && HOSTED) {
+          // Never leave a blocked or non-Canvas error frame covering the hosted workspace.
+          if (state.frame === frame) { frame.remove(); state.frame = null; }
+          state.active = false;
+          state.target = null;
+          state.handed = null;
+          applyShellVisibility(false, false);
+          clearVeil();
+          if (typeof renderRail === 'function') renderRail();
+          if (typeof syncHash === 'function') syncHash(true);
+          if (typeof hostedAddress === 'function') hostedAddress();
+          if (!HOSTED.shared && typeof hostedSession === 'function') {
+            void hostedSession().then(session => {
+              if (session?.account && typeof toast === 'function') toast('Could not open this Canvas. Try again.');
+            }).catch(() => {});
+          } else if (typeof toast === 'function') {
+            toast('Could not open this Canvas. Try again.');
+          }
+          return;
+        }
+        clearVeil();
+        return;
+      }
       // Nobody has asked for it yet, so the one that is asked for starts afresh.
       if (state.frame === frame) { frame.remove(); state.frame = null; applyShellVisibility(false); }
     });
@@ -268,18 +344,24 @@
       if (document.hidden) document.addEventListener('visibilitychange', start, { once:true });
       else idle(warm, { timeout:3000 });
     };
+    // Wait until the startup opening has faded out so pre-warming the hidden Canvas never blocks Scene 2.
+    if (document.getElementById('peOpening') && typeof window.PenEchoOpening?.after === 'function') {
+      window.PenEchoOpening.after(() => setTimeout(start, 150));
+      return;
+    }
     setTimeout(start, WARM_AFTER_MS);
   }
 
   async function open(urlOrTarget, { from = null, seeded = false, fresh = false, picture = null, pushHistory = true, replaceHistory = false } = {}) {
     const target = normalizeTarget(urlOrTarget);
+    state.opens++;
     if (!target) {
-      if (typeof urlOrTarget === 'string') location.assign(urlOrTarget);
+      if (typeof urlOrTarget === 'string') navigateFallback(urlOrTarget);
       return false;
     }
     const stage = stageEl();
     if (!enabled() || !stage) {
-      if (typeof urlOrTarget === 'string') location.assign(urlOrTarget);
+      if (typeof urlOrTarget === 'string') navigateFallback(urlOrTarget);
       return false;
     }
     if (state.closing) await state.closing;
@@ -289,14 +371,18 @@
     if (!target.back && state.lastRouteBeforeCanvas && !parseCanvasHash(state.lastRouteBeforeCanvas)) {
       target.back = state.lastRouteBeforeCanvas.replace(/^#/, '');
     }
-    targetCache.set(cacheKey(target.project, target.source), { ...target });
+    const storedTarget = { ...target, example:'' };
+    targetCache.set(cacheKey(target.project, target.source), storedTarget);
 
     // Close any open Settings modal before revealing the Canvas.
-    if (typeof settingsUp === 'function' && settingsUp() && typeof dropSettingsModal === 'function') {
+    const droppedSettings = Boolean(typeof settingsUp === 'function' && settingsUp() && typeof dropSettingsModal === 'function');
+    if (droppedSettings) {
+      if (typeof SET === 'object' && SET) Object.assign(SET, { pushed:false, from:null, form:null, key:null, canvasAiSaved:'' });
       S.shelfPage = false;
       dropSettingsModal();
     }
     S.newPage = false;
+    S.quickStart = false;
     S.shelfPage = false;
 
     // Already open in the frame, with nothing else on its way there.
@@ -305,7 +391,10 @@
     state.target = target;
     state.handed = handOver({ fresh, picture });
 
-    if (typeof summaryOf === 'function' && summaryOf(target.project)) {
+    if (typeof HOSTED !== 'undefined' && HOSTED && !HOSTED.shared && target.project && target.project !== HOSTED.key && typeof hostedRekey === 'function') {
+      hostedRekey(target.project);
+    }
+    if (typeof summaryOf === 'function' && (summaryOf(target.project) || target.project === 'my-canvases')) {
       S.cur = target.project;
     }
     applyShellVisibility(true, target.draft);
@@ -315,12 +404,14 @@
     const h = canvasHashFor(target);
     if (pushHistory || replaceHistory) {
       S.hashWrite = h;
-      if (replaceHistory || location.hash === h) history.replaceState({ canvasTarget:target }, '', h);
-      else history.pushState({ canvasTarget:target }, '', h);
+      if (replaceHistory || location.hash === h) history.replaceState({ canvasTarget:storedTarget }, '', h);
+      else history.pushState({ canvasTarget:storedTarget }, '', h);
     }
+    if (typeof hostedAddress === 'function') hostedAddress();
 
-    if (sameCanvas && !seeded) {
+    if (sameCanvas && !seeded && !target.example) {
       clearVeil();
+      if (droppedSettings) postToFrame({ action:'sync-settings' });
       syncChrome();
       syncMenu();
       return true;
@@ -332,7 +423,7 @@
       // A picture that is handed over needs the page there to take it: it is asked to open once it has started.
       const take = Boolean(state.handed?.picture);
       state.askedKey = take ? '' : keyOf(target);
-      makeFrame(take ? frameSrc(new URLSearchParams({ shell:'1', warm:'1' })) : buildIframeSrc(target), target.title || 'Canvas');
+      makeFrame(take ? frameSrc(new URLSearchParams({ shell:'1', warm:'1' })) : buildIframeSrc(target, { fresh:Boolean(fresh || target.fresh) }), target.title || 'Canvas');
       state.veilTimer = setTimeout(clearVeil, MAX_COLD_MS);
     } else {
       state.frame.title = target.title || 'Canvas';
@@ -344,6 +435,32 @@
 
     syncMenu();
     return true;
+  }
+
+  // A new Canvas is shown at once: the stage comes up and its frame starts while the Canvas is made. `make` answers its target, with
+  // fresh when nothing of it was written, so there is nothing to read from the folder. A new Canvas asked for meanwhile, or anything opened, comes first.
+  async function openNew(make, { replaceHistory = false } = {}) {
+    const stage = stageEl();
+    if (!enabled() || !stage) { const target = await make(); return target ? open(target, { fresh:target.fresh === true, replaceHistory }) : false; }
+    const making = ++state.makes, opens = state.opens;
+    state.making = making;
+    applyShellVisibility(true);
+    showVeil({ title:'' }, '', null);
+    if (!state.frame) { state.askedKey = ''; makeFrame(frameSrc(new URLSearchParams({ shell:'1', warm:'1' })), 'Canvas'); }
+    const passed = () => state.making !== making || state.opens !== opens;
+    let target = null;
+    try { target = await make(); }
+    finally {
+      // Not made: the page you were on comes back, or the Canvas that was open.
+      if (!target && !passed()) {
+        state.making = 0;
+        if (state.active) clearVeil();
+        else { stage.querySelector('.canvas-stage-veil')?.remove(); applyShellVisibility(false); }
+      }
+    }
+    if (!target || passed()) return false;
+    state.making = 0;
+    return open(target, { fresh:target.fresh === true, pushHistory:!replaceHistory, replaceHistory });
   }
 
   // The picture a Canvas was handed is in the folder now. Loaded again before anything is drawn, the page finds it there.
@@ -376,6 +493,20 @@
     return open(target, { pushHistory:false, replaceHistory:false });
   }
 
+  // Read a Canvas's kept copy while its card is under the pointer, so a click does not wait for the folder.
+  // Nothing is opened and the Canvas in the frame stays as it is.
+  function prefetch(input) {
+    const target = normalizeTarget(input);
+    if (!target || !enabled()) return false;
+    const wanted = { project:target.project, source:target.source, doc:target.doc };
+    if (!state.frame?.contentWindow || !state.booted) {
+      state.pendingPrefetch = wanted;
+      return true;
+    }
+    postToFrame({ action:'prefetch', target:wanted });
+    return true;
+  }
+
   // The Canvas could not be saved, so it is still the one open: the address, the title and the sidebar say so again.
   function stay(shown, why) {
     const target = shown || state.target;
@@ -383,11 +514,15 @@
     state.target = state.shown = target;
     state.handed = null;
     state.askedKey = keyOf(target);
+    if (typeof HOSTED !== 'undefined' && HOSTED && !HOSTED.shared && target.project && target.project !== HOSTED.key && typeof hostedRekey === 'function') {
+      hostedRekey(target.project);
+    }
     if (typeof summaryOf === 'function' && summaryOf(target.project)) S.cur = target.project;
     const h = canvasHashFor(target);
     S.hashWrite = h;
     if (location.hash !== h) history.replaceState({ canvasTarget:target }, '', h);
     document.title = `${target.title || 'Canvas'} · PenEcho`;
+    if (typeof hostedAddress === 'function') hostedAddress();
     applyShellVisibility(true, target.draft);
     clearVeil();
     syncChrome();
@@ -428,12 +563,18 @@
       const p = typeof project === 'function' ? project(pid) : null;
       if (p && typeof pendingDrawing === 'function' && pendingDrawing()?.project === p.id && typeof takeDrawing === 'function') {
         await takeDrawing(p).catch(() => {});
-        if (typeof boxUrls === 'function') boxUrls(project());
+        if (typeof boxUrls === 'function') boxUrls(p);
         took = true;
       }
-      if ((changed || took) && !state.active && S.cur === pid) {
-        if (took && typeof render === 'function') render();
-        else if (typeof refreshAfterChange === 'function') refreshAfterChange();
+      if ((changed || took) && !state.active) {
+        const qsForm = $('#qsRoot .qs-composer');
+        if (S.quickStart || qsForm) {
+          if (qsForm && typeof syncComposer === 'function') syncComposer(qsForm);
+          if (typeof refreshQuickStart === 'function') refreshQuickStart();
+        } else if (S.cur === pid) {
+          if (took && typeof render === 'function') render();
+          else if (typeof refreshAfterChange === 'function') refreshAfterChange();
+        }
       }
       if (typeof renderRail === 'function') renderRail();
     }).catch(() => {});
@@ -465,6 +606,7 @@
   function settingsTabForHash(hash) {
     const h = String(hash || '');
     if (h === '#settings/canvas') return 'canvas';
+    if (h === '#settings/shortcuts') return 'shortcuts';
     if (h === '#settings/general') return 'general';
     if (h === '#agents/canvas') return 'canvas-ai';
     if (h === '#agents/apps' || h === '#agents/mcp' || h === '#settings/apps' || h === '#settings/mcp') return 'apps';
@@ -490,6 +632,7 @@
     if (pushed) history.back();
     else history.replaceState({ canvasTarget:state.target }, '', h);
     document.title = `${state.target.title || 'Canvas'} · PenEcho`;
+    if (!pushed && typeof hostedAddress === 'function') hostedAddress();
     postToFrame({ action:'sync-settings' });
     syncChrome();
     syncMenu();
@@ -509,8 +652,19 @@
       await open(url.href, { pushHistory:true });
       return;
     }
-    const hash = url.hash || '';
-    // Settings / Agents / Providers / Archived open as an instant modal over the live Canvas.
+    const isHosted = typeof HOSTED !== 'undefined' && Boolean(HOSTED);
+    const linesPathMatch = isHosted ? /^\/lines\/([^/]+)\/?$/.exec(url.pathname) : null;
+    if (isHosted && !linesPathMatch && !['/projects.html', '/canvas/projects.html', '/'].includes(url.pathname)) {
+      if (!await close({ skipSave:true, refresh:false })) return;
+      if (typeof hostedGo === 'function') hostedGo(url.pathname + url.search + url.hash);
+      else location.assign(url.href);
+      return;
+    }
+    const rawHash = url.hash || '';
+    const hash = linesPathMatch && typeof hostedHash === 'function'
+      ? `#${hostedHash(rawHash, decodeURIComponent(linesPathMatch[1]))}`
+      : rawHash;
+    // Settings / Agents / Providers / Archived open as an instant modal over the live Canvas (both locally and on Cloud).
     if (state.active && typeof outsidePage === 'function' && outsidePage(hash) && typeof parseShelfPage === 'function' && typeof SETTINGS_PAGES !== 'undefined' && SETTINGS_PAGES.has(parseShelfPage(hash))) {
       openSettingsOverCanvas(hash);
       return;
@@ -518,14 +672,35 @@
     if (!await close({ skipSave:true, refresh:true })) return;
     if (hash === '#new') {
       S.newPage = true;
+      S.quickStart = false;
       S.shelfPage = false;
       S.hashWrite = '#new';
       history.pushState(null, '', '#new');
       if (typeof render === 'function') render();
       return;
     }
+    if (hash && typeof startHash === 'function' && startHash(hash)) {
+      const parsed = typeof parseQuickStartHash === 'function' ? parseQuickStartHash(hash) : { projectId:'' };
+      const nextId = parsed?.projectId || '';
+      if (typeof QS === 'object' && QS) {
+        QS.projectId = nextId;
+        QS.explicitNone = !nextId;
+        QS.branchTarget = null;
+        QS.pendingBranch = null;
+        QS.pendingNone = false;
+        QS.triedProject = '';
+      }
+      S.newPage = false;
+      S.quickStart = true;
+      S.shelfPage = false;
+      S.hashWrite = hash;
+      history.pushState(nextId ? null : { qsNoProject:true }, '', hash);
+      if (typeof render === 'function') render();
+      return;
+    }
     if (hash && typeof outsidePage === 'function' && outsidePage(hash)) {
       S.newPage = false;
+      S.quickStart = false;
       S.shelfPage = typeof parseShelfPage === 'function' ? parseShelfPage(hash) : false;
       S.hashWrite = hash;
       history.pushState(null, '', hash);
@@ -543,6 +718,7 @@
     }
     // Plain /projects.html with no hash: reveal current project home cleanly.
     S.newPage = false;
+    S.quickStart = false;
     S.shelfPage = false;
     if (typeof render === 'function') render();
     if (typeof syncHash === 'function') syncHash(true);
@@ -570,9 +746,14 @@
 
       if (msg.ready) {
         state.booted = true;
+        if (state.pendingPrefetch) {
+          postToFrame({ action:'prefetch', target:state.pendingPrefetch });
+          state.pendingPrefetch = null;
+        }
         const shown = typeof msg.canvas === 'string' ? cacheKey(msg.project, msg.canvas) : state.askedKey;
         // Closed while it was still starting: what it opened is let go of again. Started before anything was asked for, it waits out of sight.
         if (!state.active) {
+          if (state.making) return;
           if (msg.warm) applyShellVisibility(false);
           else postToFrame({ action:'leave', requestId:'' });
           return;
@@ -618,6 +799,14 @@
         return;
       }
 
+      if (msg.historyGo === -1 || msg.historyGo === 1) {
+        const dir = msg.historyGo;
+        const avail = historyAvailability();
+        if (dir < 0 ? !avail.canGoBack : !avail.canGoForward) return;
+        void close().then(closed => { if (closed) history.go(dir); });
+        return;
+      }
+
       if (typeof msg.openSettings === 'string' && msg.openSettings) {
         openSettingsOverCanvas(msg.openSettings);
         return;
@@ -625,6 +814,18 @@
 
       if (msg.open && typeof msg.open === 'object') {
         void open(msg.open, { pushHistory:true });
+        return;
+      }
+
+      // The Canvas page's New canvas is the sidebar's + of My Canvases (canvases.js).
+      if (msg.newCanvas === true) {
+        if (typeof ACT === 'object' && typeof ACT['my-new-canvas'] === 'function') void ACT['my-new-canvas'](null);
+        return;
+      }
+
+      // Let go of without being saved where it was, such as when another window saved it first: where the work is now. You still go where you were going.
+      if (typeof msg.unsaved === 'string' && msg.unsaved) {
+        if (typeof toast === 'function') toast(msg.unsaved);
         return;
       }
 
@@ -664,6 +865,8 @@
     canvasHashFor,
     parseCanvasHash,
     open,
+    openNew,
+    prefetch,
     warmSoon,
     pictureSaved,
     openFromHash,
@@ -672,6 +875,7 @@
     openSettingsOverCanvas,
     onSettingsClosed,
     syncChrome,
+    syncHistory,
     syncSettings,
     sendMenuCommand,
     menuState,

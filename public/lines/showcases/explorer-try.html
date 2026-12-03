@@ -1,0 +1,795 @@
+<!doctype html>
+<!-- MIT License · Copyright (c) 2026 PenEcho · Visual Explorer showcase -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="license" content="MIT">
+<title>Photosynthesis — From Photons &amp; CO2 to Glucose</title>
+<style>
+  :root{
+    --paper:#f8f9fb; --card:#fff; --ink:#17212b; --slate:#3f4d5a; --muted:#526071; --faint:#64748b;
+    --rule:#dde3e9; --rule2:#edf1f4;
+    --blue:#245fa8; --blue-soft:#f3f8fd; --blue-line:#b9d2ed;
+    --orange:#b9610c; --orange-soft:#fff8ee; --orange-line:#efc796;
+    --teal:#0f766e; --teal-soft:#effaf7; --teal-line:#a7d9d1;
+    --green:#26703b; --green-soft:#f3faf4; --green-line:#b9d9bf;
+    --purple:#6d3a9e; --purple-soft:#faf6ff; --purple-line:#d8c7ec;
+    --mono:ui-monospace,monospace;
+    --sans:ui-sans-serif,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper)}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  button,input{font:inherit;color:inherit}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .page{
+    width:100%;max-width:1280px;margin:0 auto;padding:12px 18px;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+  /* ---------- masthead ---------- */
+  .masthead{
+    display:flex;align-items:center;justify-content:space-between;gap:22px;
+    min-height:74px;padding-bottom:7px;border-bottom:1px solid #cfd8e0;
+  }
+  .title-block{min-width:0}
+  .eyebrow{
+    display:flex;align-items:center;gap:7px;margin:0 0 5px;
+    font:700 8.2px/1.1 var(--mono);letter-spacing:.135em;color:var(--blue);
+  }
+  .eyebrow::before{content:"";width:18px;height:1px;background:var(--blue)}
+  h1{
+    margin:0;font-size:clamp(24px,2.35vw,30px);line-height:1.04;letter-spacing:-.032em;
+    font-weight:760;color:#111b24;white-space:nowrap;
+  }
+  .subtitle{margin:5px 0 0;font-size:10.5px;line-height:1.4;color:var(--muted);max-width:700px}
+  .facts{
+    flex:0 0 448px;display:grid;grid-template-columns:1fr;
+    border:1px solid var(--rule);border-radius:9px;background:var(--card);overflow:hidden;
+  }
+  .fact{
+    display:grid;grid-template-columns:82px minmax(0,1fr);align-items:baseline;gap:4px;
+    padding:3px 9px;min-width:0;
+  }
+  .fact + .fact{border-top:1px solid var(--rule2)}
+  .fact-label{
+    display:block;font:700 6.5px/1.2 var(--mono);letter-spacing:.1em;
+    color:var(--faint);white-space:nowrap;
+  }
+  .fact-value{
+    display:block;font-size:9px;line-height:1.25;font-weight:650;color:var(--slate);
+    white-space:nowrap;overflow:visible;
+  }
+  .fact-value.mono{font-family:var(--mono);font-size:8.6px;font-weight:610;letter-spacing:-.02em;color:#1e3a5f}
+  .fact-value em{font-style:normal;color:var(--faint);font-size:8px;font-weight:500}
+  /* ---------- cards and section heads ---------- */
+  .card{background:var(--card);border:1px solid var(--rule);border-radius:10px}
+  .overview{padding:7px 10px 5px;min-width:0}
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:25px}
+  .headline{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+  .headline h2{margin:0;font-size:12.5px;line-height:1.1;letter-spacing:-.012em;font-weight:720}
+  .level{
+    font:700 7px/1.2 var(--mono);letter-spacing:.12em;color:var(--blue);
+    padding:3px 5px;background:#eef5fc;border:1px solid #d3e4f4;border-radius:3px;white-space:nowrap;
+  }
+  .hint{
+    margin-left:auto;font-size:7.6px;line-height:1.2;color:var(--faint);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .legend{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+  .legend span{display:inline-flex;align-items:center;gap:3px;font-size:6.9px;line-height:1;color:var(--muted);white-space:nowrap}
+  .legend i{width:6px;height:6px;border-radius:2px;display:inline-block;border:1px solid transparent}
+  .legend .l-blue{background:#eaf3fc;border-color:var(--blue-line)}
+  .legend .l-orange{background:#fff2df;border-color:var(--orange-line)}
+  .legend .l-teal{background:#e5f7f3;border-color:var(--teal-line)}
+  .legend .l-green{background:#eaf6ec;border-color:var(--green-line)}
+  .legend .l-purple{background:#f4ecfd;border-color:var(--purple-line)}
+  .map-scroll{min-width:0}
+  .stage-map{display:block;width:100%;height:136px;overflow:visible}
+  .stage-map text{font-family:var(--sans)}
+  .stage{cursor:pointer}
+  .stage .stage-fill{transition:stroke-width .15s,opacity .15s}
+  .stage:hover .stage-fill{stroke-width:2}
+  .stage:focus{outline:none}
+  .stage:focus-visible .stage-fill{stroke-width:2.6;stroke:var(--ink)}
+  .stage.is-active .stage-fill{stroke-width:2.6}
+  body[data-focus="thylakoid"] .stage-2{opacity:.5}
+  body[data-focus="stroma"] .stage-1{opacity:.5}
+  /* ---------- detailed panels ---------- */
+  .panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
+  .panel{
+    position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;
+    background:var(--card);border:1px solid var(--rule);border-radius:10px;
+    transition:border-color .18s,background .18s;
+  }
+  .panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);z-index:1}
+  .panel-a{--accent:var(--orange);--accent-soft:var(--orange-soft)}
+  .panel-b{--accent:var(--green);--accent-soft:var(--green-soft)}
+  .panel-c{--accent:var(--purple);--accent-soft:var(--purple-soft)}
+  .panel.linked-active{border-color:var(--accent);background:var(--accent-soft)}
+  .panel.linked-active::before{width:5px}
+  .panel-head{
+    min-height:43px;display:grid;grid-template-columns:23px minmax(0,1fr) auto;align-items:center;
+    gap:7px;padding:7px 9px 6px 12px;border-bottom:1px solid var(--rule2);background:#fff;
+  }
+  .panel.linked-active .panel-head{background:var(--accent-soft)}
+  .panel-letter{
+    width:23px;height:23px;border-radius:5px;display:grid;place-items:center;
+    font:750 10px/1 var(--mono);color:var(--accent);background:var(--accent-soft);
+    border:1px solid var(--accent);align-self:start;margin-top:1px;
+  }
+  .panel-title{min-width:0}
+  .panel-title h3{margin:0;font-size:11.6px;line-height:1.13;letter-spacing:-.014em;font-weight:730;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .panel-title p{margin:3px 0 0;font-size:7.3px;line-height:1.15;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .panel-tag{
+    align-self:start;margin-top:2px;font:700 6.3px/1.2 var(--mono);letter-spacing:.08em;
+    color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent);
+    border-radius:3px;padding:2px 4px;white-space:nowrap;opacity:.8;
+  }
+  .panel-body{padding:8px 10px 9px;display:flex;flex-direction:column;flex:1;min-height:0}
+  .diagram{display:block;width:100%;height:auto;min-height:0}
+  .panel-foot{
+    margin:auto 0 0;padding-top:7px;border-top:1px solid var(--rule2);
+    font-size:7.2px;line-height:1.4;color:var(--muted);
+  }
+  .panel-foot b{font-weight:700;color:var(--slate)}
+  /* ---------- panel C controls ---------- */
+  .controls{display:flex;flex-direction:column;gap:3px}
+  .slider-row{display:flex;flex-direction:column;gap:1px}
+  .slider-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0}
+  .slider-top label{font-size:8.2px;line-height:1.2;font-weight:650;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .slider-top label span{font-family:var(--mono);font-size:6.4px;font-weight:500;color:var(--faint);margin-left:3px}
+  .slider-top output{font-family:var(--mono);font-size:8.8px;line-height:1;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:11px;margin:0;padding:0;background:transparent;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:#e8edf2;border:1px solid #dfe6ec}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-5px;border-radius:50%;
+    background:#fff;border:2px solid var(--purple);box-shadow:0 0 0 2px #f3edfb;
+  }
+  input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:#e8edf2;border:1px solid #dfe6ec}
+  input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--purple)}
+  .temp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:1px}
+  .temp-row > span{font-size:8.2px;font-weight:650;color:var(--slate)}
+  .seg{display:flex;gap:2px;padding:2px;background:#f2f0f7;border:1px solid var(--rule);border-radius:6px}
+  .seg button{
+    border:1px solid transparent;background:transparent;border-radius:4px;padding:2px 7px;
+    font:650 7.3px/1.2 var(--mono);color:var(--muted);cursor:pointer;
+  }
+  .seg button:hover{color:var(--ink)}
+  .seg button.active{background:#fff;border-color:var(--purple-line);color:var(--purple);box-shadow:0 0 0 1px rgba(109,58,158,.05)}
+  .chart-wrap{margin-top:2px}
+  .rate-chart{display:block;width:100%;height:102px;overflow:visible}
+  .axis{font-family:var(--mono);font-size:6.8px;fill:#64748b;font-variant-numeric:tabular-nums}
+  .chart-label{font-family:var(--mono);font-size:6.4px;fill:#526071;letter-spacing:.02em}
+  .model-status{
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:6px;
+    margin-top:3px;padding-top:4px;border-top:1px solid var(--rule2);
+  }
+  .limit-badge{
+    display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:3px;
+    font:700 7.4px/1.1 var(--mono);white-space:nowrap;
+    color:var(--blue);background:var(--blue-soft);border:1px solid var(--blue-line);
+  }
+  .limit-badge::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor}
+  .limit-badge.light{color:var(--orange);background:var(--orange-soft);border-color:var(--orange-line)}
+  .limit-badge.co2{color:var(--blue);background:var(--blue-soft);border-color:var(--blue-line)}
+  .limit-badge.thermal{color:var(--purple);background:var(--purple-soft);border-color:var(--purple-line)}
+  .rate-read{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:0;flex:0 0 auto}
+  .rate-read span{font-size:6.1px;line-height:1;color:var(--faint);white-space:nowrap;text-transform:uppercase;letter-spacing:.05em}
+  .rate-read b{font-family:var(--mono);font-size:9.5px;line-height:1.05;font-weight:720;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .model-note{margin:3px 0 0;font-size:6.3px;line-height:1.25;color:var(--faint)}
+  /* ---------- comparison strip ---------- */
+  .comparison{padding:7px 10px 8px;min-width:0}
+  .comparison-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
+  .comparison-head .headline{gap:7px}
+  .comparison-head h2{font-size:11.5px}
+  .comparison-note{font-size:7.2px;color:var(--faint);white-space:nowrap}
+  .table-scroll{width:100%;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:720px}
+  th,td{text-align:left;vertical-align:top}
+  thead th{
+    padding:3px 7px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+    font:700 7.4px/1.15 var(--mono);letter-spacing:.05em;color:var(--slate);background:#f8fafc;
+  }
+  thead th:first-child{width:16%;color:var(--faint);font-weight:600;letter-spacing:.08em}
+  thead th span{display:block;margin-top:1px;font-family:var(--sans);font-size:6.8px;font-weight:500;letter-spacing:0;color:var(--faint)}
+  thead .c3 i,thead .c4 i,thead .cam i{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:4px}
+  thead .c3 i{background:var(--green)} thead .c4 i{background:var(--orange)} thead .cam i{background:var(--purple)}
+  tbody th{
+    padding:3px 7px;border-bottom:1px solid var(--rule2);font-size:7.6px;line-height:1.22;
+    font-weight:650;color:var(--slate);background:#fcfdfe;
+  }
+  tbody td{
+    padding:3px 7px;border-bottom:1px solid var(--rule2);font-size:7.5px;line-height:1.22;color:var(--muted);
+  }
+  tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+  tbody td b{font-weight:700;color:var(--slate)}
+  /* ---------- responsive ---------- */
+  @media (max-width:1120px){
+    .page{padding:8px 12px;gap:7px}
+    .masthead{min-height:0;gap:12px;padding-bottom:5px}
+    h1{font-size:21px}
+    .subtitle{font-size:9.6px;margin-top:3px}
+    .facts{flex:0 0 356px}
+    .fact{grid-template-columns:70px minmax(0,1fr);padding:2px 7px}
+    .overview{padding:5px 8px 4px}
+    .stage-map{height:112px}
+    .panels{gap:8px}
+    .panel-head{min-height:36px;padding:5px 7px 5px 10px}
+    .panel-title h3{font-size:10.4px}
+    .panel-body{padding:6px 8px 7px}
+    .rate-chart{height:88px}
+    .comparison{padding:5px 8px 6px}
+    table{min-width:0}
+  }
+  @media (max-width:860px){
+    .masthead{flex-wrap:wrap;gap:9px}
+    .facts{flex:1 1 100%;grid-template-columns:1.7fr 1fr 1.1fr}
+    .fact + .fact{border-top:0;border-left:1px solid var(--rule2)}
+    .panels{grid-template-columns:1fr}
+    .panel-body{width:100%;max-width:600px;margin:0 auto}
+    .panel-foot{max-width:600px}
+    .panel-head{max-width:none}
+    .comparison-note{white-space:normal;text-align:right}
+    table{min-width:720px}
+  }
+  @media (max-width:760px){
+    .map-scroll{overflow-x:auto;padding-bottom:3px}
+    .stage-map{min-width:940px;height:auto}
+  }
+  @media (max-width:700px){
+    .page{padding:10px;gap:9px}
+    h1{font-size:23px;white-space:normal;line-height:1.08}
+    .subtitle{font-size:9.8px}
+    .facts{grid-template-columns:1fr;flex-basis:auto}
+    .fact + .fact{border-left:0;border-top:1px solid var(--rule2)}
+    .fact{padding:6px 9px}
+    .fact-label{margin-bottom:2px}
+    .section-head{align-items:flex-start;flex-wrap:wrap;gap:5px}
+    .headline{white-space:normal}
+    .legend{flex-wrap:wrap;gap:6px 9px;flex:1 1 100%;padding-top:2px}
+    .hint{margin-left:0;white-space:normal;flex:1 1 100%}
+    .comparison-head{display:block}
+    .comparison-note{text-align:left;margin-top:3px}
+    .panel-head{grid-template-columns:23px minmax(0,1fr)}
+    .panel-tag{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <div class="title-block">
+      <p class="eyebrow">VISUAL EXPLORER · INTERACTIVE SCIENTIFIC MODEL</p>
+      <h1>Photosynthesis: Light Reactions to Glucose</h1>
+      <p class="subtitle">Photons and water drive electron transport; ATP and NADPH then power CO₂ fixation into glucose inside the chloroplast.</p>
+    </div>
+    <aside class="facts" aria-label="Key facts">
+      <div class="fact">
+        <span class="fact-label">EQUATION</span>
+        <span class="fact-value mono" aria-label="6 CO2 + 6 H2O -> C6H12O6 + 6 O2">6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂</span>
+      </div>
+      <div class="fact">
+        <span class="fact-label">ENERGY BUDGET</span>
+        <span class="fact-value">18 ATP + 12 NADPH <em>/ hexose</em></span>
+      </div>
+      <div class="fact">
+        <span class="fact-label">SITE</span>
+        <span class="fact-value">Thylakoid &amp; Stroma <em>· chloroplast</em></span>
+      </div>
+    </aside>
+  </header>
+
+  <section class="card overview" aria-labelledby="overviewTitle">
+    <div class="section-head">
+      <div class="headline">
+        <span class="level">LEVEL 1 · GLOBAL OVERVIEW</span>
+        <h2 id="overviewTitle">Coupled chloroplast system</h2>
+      </div>
+      <span class="hint" id="focusHint" aria-live="polite">Click a stage to trace linked panels · Esc resets</span>
+      <div class="legend" aria-label="Semantic colour key">
+        <span><i class="l-blue"></i>Inputs</span>
+        <span><i class="l-orange"></i>Excitation</span>
+        <span><i class="l-teal"></i>Carriers</span>
+        <span><i class="l-green"></i>Carbon</span>
+        <span><i class="l-purple"></i>Limits</span>
+      </div>
+    </div>
+
+    <div class="map-scroll">
+      <svg class="stage-map" viewBox="0 0 1200 146" role="group" aria-label="Chloroplast overview: thylakoid light reactions produce ATP and NADPH, which power the stroma Calvin cycle; ADP, Pi and NADP+ return.">
+        <defs>
+          <marker id="arr-blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#245fa8"/>
+          </marker>
+          <marker id="arr-teal" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/>
+          </marker>
+          <marker id="arr-green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#26703b"/>
+          </marker>
+        </defs>
+
+        <rect x="96" y="7" width="1004" height="131" rx="14" fill="#fbfdfb" stroke="#c9dccd"/>
+        <rect x="101" y="12" width="994" height="121" rx="10" fill="none" stroke="#e0ebe1" stroke-dasharray="2 3"/>
+        <text x="112" y="20" font-size="6.5" font-weight="700" letter-spacing=".12em" fill="#708d73">CHLOROPLAST · DOUBLE MEMBRANE</text>
+
+        <rect x="5" y="35" width="82" height="80" rx="8" fill="#f3f8fd" stroke="#b9d2ed"/>
+        <text x="16" y="49" font-size="6.2" font-weight="700" letter-spacing=".11em" fill="#245fa8">INPUTS</text>
+        <text x="16" y="69" font-size="11.2" font-weight="700" fill="#17212b">Photons</text>
+        <text x="16" y="87" font-size="11.2" font-weight="700" fill="#17212b">H₂O</text>
+        <text x="16" y="101" font-size="6.5" fill="#66737f">light + water</text>
+        <line x1="87" y1="75" x2="117" y2="75" stroke="#245fa8" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+
+        <g class="stage stage-1" data-stage="thylakoid" tabindex="0" role="button" aria-pressed="false" aria-label="Stage 1: Thylakoid light reactions. Select to highlight Panel A.">
+          <rect class="stage-fill" x="120" y="33" width="306" height="84" rx="9" fill="#fff8ee" stroke="#e3aa65"/>
+          <rect x="120" y="33" width="4" height="84" rx="2" fill="#b9610c"/>
+          <text x="134" y="50" font-size="6.6" font-weight="700" letter-spacing=".1em" fill="#b9610c">STAGE 1 · LIGHT REACTIONS</text>
+          <text x="134" y="67" font-size="12.2" font-weight="720" fill="#17212b">Thylakoid Light Reactions</text>
+          <rect x="134" y="74" width="126" height="17" rx="4" fill="#fff" stroke="#efc796"/>
+          <text x="140" y="85.5" font-size="7.5" font-weight="600" fill="#8b4709">H₂O → O₂ + 4H⁺</text>
+          <rect x="266" y="74" width="146" height="17" rx="4" fill="#fff" stroke="#efc796"/>
+          <text x="272" y="85.5" font-size="7.1" fill="#8b4709">PSII · PQ · Cyt b6f · PSI</text>
+          <text x="134" y="106" font-size="6.9" fill="#8b5a24">Photolysis · electron transport · photophosphorylation</text>
+        </g>
+
+        <rect x="346" y="4" width="78" height="17" rx="5" fill="#f3f8fd" stroke="#b9d2ed"/>
+        <text x="385" y="15.5" text-anchor="middle" font-size="7.3" font-weight="650" fill="#245fa8">O₂ out ↑</text>
+        <line x1="385" y1="33" x2="385" y2="23" stroke="#245fa8" stroke-width="1.3" marker-end="url(#arr-blue)"/>
+
+        <rect x="462" y="42" width="114" height="68" rx="9" fill="#effaf7" stroke="#a7d9d1"/>
+        <text x="474" y="56" font-size="6.1" font-weight="700" letter-spacing=".1em" fill="#0f766e">ENERGY CARRIERS</text>
+        <rect x="472" y="61" width="94" height="16" rx="3" fill="#fff" stroke="#a7d9d1"/>
+        <text x="478" y="72" font-size="7.1" font-weight="650" fill="#0f766e">ATP · 18 / hexose</text>
+        <rect x="472" y="81" width="94" height="16" rx="3" fill="#fff" stroke="#a7d9d1"/>
+        <text x="478" y="92" font-size="7.1" font-weight="650" fill="#0f766e">NADPH · 12 / hexose</text>
+        <text x="519" y="105" text-anchor="middle" font-size="6.2" fill="#5d8e87">made in thylakoid</text>
+        <line x1="428" y1="75" x2="459" y2="75" stroke="#0f766e" stroke-width="1.5" marker-end="url(#arr-teal)"/>
+        <line x1="578" y1="75" x2="609" y2="75" stroke="#0f766e" stroke-width="1.5" marker-end="url(#arr-teal)"/>
+
+        <g class="stage stage-2" data-stage="stroma" tabindex="0" role="button" aria-pressed="false" aria-label="Stage 2: Stroma Calvin cycle. Select to highlight Panels B and C.">
+          <rect class="stage-fill" x="612" y="33" width="300" height="84" rx="9" fill="#f3faf4" stroke="#9dceaa"/>
+          <rect x="612" y="33" width="4" height="84" rx="2" fill="#26703b"/>
+          <text x="628" y="50" font-size="6.6" font-weight="700" letter-spacing=".1em" fill="#26703b">STAGE 2 · CARBON FIXATION</text>
+          <text x="628" y="67" font-size="12.2" font-weight="720" fill="#17212b">Stroma Calvin Cycle</text>
+          <rect x="628" y="74" width="152" height="17" rx="4" fill="#fff" stroke="#b9d9bf"/>
+          <text x="634" y="85.5" font-size="7.1" font-weight="600" fill="#27643a">3 CO₂ + 9 ATP + 6 NADPH</text>
+          <rect x="788" y="74" width="108" height="17" rx="4" fill="#fff" stroke="#b9d9bf"/>
+          <text x="794" y="85.5" font-size="7.1" fill="#27643a">→ 1 G3P (net)</text>
+          <text x="628" y="106" font-size="6.9" fill="#4f7657">RuBisCO · reduction · RuBP regeneration</text>
+        </g>
+
+        <rect x="752" y="4" width="78" height="17" rx="5" fill="#f3f8fd" stroke="#b9d2ed"/>
+        <text x="791" y="15.5" text-anchor="middle" font-size="7.3" font-weight="650" fill="#245fa8">CO₂ in ↓</text>
+        <line x1="791" y1="21" x2="791" y2="31" stroke="#245fa8" stroke-width="1.3" marker-end="url(#arr-blue)"/>
+
+        <line x1="914" y1="75" x2="943" y2="75" stroke="#26703b" stroke-width="1.5" marker-end="url(#arr-green)"/>
+        <rect x="946" y="40" width="146" height="70" rx="9" fill="#f3faf4" stroke="#9dceaa"/>
+        <text x="960" y="55" font-size="6.2" font-weight="700" letter-spacing=".11em" fill="#26703b">OUTPUT</text>
+        <text x="960" y="72" font-size="11.4" font-weight="720" fill="#17212b">G3P → Glucose</text>
+        <text x="960" y="87" font-size="8.1" font-weight="650" fill="#27643a">C₆H₁₂O₆ · 6 O₂</text>
+        <text x="960" y="100" font-size="6.4" fill="#5b7c62">export · storage · growth</text>
+
+        <path d="M 760 117 L 760 130 Q 760 134 754 134 L 278 134 Q 272 134 272 128 L 272 119" fill="none" stroke="#0f766e" stroke-width="1.25" stroke-dasharray="3 2.4" marker-end="url(#arr-teal)"/>
+        <rect x="430" y="122" width="236" height="16" rx="3" fill="#fff"/>
+        <text x="548" y="133.2" text-anchor="middle" font-size="6.8" font-weight="600" fill="#0f766e">ADP + Pi + NADP⁺ return to thylakoid</text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="panels" aria-label="Detailed analytical panels">
+    <article class="panel panel-a" id="panelA" data-linked="thylakoid">
+      <div class="panel-head">
+        <span class="panel-letter">A</span>
+        <div class="panel-title">
+          <h3>Z-Scheme Electron Transport</h3>
+          <p>Photosystem excitation feeds a linear electron chain</p>
+        </div>
+        <span class="panel-tag">THYLAKOID</span>
+      </div>
+      <div class="panel-body">
+        <svg class="diagram" viewBox="0 0 396 166" role="img" aria-label="Z-scheme: water splitting at PSII, electron flow through PQ, cytochrome b6f and PC to PSI, then ferredoxin and NADPH; the proton gradient drives ATP synthase.">
+          <defs>
+            <marker id="e-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#b9610c"/>
+            </marker>
+            <marker id="axis-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#64748b"/>
+            </marker>
+          </defs>
+          <line x1="20" y1="136" x2="20" y2="25" stroke="#64748b" stroke-width="1" marker-end="url(#axis-arrow)"/>
+          <text x="6" y="16" font-size="6.8" fill="#526071">e⁻ energy</text>
+
+          <path d="M 43 134 C 55 119 67 101 78 88" fill="none" stroke="#b9610c" stroke-width="1.6" marker-end="url(#e-arrow)"/>
+          <path d="M 94 82 L 118 98" fill="none" stroke="#b9610c" stroke-width="1.6" marker-end="url(#e-arrow)"/>
+          <path d="M 136 106 L 158 113" fill="none" stroke="#b9610c" stroke-width="1.6" marker-end="url(#e-arrow)"/>
+          <path d="M 181 116 L 200 103" fill="none" stroke="#b9610c" stroke-width="1.6" marker-end="url(#e-arrow)"/>
+          <path d="M 221 96 L 243 67" fill="none" stroke="#b9610c" stroke-width="1.6" marker-end="url(#e-arrow)"/>
+          <path d="M 260 58 L 288 80" fill="none" stroke="#b9610c" stroke-width="1.6" marker-end="url(#e-arrow)"/>
+          <path d="M 307 90 L 329 103" fill="none" stroke="#b9610c" stroke-width="1.6" marker-end="url(#e-arrow)"/>
+
+          <text x="5" y="143" font-size="9" font-weight="700" fill="#17212b">H₂O</text>
+          <text x="5" y="153" font-size="6.6" fill="#526071">O₂ + 4H⁺ + 4e⁻</text>
+          <text x="48" y="66" font-size="9" font-weight="700" fill="#8b4709">PSII</text>
+          <text x="44" y="76" font-size="6.8" fill="#8a5a24">680 nm</text>
+          <circle cx="87" cy="82" r="4.2" fill="#fff" stroke="#b9610c" stroke-width="1.8"/>
+          <text x="129" y="92" text-anchor="middle" font-size="7.8" font-weight="700" fill="#8b4709">PQ</text>
+          <circle cx="128" cy="103" r="3.4" fill="#fff" stroke="#b9610c" stroke-width="1.6"/>
+          <text x="167" y="105" text-anchor="middle" font-size="7.8" font-weight="700" fill="#8b4709">Cyt b6f</text>
+          <circle cx="172" cy="118" r="3.4" fill="#fff" stroke="#b9610c" stroke-width="1.6"/>
+          <text x="172" y="131" text-anchor="middle" font-size="6.6" fill="#8a5a24">H⁺ pump</text>
+          <text x="208" y="90" text-anchor="middle" font-size="7.8" font-weight="700" fill="#8b4709">PC</text>
+          <circle cx="212" cy="99" r="3.4" fill="#fff" stroke="#b9610c" stroke-width="1.6"/>
+          <text x="230" y="40" font-size="9" font-weight="700" fill="#8b4709">PSI</text>
+          <text x="222" y="49" font-size="6.8" fill="#8a5a24">700 nm</text>
+          <circle cx="252" cy="56" r="4.2" fill="#fff" stroke="#b9610c" stroke-width="1.8"/>
+          <text x="301" y="76" text-anchor="middle" font-size="7.8" font-weight="700" fill="#8b4709">Fd</text>
+          <text x="299" y="101" text-anchor="middle" font-size="6.4" fill="#8a5a24">ferredoxin</text>
+          <circle cx="300" cy="86" r="3.4" fill="#fff" stroke="#b9610c" stroke-width="1.6"/>
+          <rect x="329" y="103" width="59" height="18" rx="4" fill="#effaf7" stroke="#a7d9d1"/>
+          <text x="358" y="115" text-anchor="middle" font-size="7.4" font-weight="700" fill="#0f766e">NADPH</text>
+
+          <path d="M 99 45 L 91 72" fill="none" stroke="#b9610c" stroke-width="1.2" stroke-dasharray="2 2" marker-end="url(#e-arrow)"/>
+          <text x="98" y="41" font-size="7.2" font-weight="700" fill="#b9610c">hν</text>
+          <path d="M 265 22 L 256 48" fill="none" stroke="#b9610c" stroke-width="1.2" stroke-dasharray="2 2" marker-end="url(#e-arrow)"/>
+          <text x="269" y="20" font-size="7.2" font-weight="700" fill="#b9610c">hν</text>
+
+          <rect x="216" y="138" width="172" height="21" rx="5" fill="#effaf7" stroke="#a7d9d1"/>
+          <text x="302" y="152" text-anchor="middle" font-size="7.2" font-weight="650" fill="#0f766e">H⁺ gradient → ATP synthase → ATP</text>
+        </svg>
+        <p class="panel-foot"><b>Redox logic:</b> P680 and P700 are photoexcited reaction centres. Water is the electron donor; NADP⁺ is the terminal acceptor.</p>
+      </div>
+    </article>
+
+    <article class="panel panel-b" id="panelB" data-linked="stroma">
+      <div class="panel-head">
+        <span class="panel-letter">B</span>
+        <div class="panel-title">
+          <h3>Calvin Cycle Carbon Accounting</h3>
+          <p>Three phases per three CO₂ fixed</p>
+        </div>
+        <span class="panel-tag">STROMA</span>
+      </div>
+      <div class="panel-body">
+        <svg class="diagram" viewBox="0 0 396 166" role="img" aria-label="Calvin cycle: three RuBP plus three CO2 form six 3-PGA; six ATP and six NADPH yield six G3P, one exported; five G3P plus three ATP regenerate three RuBP. Costs: nine ATP and six NADPH per three CO2; eighteen ATP and twelve NADPH per glucose.">
+          <defs>
+            <marker id="c-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#26703b"/>
+            </marker>
+          </defs>
+
+          <rect x="4" y="6" width="122" height="86" rx="7" fill="#fff8ee" stroke="#efc796"/>
+          <text x="13" y="20" font-size="6.4" font-weight="700" letter-spacing=".07em" fill="#b9610c">1 · FIXATION</text>
+          <text x="13" y="33" font-size="7.2" font-weight="700" fill="#17212b">RuBisCO carboxylation</text>
+          <text x="13" y="45" font-size="7" fill="#5d4932">3 RuBP (5C)</text>
+          <text x="13" y="56" font-size="7" fill="#5d4932">+ 3 CO₂ (1C)</text>
+          <text x="13" y="70" font-size="7.1" font-weight="650" fill="#8b4709">→ 6 3-PGA (3C)</text>
+          <text x="13" y="83" font-size="6.1" fill="#8a5a24">3×5C + 3×1C = 18C</text>
+
+          <rect x="137" y="6" width="122" height="86" rx="7" fill="#f3faf4" stroke="#b9d9bf"/>
+          <text x="146" y="20" font-size="6.4" font-weight="700" letter-spacing=".07em" fill="#26703b">2 · REDUCTION</text>
+          <text x="146" y="33" font-size="7.2" font-weight="700" fill="#17212b">ATP + NADPH spend</text>
+          <text x="146" y="45" font-size="7" fill="#3d5c44">6 ATP + 6 NADPH</text>
+          <text x="146" y="56" font-size="7" fill="#3d5c44">6 3-PGA → 6 G3P</text>
+          <text x="146" y="70" font-size="7.1" font-weight="650" fill="#26703b">1 G3P exported</text>
+          <text x="146" y="83" font-size="6.1" fill="#5b7c62">6×3C = 18C</text>
+
+          <rect x="270" y="6" width="122" height="86" rx="7" fill="#effaf7" stroke="#a7d9d1"/>
+          <text x="279" y="20" font-size="6.4" font-weight="700" letter-spacing=".07em" fill="#0f766e">3 · REGENERATION</text>
+          <text x="279" y="33" font-size="7.2" font-weight="700" fill="#17212b">RuBP pool rebuilt</text>
+          <text x="279" y="45" font-size="7" fill="#355e59">5 G3P (15C)</text>
+          <text x="279" y="56" font-size="7" fill="#355e59">+ 3 ATP</text>
+          <text x="279" y="70" font-size="7.1" font-weight="650" fill="#0f766e">→ 3 RuBP (15C)</text>
+          <text x="279" y="83" font-size="6.1" fill="#5d8e87">carbon skeleton return</text>
+
+          <line x1="127" y1="40" x2="134" y2="40" stroke="#26703b" stroke-width="1.5" marker-end="url(#c-arrow)"/>
+          <line x1="260" y1="40" x2="267" y2="40" stroke="#26703b" stroke-width="1.5" marker-end="url(#c-arrow)"/>
+          <path d="M 331 92 L 331 108 Q 331 112 325 112 L 73 112 Q 67 112 67 106 L 67 94" fill="none" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="3 2.2" marker-end="url(#c-arrow)"/>
+          <rect x="111" y="103" width="173" height="16" rx="3" fill="#fff"/>
+          <text x="198" y="114.2" text-anchor="middle" font-size="6.9" font-weight="600" fill="#0f766e">5 G3P + 3 ATP → 3 RuBP</text>
+
+          <rect x="4" y="126" width="388" height="36" rx="6" fill="#f3faf4" stroke="#b9d9bf"/>
+          <text x="14" y="140" font-size="7.3" font-weight="650" fill="#26703b">Per 3 CO₂: 9 ATP + 6 NADPH → 1 G3P (net)</text>
+          <text x="14" y="153" font-size="7.6" font-weight="700" fill="#17212b">Per glucose: 2 G3P ⇒ 6 CO₂ + 18 ATP + 12 NADPH</text>
+        </svg>
+        <p class="panel-foot"><b>Carbon check:</b> 3×5C RuBP + 3×1C CO₂ = 18C, conserved through 6×3C 3-PGA and 6×3C G3P. Five G3P return 15C to the RuBP pool.</p>
+      </div>
+    </article>
+
+    <article class="panel panel-c" id="panelC" data-linked="stroma">
+      <div class="panel-head">
+        <span class="panel-letter">C</span>
+        <div class="panel-title">
+          <h3>Interactive Limiting Factors Model</h3>
+          <p>Blackman / Michaelis–Menten · normalized model</p>
+        </div>
+        <span class="panel-tag">REGULATION</span>
+      </div>
+      <div class="panel-body">
+        <div class="controls">
+          <div class="slider-row">
+            <div class="slider-top">
+              <label for="ppfd">Light intensity <span>PPFD 0–1200 µmol m⁻² s⁻¹</span></label>
+              <output id="ppfdOut" for="ppfd">700</output>
+            </div>
+            <input id="ppfd" type="range" min="0" max="1200" step="10" value="700">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top">
+              <label for="co2">CO₂ concentration <span>100–900 ppm</span></label>
+              <output id="co2Out" for="co2">400 ppm</output>
+            </div>
+            <input id="co2" type="range" min="100" max="900" step="10" value="400">
+          </div>
+          <div class="temp-row">
+            <span>Temperature preset</span>
+            <div class="seg" role="group" aria-label="Temperature preset">
+              <button type="button" data-temp="15" aria-pressed="false">15°C</button>
+              <button type="button" data-temp="25" class="active" aria-pressed="true">25°C</button>
+              <button type="button" data-temp="38" aria-pressed="false">38°C</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg class="rate-chart" id="rateChart" viewBox="0 0 380 100" role="img" aria-labelledby="chartTitle chartDesc">
+              <title id="chartTitle">Light-response curve with live operating point</title>
+              <desc id="chartDesc">Relative assimilation against light intensity, capped by CO2 and RuBisCO capacity.</desc>
+              <line x1="32" y1="79" x2="374" y2="79" stroke="#cbd4dc" stroke-width="1"/>
+              <line x1="32" y1="42.5" x2="374" y2="42.5" stroke="#edf1f4" stroke-width="1"/>
+              <line x1="32" y1="6" x2="374" y2="6" stroke="#edf1f4" stroke-width="1"/>
+              <line x1="32" y1="6" x2="32" y2="79" stroke="#cbd4dc" stroke-width="1"/>
+              <text x="27" y="81" text-anchor="end" class="axis">0</text>
+              <text x="27" y="44.5" text-anchor="end" class="axis">50</text>
+              <text x="27" y="8" text-anchor="end" class="axis">100</text>
+              <text x="32" y="91" text-anchor="middle" class="axis">0</text>
+              <text x="117.5" y="91" text-anchor="middle" class="axis">300</text>
+              <text x="203" y="91" text-anchor="middle" class="axis">600</text>
+              <text x="288.5" y="91" text-anchor="middle" class="axis">900</text>
+              <text x="374" y="91" text-anchor="middle" class="axis">1200</text>
+              <text x="36" y="12" class="chart-label">Net assimilation · A (%)</text>
+              <text x="374" y="99" text-anchor="end" class="chart-label">PPFD (µmol m⁻² s⁻¹)</text>
+              <path id="areaPath" d="" fill="#0f766e" fill-opacity=".075"/>
+              <path id="curvePath" d="" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-linecap="round"/>
+              <line id="opLine" x1="0" y1="6" x2="0" y2="79" stroke="#6d3a9e" stroke-width="1" stroke-dasharray="2 2" opacity=".75"/>
+              <circle id="opDot" cx="0" cy="0" r="3.8" fill="#6d3a9e" stroke="#fff" stroke-width="1.5"/>
+              <g id="opTag">
+                <rect id="opTagBg" x="0" y="0" width="30" height="13" rx="3" fill="#17212b"/>
+                <text id="opTagText" x="0" y="0" text-anchor="middle" font-size="6.6" font-weight="700" fill="#fff">57%</text>
+              </g>
+            </svg>
+          </div>
+          <div class="model-status">
+            <span class="limit-badge co2" id="limitBadge">CO2-limited</span>
+            <span class="rate-read"><span>Relative glucose rate</span><b id="glucoseOut">0.57×</b></span>
+            <span class="rate-read"><span>Assimilation</span><b id="rateOut">57%</b></span>
+          </div>
+          <p class="model-note">Enzyme capacity 42 / 100 / 58% at 15 / 25 / 38°C · normalized, not a yield prediction.</p>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="card comparison" aria-labelledby="comparisonTitle">
+    <div class="comparison-head">
+      <div class="headline">
+        <span class="level">LEVEL 3 · PANEL D</span>
+        <h2 id="comparisonTitle">C₃ / C₄ / CAM carbon-fixation strategies</h2>
+      </div>
+      <span class="comparison-note">Concentrating CO₂ around RuBisCO: spatial vs temporal solutions</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Comparison of C3, C4 and CAM photosynthesis by separation strategy, photorespiration, water efficiency and ideal climate.</caption>
+        <thead>
+          <tr>
+            <th scope="col">TRAIT</th>
+            <th scope="col" class="c3"><i></i>C3 <span>Wheat · Rice</span></th>
+            <th scope="col" class="c4"><i></i>C4 <span>Maize · Sugarcane</span></th>
+            <th scope="col" class="cam"><i></i>CAM <span>Succulents</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Spatial/Temporal separation</th>
+            <td>None — direct Calvin cycle in mesophyll</td>
+            <td><b>Spatial</b> — mesophyll → bundle sheath</td>
+            <td><b>Temporal</b> — night malate → day Calvin</td>
+          </tr>
+          <tr>
+            <th scope="row">Photorespiration</th>
+            <td>High — O₂ competes with CO₂</td>
+            <td>Low — CO₂ concentrated at RuBisCO</td>
+            <td>Low — stomata closed by day</td>
+          </tr>
+          <tr>
+            <th scope="row">Water efficiency</th>
+            <td>Low</td>
+            <td>High</td>
+            <td>Very high</td>
+          </tr>
+          <tr>
+            <th scope="row">Ideal climate</th>
+            <td>Temperate, moist, moderate light</td>
+            <td>Hot, high light, seasonal dry</td>
+            <td>Arid, high day temperature</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  (function () {
+    "use strict";
+
+    var stageEls = Array.prototype.slice.call(document.querySelectorAll(".stage"));
+    var focusHint = document.getElementById("focusHint");
+    var defaultHint = "Click a stage to trace linked panels · Esc resets";
+    var focusCopy = {
+      thylakoid: "Stage 1 focused · Panel A highlighted",
+      stroma: "Stage 2 focused · Panels B + C highlighted"
+    };
+
+    function applyStageFocus(stage) {
+      var next = document.body.dataset.focus === stage ? "" : stage;
+      document.body.dataset.focus = next;
+      stageEls.forEach(function (el) {
+        var active = el.dataset.stage === next;
+        el.classList.toggle("is-active", active);
+        el.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      document.querySelectorAll(".panel[data-linked]").forEach(function (panel) {
+        var linked = next && panel.dataset.linked.split(" ").indexOf(next) !== -1;
+        panel.classList.toggle("linked-active", Boolean(linked));
+      });
+      focusHint.textContent = next ? focusCopy[next] : defaultHint;
+    }
+
+    stageEls.forEach(function (el) {
+      el.addEventListener("click", function () { applyStageFocus(el.dataset.stage); });
+      el.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          applyStageFocus(el.dataset.stage);
+        }
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && document.body.dataset.focus) {
+        document.body.dataset.focus = "";
+        stageEls.forEach(function (el) {
+          el.classList.remove("is-active");
+          el.setAttribute("aria-pressed", "false");
+        });
+        document.querySelectorAll(".panel.linked-active").forEach(function (panel) {
+          panel.classList.remove("linked-active");
+        });
+        focusHint.textContent = defaultHint;
+      }
+    });
+
+    var ppfd = document.getElementById("ppfd");
+    var co2 = document.getElementById("co2");
+    var ppfdOut = document.getElementById("ppfdOut");
+    var co2Out = document.getElementById("co2Out");
+    var limitBadge = document.getElementById("limitBadge");
+    var glucoseOut = document.getElementById("glucoseOut");
+    var rateOut = document.getElementById("rateOut");
+    var curvePath = document.getElementById("curvePath");
+    var areaPath = document.getElementById("areaPath");
+    var opLine = document.getElementById("opLine");
+    var opDot = document.getElementById("opDot");
+    var opTagBg = document.getElementById("opTagBg");
+    var opTagText = document.getElementById("opTagText");
+    var tempButtons = Array.prototype.slice.call(document.querySelectorAll("[data-temp]"));
+    var temperature = 25;
+    var x0 = 32, x1 = 374, y0 = 6, y1 = 79;
+    var enzymeCapacity = { 15: 42, 25: 100, 38: 58 };
+    var limitColours = { light: "#b9610c", co2: "#245fa8", thermal: "#6d3a9e" };
+
+    function clamp01(value) {
+      return Math.max(0, Math.min(1, value));
+    }
+    function lightCapacity(ppfdValue) {
+      return 100 * (1 - Math.exp(-ppfdValue / 250));
+    }
+    function co2Capacity(ppm) {
+      var scaled = clamp01((ppm - 50) / 850);
+      return 100 * Math.pow(scaled, 0.68);
+    }
+    function limitsAt(ppfdValue, ppm, temp) {
+      var light = lightCapacity(ppfdValue);
+      var carbon = co2Capacity(ppm);
+      var enzyme = enzymeCapacity[temp];
+      var minimum = Math.min(light, carbon, enzyme);
+      var kind = "co2";
+      if (enzyme <= minimum + 0.0001) {
+        kind = "thermal";
+      } else if (light <= minimum + 0.0001) {
+        kind = "light";
+      }
+      return { rate: minimum, kind: kind };
+    }
+    function rateAt(ppfdValue, ppm, temp) {
+      return limitsAt(ppfdValue, ppm, temp).rate;
+    }
+    function chartX(ppfdValue) {
+      return x0 + (ppfdValue / 1200) * (x1 - x0);
+    }
+    function chartY(rate) {
+      return y1 - (rate / 100) * (y1 - y0);
+    }
+    function buildCurve(ppm, temp) {
+      var points = [];
+      for (var p = 0; p <= 1200; p += 20) {
+        points.push([chartX(p), chartY(rateAt(p, ppm, temp))]);
+      }
+      var d = points.map(function (point, index) {
+        return (index === 0 ? "M " : "L ") + point[0].toFixed(1) + " " + point[1].toFixed(1);
+      }).join(" ");
+      curvePath.setAttribute("d", d);
+      areaPath.setAttribute("d", d + " L " + x1 + " " + y1 + " L " + x0 + " " + y1 + " Z");
+    }
+    function updateModel() {
+      var ppfdValue = Number(ppfd.value);
+      var ppm = Number(co2.value);
+      var limits = limitsAt(ppfdValue, ppm, temperature);
+      var rate = limits.rate;
+      var kind = limits.kind;
+      var x = chartX(ppfdValue);
+      var y = chartY(rate);
+
+      ppfdOut.textContent = String(ppfdValue);
+      co2Out.textContent = ppm + " ppm";
+      limitBadge.className = "limit-badge " + kind;
+      limitBadge.textContent = kind === "light" ? "Light-limited" : kind === "thermal" ? "RuBisCO thermal limit" : "CO2-limited";
+      glucoseOut.textContent = (rate / 100).toFixed(2) + "×";
+      rateOut.textContent = Math.round(rate) + "%";
+      opDot.setAttribute("cx", x.toFixed(1));
+      opDot.setAttribute("cy", y.toFixed(1));
+      opDot.setAttribute("fill", limitColours[kind]);
+      opLine.setAttribute("x1", x.toFixed(1));
+      opLine.setAttribute("x2", x.toFixed(1));
+      opLine.setAttribute("stroke", limitColours[kind]);
+
+      var tagWidth = 30;
+      var tagX = Math.max(x0, Math.min(x1 - tagWidth, x + 5));
+      if (tagX === x1 - tagWidth) { tagX = x - tagWidth - 5; }
+      var tagY = y < 20 ? y + 6 : y - 17;
+      opTagBg.setAttribute("x", tagX.toFixed(1));
+      opTagBg.setAttribute("y", tagY.toFixed(1));
+      opTagText.setAttribute("x", (tagX + tagWidth / 2).toFixed(1));
+      opTagText.setAttribute("y", (tagY + 9.3).toFixed(1));
+      opTagText.textContent = Math.round(rate) + "%";
+
+      buildCurve(ppm, temperature);
+    }
+
+    ppfd.addEventListener("input", updateModel);
+    co2.addEventListener("input", updateModel);
+    tempButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        temperature = Number(button.dataset.temp);
+        tempButtons.forEach(function (candidate) {
+          var selected = candidate === button;
+          candidate.classList.toggle("active", selected);
+          candidate.setAttribute("aria-pressed", selected ? "true" : "false");
+        });
+        updateModel();
+      });
+    });
+    updateModel();
+  }());
+</script>
+</body>
+</html>

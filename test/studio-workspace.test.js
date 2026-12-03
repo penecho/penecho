@@ -34,12 +34,6 @@ test("Widget-only snapshots hide the welcome before the plugin catalog finishes 
   h.pluginManifests.set("general",{});h.state.widgetMessageHooked=true;
   assert.equal(h.visibleWidgets().length,1);
   assert.equal(h.canvasWelcome.hidden,true,"mounting the Widget later must not leave a stale welcome");
-  h.window.projectLinesWelcomeOpen=true;h.updateStudioDocumentState();
-  assert.equal(h.canvasWelcome.hidden,false,"the opening page can cover a recovered Canvas");
-  assert.equal(h.canvasWelcome.classList.contains("pls-kept"),true);
-  h.window.projectLinesWelcomeOpen=false;h.updateStudioDocumentState();
-  assert.equal(h.canvasWelcome.hidden,true,"returning to the Canvas shows its recovered content");
-  assert.equal(h.canvasWelcome.classList.contains("pls-kept"),false);
   h.state.widgets=[];h.updateStudioDocumentState();
   assert.equal(h.canvasWelcome.hidden,false,"removing the final object restores the welcome");
 });

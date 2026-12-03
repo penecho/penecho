@@ -56,7 +56,9 @@ function flItems(p) {
     if (c) { items.push({ key:f.path, path:f.path, kind:f.kind, title:c.title, pic:c.hasPicture ? c.path : '', source:c.source, canvas:c, by:f.by, line:f.line, step:f.step, mtime:c.mtime || f.mtime, size:f.size, usage:f.usage, deletion:f.deletion }); canvases.delete(f.path); continue; }
     items.push({ key:f.path, path:f.path, kind:f.kind, title:f.title || flBase(f.path), pic:f.kind === 'picture' ? f.path : '', by:f.by, line:f.line, step:f.step, mtime:f.mtime, size:f.size, usage:f.usage, deletion:f.deletion, folder:Boolean(f.folder) });
   }
-  if (!told) for (const c of canvases.values()) items.push({ key:c.source, path:c.source, kind:c.slides ? 'slides' : 'canvas', title:c.title, pic:c.hasPicture ? c.path : '', source:c.source, canvas:c, by:'you', line:c.topic || '', step:'', mtime:c.mtime });
+  for (const c of canvases.values()) {
+    if (!told || c.library) items.push({ key:c.source, path:c.source, kind:c.slides ? 'slides' : 'canvas', title:c.title, pic:c.hasPicture ? (c.libraryThumb || c.path) : '', source:c.source, canvas:c, by:'you', line:c.topic || '', step:'', mtime:c.mtime });
+  }
   for (const a of p.artifacts || []) items.push({ key:a.path, path:a.path, url:a.path, kind:'artifact', title:a.title, pic:'', by:a.by, line:a.line, step:a.step, mtime:a.mtime });
   items.sort((a, b) => (b.mtime || 0) - (a.mtime || 0));
   flItems.cache = { p, items };
@@ -109,15 +111,25 @@ const flThumbClass = kind => ({ artifact:'fl-art', page:'fl-pagek', document:'fl
 const flPreviews = new Map();
 let flPreviewIntersection = null, flPreviewResize = null, flPreviewDOM = null;
 function flPreviewFit(el, frame) {
+  if (!el.clientWidth) return;
   const scale = el.clientWidth / 1280;
   frame.style.transform = `scale(${scale})`;
-  frame.style.height = `${Math.max(800, Math.ceil(el.clientHeight / (scale || 1)))}px`;
+  frame.style.height = `${Math.max(720, Math.ceil(el.clientHeight / (scale || 1)))}px`;
 }
 function flPreviewShow(el, visible) {
   const state = flPreviews.get(el); if (!state) return;
   state.visible = visible;
   if (!visible || document.hidden) { state.frame?.remove(); state.frame = null; return; }
-  if (state.frame) return;
+  if (state.frame) {
+    if (el.dataset.pageUrl && state.url !== el.dataset.pageUrl) {
+      state.url = el.dataset.pageUrl;
+      state.frame.classList.remove('is-ready');
+      state.frame.addEventListener('load', () => state.frame?.classList.add('is-ready'), { once:true });
+      state.frame.src = state.url;
+    }
+    flPreviewFit(el, state.frame);
+    return;
+  }
   const frame = document.createElement('iframe');
   frame.className = 'fl-page-frame';
   frame.setAttribute('sandbox', 'allow-scripts');
@@ -130,7 +142,8 @@ function flPreviewShow(el, visible) {
   // Load is only a reveal signal: an opaque frame cannot report whether its page rendered successfully.
   frame.addEventListener('load', () => frame.classList.add('is-ready'), { once:true });
   frame.addEventListener('error', () => frame.remove(), { once:true });
-  frame.src = el.dataset.pageUrl;
+  state.url = el.dataset.pageUrl || '';
+  frame.src = state.url;
   state.frame = frame;
   el.append(frame);
 }
@@ -155,16 +168,16 @@ function flPreviewMount() {
     }
   });
   for (const el of flPreviews.keys()) if (!el.isConnected) flPreviewForget(el);
-  const cards = $$('#flBody .fl-page-preview');
+  const cards = $$('#flBody .fl-page-preview, #linePage .fl-page-preview');
   if (!cards.length) { flPreviewDOM?.disconnect(); flPreviewDOM = null; return; }
-  // Leaving Files also releases offscreen cards, whose intersection was already false.
+  // Leaving Files or a Line also releases offscreen cards, whose intersection was already false.
   if (!flPreviewDOM && $('#view')) {
     flPreviewDOM = new MutationObserver(flPreviewMount);
     flPreviewDOM.observe($('#view'), { childList:true });
   }
   for (const el of cards) {
     if (flPreviews.has(el)) continue;
-    flPreviews.set(el, { visible:false, frame:null });
+    flPreviews.set(el, { visible:false, frame:null, url:'' });
     flPreviewIntersection.observe(el);
     flPreviewResize.observe(el);
   }
@@ -210,13 +223,20 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+const canvasNameKey = name => String(name || '').trim().toLowerCase().replace(/^untitled(?: canvas)?$/, 'untitled');
+const sameCanvasName = (a, b) => canvasNameKey(a) === canvasNameKey(b);
+const flThumbUrl = (p, it) => it.canvas?.libraryThumb || (it.pic ? assetUrl(p, it.pic) : '');
 function flCardHTML(p, it) {
   const items = it.items || [it], many = items.length > 1, st = flState(), line = flLine(p, it);
   const page = it.kind === 'page' ? flPageUrl(p, it) : '';
   const preview = page ? `<div class="fl-page-preview" data-page-url="${esc(`${page}${page.includes('?') ? '&' : '?'}v=${Math.round(it.mtime || 0)}`)}" aria-hidden="true" inert></div>` : '';
   const ext = !many && !it.pic && !it.canvas && !it.folder && it.kind !== 'artifact' ? (/\.([^./]{1,5})$/.exec(it.path) || [])[1] : '';
-  const thumb = it.pic ? `<img src="${esc(assetUrl(p, it.pic))}" alt="" loading="lazy">` : `<span class="fl-mark">${ic(FL_ICON[it.kind] || 'file', 26)}${ext ? `<small>${esc(ext)}</small>` : ''}</span>${preview}`;
-  const where = line ? line.title : it.canvas ? (p.myCanvases && !S.cvGroup && it.canvas.group ? it.canvas.group : shortWhen(it.mtime)) : it.kind === 'artifact' ? '' : 'Project folder';
+  const thumbUrl = flThumbUrl(p, it);
+  const thumb = thumbUrl ? `<img src="${esc(thumbUrl)}" alt="" loading="lazy">` : `<span class="fl-mark">${ic(FL_ICON[it.kind] || 'file', 26)}${ext ? `<small>${esc(ext)}</small>` : ''}</span>${preview}`;
+  // Its line, or a Canvas's old project label in My Canvases, is shown unless it only repeats the item's own name; then its date is.
+  const lineName = line && !sameCanvasName(line.title, it.title) ? line.title : '';
+  const group = p.myCanvases && !S.cvGroup && it.canvas?.group && !sameCanvasName(it.canvas.group, it.title) ? it.canvas.group : '';
+  const where = lineName || (it.canvas || line ? (group || shortWhen(it.mtime)) : it.kind === 'artifact' ? '' : 'Project folder');
   const fav = many ? '' : flFavButton(p, it, `tiny fl-fav${flIsFav(p, it.key) ? ' on' : ''}`);
   const more = it.canvas ? `<button type="button" class="icon-btn tiny fl-more cv-more" data-act="canvas-menu" data-source="${esc(it.source)}" aria-label="More for ${esc(it.title)}" title="More">${ic('more', 16)}</button>` : '';
   const tags = new Set(items.map(flTag)), tag = tags.size === 1 ? [...tags][0] : 'Mixed Lines';
@@ -224,7 +244,7 @@ function flCardHTML(p, it) {
   const picked = items.every(x => flSelected().has(x.key));
   const check = can('files') && items.every(flSelectable) ? `<button type="button" class="fl-select" data-act="file-select" data-key="${esc(it.key)}" role="checkbox" aria-checked="${picked}" aria-label="Select ${esc(many ? flStackName(it) : it.title)}">${ic('check', 14)}</button>` : '';
   return `<div class="fl-card ${it.canvas ? 'cv-card' : ''} ${many ? 'fl-stack' : ''} ${st.open === it.key ? 'on' : ''} ${check && picked ? 'picked' : ''}" data-act="file-pick" data-key="${esc(it.key)}" ${it.canvas ? `data-source="${esc(it.source)}"` : ''} role="button" tabindex="0" aria-pressed="${st.open === it.key}">
-    <div class="fl-thumb ${flThumbClass(it.kind)} ${it.pic ? 'has-pic' : ''}">${thumb}${many ? `<span class="fl-stack-n">${items.length}</span>` : ''}<span class="fl-k">${ic(FL_ICON[it.kind] || 'file', 12)}${esc(FL_LABEL[it.kind] || 'File')}</span>${tag ? `<span class="fl-tag">${esc(tag)}</span>` : ''}</div>
+    <div class="fl-thumb ${flThumbClass(it.kind)} ${thumbUrl ? 'has-pic' : ''}">${thumb}${many ? `<span class="fl-stack-n">${items.length}</span>` : ''}<span class="fl-k">${ic(FL_ICON[it.kind] || 'file', 12)}${esc(FL_LABEL[it.kind] || 'File')}</span>${tag ? `<span class="fl-tag">${esc(tag)}</span>` : ''}</div>
     ${check}
     <div class="fl-tx"><b>${esc(many ? flStackName(it) : it.title)}</b><div class="fl-by">${flWho(it.by)}<span class="fl-where">${esc(where)}</span>${size ? `<span class="fl-size" ${it.canvas || it.folder ? `title="${it.canvas ? 'The Canvas file' : 'The page’s index file'}"` : ''}>${esc(size)}</span>` : ''}${fav}${more}</div></div>
   </div>`;
@@ -355,23 +375,24 @@ function flFromHTML(p, it) {
   const line = flLine(p, it), step = line && it.step ? stationById(line, it.step) : null;
   return line ? `<div class="fl-from"><span class="t">From the line</span><button type="button" class="link fl-line" data-act="file-line" data-line="${esc(line.id)}" data-step="${esc(step?.id || '')}">${esc(line.title)}</button>${step ? `${flMini(line, step.id)}<div class="fl-step">${esc(it.by === 'you' ? (step.kind === 'ask' ? 'Added with your Ask' : step.label) : `Made in ${step.label}`)}</div>` : ''}</div>` : '';
 }
-// A page opens from PenEcho: a folder at an address that keeps its shape, so what it loads by relative links is there.
-const flPageUrl = (p, it) => (it.folder && !HOSTED ? `/api/lines/projects/${encodeURIComponent(p.id)}/page/${it.path.split('/').map(encodeURIComponent).join('/')}` : fileUrl(p, it.path));
+// A page opens from PenEcho at an address that keeps its folder's shape, so what it loads by relative links (media/x.webp) is there.
+const flPageUrl = (p, it) => ((it.folder || it.kind === 'page') && !HOSTED ? `/api/lines/projects/${encodeURIComponent(p.id)}/page/${it.path.split('/').map(encodeURIComponent).join('/')}` : fileUrl(p, it.path));
 // The sheet is for a link: what it is, where it was found, and the way to it. Everything else opens in the viewer.
 function flSheetHTML(p, it) {
   const items = it.items || [it], many = items.length > 1;
-  const big = it.pic ? `<img src="${esc(assetUrl(p, it.pic))}" alt="">` : `<span class="fl-mark big">${ic(FL_ICON[it.kind] || 'file', 38)}</span>`;
+  const bigUrl = flThumbUrl(p, it);
+  const big = bigUrl ? `<img src="${esc(bigUrl)}" alt="">` : `<span class="fl-mark big">${ic(FL_ICON[it.kind] || 'file', 38)}</span>`;
   const opens = it.canvas || it.kind === 'page' || it.kind === 'artifact' || it.kind === 'picture' || it.kind === 'meeting' || /\.(md|txt|html?)$/i.test(it.path);
   const openWord = it.kind === 'artifact' ? 'Open on claude.ai' : it.canvas ? 'Open Canvas' : 'Open';
   const acts = many ? '' : `<div class="fl-acts">
       ${opens ? `<button type="button" class="btn primary sm" data-act="file-open" data-key="${esc(it.key)}">${ic(it.kind === 'artifact' ? 'link' : it.canvas ? 'canvas' : 'eye', 15)}${openWord}</button>` : ''}
-      ${it.kind === 'artifact' ? `<button type="button" class="btn sm" data-act="file-copy-link" data-key="${esc(it.key)}">${ic('copy', 15)}Copy link</button>` : it.canvas?.slides ? pptDownloadButton(it.canvas, 'btn sm') : `<a class="btn sm ${opens ? '' : 'primary'}" data-act="file-download" href="${esc(fileUrl(p, it.canvas ? it.canvas.path : it.path, true))}" download>${ic('download', 15)}Download</a>`}
-      ${it.kind === 'artifact' ? '' : `<button type="button" class="btn sm" data-act="file-vault" data-key="${esc(it.key)}">${ic('vault', 15)}Show in Vault</button>`}
+      ${it.kind === 'artifact' ? `<button type="button" class="btn sm" data-act="file-copy-link" data-key="${esc(it.key)}">${ic('copy', 15)}Copy link</button>` : it.canvas?.library ? '' : it.canvas?.slides ? pptDownloadButton(it.canvas, 'btn sm') : `<a class="btn sm ${opens ? '' : 'primary'}" data-act="file-download" href="${esc(fileUrl(p, it.canvas ? it.canvas.path : it.path, true))}" download>${ic('download', 15)}Download</a>`}
+      ${it.kind === 'artifact' || it.canvas?.library ? '' : `<button type="button" class="btn sm" data-act="file-vault" data-key="${esc(it.key)}">${ic('vault', 15)}Show in Vault</button>`}
       ${flFavButton(p, it, `fl-dots fl-fav${flIsFav(p, it.key) ? ' on' : ''}`)}
       ${it.canvas ? `<button type="button" class="icon-btn fl-dots" data-act="canvas-menu" data-source="${esc(it.source)}" aria-label="More for ${esc(it.title)}" title="More">${ic('more', 17)}</button>` : it.kind === 'artifact' ? '' : `<button type="button" class="icon-btn fl-dots" data-act="file-menu" data-key="${esc(it.key)}" aria-label="More for ${esc(it.title)}" title="More">${ic('more', 17)}</button>`}
     </div>`;
   const strip = many ? `<div class="fl-strip">${items.map(x => `<button type="button" data-act="file-pick" data-key="${esc(x.key)}" title="${esc(x.title)}">${flStripThumb(p, x)}</button>`).join('')}</div>` : '';
-  return `<div class="fl-big-wrap"><div class="fl-big ${it.pic ? 'has-pic' : flThumbClass(it.kind)}">${big}</div><button type="button" class="icon-btn fl-x" data-act="file-close" aria-label="Close">${ic('x', 16)}</button></div>
+  return `<div class="fl-big-wrap"><div class="fl-big ${bigUrl ? 'has-pic' : flThumbClass(it.kind)}">${big}</div><button type="button" class="icon-btn fl-x" data-act="file-close" aria-label="Close">${ic('x', 16)}</button></div>
     <div class="fl-in"><h3>${esc(many ? flStackName(it) : it.title)}</h3><div class="fl-meta">${esc(flMetaText(it))}</div>
     ${acts}${strip}${flFromHTML(p, it)}
     ${many ? '' : `<dl class="fl-dl"><dt>${it.kind === 'artifact' ? 'Link' : 'Where'}</dt><dd class="fl-path">${esc(it.path)}</dd><dt>Kind</dt><dd>${esc(FL_LABEL[it.kind] || 'File')}</dd></dl>`}</div>`;
@@ -398,8 +419,7 @@ function canvasesHTML(p) {
   return `<div class="page canvases-page fl-page"><div class="fl-wrap">
     <div class="fl-main">
       <header class="fl-bar"><h2>${p.myCanvases ? 'My Canvases' : 'Canvases &amp; files'}</h2><label class="fl-search">${ic('search', 15)}<input id="flQ" type="text" inputmode="search" placeholder="Find a file" aria-label="Find a file" value="${esc(st.q)}" autocomplete="off" spellcheck="false"></label><span class="fl-sp"></span>
-        ${p.myCanvases ? `<button type="button" class="btn sm" data-act="canvas-library">${ic('archive', 15)}Bring in from the Library</button>${HOSTED ? '<button type="button" class="btn sm" data-act="hosted-library">Open Library</button>' : ''}` : ''}
-        ${can('files') ? `<button type="button" class="btn sm" data-act="file-add">${ic('plus', 15)}Add files</button>` : ''}
+        ${can('files') && !(HOSTED && p.myCanvases) ? `<button type="button" class="btn sm" data-act="file-add">${ic('plus', 15)}Add files</button>` : ''}
         <button type="button" class="btn primary sm" data-act="new-canvas">${ic('plus', 15)}New canvas</button></header>
       <div id="flBody">${body}</div>
     </div>
@@ -453,6 +473,23 @@ async function flUndoBatch(p, removed) {
   await afterCanvasChange(p);
   toast(failed.length ? `Some items could not be restored: ${failed.join('; ')}` : 'Selected files restored');
 }
+// The page's own dialog, not the browser's: it looks like the rest of PenEcho and does not stop the page while it is open.
+function flConfirmDelete(title, body) {
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    let sure = false;
+    dialog.className = 'line-command-dialog';
+    dialog.setAttribute('aria-labelledby', 'flDeleteTitle');
+    dialog.innerHTML = `<form><h2 id="flDeleteTitle">${esc(title)}</h2><p>${esc(body)}</p><footer><button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn danger">Delete</button></footer></form>`;
+    $('[data-cancel]', dialog).onclick = () => dialog.close();
+    $('form', dialog).onsubmit = event => { event.preventDefault(); sure = true; dialog.close(); };
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(sure); });
+    document.body.append(dialog);
+    dialog.showModal();
+    // Enter pressed by habit never deletes.
+    $('[data-cancel]', dialog).focus();
+  });
+}
 ACT['file-delete-selected'] = async () => {
   const p = project(), st = flState();
   if (!can('files') || st.deleting) return;
@@ -460,7 +497,7 @@ ACT['file-delete-selected'] = async () => {
   const inUse = items.filter(it => it.usage === 'active').length;
   const them = inUse === 1 ? 'it' : 'them';
   const warn = !inUse ? 'Links from other files may stop working.' : `${items.length === 1 ? 'It is' : `${inUse} of ${items.length} ${inUse === 1 ? 'is' : 'are'}`} in use: Lines, Works and Topics that show ${them} will lose ${them}.`;
-  if (!items.length || !confirm(`Delete ${items.length} selected item${items.length === 1 ? '' : 's'}? Associated Canvas source files and page-folder contents are included. Files remain recoverable in Deleted for 7 days. ${warn}`)) return;
+  if (!items.length || !await flConfirmDelete(`Delete ${items.length} selected item${items.length === 1 ? '' : 's'}?`, `Associated Canvas source files and page-folder contents are included. Files remain recoverable in Deleted for 7 days. ${warn}`)) return;
   items.sort((a, b) => (a.canvas ? 0 : a.folder ? 1 : 2) - (b.canvas ? 0 : b.folder ? 1 : 2));
   st.deleting = true; st.deleteError = ''; flRedraw();
   const done = [], removed = []; let failure = '';
@@ -505,6 +542,8 @@ ACT['file-pick'] = (el, e) => {
   const p = project(), st = flState(), it = flStacked(flShown(p)).find(x => x.key === el.dataset.key) || flItems(p).find(x => x.key === el.dataset.key);
   // While choosing files, a click on a card chooses it too, as in a photo library.
   if (flSelected().size && it && can('files') && (it.items || [it]).every(flSelectable)) { ACT['file-select'](el); return; }
+  // On My Canvases a Canvas opens at once; a project's listing still looks at it in the viewer first.
+  if (p.myCanvases && it?.canvas && !it.items) { flOpen(p, it, el); return; }
   // Anything but a link is looked at in the viewer, over the page (files-view.js); a stack opens on its first picture.
   if (it && it.kind !== 'artifact') {
     if (st.open) { st.open = null; flRedraw(); }
@@ -519,6 +558,11 @@ ACT['file-close'] = () => { const key = flState().open; flState().open = null; f
 const flByKey = key => flItems(project()).find(it => it.key === key) || flChosen(project());
 function flOpen(p, it, from) {
   if (!it) return;
+  if (it.canvas?.libraryHref) {
+    if (typeof HOSTED !== 'undefined' && HOSTED && typeof hostedGo === 'function') hostedGo(it.canvas.libraryHref);
+    else location.assign(it.canvas.libraryHref);
+    return;
+  }
   if (it.canvas) { openCanvasPage(canvasUrl(p, { source:it.source, doc:it.canvas.topic ? `lines/${it.canvas.topic}.md` : '', title:it.title }), from); return; }
   if (it.kind === 'artifact') { window.open(it.url, '_blank', 'noopener'); return; }
   if (it.kind === 'page') { window.open(flPageUrl(p, it), '_blank', 'noopener'); return; }

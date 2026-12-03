@@ -145,7 +145,7 @@ test('v1 hosted rail stays flat with or without relationship metadata and uses t
 
   for (const p of S.projects) {
     const html = context.railLines(p);
-    assert.deepEqual([...html.matchAll(/data-line="([^"]+)"/g)].map(m => m[1]), ['child', 'parent', 'plain']);
+    assert.deepEqual([...html.matchAll(/data-act="open-line" data-line="([^"]+)"/g)].map(m => m[1]), ['child', 'parent', 'plain']);
     assert.doesNotMatch(html, /rail-disclosure|rail-sub-cue|rail-sub-count|role="group"/);
   }
   for (const row of S.projects[1].lines) {

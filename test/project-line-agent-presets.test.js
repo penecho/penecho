@@ -305,29 +305,27 @@ test("dsh has no runner model or effort in Local providers, and its presets save
   assert.deepEqual([store.get(saved.id).model, store.get(saved.id).effort], ["gateway/vendor/my-model", "custom"]);
 });
 
-test("the preset editor saves picker visibility and assignment eligibility independently", async () => {
+test("the preset editor saves Orchestrator eligibility and has no picker choice", async () => {
   const { document, window, ctx, agents, file } = presetEditor();
   const input = name => document.querySelector(`input[name="${name}"]`);
   ctx.toast = message => assert.match(message, /^Pinned Codex .*rated from the next Work\.$/);
   ctx.ACT["preset-copy"]({ dataset:{ id:"auto:codex" } });
-  assert.ok(input("showInPicker").hasAttribute("checked") && input("allowDelegation").hasAttribute("checked"), "a new saved preset starts with both choices on");
-  for (const [listed, assignable] of [[true, true], [false, true], [true, false], [false, false]]) {
-    for (const [name, value] of [["showInPicker", listed], ["allowDelegation", assignable]]) {
-      const checkbox = input(name);
-      assert.equal(checkbox.type, "checkbox");
-      assert.ok(document.getElementById(checkbox.getAttribute("aria-labelledby")).textContent);
-      assert.ok(document.getElementById(checkbox.getAttribute("aria-describedby")).textContent);
-      checkbox.toggleAttribute("checked", value);
-      checkbox.dispatchEvent(new window.Event("change", { bubbles:true }));
-    }
+  assert.equal(input("showInPicker"), null, "no picker checkbox");
+  assert.ok(input("allowDelegation").hasAttribute("checked"), "a new saved preset starts with the Orchestrator on");
+  for (const assignable of [true, false, true]) {
+    const checkbox = input("allowDelegation");
+    assert.equal(checkbox.type, "checkbox");
+    assert.ok(document.getElementById(checkbox.getAttribute("aria-labelledby")).textContent);
+    assert.ok(document.getElementById(checkbox.getAttribute("aria-describedby")).textContent);
+    checkbox.toggleAttribute("checked", assignable);
+    checkbox.dispatchEvent(new window.Event("change", { bubbles:true }));
     document.querySelector("form").dispatchEvent(new window.Event("submit", { bubbles:true, cancelable:true }));
     await new Promise(resolve => setImmediate(resolve));
     const [saved] = createAgentPresets({ file, agents }).list().presets;
-    assert.deepEqual([saved.showInPicker, saved.allowDelegation], [listed, assignable]);
+    assert.deepEqual([saved.showInPicker, saved.allowDelegation], [true, assignable]);
     const edit = document.querySelector(`[data-preset="${saved.id}"] [data-act="preset-edit"]`);
-    assert.ok(edit, "the preset stays editable with either choice off");
+    assert.ok(edit, "the preset stays editable with the Orchestrator off");
     ctx.ACT["preset-edit"](edit);
-    assert.equal(input("showInPicker").hasAttribute("checked"), listed);
     assert.equal(input("allowDelegation").hasAttribute("checked"), assignable);
   }
 });
@@ -694,15 +692,19 @@ test("Settings default overrides legacy project defaultAgent, and unpicked runne
   run("Object.assign(lineById(project(), 'claude-line'), { running:false }); lineById(project(), 'claude-line').stations[0].state = 'done'");
   assert.doesNotMatch(run(busy), /Steer|next</, "nothing running, nothing changes");
 
-  // PE-558: a Work waiting for the running one has Remove from queue, on its card and in its panel; it sends unqueue, not stop.
+  // PE-558: a Work waiting for the running one has Start now and Remove from queue, on its card and in its panel.
   run(`globalThis.__q = { id:'claude-line', title:'Q', stations:[{ id:'work-1', kind:'work', label:'Work 1', state:'active', agent:'claude', pictures:[] }, { id:'ask-2', kind:'ask', label:'Ask', state:'done', agent:'you', pictures:[] }, { id:'work-2', kind:'work', label:'Work 2', state:'todo', agent:'codex', pictures:[] }], running:true, runAgent:'claude' }`);
+  assert.match(run("workItem(project(), __q, __q.stations[2])"), /data-act="start-queued" data-line="claude-line" data-step="work-2" title="Starts now, beside the Work running\. Both run at once\.">.*Start now/);
   assert.match(run("workItem(project(), __q, __q.stations[2])"), /data-act="unqueue-work" data-line="claude-line" data-step="work-2" title="Waits for Claude Code to finish\. Its Ask goes back to Not sent\.">.*Remove from queue/);
+  assert.match(run("panelHead(__q, __q.stations[2])"), /data-act="start-queued"/);
   assert.match(run("panelHead(__q, __q.stations[2])"), /data-act="unqueue-work"/);
-  assert.doesNotMatch(run("workItem(project(), __q, __q.stations[0])"), /unqueue-work/, "the running Work has Stop, not Remove from queue");
+  assert.doesNotMatch(run("workItem(project(), __q, __q.stations[0])"), /start-queued|unqueue-work/, "the running Work has Stop, not queue actions");
+  await run("ACT['start-queued']({ dataset:{ line:'claude-line', step:'work-2' }, disabled:false })");
+  assert.equal(JSON.stringify(acts.at(-1)), JSON.stringify({ line:'claude-line', verb:'start', body:{ step:'work-2' } }));
   await run("ACT['unqueue-work']({ dataset:{ line:'claude-line', step:'work-2' }, disabled:false })");
   assert.equal(JSON.stringify(acts.at(-1)), JSON.stringify({ line:'claude-line', verb:'unqueue', body:{ step:'work-2' } }));
   run("__q.stations[0].state = 'off'");
-  assert.doesNotMatch(run("workItem(project(), __q, __q.stations[2])"), /unqueue-work/, "nothing running, no queue");
+  assert.doesNotMatch(run("workItem(project(), __q, __q.stations[2])"), /start-queued|unqueue-work/, "nothing running, no queue");
 
   // Carry on with lists your saved agents alphabetically, as Run with does, and sends the one you pick; without saved agents it lists the runners.
   run("S.presets = { presets:[{ id:'custom', agent:'claude', name:'Quick fixes', model:'haiku', effort:'max', available:true }, { id:'auto:codex', agent:'codex', name:'Codex', auto:true, available:true }] }; S.thisComputer = true");
@@ -1306,4 +1308,133 @@ test("a Local providers row says which presets use it and creates a prefilled pr
   assert.equal(form.querySelector('select[name="agent"] option[selected]').value, "codex");
   assert.equal(form.querySelector('select[name="modelChoice"] option[selected]')?.value ?? form.querySelector('input[name="model"]').value, "gpt-6.2-sol");
   assert.equal(form.querySelector('select[name="effortChoice"] option[selected]').value, "high");
+});
+
+test("the plus beside a preset group count opens and saves a preset for that provider", async () => {
+  const claude = { id:"claude", name:"Claude Code", state:"ready", available:true };
+  const codex = { id:"codex", name:"Codex", state:"ready", available:true, model:{ name:"gpt-6.2-sol", effort:"high", efforts:["medium", "high"] } };
+  const { document, ctx, store } = presetEditor(codex);
+  ctx.S.agentCheck.agents = [claude, codex];
+  ctx.runnableAgents = () => [claude, codex];
+  ctx.agentInfo = id => ({ id, name:id === "codex" ? "Codex" : "Antigravity" });
+  store.add({ agent:"codex", model:"gpt-6.2-sol", effort:"medium" });
+  ctx.S.presets = store.list();
+  ctx.S.presets.presets.push({ id:"a1", agent:"antigravity", name:"Antigravity · Gemini", available:false });
+  ctx.render();
+
+  const group = () => document.querySelector('.preset-group[data-harness="codex"]');
+  const add = () => group().querySelector(".preset-group-count + button");
+  assert.equal(add().getAttribute("aria-label"), "Add preset for Codex");
+  assert.equal(document.querySelector('.preset-group[data-harness="antigravity"] [data-act="preset-group-add"]'), null);
+  ctx.ACT[add().dataset.act](add());
+  const form = () => group().querySelector('.preset-group-head + [data-form="preset"]');
+  assert.ok(form());
+  assert.equal(document.querySelectorAll('[data-form="preset"]').length, 1);
+  assert.equal(form().querySelector('select[name="agent"]').value, "codex");
+  assert.equal(form().querySelector('input[name="model"]').value, "gpt-6.2-sol");
+  assert.equal(form().querySelector('select[name="effortChoice"]').value, "high");
+  ctx.ACT["preset-cancel"]();
+  assert.equal(form(), null);
+  assert.equal(group().querySelector(".preset-group-count").textContent, "1");
+
+  ctx.ACT[add().dataset.act](add());
+  await ctx.presetSave(form());
+  assert.equal(form(), null);
+  assert.equal(group().querySelector(".preset-group-count").textContent, "2");
+  assert.ok(store.list().presets.some(p => !p.auto && p.agent === "codex" && p.model === "gpt-6.2-sol" && p.effort === "high"));
+  assert.ok(document.querySelector('.sys-head [data-act="preset-new"]'));
+});
+
+test("saved presets are grouped by harness, and a group's tick switches Orchestrator assignments for all of them", async () => {
+  const { document, ctx } = presetEditor();
+  const names = { claude:"Claude Code", codex:"Codex" };
+  ctx.agentInfo = id => ({ id, name:names[id] || id });
+  const list = [
+    { id:"c2", name:"Codex · gpt-6.2-sol · high effort", agent:"codex", model:"gpt-6.2-sol", effort:"high", available:true, allowDelegation:true },
+    { id:"a1", name:"Claude Code · claude-opus-5-5 · high effort", agent:"claude", model:"claude-opus-5-5", effort:"high", available:true, allowDelegation:true },
+    { id:"a2", name:"Claude Code · claude-sonnet-5-5 · high effort", agent:"claude", model:"claude-sonnet-5-5", effort:"high", available:true, allowDelegation:false },
+  ];
+  const patched = [];
+  ctx.S.presets = { default:"", presets:list };
+  ctx.api = async (url, { method, body }) => {
+    assert.equal(method, "PATCH");
+    const id = url.split("/").at(-1);
+    patched.push([id, JSON.parse(JSON.stringify(body))]);
+    return { default:"", presets:ctx.S.presets.presets.map(x => (x.id === id ? { ...x, ...body } : x)) };
+  };
+  ctx.toast = () => {};
+  ctx.render();
+  const groups = [...document.querySelectorAll(".preset-group")];
+  assert.deepEqual(groups.map(g => g.dataset.harness), ["claude", "codex"]);
+  assert.deepEqual([...groups[0].querySelectorAll("[data-preset]")].map(r => r.dataset.preset), ["a1", "a2"]);
+  assert.equal(groups[0].querySelector('[data-preset="a1"] .sys-text strong > span').textContent, "claude-opus-5-5 · high effort");
+  const tick = sel => document.querySelector(sel).getAttribute("aria-pressed");
+  assert.equal(tick('[data-act="preset-orch-group"][data-agent="claude"]'), "mixed");
+  // One Auto-assign button per group, no Pickers button anywhere.
+  assert.equal(document.querySelectorAll(".preset-batch").length, 2);
+  assert.equal(document.querySelectorAll('[data-act="preset-pick-group"]').length, 0);
+  assert.doesNotMatch(document.body.textContent, /Pickers|Hidden from agent pickers/);
+  assert.equal(document.querySelector('[data-act="preset-orch-group"][data-agent="codex"]').textContent, "Auto-assign");
+  assert.equal(document.querySelector('[data-act="preset-orch-group"][data-agent="claude"]').textContent, "Auto-assign1/2");
+  // Each row has its own one-click Auto-assign switch showing its state and explaining all three uses.
+  const swEl = id => document.querySelector(`[data-preset="${id}"] [data-act="preset-orch-toggle"]`);
+  const sw = id => swEl(id).getAttribute("aria-checked");
+  assert.deepEqual([sw("a1"), sw("a2")], ["true", "false"]);
+  // A preset alone in its group uses the group button only.
+  assert.equal(swEl("c2"), null);
+  assert.equal(swEl("a1").textContent, "Auto-assign");
+  assert.match(swEl("a1").getAttribute("title"), /PenEcho Auto, auto-review, and Orchestrator sub-agents/);
+
+  // A mixed group turns on; only the preset that was off is changed.
+  await ctx.ACT["preset-orch-group"]({ dataset:{ agent:"claude" } });
+  assert.deepEqual(patched, [["a2", { allowDelegation:true }]]);
+  assert.equal(tick('[data-act="preset-orch-group"][data-agent="claude"]'), "true");
+  // A full group turns off, all at once.
+  patched.length = 0;
+  await ctx.ACT["preset-orch-group"]({ dataset:{ agent:"claude" } });
+  assert.deepEqual(patched.map(p => p[0]), ["a1", "a2"]);
+  assert.equal(tick('[data-act="preset-orch-group"][data-agent="claude"]'), "false");
+  assert.equal(tick('[data-act="preset-orch-group"][data-agent="codex"]'), "true");
+});
+
+test("a row's Orchestrator switch turns that one preset on or off in one click", async () => {
+  const { document, ctx } = presetEditor();
+  ctx.agentInfo = id => ({ id, name:{ claude:"Claude Code", codex:"Codex" }[id] || id });
+  ctx.S.presets = { default:"", presets:[
+    { id:"a1", name:"Claude Code · claude-opus-5-5 · high effort", agent:"claude", available:true, showInPicker:true, allowDelegation:true },
+    { id:"a2", name:"Claude Code · claude-sonnet-5-5 · high effort", agent:"claude", available:true, showInPicker:false, allowDelegation:false },
+  ] };
+  const patched = [];
+  ctx.api = async (url, { method, body }) => {
+    assert.equal(method, "PATCH");
+    const id = url.split("/").at(-1);
+    patched.push([id, JSON.parse(JSON.stringify(body))]);
+    return { default:"", presets:ctx.S.presets.presets.map(x => (x.id === id ? { ...x, ...body } : x)) };
+  };
+  ctx.toast = () => {};
+  ctx.render();
+  const sw = id => document.querySelector(`[data-preset="${id}"] [data-act="preset-orch-toggle"]`).getAttribute("aria-checked");
+  await ctx.ACT["preset-orch-toggle"]({ dataset:{ id:"a1" } });
+  assert.deepEqual(patched, [["a1", { allowDelegation:false }]]);
+  assert.deepEqual([sw("a1"), sw("a2")], ["false", "false"]);
+  // Turning one on also brings back a preset an older version hid from the pickers.
+  patched.length = 0;
+  await ctx.ACT["preset-orch-toggle"]({ dataset:{ id:"a2" } });
+  assert.deepEqual(patched, [["a2", { allowDelegation:true, showInPicker:true }]]);
+  assert.deepEqual([sw("a1"), sw("a2")], ["false", "true"]);
+  // The edit form has only the Auto-assign box, with its updated label and description.
+  ctx.ACT["preset-edit"]({ dataset:{ id:"a1" } });
+  assert.equal(document.querySelector('input[name="showInPicker"]'), null);
+  assert.ok(document.querySelector('input[name="allowDelegation"]'));
+  assert.equal(document.querySelector("#presetAssignmentLabel").textContent, "Allow auto-assign");
+  assert.match(document.querySelector("#presetAssignmentHint").textContent, /PenEcho Auto, auto-review, and Orchestrator sub-agents/);
+});
+
+test("a PATCH with only allowDelegation keeps the rest of the saved preset", () => {
+  const agents = fakeAgents(fresh("home"), ["codex"]);
+  const store = createAgentPresets({ file:path.join(fresh("state"), "presets.json"), agents });
+  const made = store.add({ agent:"codex", model:"gpt-6.2-sol", effort:"high", name:"Mine" });
+  store.update(made.id, { allowDelegation:false });
+  const after = store.list().presets.find(x => x.id === made.id);
+  assert.deepEqual([after.agent, after.model, after.effort, after.name, after.allowDelegation, after.showInPicker], ["codex", "gpt-6.2-sol", "high", "Mine", false, true]);
 });

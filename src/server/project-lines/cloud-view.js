@@ -108,12 +108,18 @@ const TOKEN_FIELDS = ["inputTokens", "outputTokens", "cacheReadInputTokens", "ca
 function tokensMismatch(view) {
   const records = view?.tokens?.records;
   if (!Array.isArray(records)) return false;
-  const byKey = new Map();
-  for (const r of records) if (r?.lineId && r?.stepId) byKey.set(`${r.lineId}\u0000${r.stepId}`, r);
+  const byKey = new Map(), byWork = new Map();
+  for (const r of records) {
+    if (r?.lineId && r?.stepId) byKey.set(`${r.lineId}\u0000${r.stepId}`, r);
+    if (r?.workId) byWork.set(r.workId, r);
+  }
   for (const l of [...(view.lines || []), ...(view.landed || []), ...(view.backlog || [])]) {
     for (const s of l.stations || []) {
       if (!s.detail || s.unsent || s.state === "todo") continue;
-      const r = byKey.get(`${l.slug}\u0000${s.id}`) || null, st = s.tokens || null;
+      // A Work another Line links is counted once, under the Line that owns it (token-evidence.js projectSummary keeps one row for each
+      // Work): the linking Line's station is checked against that row. Without it such a station never matched, so a project that
+      // linked one never got its view sent, and every round made the whole state again to find the same difference.
+      const r = byKey.get(`${l.slug}\u0000${s.id}`) || (s.tokens?.workId ? byWork.get(s.tokens.workId) : null) || null, st = s.tokens || null;
       if (!r && !st) continue;
       if (!r || !st) return true;
       for (const field of TOKEN_FIELDS) if ((st[field] ?? null) !== (r[field] ?? null)) return true;
@@ -165,4 +171,4 @@ function viewFor(service, project, holders, base, dbRev, scope, { keep = null, f
   return { tag:sent.tag, body:{ v:1, dbRev, state:sent } };
 }
 
-module.exports = { cloudView, viewFor, scrub };
+module.exports = { cloudView, viewFor, scrub, tokensMismatch };

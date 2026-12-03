@@ -36,20 +36,29 @@ async function findElsewhere(name, env, run) {
 const commandText = launch => [launch.command, ...launch.prefixArgs].join(" ");
 function prompt(agent, problem, facts, steps, done) {
   return [
-    `PenEcho Lines checked the coding agents on this computer, and ${agent.name} has a problem.`,
-    "",
-    `Problem: ${problem}`,
+    `PenEcho needs ${agent.name} on this computer: ${problem}`,
     ...facts.filter(Boolean).map(fact => `- ${fact}`),
     "",
-    "Please fix it on this computer:",
+    "Please fix it:",
     ...steps.map((step, i) => `${i + 1}. ${step}`),
     "",
-    `${done} Tell me what you changed. Leave PenEcho's own files alone.`,
+    `${done} Tell me what you changed; leave PenEcho's files alone.`,
   ].join("\n");
 }
-const checkLine = (agent, signIn) => `When it works, \`${agent.cli} --version\` prints a version${signIn ? ` and \`${agent.cli} ${signIn.args.join(" ")}\` says it is signed in` : ""}.`;
+const checkLine = (agent, signIn) => `When done, \`${agent.cli} --version\` should print a version${signIn ? `, and \`${agent.cli} ${signIn.args.join(" ")}\` should say it is signed in` : ""}.`;
 // Windows PowerShell 5.1 asks before each Invoke-WebRequest that lacks -UseBasicParsing, which holds an agent up.
 const POWERSHELL_QUIET = "$PSDefaultParameterValues['Invoke-WebRequest:UseBasicParsing']=$true";
+// An install is one plain ask: any agent knows how to install a CLI, so the prompt only names it and its official installer.
+// On Windows, dsh has two install routes (the DeepSeek Harness app component or npm) and two launcher paths PenEcho checks.
+const installPrompt = (agent, platform = process.platform) => {
+  if (agent.id === "dsh" && platform === "win32") {
+    return [
+      "Install the latest version of the dsh CLI (`dsh`) on this computer: install DeepSeek Harness and tick \u201cAdd dsh command-line tool to PATH\u201d, or run `npm install -g @deepseek-ai/dsh@latest` (Node 22.19+ or 24+).",
+      "The launcher is the app's `resources\\runtime\\cli\\bin\\dsh.cmd` or npm's `%APPDATA%\\npm\\dsh.cmd`; PenEcho checks both. If the app is installed without the CLI component, re-run its installer and tick it.",
+    ].join("\n");
+  }
+  return `Install the latest version of the ${agent.name} CLI (\`${agent.cli}\`) on this computer${agent.install ? `, with its official installer: \`${agent.install}\`` : ""}.`;
+};
 const installStep = agent => agent.install ? `${agent.install.startsWith("irm ") ? `In Windows PowerShell run \`${POWERSHELL_QUIET}\` first, so it does not stop to ask. ` : ""}Install it with \`${agent.install}\`, or the way its official instructions say for this system.` : `Install the \`${agent.cli}\` command from ${agent.installFrom || "its official instructions"}.`;
 
 // Whether anything answers at a model's address. Any reply counts: only silence means a run would wait there until it gives up.
@@ -99,15 +108,13 @@ function refreshDshProblems(agent, env, out) {
   dshExtraProblems.set(out, next);
 }
 
-async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, modelCache = null, pickModel = null, catalog = null, levels = null }) {
-  const out = { id:agent.id, name:agent.name, mono:agent.mono, color:agent.color, state:"ready", where:"", version:"", signedIn:null, model:null, app:agent.app ? `${agent.app.name} ${agent.app.version}` : "", access:agent.access || null, problems:[] };
+async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, modelCache = null, pickModel = null, catalog = null, levels = null, platform = process.platform }) {
+  const out = { id:agent.id, name:agent.name, mono:agent.mono, color:agent.color, state:"ready", where:"", version:"", signedIn:null, model:null, app:agent.app ? `${agent.app.name} ${agent.app.version}` : "", access:agent.access || null, ...(agent.transport ? { transport:agent.transport } : {}), problems:[] };
   const add = (kind, problem) => { out.problems.push({ kind, ...problem }); if (kind === "fix") out.state = "problem"; };
-  const pathFact = `PenEcho looks for commands in: ${String(env.PATH || "").split(path.delimiter).filter(Boolean).join(path.delimiter) || "(no PATH)"}`;
-
   // A setting naming a file that is not there is passed over without a word, so it is said here. A bare name, as the Canvas's own connection sets, is looked up like any command.
   if (/[\\/]/.test(agent.configured) && !isFile(path.resolve(agent.configured))) {
     add("fix", { title:`${agent.envVar} names a file that is not there`, detail:short(agent.configured), fix:`Point ${agent.envVar} at the ${agent.cli} command, or remove it.`,
-      prompt:prompt(agent, `the setting ${agent.envVar} names ${agent.configured}, which is not a file.`, [pathFact], [`Find where \`${agent.cli}\` is installed, installing it if it is not.`, `Change ${agent.envVar} to that file, or remove the setting so PenEcho finds \`${agent.cli}\` itself.`], checkLine(agent)) });
+      prompt:prompt(agent, `the setting ${agent.envVar} names ${agent.configured}, which is not a file.`, [], [`Find where \`${agent.cli}\` is installed, installing it if it is not.`, `Change ${agent.envVar} to that file, or remove the setting so PenEcho finds \`${agent.cli}\` itself.`], checkLine(agent)) });
   }
 
   // PenEcho's own agent has nothing to install. It needs only a way to reach a model.
@@ -122,13 +129,13 @@ async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, mode
     if (agent.app?.enough && !agent.cli) return out;
     if (agent.app?.enough) {
       add("tip", { title:`Runs from PenEcho need the ${agent.cli} command`, detail:`${agent.app.name} is here for pasting asks into.`, fix:installStep(agent), command:agent.install,
-        prompt:prompt(agent, `its app is installed, but the \`${agent.cli}\` command is not, so PenEcho cannot run it in the background.`, [pathFact], [installStep(agent), "Make sure it is in one of the folders PenEcho looks in."], checkLine(agent)) });
+        prompt:installPrompt(agent, platform) });
       return out;
     }
     const elsewhere = agent.cli ? await findElsewhere(agent.cli, env, run) : "";
     if (elsewhere) {
       add("fix", { title:"Installed, but PenEcho cannot find it", detail:`${short(elsewhere)} is not in a folder PenEcho looks in.`, fix:"Start PenEcho again from Terminal, or link the command into a folder PenEcho looks in.",
-        prompt:prompt(agent, `\`${agent.cli}\` is installed at ${elsewhere}, but PenEcho was started without that folder on its PATH, so it cannot find it.`, [pathFact], [`Make \`${agent.cli}\` reachable from one of the folders PenEcho looks in, for example with a link to ${elsewhere}.`, "Do not move or reinstall the original."], checkLine(agent)) });
+        prompt:prompt(agent, `\`${agent.cli}\` is installed at ${elsewhere}, but PenEcho was started without that folder on its PATH, so it cannot find it.`, [], [`Make \`${agent.cli}\` reachable from one of the folders PenEcho looks in, for example with a link to ${elsewhere}.`, "Do not move or reinstall the original."], checkLine(agent)) });
       out.where = elsewhere;
       return out;
     }
@@ -136,9 +143,9 @@ async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, mode
     if (out.state === "problem") return out;
     out.state = "missing";
     if (!agent.cli && agent.installFrom) out.problems.push({ kind:"tip", title:"Not installed", fix:`Install the ${agent.name} app from ${agent.installFrom}.`,
-      prompt:prompt(agent, "it is not installed, and I would like to use it with PenEcho.", [], [`Tell me where to download the ${agent.name} app for this system from ${agent.installFrom}. I will install it and sign in myself.`], `When it works, ${agent.name} is in the Applications folder.`) });
+      prompt:prompt(agent, "it is not installed.", [], [`Tell me where to download the ${agent.name} app for this system from ${agent.installFrom}. I will install it and sign in myself.`], `When it works, ${agent.name} is in the Applications folder.`) });
     if (agent.cli) out.problems.push({ kind:"tip", title:"Not installed", fix:installStep(agent), command:agent.install,
-      prompt:prompt(agent, `it is not installed, and I would like to use it from PenEcho.`, [pathFact], [installStep(agent), "Make sure it is in one of the folders PenEcho looks in.", ...(agent.signIn ? [`Then tell me to run \`${agent.signIn.login}\` myself to sign in.`] : [])], checkLine(agent, agent.signIn)) });
+      prompt:installPrompt(agent, platform) });
     return out;
   }
 
@@ -158,7 +165,7 @@ async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, mode
   if (version.status !== 0) {
     const said = version.timedOut ? "No answer in 15 seconds." : firstLine(version.stderr) || firstLine(version.stdout) || `It stopped with code ${version.status}.`;
     add("fix", { code:"version_check_failed", title:"Found, but it does not start", detail:said, fix:`Run \`${agent.cli || agent.launch.command} --version\` in Terminal to see why. Reinstalling usually fixes it.`,
-      prompt:prompt(agent, `PenEcho runs ${out.where}, and \`--version\` fails.`, [`What it said: ${said}`, pathFact], [`Find out why \`${out.where} --version\` fails, and fix it, reinstalling if that is what it takes.`], checkLine(agent, agent.signIn)) });
+      prompt:prompt(agent, `PenEcho runs ${out.where}, and \`--version\` fails.`, [`What it said: ${said}`], [`Find out why \`${out.where} --version\` fails, and fix it, reinstalling if that is what it takes.`], checkLine(agent, agent.signIn)) });
     return out;
   }
   out.version = (firstLine(version.stdout) || firstLine(version.stderr)).replace(/^[a-z-]+\s+(?=\d)/i, "").replace(/\s*\(.*\)$/, "");
@@ -250,17 +257,15 @@ async function checkOne(agent, { env, run, reach = reachUrl, fresh = false, mode
 const majorOf = version => /\d+/.exec(String(version).replace(/^\D+/, ""))?.[0] || "";
 function updatePrompt(row, latest, install, said) {
   return [
-    `PenEcho Lines checked the coding agents on this computer, and ${row.name} has a newer version.`,
+    `PenEcho can update ${row.name} (${row.version}, at ${row.where}) to ${latest}.`,
+    ...(majorOf(latest) === majorOf(row.version) ? [] : ["- This is a new major version; say what changes for my settings before updating."]),
+    ...(said ? [`- PenEcho's own updater failed: ${said.replace(/\s*\n\s*/g, " / ").slice(-600)}`] : []),
     "",
-    `- Installed: ${row.version}, run as ${row.where}`,
-    `- Newest: ${latest}${majorOf(latest) === majorOf(row.version) ? "" : " (a new major version: say what changes for my settings before you update)"}`,
-    ...(said ? [`- PenEcho tried its own updater, and it did not get newer. What it said: ${said.replace(/\s*\n\s*/g, " / ").slice(-600)}`] : []),
+    "Please update it:",
+    "1. Update the same copy (its own installer, npm, Homebrew, or however it was installed).",
+    ...(install ? [`2. If unsure, its installer is \`${install}\`.`] : []),
     "",
-    "Please update it on this computer:",
-    "1. Find out how this copy was installed (its own installer, npm, Homebrew, or another way) and update that same copy, so the command above runs the new version.",
-    ...(install ? [`2. If you cannot tell, its installer is \`${install}\`.`] : []),
-    "",
-    `When it works, \`${row.where} --version\` prints ${latest}. Tell me what you changed. Leave PenEcho's own files alone.`,
+    `When done, \`${row.where} --version\` should print ${latest}. Tell me what you changed; leave PenEcho's files alone.`,
   ].join("\n");
 }
 
@@ -431,7 +436,7 @@ async function tryOne(agentList, id, { env, spawnFn = spawn, timeout = 120000, r
       [`Run that command yourself with a short prompt and find out why it fails, comparing with how ${agent.app ? "the app" : "it"} runs it.`, "Fix what is wrong in this computer's settings for that agent, backing up any file before you change it. Do not put keys into a file that did not hold them.", "If the fix belongs in PenEcho itself, say exactly what PenEcho should change instead."], "When it works, Try again on PenEcho's Agent setup page says Answered.") } };
 }
 
-function createAgentCheck(agentList, { env = agentList.env || process.env, run = runCommand, reach = reachUrl, spawnFn, maxAge = 120000, runtimeDirectory, updates = null, updater = updateAgent } = {}) {
+function createAgentCheck(agentList, { env = agentList.env || process.env, run = runCommand, reach = reachUrl, spawnFn, maxAge = 120000, runtimeDirectory, updates = null, updater = updateAgent, platform = process.platform } = {}) {
   let last = null, lastAt = 0, running = null;
   const tries = new Map(), modelCache = new Map(), installs = new Map(), updating = new Map();
   // Re-read disk-backed agent model files (e.g. ~/.codex/models_cache.json, ~/.codex/config.toml) on cached checks
@@ -443,11 +448,12 @@ function createAgentCheck(agentList, { env = agentList.env || process.env, run =
       ...last,
       agents:last.agents.map(row => {
         const current = described.get(row.id);
-        if (!current?.launch || current.builtIn || !row.model || row.id === "antigravity" || row.id === "opencode") return row;
+        const withTransport = current?.transport ? { ...row, transport:current.transport } : row;
+        if (!current?.launch || current.builtIn || !row.model || row.id === "antigravity" || row.id === "opencode") return withTransport;
         const freshModel = modelOf(row.id, env, current.launch.source || null);
-        if (!freshModel) return row;
+        if (!freshModel) return withTransport;
         const next = {
-          ...row,
+          ...withTransport,
           model:{ ...freshModel, picked:current.picked ?? row.model.picked ?? "", pickedEffort:current.pickedEffort ?? row.model.pickedEffort ?? "" },
         };
         if (dshExtraProblems.has(row)) dshExtraProblems.set(next, dshExtraProblems.get(row));
@@ -468,7 +474,7 @@ function createAgentCheck(agentList, { env = agentList.env || process.env, run =
     // A fresh check forgets earlier test runs too: whatever they found may be fixed now.
     if (fresh) tries.clear();
     const described = agentList.describe().filter(agent => agent.cli || agent.app || agent.installFrom || agent.builtIn);
-    running = Promise.all(described.map(agent => checkOne(agent, { env, run, reach, fresh, modelCache, pickModel:agentList.pickModel, catalog:agentList.listCatalog, levels:agentList.listLevels }))).then(agents => {
+    running = Promise.all(described.map(agent => checkOne(agent, { env, run, reach, fresh, modelCache, pickModel:agentList.pickModel, catalog:agentList.listCatalog, levels:agentList.listLevels, platform }))).then(agents => {
       installs.clear();
       if (updates) for (const agent of described) {
         const kind = agent.launch?.command ? installKind(agent.id, agent.launch.command, { home:env.HOME || env.USERPROFILE || os.homedir(), env }) : "";
@@ -569,7 +575,19 @@ function createAgentCheck(agentList, { env = agentList.env || process.env, run =
     }
     return withTries();
   }
-  return { check, tryRun, pickModel, update };
+  async function pickTransport(id, transport = "") {
+    if (!last || running) await (running || check());
+    const row = last.agents.find(a => a.id === id);
+    if (!row?.transport || !agentList.pickTransport) return { error:"PenEcho cannot pick a protocol for this agent." };
+    const raw = String(transport ?? "").trim().toLowerCase();
+    if (raw && raw !== "acp" && raw !== "stream-json") return { error:"Choose ACP or stream-json." };
+    if (raw === "acp" && row.transport.acpSupported === false) return { error:`This version of ${row.name} does not support ACP. Update it or use stream-json.` };
+    agentList.pickTransport(id, raw);
+    const refreshed = agentList.transportInfo?.(id) || agentList.describe().find(a => a.id === id)?.transport || null;
+    if (refreshed) row.transport = refreshed;
+    return withTries();
+  }
+  return { check, tryRun, pickModel, pickTransport, update };
 }
 
 module.exports = { createAgentCheck, runCommand, tryOne };

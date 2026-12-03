@@ -87,32 +87,39 @@ function bootStudioShell({ narrow = false, guest = false, overflowSubmenu = fals
   return { document, window, events, observerInstances };
 }
 
-test("studio-shell #canvasMoreMenu handles cascading submenus, narrow back navigation, left-flip, proxies, and coordination", async () => {
+test("studio-shell #canvasMoreMenu keeps Download actions, hides standalone Settings in rail shell, and coordinates with Share", async () => {
   const desktop = bootStudioShell({ narrow: false, overflowSubmenu: true });
   const moreBtn = desktop.document.getElementById("canvasMoreBtn");
   const moreMenu = desktop.document.getElementById("canvasMoreMenu");
-  const dlTrigger = desktop.document.getElementById("moreDownloadTrigger");
-  const dlSub = moreMenu.querySelector('[data-more-submenu="download"]');
+  const newBtn = desktop.document.getElementById("headerNewCanvasBtn");
+  const standaloneSettingsBtn = desktop.document.getElementById("canvasMoreStandaloneSettingsBtn");
 
+  assert.ok(newBtn, "#headerNewCanvasBtn sits directly in the top header bar");
   assert.equal(moreMenu.hidden, true);
   moreBtn.click();
   assert.equal(moreMenu.hidden, false);
   assert.equal(moreBtn.getAttribute("aria-expanded"), "true");
   assert.deepEqual(desktop.events, ["more-opening"]);
 
-  // ArrowRight opens Download submenu and flips left when near right edge
-  dlTrigger.focus();
-  dlTrigger.dispatchEvent(new desktop.window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
-  assert.equal(dlSub.hidden, false);
-  assert.equal(dlSub.dataset.align, "left", "overflowing submenu flips left");
+  // Streamlined More menu: Download (PNG image, Download PDF) directly inside; no submenu triggers, no MCP switch, no Help, no Delete/Rename/Present/Examples.
+  assert.equal(moreMenu.querySelectorAll("[data-more-submenu]").length, 0);
+  assert.equal(desktop.document.getElementById("canvasMoreMcpSwitch"), null);
+  assert.equal(desktop.document.getElementById("moreHelpTrigger"), null);
+  assert.equal(desktop.document.getElementById("moreDeleteCanvasBtn"), null);
+  assert.equal(desktop.document.getElementById("moreRenameCanvasBtn"), null);
+  assert.ok(moreMenu.querySelector('[data-shell-forward="#exportPngBtn"]'));
+  assert.ok(moreMenu.querySelector("#exportPdfBtn"));
 
-  // ArrowLeft closes submenu and restores focus to trigger
-  desktop.document.activeElement.dispatchEvent(new desktop.window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
-  assert.equal(dlSub.hidden, true);
-  assert.equal(desktop.document.activeElement?.id, "moreDownloadTrigger");
+  // Standalone Settings fallback is visible when there is no left rail, and hidden when inside the Projects/Lines rail shell.
+  assert.equal(standaloneSettingsBtn.hidden, false);
+  desktop.document.body.classList.add("project-lines-canvas");
+  moreBtn.click(); // close
+  moreBtn.click(); // reopen
+  assert.equal(standaloneSettingsBtn.hidden, true);
+  desktop.document.body.classList.remove("project-lines-canvas");
 
   // Escape closes the open menu and restores focus to #canvasMoreBtn
-  dlTrigger.dispatchEvent(new desktop.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  moreMenu.querySelector('[data-shell-forward="#exportPngBtn"]').dispatchEvent(new desktop.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   assert.equal(moreMenu.hidden, true);
   assert.equal(desktop.document.activeElement?.id, "canvasMoreBtn");
 
@@ -130,32 +137,9 @@ test("studio-shell #canvasMoreMenu handles cascading submenus, narrow back navig
   desktop.document.querySelector('#canvasMoreMenu [data-shell-forward="#exportPngBtn"]').click();
   assert.equal(proxyClicked, 1);
   assert.equal(moreMenu.hidden, true);
-
-  // Narrow viewport (<740px) uses in-panel back button instead of cascading drawer
-  const mobile = bootStudioShell({ narrow: true });
-  const mMoreBtn = mobile.document.getElementById("canvasMoreBtn");
-  const mMoreMenu = mobile.document.getElementById("canvasMoreMenu");
-  const helpTrigger = mobile.document.getElementById("moreHelpTrigger");
-  const helpSub = mMoreMenu.querySelector('[data-more-submenu="help"]');
-  const helpBack = helpSub.querySelector("[data-more-back]");
-
-  mMoreBtn.click();
-  assert.equal(mMoreMenu.hidden, false);
-  helpTrigger.click();
-  assert.equal(helpSub.hidden, false);
-  assert.equal(helpBack.hidden, false);
-  assert.equal(mMoreMenu.dataset.submenuOpen, "help");
-  assert.ok(helpSub.contains(mobile.document.activeElement), "submenu receives focus on narrow viewport");
-  helpBack.click();
-  assert.equal(helpSub.hidden, true);
-  assert.equal(mMoreMenu.dataset.submenuOpen, undefined);
-  assert.equal(mobile.document.activeElement?.id, "moreHelpTrigger");
-
-  // Guest hides local-only entries via data-penecho-guest-hide
-  assert.ok(mobile.document.getElementById("moreDeleteCanvasBtn").hasAttribute("data-penecho-guest-hide"));
 });
 
-test("mcp-runtime shows #headerMcpPill conditionally, syncs #canvasMoreMcpSwitch, and delegates Settings", async () => {
+test("mcp-runtime keeps #headerMcpPill visible in the top bar (Off and Connected) and delegates MCP Settings", async () => {
   const html = read("public/index.html");
   const { document, window } = parseHTML(html);
   const pop = document.getElementById("mcpStatusPopover");
@@ -210,10 +194,10 @@ test("mcp-runtime shows #headerMcpPill conditionally, syncs #canvasMoreMcpSwitch
   );
 
   const pill = document.getElementById("headerMcpPill");
-  const sw = document.getElementById("canvasMoreMcpSwitch");
+  assert.equal(document.getElementById("canvasMoreMcpSwitch"), null, "MCP switch moved out of More menu to top header pill");
   context.api.mcpRenderToolbar();
-  assert.equal(pill.hidden, true, "pill stays hidden when MCP is off");
-  assert.equal(sw.getAttribute("aria-checked"), "false");
+  assert.equal(pill.hidden, false, "pill stays visible in top bar when MCP is off");
+  assert.equal(pill.dataset.state, "off");
 
   // Simulate active connected MCP
   const sock = new window.WebSocket("ws://localhost:3888/mcp");
@@ -222,12 +206,14 @@ test("mcp-runtime shows #headerMcpPill conditionally, syncs #canvasMoreMcpSwitch
   context.api.mcpRuntime.ready = true;
   context.api.mcpRuntime.wanted = true;
   context.api.mcpRenderToolbar();
-  assert.equal(pill.hidden, false, "pill appears when MCP is connected");
+  assert.equal(pill.hidden, false, "pill stays visible when MCP is connected");
   assert.equal(pill.dataset.state, "connected");
-  assert.equal(sw.getAttribute("aria-checked"), "true");
 
-  // Clicking Settings inside MCP status delegates to PenEchoOpenAppSettings
+  // Clicking Settings or Connect inside MCP status delegates to PenEchoOpenAppSettings
   document.getElementById("mcpStatusSettings").click();
+  assert.equal(openedSettingsPage, "apps-delegated");
+  openedSettingsPage = "";
+  document.getElementById("mcpStatusConnect").click();
   assert.equal(openedSettingsPage, "apps-delegated");
 });
 
@@ -548,9 +534,9 @@ test("Settings is one window: Project agents, Canvas, Integrations and App group
 
   // One window over the page, its tabs down the left in four groups: two workflows, the MCP integration, then the app.
   const tabs = [...document.querySelectorAll('.sysm-tabs [role="tab"]')].map((el) => el.textContent.trim());
-  assert.deepEqual(tabs, ["Local providers", "Preset agents1", "API providers", "Canvas AI", "View", "MCP", "General", "Archived1"]);
+  assert.deepEqual(tabs, ["Local providers", "Preset agents1", "API providers", "Canvas AI", "View", "Shortcuts", "MCP", "General", "Archived1"]);
   assert.deepEqual([...document.querySelectorAll(".sysm-tabs .sysm-group-label")].map((el) => el.textContent), ["Project agents", "Canvas", "Integrations", "App"]);
-  assert.deepEqual([...document.querySelectorAll(".sysm-tabs .sysm-group")].map((g) => [...g.querySelectorAll('[role="tab"]')].map((el) => el.dataset.tab)), [["setup", "agents"], ["providers", "canvas-ai", "canvas"], ["apps"], ["general", "archived"]]);
+  assert.deepEqual([...document.querySelectorAll(".sysm-tabs .sysm-group")].map((g) => [...g.querySelectorAll('[role="tab"]')].map((el) => el.dataset.tab)), [["setup", "agents"], ["providers", "canvas-ai", "canvas", "shortcuts"], ["apps"], ["general", "archived"]]);
   assert.equal(document.querySelectorAll(".sysm-tabs hr").length, 0);
   assert.equal(selected(), "canvas");
   assert.equal(title(), "Canvas view");
@@ -749,7 +735,7 @@ test("Settings is one window: Project agents, Canvas, Integrations and App group
   assert.equal(storage.get("penecho-ai-effort"), "high");
 
   document.getElementById('prefAutoAi').click();
-  assert.equal(storage.get('penecho-auto-ai'), 'true');
+  assert.equal(storage.get('penecho-auto-ai'), 'false');
   context.openSettingsTab('canvas');
   await settle();
   const wheelSwitch = document.getElementById("prefWheelZoom");
@@ -977,4 +963,114 @@ test("Canvas side panel hands Settings and Manage agents to the whole-window Set
     assert.equal(bridgeCtx.projectLinesIsSettingsLeave(noUrl), false, noUrl);
   }
   assert.match(bridgeSrc, /if \(projectLinesIsSettingsLeave\(said\.leave\)\) projectLinesSettingsReturnUrl\(\);/);
+});
+
+test("hosted Settings return routes through hostedGo or one-window Canvas shell, never iframe location.assign", async () => {
+  const { document, window } = parseHTML("<!doctype html><html><head></head><body><main id='app'></main></body></html>");
+  const sessionStore = new Map();
+  const hostedWent = [], shellOpened = [];
+  let assignedUrl = "", hostedAddressCalls = 0, backCalls = 0, renderCalls = 0;
+  let shellEnabled = false;
+  const location = {
+    hash: "#agents/apps",
+    origin: "https://penecho.ai",
+    pathname: "/canvas/projects.html",
+    search: "?hosted=my-canvases",
+    href: "https://penecho.ai/canvas/projects.html?hosted=my-canvases#agents/apps",
+    assign(url) { assignedUrl = url; },
+  };
+  const S = { thisComputer: false, shelfPage: "agents", cur: "my-canvases", route: { view: "canvases" }, projects: [{ id: "my-canvases", name: "My Canvases", myCanvases: true }] };
+  const ACT = {};
+  window.PenEchoCanvasShell = {
+    active: false,
+    enabled: () => shellEnabled,
+    parseCanvasUrl: (raw) => {
+      try {
+        const u = new URL(raw, location.href);
+        return u.searchParams.get("linesProject") && u.searchParams.get("linesCanvas") ? { project: u.searchParams.get("linesProject"), source: u.searchParams.get("linesCanvas") } : null;
+      } catch { return null; }
+    },
+    open: async (url, opts) => { shellOpened.push({ url, opts }); return true; },
+  };
+  const ctx = vm.createContext({
+    window, document, location, URL, S, ACT, VIEWS: {}, COMMANDS: [],
+    HOSTED: { key: "my-canvases", read: false, shared: false, computers: [] },
+    EMBED: null,
+    hostedGo: (path) => hostedWent.push(path),
+    hostedAddress: () => { hostedAddressCalls++; },
+    routeToHash: () => "my-canvases/canvases",
+    closeSwitcher() {},
+    history: {
+      replaceState(_s, _t, url) { location.hash = url.includes("#") ? url.slice(url.indexOf("#")) : ""; },
+      back() { backCalls++; },
+    },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: {
+      getItem: (k) => sessionStore.has(k) ? sessionStore.get(k) : null,
+      setItem: (k, v) => sessionStore.set(k, String(v)),
+      removeItem: (k) => sessionStore.delete(k),
+    },
+    requestAnimationFrame: () => 0,
+    Element: window.Element, HTMLElement: window.HTMLElement, Event: window.Event, CustomEvent: window.CustomEvent,
+    $: (sel, root = document) => root.querySelector(sel),
+    esc: (v) => String(v ?? ""),
+    ic: (n) => `<svg data-ic="${n}"></svg>`,
+    toast() {}, themeRow: () => "", agentInfo: (id) => ({ name: id }),
+    archivedProjectsHTML: () => "", checkAgents() {}, copyText() {},
+    SETUP_ORDER: { ready: 0, setup: 1, none: 2 }, setupRowHTML: () => "",
+    render() { renderCalls++; },
+    renderRail() {},
+    fetch: async () => ({ ok: true, json: async () => ({}) }),
+    console,
+  });
+  vm.runInContext(read("public/lines/settings.js"), ctx, { filename: "public/lines/settings.js" });
+
+  // 1) When PenEchoCanvasShell is disabled on Cloud (e.g. read-only or non-shell), closing Settings or clicking Back uses hostedGo instead of iframe location.assign.
+  const projectCanvasUrl = "/canvas/project?linesProject=my-canvases&linesCanvas=files%2Fa%2Fcanvas.penecho.json";
+  sessionStore.set("penecho-settings-return", JSON.stringify({ url: projectCanvasUrl, label: "Canvas 1" }));
+  ctx.closeSettings();
+  assert.deepEqual(hostedWent, [projectCanvasUrl]);
+  assert.equal(assignedUrl, "", "never navigates the hosted iframe directly to /canvas/project");
+  assert.equal(sessionStore.has("penecho-settings-return"), false);
+
+  hostedWent.length = 0;
+  S.shelfPage = "agents";
+  sessionStore.set("penecho-settings-return", JSON.stringify({ url: projectCanvasUrl, label: "Canvas 1" }));
+  ctx.ACT["settings-return"]();
+  assert.deepEqual(hostedWent, [projectCanvasUrl]);
+  assert.equal(assignedUrl, "");
+
+  // 2) With the one-window shell enabled, returning to a project Canvas opens inside PenEchoCanvasShell; returning to a non-project Canvas (/canvas/<uuid>) uses hostedGo.
+  shellEnabled = true;
+  hostedWent.length = 0;
+  S.shelfPage = "agents";
+  sessionStore.set("penecho-settings-return", JSON.stringify({ url: projectCanvasUrl, label: "Canvas 1" }));
+  ctx.closeSettings();
+  assert.equal(shellOpened.length, 1);
+  assert.equal(shellOpened[0].url, projectCanvasUrl);
+  assert.equal(shellOpened[0].opts.replaceHistory, true);
+  assert.deepEqual(hostedWent, []);
+  assert.equal(assignedUrl, "");
+
+  shellOpened.length = 0;
+  S.shelfPage = "agents";
+  const libraryCanvasUrl = "/canvas/11111111-2222-4333-8444-555555555555";
+  sessionStore.set("penecho-settings-return", JSON.stringify({ url: libraryCanvasUrl, label: "Library Canvas" }));
+  ctx.ACT["settings-return"]();
+  assert.deepEqual(hostedWent, [libraryCanvasUrl]);
+  assert.equal(shellOpened.length, 0);
+  assert.equal(assignedUrl, "");
+
+  // 3) Opening Settings when already at the same hash does not mark pushed=true; closing replaces hash and notifies hostedAddress().
+  hostedWent.length = 0;
+  hostedAddressCalls = 0;
+  backCalls = 0;
+  S.shelfPage = false;
+  location.hash = "#agents/apps";
+  ctx.openSettings("apps");
+  assert.equal(vm.runInContext("SET.pushed", ctx), false);
+  ctx.closeSettings();
+  assert.equal(backCalls, 0);
+  assert.equal(location.hash, "#my-canvases/canvases");
+  assert.ok(hostedAddressCalls >= 1, "parent dashboard address updates when Settings closes via replaceState");
 });

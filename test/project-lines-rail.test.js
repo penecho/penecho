@@ -29,7 +29,7 @@ function rail({ lines = [], others = [], route = { view:'home' }, embed = null, 
     S:{ cur:'mine', route, projects, newPage:false, shelfPage:false }, EMBED:embed, HOSTED:hosted, project:() => full, Date, Object, Set, Array, Boolean, String,
     linePins:p => [...p.lines, ...p.backlog, ...p.landed].filter(l => l.pinned).map(l => l.id), rowFacts:l => ({ at:l.at }), lineUnread:(_p, l) => Boolean(l.unread),
     needsLook:(_p, l) => l.status === 'waiting', shownState:shown || (l => ({ notes:'notes', working:'working', waiting:'wait', ready:'review', done:'landed', closed:'landed', landed:'landed' }[l.status] || l.status)),
-    lineReads:reads, STATE_TEXT:{ notes:'Notes', working:'Working', wait:'Needs you', review:'To review', todo:'Todo', error:'Stopped' },
+    lineReads:reads, readCounts:(l, kept) => Boolean(kept) && (kept === l.readRevision || (Boolean(l.readAlso) && kept === l.readAlso)), STATE_TEXT:{ notes:'Notes', working:'Working', wait:'Needs you', review:'To review', todo:'Todo', error:'Stopped' },
     railChoice:choice, RAIL_KEY:'penecho-rail-open-v1',
     readLists:key => key.includes('line-positions') ? positions : JSON.parse(storage.get(key) || '{}'),
     writeLists:(key, value) => { writes.push([key, value]); storage.set(key, JSON.stringify(value)); },
@@ -46,7 +46,7 @@ function rail({ lines = [], others = [], route = { view:'home' }, embed = null, 
   return { full, context, projects, writes, events, mine, toggleMore, html:() => context.railLines(mine), pins:() => context.railPinned(), isOpen:id => vm.runInContext(`railIsOpen(summaryOf(${JSON.stringify(id)}))`, context) };
 }
 const titles = html => [...html.matchAll(/class="rail-title">([^<]*)</g)].map(m => m[1]);
-const ids = html => [...html.matchAll(/data-line="([^"]+)"/g)].map(m => m[1]);
+const ids = html => [...html.matchAll(/data-act="open-line" data-line="([^"]+)"/g)].map(m => m[1]);
 const SUBS_KEY = 'penecho-rail-subs-open-v1';
 const key = (id, pid = 'mine') => JSON.stringify([pid, id]);
 const parent = (id, extra) => line(id, { orchestratorRef:id, ...extra });
@@ -249,25 +249,48 @@ test('an example nobody has opened has nothing new in it', () => {
   assert.match(touched.context.railLines(touched.projects[1]), /class="rail-line  unread"/);
 });
 
-test('pinned lines of every project are together under Pinned, each once, with no project icon and their project in the tooltip', () => {
+test('pinned lines of every project are together under Pinned, each once, with no project icon and their project in the hover card', () => {
   const ui = rail({ lines:[line('a', { ago:1 }), line('p1', { pinned:true, ago:900 })], others:[['other', 'Other', [listed('p2', { pinned:true, ago:30 }), listed('b', { ago:20 })]]] });
   const pins = ui.pins();
   assert.deepEqual(ids(pins), ['p2', 'p1']);
   assert.match(pins, /<div class="rail-sec">Pinned<\/div>/);
   assert.doesNotMatch(pins, /Projects/);
   assert.doesNotMatch(pins, /pglyph/);
-  assert.match(pins, /title="p2 — Other/);
+  assert.match(pins, /data-tip-title="p2" data-tip-status="Notes" data-tip-tone="quiet" data-tip-project="Other"/);
   assert.doesNotMatch(ui.html(), /data-line="p1"/);
   assert.doesNotMatch(ui.context.railLines(ui.projects[1]), /data-line="p2"/);
   assert.equal(rail({ lines:[line('a')] }).pins(), '');
 });
 
-test('New project is a larger + in the sticky Projects header, revealed across the sidebar list', () => {
+test('each Line row puts Pin and Archive beside its three dots, and a pinned Line shows the pin filled', () => {
+  const ui = rail({ lines:[line('a'), line('b', { pinned:true })] });
+  const html = ui.html();
+  assert.match(html, /class="rail-line-pin" data-act="rail-line-pin" data-p="mine" data-line="a" aria-label="Pin" aria-pressed="false" title="Pin"><svg data-icon="pin"/);
+  assert.match(html, /class="rail-line-archive" data-act="rail-line-archive" data-p="mine" data-line="a" aria-label="Archive" title="Archive"><svg data-icon="archive"/);
+  assert.match(ui.pins(), /class="rail-line-pin on" data-act="rail-line-pin" data-p="mine" data-line="b" aria-label="Unpin" aria-pressed="true" title="Unpin"><svg data-icon="pin"/);
+});
+
+test('resting on a Line shows its whole name, status and code folder at once, using the line\'s own folder', () => {
+  const title = 'please help to review, and suggest the remaining 3个点应该如何做?...';
+  const ui = rail({ lines:[line('long', { title, status:'working', codeFolder:'/Users/me/work/api' })] });
+  const html = ui.html();
+  assert.match(html, new RegExp(`data-tip-title="${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  assert.match(html, /data-tip-status="Working" data-tip-tone="working"/);
+  assert.match(html, /data-tip-folder="\/Users\/me\/work\/api"/);
+  assert.doesNotMatch(html, / title="please help/, 'the slow browser tooltip is replaced by the card');
+  const cardSource = pages.slice(pages.indexOf('const RailLineCard ='), pages.indexOf('// Settings opens over the page'));
+  assert.doesNotMatch(cardSource, /setTimeout/, 'the card appears at once');
+  assert.match(cardSource, /railLineCardPlace/);
+  assert.match(read('desk.css'), /\.rail-line-card \{[^}]*pointer-events:\s*none/);
+  assert.match(read('desk.css'), /\.rail-line-card \.rlc-folder/);
+});
+
+test('New project is a compact, lighter + in the sticky Projects header, revealed across the sidebar list', () => {
   const chromeSource = pages.slice(pages.indexOf('function chromeHTML()'), pages.indexOf('function tabStatus('));
   assert.doesNotMatch(chromeSource, /rail-new|data-act="new-project"/, 'New project is no longer rendered at the bottom of the rail');
   const ui = rail({ lines:[line('a')] });
   const headOff = ui.context.railProjectsHead();
-  assert.match(headOff, /<div class="rail-sec rail-sec-projects"><span>Projects<\/span><button type="button" class="rail-new " data-act="new-project"  aria-label="New project" title="New project"><svg data-icon="plus" width="20" height="20"><\/svg><\/button><\/div>/);
+  assert.match(headOff, /<div class="rail-sec rail-sec-projects"><span>Projects<\/span><button type="button" class="rail-new " data-act="new-project"  aria-label="New project" title="New project"><svg data-icon="plus" width="14" height="14"><\/svg><\/button><\/div>/);
   assert.doesNotMatch(headOff, /<span>New project<\/span>/, 'no visible "New project" text label inside the button');
   assert.doesNotMatch(headOff, /aria-current="page"/);
   ui.context.S.newPage = true;
@@ -277,7 +300,7 @@ test('New project is a larger + in the sticky Projects header, revealed across t
   const linesCss = read('lines.css');
   assert.match(linesCss, /\.rail-sec-projects\s*\{[^}]*justify-content:\s*space-between/);
   assert.match(linesCss, /\.rail-sec-projects\s*\{[^}]*position:\s*sticky;\s*top:\s*0/);
-  assert.match(linesCss, /\.rail-new\s*\{[^}]*opacity:\s*0/);
+  assert.match(linesCss, /\.rail-new\s*\{[^}]*width:\s*22px;\s*height:\s*22px;[^}]*color:\s*var\(--ink3\);[^}]*opacity:\s*0/);
   assert.match(linesCss, /\.rail-list:is\(:hover,\s*:has\(:focus-visible\)\)\s*\.rail-new,\s*\.rail-new\.on\s*\{\s*opacity:\s*1;\s*\}/);
   assert.match(linesCss, /@media \(hover: none\), \(pointer: coarse\)\s*\{\s*\.rail-new\s*\{\s*opacity:\s*1;\s*\}\s*\}/);
   const lineCss = read('line.css');
@@ -342,6 +365,20 @@ test('line and project names are escaped in content and accessible labels', () =
   assert.doesNotMatch(html, /<script>/);
 });
 
+
+test('the hover card, not the row, shows how long a line\'s conversation is and what it cost', () => {
+  const ui = rail({ lines:[line('big', { size:318400, cost:{ usd:1.2345 } }), line('part', { size:400, cost:{ usd:0.5, unpriced:2 } }), line('none')], others:[['other', 'Other', [listed('far', { size:18000, cost:{ usd:0, unpriced:1 } })], 0]] });
+  const html = ui.html();
+  assert.doesNotMatch(html, /rail-len/);
+  assert.match(html, /class="rail-title">big<\/span><\/button>/);
+  vm.runInContext(pages.slice(pages.indexOf('function railLineCardHTML'), pages.indexOf('function railLineCardShow')), ui.context);
+  const card = attrs => ui.context.railLineCardHTML({ dataset:{ tipTitle:'T', ...attrs } });
+  const dataOf = (src, id) => Object.fromEntries([...new RegExp(`data-line="${id}"[^>]*`).exec(src)[0].matchAll(/data-tip-(\w+)="([^"]*)"/g)].map(([, k, v]) => [`tip${k[0].toUpperCase()}${k.slice(1)}`, v]));
+  assert.match(card(dataOf(html, 'big')), /class="rlc-usage"><span[^>]*>318k tokens<\/span><span[^>]*>\$1\.23<\/span>/);
+  assert.match(card(dataOf(html, 'part')), />1k tokens<\/span><span[^>]*>\$0\.50 \+ 2 unpriced</);
+  assert.doesNotMatch(card(dataOf(html, 'none')), /rlc-usage/);
+  assert.match(card(dataOf(ui.context.railLines(ui.projects[1]), 'far')), />18k tokens<\/span><span>1 Work unpriced</);
+});
 
 test('drag positions survive reload, new arrivals, equal creation dates and changes to activity', () => {
   const lines = [line('a', { ago:1 }), line('b', { ago:1 }), line('c', { ago:2 }), line('d', { ago:3 })];
@@ -532,4 +569,125 @@ test('clicking a collapsed or deferred-fold orchestrator job in the sidebar expa
   ui.context.ACT['open-line']({ dataset: { line: 'quiet' } });
   assert.equal(picked(ui).byId.get('quiet').open, true);
   assert.equal(JSON.parse(storage.get(SUBS_KEY))[key('quiet')], true);
+});
+
+test('sidebar redesign: right-side chevron fold, 12px line indent, neutral active fill, no vertical guide line', () => {
+  const ui = rail({ lines:[line('a')], route:{ view:'line', line:'a' } });
+  const itemChunk = pages.slice(pages.indexOf("const railAdd ="), pages.indexOf("// Resting on a project's name"));
+  Object.assign(ui.context, { railHasCard:() => false, railLit:p => p.id === ui.context.S.cur });
+  vm.runInContext(`${itemChunk}\nthis.railItem = railItem;`, ui.context);
+  const lineViewHtml = ui.context.railItem(ui.mine, 0, ui.context.railPick(ui.mine));
+  assert.match(lineViewHtml, /class="rail-fold"[^>]*><svg data-icon="down" width="12" height="12"><\/svg><\/button>/, 'fold control uses quiet chevron instead of folder icon');
+  assert.ok(lineViewHtml.indexOf('class="rail-row') < lineViewHtml.indexOf('class="rail-fold"'), 'fold chevron renders to the right of the project name');
+  assert.doesNotMatch(lineViewHtml, /rail-item has-fold is-open is-home/, 'project header is not marked is-home while viewing a Line');
+
+  ui.context.S.route = { view:'home' };
+  const homeViewHtml = ui.context.railItem(ui.mine, 0, ui.context.railPick(ui.mine));
+  assert.match(homeViewHtml, /rail-item has-fold is-open is-home/, 'project header gets is-home class on project home');
+
+  const linesCss = read('lines.css');
+  const darkCss = read('dark.css');
+  const quickJs = read('quick-line.js');
+  assert.doesNotMatch(linesCss, /\.rail-lines::before\s*\{/, 'vertical project guide line is removed');
+  assert.doesNotMatch(linesCss, /\.rail-lines \.rail-line\.on::before/, 'legacy left blue active bar is removed');
+  assert.match(linesCss, /--line-active:\s*#eaecf0;/);
+  assert.match(darkCss, /--line-active:\s*rgba\(226,\s*232,\s*240,\s*\.12\);/);
+  assert.match(linesCss, /\.rail-lines,\s*\.rail-pins\s*\{[^}]*padding-left:\s*12px;/);
+  assert.match(linesCss, /\.rail-line\.on\s*\{[^}]*background:\s*var\(--line-active\);/);
+  assert.ok(quickJs.indexOf('class="rail-name">Quick Lines</span>') < quickJs.indexOf('${railFold(q)}'), 'Quick Lines places fold chevron to the right of its label');
+});
+
+test('Mark unread is available in Line ... and right-click menus, persists unread state, and clears when reopened', () => {
+  const stateJs = read('state.js');
+  const lineJs = read('line.js');
+  const readChunk = stateJs.slice(stateJs.indexOf('// Reading is kept for each docs folder'), stateJs.indexOf('// ---------- Lines kept to hand'));
+  const menuChunk = lineJs.slice(lineJs.indexOf('function setLineUnreadState'), lineJs.indexOf('// Carry on with'));
+  const storage = new Map([['penecho-line-reads-v1', JSON.stringify({ 'mine:a':'r1', 'other:bg':'r9' })]]);
+  const menus = [], toasts = [], sent = [];
+  const full = {
+    id:'mine', name:'Mine',
+    lines:[
+      { ...line('a', { status:'notes', readRevision:'r1', topicPath:'lines/a.md' }), createdAt:at(1), at:at(1) },
+      { ...line('b', { status:'done', readRevision:'', topicPath:'lines/b.md' }), createdAt:at(2), at:at(2) },
+    ],
+    landed:[], backlog:[], deleted:{ lines:[] },
+  };
+  const projects = [
+    { id:'mine', name:'Mine', lastOpenedAt:3, lines:[] },
+    { id:'other', name:'Other', lastOpenedAt:0, lines:[{ ...listed('bg', { shown:'notes', readRevision:'r9' }), createdAt:at(1), at:at(1) }] },
+    { id:'ex', name:'Example', lastOpenedAt:0, example:'weather', lines:[
+      { ...listed('e1', { shown:'review', readRevision:'x1' }), createdAt:at(1), at:at(1) },
+      { ...listed('e2', { shown:'review', readRevision:'x2' }), createdAt:at(2), at:at(2) },
+    ] },
+  ];
+  const ctx = vm.createContext({
+    localStorage:{ getItem:k => storage.get(k) ?? null, setItem:(k, v) => storage.set(k, v) },
+    addEventListener:() => {},
+    LINE_ORDER_KEY:'penecho-rail-line-positions-v1', railLinePositions:{},
+    S:{ cur:'mine', route:{ view:'home' }, projects, newPage:false, shelfPage:false }, EMBED:null, HOSTED:false,
+    Date, Object, Set, Array, Boolean, String, JSON,
+    project:id => (!id || id === 'mine' ? full : null),
+    allLines:p => [...(p.lines || []), ...(p.landed || []), ...(p.backlog || [])],
+    lineById:(p, id) => [...(p.lines || []), ...(p.landed || []), ...(p.backlog || [])].find(x => x.id === id),
+    linePins:() => [], rowFacts:l => ({ at:l.at }), needsLook:() => false,
+    shownState:l => ({ notes:'notes', working:'working', waiting:'wait', ready:'review', done:'landed' }[l.status] || l.status),
+    STATE_TEXT:{ notes:'Notes', working:'Working', wait:'Needs you', review:'To review', todo:'Todo', error:'Stopped' },
+    railChoice:{}, RAIL_KEY:'penecho-rail-open-v1',
+    readLists:() => ({}), writeLists:() => {},
+    renderRail:() => { ctx.rendered = true; },
+    summaryOf:id => projects.find(p => p.id === id), railOrder:() => projects, ACT:{},
+    glyph:p => `<b class="pglyph">${p.name[0]}</b>`, esc, ic:(name = '', size = 18) => `<svg data-icon="${name}" width="${size}" height="${size}"></svg>`,
+    isSaving:() => false, currentMenuAnchor:() => null, $:sel => (sel === '#linePage' ? {} : null),
+    document:{ hidden:false }, openMenu:(_anchor, items) => menus.push(items), toast:msg => toasts.push(msg),
+    Pano:{ update:() => { ctx.panoUpdated = true; } }, refreshLine:() => { ctx.lineRefreshed = true; },
+    railLineRun:() => () => {}, OUTDATED_SAY:'',
+    pathFor:id => `/projects/${id}`, api:(path, opts) => { sent.push([path, opts?.body]); return new Promise(() => {}); },
+  });
+  vm.runInContext(`${readChunk}\n${railSource}\n${menuChunk}\nthis.__api = { lineUnread, readOpenedLine, railLines };`, ctx);
+  const { lineUnread, readOpenedLine, railLines } = ctx.__api;
+
+  // 1. Sidebar right-click / rail ... menu offers Mark unread on a read Line and immediately shows the purple unread dot.
+  const railTrigger = { dataset:{ p:'mine', line:'a' }, matches:() => true };
+  ctx.ACT['rail-line-menu'](railTrigger, { point:{ x:10, y:10 } });
+  const unreadItem = menus.at(-1).find(x => x.label === 'Mark unread');
+  assert.ok(unreadItem, 'rail-line-menu includes Mark unread');
+  unreadItem.fn();
+  assert.equal(lineUnread(full, full.lines[0]), true);
+  assert.match(railLines(projects[0]), /data-line="a"[^>]*>[^]*?rail-sign s-new/);
+  assert.equal(toasts.at(-1), 'Marked unread');
+
+  // Re-opening the menu on the now-unread Line offers Mark read and clears it.
+  ctx.ACT['rail-line-menu'](railTrigger);
+  const readItem = menus.at(-1).find(x => x.label === 'Mark read');
+  assert.ok(readItem, 'rail-line-menu flips to Mark read once unread');
+  readItem.fn();
+  assert.equal(lineUnread(full, full.lines[0]), false);
+  assert.doesNotMatch(railLines(projects[0]), /rail-sign s-new/);
+
+  // 2. Line page / Panorama ... menu (ACT['line-menu']) includes Mark unread, even on a Line without readRevision, and readOpenedLine clears it.
+  ctx.ACT['line-menu']({ dataset:{ line:'b' } });
+  const lineMenuItems = menus.at(-1).flatMap(g => g.items || [g]);
+  const pageUnread = lineMenuItems.find(x => x.label === 'Mark unread');
+  assert.ok(pageUnread, 'line-menu includes Mark unread');
+  pageUnread.fn();
+  assert.equal(lineUnread(full, full.lines[1]), true);
+  ctx.S.route = { view:'line', line:'b' };
+  readOpenedLine();
+  assert.equal(lineUnread(full, full.lines[1]), false);
+
+  // 3. Background project summary (without landed/backlog) and untouched example project work without throwing or flipping sibling lines unread.
+  const bgTrigger = { dataset:{ p:'other', line:'bg' }, matches:() => true };
+  ctx.ACT['rail-line-menu'](bgTrigger);
+  menus.at(-1).find(x => x.label === 'Mark unread').fn();
+  assert.match(railLines(projects[1]), /data-line="bg"[^>]*>[^]*?rail-sign s-new/);
+  ctx.ACT['rail-line-menu'](bgTrigger);
+  menus.at(-1).find(x => x.label === 'Mark read').fn();
+  assert.doesNotMatch(railLines(projects[1]), /rail-sign s-new/);
+
+  const exTrigger = { dataset:{ p:'ex', line:'e1' }, matches:() => true };
+  ctx.ACT['rail-line-menu'](exTrigger);
+  menus.at(-1).find(x => x.label === 'Mark unread').fn();
+  const exHtml = railLines(projects[2]);
+  assert.match(exHtml.slice(exHtml.indexOf('data-line="e1"'), exHtml.indexOf('data-line="e2"')), /rail-sign s-new/);
+  assert.doesNotMatch(exHtml.slice(exHtml.indexOf('data-line="e2"')), /rail-sign s-new/);
 });

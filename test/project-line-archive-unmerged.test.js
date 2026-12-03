@@ -24,6 +24,7 @@ function load(p) {
     document, S:{ route:{ view:"home" } },
     esc:x => String(x), ic:name => `<i>${name}</i>`, $:(sel, root = document) => root.querySelector(sel),
     allLines:q => [...q.lines, ...(q.landed || []), ...(q.backlog || [])],
+    sameFolder:() => true,
     branchInfo:(q, l) => q.branches?.[l.branch] || {},
     canMerge:(q, l) => Boolean(l.branch) && (q.branches?.[l.branch] || {}).mergeable !== false,
     mergeTarget:(q, l) => ({ name:(q.branches?.[l.branch] || {}).parent || "main" }),

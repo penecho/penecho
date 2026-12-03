@@ -12,6 +12,7 @@ function harness({ embed = null, partial = "", files = true } = {}) {
   const storage = new Map(), calls = [];
   const p = { id:"p", partial, files:files ? drawingFiles() : [], pictures:[] };
   const c = { S:{ cur:"p", route:{view:"home"}, comp:{}, data:{p} }, EMBED:embed, HOSTED:false,
+    document:{ activeElement:null, querySelectorAll:() => [] }, $$:() => [],
     navigator:{ platform:"Mac" }, ACT:{}, console, setTimeout, clearTimeout,
     sessionStorage:{ getItem:k => storage.get(k) || null, setItem:(k, v) => storage.set(k, String(v)), removeItem:k => storage.delete(k) },
     project:id => c.S.data[id || c.S.cur], pathFor:id => `/projects/${id}`, apiUrl:x => x,
@@ -114,7 +115,8 @@ test("the cached-page return handler reconciles the drawing before rendering", a
   h.c.$ = () => null; h.c.addEventListener = (_name, fn) => { show = fn; };
   h.c.render = () => { rendered++; assert.equal(h.box().files.length, 1); };
   h.c.toast = message => assert.fail(message);
-  h.run(read("main.js").split("\n").find(line => line.includes("addEventListener('pageshow'")));
+  const main = read("main.js"), from = main.indexOf("addEventListener('pageshow'");
+  h.run(main.slice(from, main.indexOf("addEventListener('pagehide', rememberBoxes)", from)));
   show({ persisted:true }); await new Promise(resolve => setImmediate(resolve));
   assert.equal(rendered, 1); assert.equal(h.storage.has("penecho-lines-drawing"), false);
 });

@@ -16,10 +16,10 @@ const COMMANDS = [
   { cmd:'/workflow', title:'Workflow diagram', icon:'diagram', make:{ kind:'diagram', sub:'workflow' } },
   { cmd:'/sequence', title:'Sequence diagram', icon:'diagram', make:{ kind:'diagram', sub:'sequence' } },
   { cmd:'/explorer', title:'Visual Explorer', icon:'explorer', make:{ kind:'explorer', sub:'explain' } },
-  { cmd:'/prototype', title:'Clickable prototype', icon:'explorer', make:{ kind:'explorer', sub:'prototype' } },
   { cmd:'/slides', title:'Slides', icon:'slides', make:{ kind:'slides', sub:'auto' } },
   { cmd:'/card', title:'Knowledge card', icon:'card', make:{ kind:'card', sub:'knowledge' } },
   { cmd:'/flashcards', title:'Flashcards', icon:'card', make:{ kind:'card', sub:'flashcards' } },
+  { cmd:'/ui', title:'UI Design', icon:'ui', make:{ kind:'ui', sub:'auto' } },
   { cmd:'/meeting', title:'A meeting from MeetCue', icon:'meetcue', meetcue:true },
   { cmd:'/brief', title:'Write a one-page brief', text:'Write a one-page brief: what this project is, where it stands, what comes next.', icon:'doc', art:'doc' },
   { cmd:'/grill-me', title:'Grill me before you start', text:'Grill me about this: ', icon:'hint', art:'doc' },
@@ -87,14 +87,15 @@ function adoptState(state) {
   if ((typeof HOSTED === 'undefined' || !HOSTED) && Array.isArray(S.projects)) {
     const summary = S.projects.find(x => x.id === p.id);
     const compact = l => ({
-      id:l.id, code:l.code, title:l.title, landed:l.landed, status:l.status, closed:l.closed, archived:l.archived,
+      id:l.id, code:l.code, codeFolder:l.codeFolder || '', title:l.title, landed:l.landed, status:l.status, closed:l.closed, archived:l.archived,
       stations:l.stations.map(s => ({ kind:s.kind, state:s.state, ...(s.off ? { off:s.off } : {}), ...(s.reviewing ? { reviewing:true } : {}), unsent:Boolean(s.unsent) })),
       questions:(l.questions || []).length, createdAt:l.createdAt, at:l.lastActivityAt || l.statusAt || 0,
       shown:shownState(l), canReviewLine:canMarkReviewed(l), asking:Boolean(l.asking), unsent:l.stations.some(s => s.unsent),
-      running:Boolean(l.running), pinned:Boolean(l.pinned), readRevision:l.readRevision || '',
+      running:Boolean(l.running), pinned:Boolean(l.pinned), readRevision:l.readRevision || '', ...(l.readAlso ? { readAlso:l.readAlso } : {}),
     });
     if (summary) Object.assign(summary, { lines:p.lines.map(compact), backlog:p.backlog.map(compact) });
   }
+  showLineArchives(p, { read:true });
   if (p.example) readExample(p);
   return p;
 }
@@ -118,18 +119,19 @@ function fillLight(l) {
 }
 // A request reads Ask, Work, Finished. Finished is nobody's step: it is where the work stands, and merging from there stays your choice.
 function withFinishedStop(l) {
-  for (const s of l.stations) if (isEnd(s)) s.label = STATE_TEXT.ready;
+  for (const s of l.stations) if (LINE_STATUS.isEnd(s)) s.label = STATE_TEXT.ready;
   const last = l.stations[l.stations.length - 1];
   // An archived line ends where it did: a merge deleted from it (PE-1144) leaves no stop behind.
   if (l.archived || l.closed || last?.kind === 'merge' || last?.kind === 'deliver') return;
   // A line holding only your own notes and drawings has nothing to finish.
-  if (lineState(l) === 'notes' || !l.stations.some(s => s.kind === 'ask' || isWork(s))) return;
+  if (lineState(l) === 'notes' || !l.stations.some(s => s.kind === 'ask' || LINE_STATUS.isWork(s))) return;
   const ready = l.status === 'ready';
   l.stations.push({ id:'finished', index:l.stations.length, kind:l.branch ? 'merge' : 'deliver', label:'Finished', state:ready ? 'wait' : l.landed ? 'done' : 'todo', agent:'', took:l.landedAt || '', when:l.landedAt || '', out:'', wait:false, now:'', why:ready ? 'Not merged' : '', finished:true });
 }
 // Finished means you have been through it. Until every finished Work is marked Reviewed the line says To review, and it can still be merged or archived.
 const nextToReview = LINE_STATUS.nextToReview;
 const lineWorking = LINE_STATUS.lineWorking;
+const workRunning = LINE_STATUS.workRunning;
 const lineReviewing = LINE_STATUS.lineReviewing;
 const isReviewPending = LINE_STATUS.isReviewPending;
 const toReview = LINE_STATUS.toReview;
@@ -143,10 +145,12 @@ const lineNeedsYou = LINE_STATUS.lineNeedsYou;
 const toLookAt = LINE_STATUS.toLookAt;
 function settleEnd(l) {
   const waiting = toReview(l), todo = isTodo(l), reviewed = lineReviewed(l);
-  for (const s of l.stations) if (isEnd(s)) {
-    s.toReview = waiting && s.state !== 'todo';
-    s.isTodo = todo && s.state !== 'todo';
-    s.isReviewed = reviewed && s.state !== 'todo';
+  const lastEnd = [...(l.stations || [])].reverse().find(LINE_STATUS.isEnd) || null;
+  for (const s of l.stations) if (LINE_STATUS.isEnd(s)) {
+    const active = s === lastEnd && s.state !== 'todo';
+    s.toReview = waiting && active;
+    s.isTodo = todo && active;
+    s.isReviewed = reviewed && active;
   }
 }
 const shownState = LINE_STATUS.shownState;
@@ -361,7 +365,7 @@ function stateAsk(id, { force = false, view = stateView(id), route = id === S.cu
   const known = S.data[id], light = view === 'light', wants = light ? (keepWants(id, routeNeeds(route)), keepWants(id, needs || {})) : null;
   // "Nothing changed" is only asked of a state that holds at least as much as the one wanted.
   const opened = line => known.everyLine || known.openLines.includes(line) || !lineById(known, line);
-  const holds = known && !force && (light ? known.partial !== 'rail' && !lacks(known, wants) && wants.lines.every(opened) : !known.partial || known.partial === view);
+  const holds = known && !known.provisional && !force && (light ? known.partial !== 'rail' && !lacks(known, wants) && wants.lines.every(opened) : !known.partial || known.partial === view);
   // penecho.ai's own routes send a whole state as before: only a light one names the state it changes.
   const base = light || (!view && !HOSTED) ? sentStates.get(id)?.tag || '' : null;
   const query = [view ? `for=${view}` : '', holds ? `rev=${encodeURIComponent(known.rev)}` : '', ...(light ? wantsQuery(wants) : []), base !== null ? `base=${encodeURIComponent(base)}` : ''].filter(Boolean).join('&');
@@ -392,6 +396,7 @@ async function loadState(id = S.cur, { force = false, whole = false, again = fal
     state = sentState(next, force ? null : S.data[id]);
   } else if (base !== null && state.tag) keepSent(id, state);
   if (HOSTED && id === HOSTED.key && typeof hostedHeld === 'function') hostedHeld(state);
+  if (HOSTED && id === HOSTED.key && typeof hostedMergeLibrary === 'function') hostedMergeLibrary(state, id);
   adoptState(state);
   if (state.view !== 'rail') fullStateAccepted.set(id, request);
   return true;
@@ -408,10 +413,19 @@ function readNeeds(p, needs) {
   return asked;
 }
 const readLines = (p, lines) => readNeeds(p, { lines });
-async function loadProjects() {
-  const { projects, base, caseInsensitive } = await api('/projects');
+async function loadProjects({ first = false } = {}) {
+  const request = stateRequest;
+  const { projects, base, caseInsensitive, quickLinesPath, firstOpen, held } = await api(first && !HOSTED ? '/projects?first=1' : '/projects');
   window.PenEchoProjects?.useBase(base, { caseInsensitive });
+  for (const p of projects) {
+    if (request >= (archiveSummaryFences.get(p.id) || 0)) continue;
+    const known = S.projects.find(summary => summary.id === p.id);
+    if (known) Object.assign(p, { lines:known.lines, backlog:known.backlog });
+  }
   S.projects = projects;
+  S.firstOpen = firstOpen === true;
+  S.foldersHeld = held === true;
+  if (quickLinesPath) S.quickLinesPath = quickLinesPath;
   return projects;
 }
 async function loadAgents() {
@@ -427,10 +441,15 @@ async function loadAgents() {
   else if (typeof hostedPresets === 'function') hostedPresets();
   else S.presets = null;
   if (typeof refreshAgentsSetupHint === 'function') refreshAgentsSetupHint();
+  if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
 }
 // The saved agents that can run here, and PenEcho's default one.
 const runnablePresets = () => (S.presets?.presets || []).filter(x => x.available && runnableAgents().some(a => a.id === x.agent));
 const runPresets = () => runnablePresets().filter(x => x.showInPicker !== false);
+const autoPresets = () => {
+  const all = runnablePresets(), hasSaved = all.some(x => !x.auto);
+  return all.filter(x => x.showInPicker !== false && (!hasSaved || (!x.auto && x.allowDelegation !== false)));
+};
 const presetById = id => runnablePresets().find(x => x.id === id) || null;
 const defaultPreset = () => presetById(S.presets?.default);
 const availableAgents = () => S.agents.filter(a => a.available);
@@ -438,6 +457,59 @@ function applyRoles(p) { for (const a of S.agents) AGENTS[a.id] = { ...a, role:p
 
 const allLines = p => [...p.lines, ...p.landed, ...p.backlog];
 const lineById = (p, id) => allLines(p).find(l => l.id === id);
+// Keep archive changes in the view until the write is followed by an authoritative state read.
+const lineArchiveChanges = new Map(), lineArchiveSources = new WeakMap(), archiveSummaryFences = new Map();
+const archivesFor = id => lineArchiveChanges.get(id) || [];
+const lineArchiveChange = (pid, id) => lineArchiveChanges.get(pid)?.find(change => change.ids.has(id));
+function setLineArchiveChanges(id, changes) {
+  if (changes.length) lineArchiveChanges.set(id, changes);
+  else lineArchiveChanges.delete(id);
+}
+function invalidateArchiveReads(id) {
+  invalidateStateReads(id);
+  archiveSummaryFences.set(id, stateRequest);
+}
+function archiveSource(p) {
+  const prior = lineArchiveSources.get(p);
+  if (!prior) return p;
+  for (const name of LINE_LISTS) {
+    if (p[name] === prior.shown[name]) continue;
+    // The composer can insert or remove a new Line while the archive is on its way.
+    const shown = new Set(prior.shown[name]), now = new Set(p[name]);
+    prior.base[name] = [...p[name].filter(l => !shown.has(l)), ...prior.base[name].filter(l => !shown.has(l) || now.has(l))];
+    prior.shown[name] = p[name];
+  }
+  return { ...p, ...prior.base };
+}
+function showLineArchives(p, { read = false } = {}) {
+  let changes = archivesFor(p.id);
+  if (read && changes.some(change => change.saved)) {
+    // Both light and rail state carry the complete lifecycle lists. Reads begun
+    // before the write are fenced by invalidateArchiveReads.
+    changes = changes.filter(change => !change.saved);
+    setLineArchiveChanges(p.id, changes);
+    if (S.cur === p.id && S.route.view === 'archive') S.archiveReadChanged = p.id;
+  }
+  if (!changes.length && !lineArchiveSources.has(p)) return;
+  const source = archiveSource(p), base = { lines:source.lines, backlog:source.backlog, landed:source.landed };
+  if (!changes.length) {
+    Object.assign(p, base);
+    lineArchiveSources.delete(p);
+    return;
+  }
+  const byId = new Map(changes.flatMap(change => [...change.ids].map(id => [id, change])));
+  const archive = l => {
+    const change = byId.get(l.id);
+    if (!change) return l;
+    return { ...l, ...(!l.archived ? { archived:true, closed:true, status:'closed', archivePreview:true } : {}), archiving:!change.saved,
+      ...(change.outdated && l.id === change.root ? { outdated:true } : {}),
+      ...(change.operation ? { archiveOperation:change.operation, ...(l.id !== change.root ? { archivedWith:change.root } : {}) } : {}) };
+  };
+  const moved = [...base.lines, ...base.backlog].filter(l => byId.has(l.id));
+  const shown = { lines:base.lines.filter(l => !byId.has(l.id)), backlog:base.backlog.filter(l => !byId.has(l.id)), landed:[...base.landed, ...moved].map(archive) };
+  lineArchiveSources.set(p, { base, shown });
+  Object.assign(p, shown);
+}
 // Direct sub-Lines and parent Orchestrator Line(s) resolved from the loaded project state (PE-764/PE-765).
 function orchestratorLinks(p) {
   const lines = allLines(p), bySlug = new Map(lines.map(line => [line.id, line])), byCode = new Map(), parents = new Map();
@@ -554,20 +626,26 @@ function askedYou(l) {
 }
 // The branch a line is on, and how many lines share it, so that is plain from either of them.
 // A line that only asks for a merge is not work on the branch, so it neither counts here nor offers a merge of its own.
-const lineMates = (p, l) => (l.branch ? (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf).length : 0);
+// With more than one code folder a branch name belongs to one folder: the same name in another folder is another branch, with its own trunk.
+const lineFolderOf = (p, l) => (l.codeFolder || p.folders?.[0]?.path || '');
+const manyFolders = p => !p.folder && Array.isArray(p.folders) && p.folders.length > 1;
+const sameFolder = (p, a, b) => !manyFolders(p) || lineFolderOf(p, a) === lineFolderOf(p, b);
+const folderOfLine = (p, l) => (manyFolders(p) ? p.folders.find(f => f.path === lineFolderOf(p, l)) || p.folders[0] : null);
+const trunkOfLine = (p, l) => folderOfLine(p, l)?.trunk ?? p.trunk;
+const lineMates = (p, l) => (l.branch ? (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf && sameFolder(p, x, l)).length : 0);
 const branchChip = (p, l) => { const mates = lineMates(p, l); return `<span class="row-branch" title="${esc(mates > 1 ? `${mates} lines on ${l.branch}` : l.branch)}">${ic('branch', 13)}${esc(l.branch)}${mates > 1 ? `<em>${mates} lines</em>` : ''}</span>`; };
 // What Git says about a line's branch. Until it has said, merging stays on offer and the server has the last word.
-const branchInfo = (p, l) => p.branches?.[l.branch] || {};
+const branchInfo = (p, l) => (folderOfLine(p, l)?.branches || p.branches)?.[l.branch] || {};
 const canMerge = (p, l) => Boolean(l.branch) && !l.mergeOf && branchInfo(p, l).mergeable !== false;
 // A branch merges back to where it came from.
 function mergeTarget(p, l) {
-  const parent = branchInfo(p, l).parent, host = parent && (p.lines || []).find(x => x.branch === parent);
-  return host ? { to:host.id, name:parent } : { to:null, name:l.base || p.trunk };
+  const parent = branchInfo(p, l).parent, host = parent && (p.lines || []).find(x => x.branch === parent && sameFolder(p, x, l));
+  return host ? { to:host.id, name:parent } : { to:null, name:l.base || trunkOfLine(p, l) };
 }
-// What a whole branch merged into the trunk does to the lines on it, said before you choose: the Finished ones go to the Archive once Git shows the merge, the rest stay on the home.
+// What a whole branch merged into the trunk does to the lines on it, said before you choose: the Finished ones are marked merged once Git shows the merge, and stay on the home until you archive them.
 function mergeOutcome(p, l) {
-  const on = (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf);
-  const goes = on.filter(x => x === l || (['ready', 'done'].includes(x.status) && (x.base || p.trunk) === p.trunk));
+  const trunk = trunkOfLine(p, l), on = (p.lines || []).filter(x => x.branch === l.branch && !x.mergeOf && sameFolder(p, x, l));
+  const goes = on.filter(x => x === l || (['ready', 'done'].includes(x.status) && !x.commit && !x.combined && (x.base || trunk) === trunk));
   return { goes, stays:on.filter(x => !goes.includes(x)) };
 }
 function mergeOutcomeHTML(p, l) {
@@ -575,14 +653,14 @@ function mergeOutcomeHTML(p, l) {
   const { goes, stays } = mergeOutcome(p, l);
   const why = x => (x.stations.some(s => s.unsent) ? 'Not sent' : STATE_TEXT[lineState(x)] || '');
   const list = (rows, note) => `<ul>${rows.map(x => `<li><span>${esc(x.title)}</span>${note ? `<em>${esc(note(x))}</em>` : ''}</li>`).join('')}</ul>`;
-  return `<div class="merge-after"><p>Once <code>${esc(l.branch)}</code> is in <code>${esc(p.trunk)}</code></p>
-    <h4>${ic('archive', 14)}${goes.length === 1 ? 'Goes' : `${goes.length} lines go`} to the Archive after merging</h4>${list(goes)}
-    ${stays.length ? `<h4>${ic('branch', 14)}${stays.length === 1 ? 'Stays' : `${stays.length} stay`} on the home</h4>${list(stays, why)}` : ''}</div>`;
+  return `<div class="merge-after"><p>Once <code>${esc(l.branch)}</code> is in <code>${esc(trunkOfLine(p, l))}</code></p>
+    <h4>${ic('check', 14)}${goes.length === 1 ? 'Marked merged and stays' : `${goes.length} lines marked merged and stay`} on the home</h4>${list(goes)}
+    ${stays.length ? `<h4>${ic('branch', 14)}${stays.length === 1 ? 'Stays' : `${stays.length} stay`} unmerged on the home</h4>${list(stays, why)}` : ''}</div>`;
 }
 const needsLook = (p, l) => ['wait', 'error'].includes(lineState(l)) || openQuestions(l).length > 0 || l.stations.some(s => s.unsent) || Boolean(askedYou(l) && !repliedTo(p, l, askedYou(l)));
 const needList = p => (p.lines || []).filter(l => needsLook(p, l));
 const needsYou = p => needList(p).length;
-const working = p => (p.lines || []).filter(l => lineState(l) === 'working' || (typeof isReviewPending === 'function' && isReviewPending(l))).length;
+const working = p => (p.lines || []).filter(l => lineState(l) === 'working' || workRunning(l) || (typeof isReviewPending === 'function' && isReviewPending(l))).length;
 const summaryNeeds = s => (s.lines || []).filter(l => ['waiting', 'stopped'].includes(l.status) || l.questions).length;
 const summaryWorking = s => (s.lines || []).filter(l => l.status === 'working' || l.shown === 'working').length;
 const folderLabel = p => String(p.vault?.path || p.docsPath || p.name).split('/').filter(Boolean).pop() || p.name;
@@ -637,7 +715,7 @@ const docKey = (id, path) => `${id}:${path}`;
 function docById(path, p = project()) { return S.docs[docKey(p.id, path)]; }
 function makeDoc(p, path, data) {
   const kind = docKind(p, path);
-  return { id:path, path, kind, md:data.md, codeLinks:new Set(data.codeLinks || []), hash:data.hash, mtime:data.mtime, generated:kind === 'readme', memory:kind === 'memory', title:(data.md.match(/^# (.+)$/m) || [])[1] || path.split('/').pop() };
+  return { id:path, path, kind, md:data.md, workResult:data.workResult?.text || '', codeLinks:new Set(data.codeLinks || []), hash:data.hash, mtime:data.mtime, generated:kind === 'readme', memory:kind === 'memory', title:(data.md.match(/^# (.+)$/m) || [])[1] || path.split('/').pop() };
 }
 const docLoadSeq = new Map(), docAppliedSeq = new Map();
 async function loadDoc(p, path, { force = false } = {}) {
@@ -659,7 +737,7 @@ async function saveDoc(p, doc, md, { baseHash = doc.hash } = {}) {
   const saved = await api(`${pathFor(p.id)}/doc`, { method:'PUT', body:{ path:doc.path, md, baseHash } });
   const key = docKey(p.id, doc.path), seq = (docLoadSeq.get(key) || 0) + 1;
   docLoadSeq.set(key, seq); docAppliedSeq.set(key, seq);
-  doc.md = md; doc.hash = saved.hash; doc.mtime = saved.mtime;
+  doc.md = md; doc.hash = saved.hash; doc.mtime = saved.mtime; doc.workResult = '';
   if (p.knowledge?.some(t => t.path === doc.path)) topicsMine.add(`${p.id}:${doc.path}`);
   return saved;
 }
@@ -761,6 +839,7 @@ function agentPrompt(p, l) {
     '- Never rewrite the words under an "Ask" heading. New ones at the end are what to do next.',
     '- When a picture explains something better than words, draw it with PenEcho Canvas and link it from the Topic.',
     '- Follow links to pictures and files only when you need them.',
+    ...(String(p.prompt || '').trim() ? ['', 'The person’s instructions for this project:', String(p.prompt).trim()] : []),
   ].join('\n');
   return { text, files, tokens:files.reduce((n, f) => n + tokensForSize(fileEntry(p, f)?.size), tokensForSize(text.length)) };
 }
@@ -778,11 +857,12 @@ function canvasUrl(p, { source, doc, title, summary, seed, draft }) {
 // A picture opened to draw on (seeded) grows only to where its new Canvas will show it, and the Canvas takes it from there (project-lines-cover.js).
 async function openCanvasPage(url, from, { seeded = false, fresh = false, picture = null } = {}) {
   if (embedOpens(url)) return;
-  if (HOSTED) { if (HOSTED.read) hostedCanvas(url); else hostedGo(url); return; }
+  if (HOSTED?.read) { hostedCanvas(url); return; }
   if (typeof window !== 'undefined' && window.PenEchoCanvasShell?.enabled?.()) {
     await window.PenEchoCanvasShell.open(url, { from, seeded, fresh, picture });
     return;
   }
+  if (HOSTED) { hostedGo(url); return; }
   if (orchFileWrites.size) await Promise.all(orchFileWrites);
   const img = from?.tagName === 'IMG' ? from : from?.querySelector?.('img'), src = img?.naturalWidth ? img.currentSrc || img.src : '';
   const motion = src && !reducedMotion() && document.body.animate, nw = img?.naturalWidth, nh = img?.naturalHeight;
@@ -830,45 +910,146 @@ function freeSource(p, dir, name) {
   return candidate;
 }
 
-// Reading is personal to this browser. The server's seen.json is for agent ingestion.
+// Reading is kept for each docs folder on this computer (.penecho/reads.json), so every window, the desktop app and a second PenEcho
+// server on the same folder agree (PE-1494). This browser keeps a copy to draw from at once, and hands over what it read before the
+// folder kept them, once. On penecho.ai reading stays in this browser. The server's seen.json is for agent ingestion.
 const READ_KEY = 'penecho-line-reads-v1';
+const READ_GIVEN_KEY = 'penecho-line-reads-given-v1';
+const LINE_UNREAD_MARK = '__unread__';
 let lineReads = {};
 try { lineReads = JSON.parse(localStorage.getItem(READ_KEY) || '{}') || {}; } catch { /* Private browsing still works for this visit. */ }
+let readsStamp = '', readsAt = 0;
+const readsSending = {}, readsSeq = {};
+const readsShared = () => typeof HOSTED === 'undefined' || !HOSTED;
 const receiptKey = (p, l) => `${p.id}:${l.id}`;
-const lineUnread = (p, l) => Boolean(l.readRevision && lineReads[receiptKey(p, l)] !== l.readRevision);
+const lineMarkedUnread = (pid, id) => Boolean(pid && id && lineReads[`${pid}:${id}`] === LINE_UNREAD_MARK);
+// A Line with a review, read before reviews stopped counting, was read at the version it had then (readAlso) until it next changes.
+const readCounts = (l, kept) => Boolean(kept) && (kept === l.readRevision || (Boolean(l.readAlso) && kept === l.readAlso));
+const lineUnread = (p, l) => {
+  const key = receiptKey(p, l), kept = lineReads[key];
+  if (kept === LINE_UNREAD_MARK) return true;
+  return Boolean(l.readRevision && !readCounts(l, kept));
+};
 // One label in one place, before the title, so they line up down the page. A question waiting for you beats Unread, and opening the line does not clear it.
 const lineHint = (p, l) => l.asking ? 'asking' : lineUnread(p, l) ? 'unread' : '';
 const lineHintClass = (p, l) => { const hint = lineHint(p, l); return hint ? ` is-${hint}` : ''; };
 // Unread shows only as a bold title; a question still says Answer.
 const lineHintTag = (p, l) => lineHint(p, l) === 'asking' ? '<span class="line-hint line-answer">Answer</span>' : '';
+const keepReads = () => { try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ } };
+const takeKeptReads = () => { try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ } };
+const projectReads = pid => Object.fromEntries(Object.entries(lineReads).filter(([k, v]) => k.startsWith(`${pid}:`) && typeof v === 'string').map(([k, v]) => [k.slice(pid.length + 1), v]));
+// The folder's marks for one project take the place of this browser's. True when that changes anything.
+function adoptReads(pid, marks) {
+  const prefix = `${pid}:`, had = projectReads(pid), next = Object.fromEntries(Object.entries(lineReads).filter(([k]) => !k.startsWith(prefix)));
+  for (const [slug, mark] of Object.entries(marks || {})) if (typeof mark === 'string') next[prefix + slug] = mark;
+  lineReads = next;
+  const now = projectReads(pid);
+  return Object.keys(had).length !== Object.keys(now).length || Object.entries(now).some(([slug, mark]) => had[slug] !== mark);
+}
+function readsShown() {
+  keepReads();
+  if (typeof renderRail === 'function') renderRail();
+  if (typeof project === 'function' && project() && S.route.view === 'home' && typeof refreshAfterChange === 'function') refreshAfterChange();
+}
+// Which projects this browser has handed its own marks to: the first word to a project's folder brings them, whatever it says.
+const readsGiven = () => { try { const v = JSON.parse(localStorage.getItem(READ_GIVEN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const giveReads = pid => { try { localStorage.setItem(READ_GIVEN_KEY, JSON.stringify([...new Set([...readsGiven(), pid])])); } catch { /* Handed over again: the folder keeps the newer mark. */ } };
+// set: { slug: mark | null }; seed: marks this browser had before the folder kept them. The answer is the folder's marks for the project.
+function sendReads(p, set, seed) {
+  if (!readsShared() || !p?.id) return Promise.resolve(false);
+  const pid = p.id, seq = (readsSeq[pid] = (readsSeq[pid] || 0) + 1), first = !readsGiven().includes(pid);
+  const handed = first ? { ...projectReads(pid), ...(seed || {}) } : seed;
+  readsSending[pid] = (readsSending[pid] || 0) + 1;
+  return api(`${pathFor(pid)}/reads`, { method:'POST', body:{ ...(set ? { set } : {}), ...(handed && Object.keys(handed).length ? { seed:handed } : {}) } })
+    .then(kept => {
+      if (first) giveReads(pid);
+      if (kept?.marks && readsSeq[pid] === seq && adoptReads(pid, kept.marks)) readsShown();
+      return true;
+    })
+    .catch(() => false)   // Kept in this browser; the folder is asked again on the next look.
+    .finally(() => { readsSending[pid] -= 1; });
+}
+// Ask the folders what has been read: when the page opens, every LIST_MS while it is on screen, and when its window comes back.
+async function syncReads() {
+  if (!readsShared() || Date.now() - readsAt < 1000) return false;
+  readsAt = Date.now();
+  let got;
+  try { got = await api(`/reads?stamp=${encodeURIComponent(readsStamp)}`); } catch { return false; }
+  if (!got || got.same) return false;
+  readsStamp = got.stamp || '';
+  const given = readsGiven();
+  let changed = false;
+  for (const [pid, kept] of Object.entries(got.projects || {})) {
+    if (readsSending[pid]) continue;
+    if (!given.includes(pid)) {
+      if (Object.keys(projectReads(pid)).length) { sendReads({ id:pid }); continue; }
+      giveReads(pid);
+    }
+    if (adoptReads(pid, kept?.marks)) changed = true;
+  }
+  if (changed) readsShown();
+  return changed;
+}
 // An example comes with its story already told, so nothing in it is news until it changes on this computer.
 function readExample(p) {
   if (Object.keys(lineReads).some(k => k.startsWith(`${p.id}:`))) return;
-  for (const l of allLines(p)) if (l.readRevision) lineReads[receiptKey(p, l)] = l.readRevision;
-  try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
+  const seed = {};
+  for (const l of allLines(p)) if (l.readRevision) { lineReads[receiptKey(p, l)] = l.readRevision; seed[l.id] = l.readRevision; }
+  keepReads();
+  if (Object.keys(seed).length) sendReads(p, null, seed);
 }
 // Capture only the version deliberately opened. A refresh or an incoming reply does not read it.
 function readOpenedLine() {
   const p = project(), l = p && S.route.view === 'line' && lineById(p, S.route.line);
-  if (!l || !l.readRevision || document.hidden || !$('#linePage')) return;
-  try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ }
-  lineReads[receiptKey(p, l)] = l.readRevision;
-  try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
+  if (!l || document.hidden || !$('#linePage')) return;
+  const key = receiptKey(p, l);
+  takeKeptReads();
+  if (!l.readRevision && lineReads[key] !== LINE_UNREAD_MARK) return;
+  const changed = l.readRevision ? lineReads[key] !== l.readRevision : lineReads[key] === LINE_UNREAD_MARK;
+  if (!changed) return;
+  if (l.readRevision) lineReads[key] = l.readRevision;
+  else delete lineReads[key];
+  keepReads();
+  sendReads(p, { [l.id]:l.readRevision || null });
+  if (typeof renderRail === 'function') renderRail();
 }
-// Mark one or more Lines read in this browser (e.g. after bulk Mark reviewed) so unread dots clear immediately.
+// Mark one or more Lines read (e.g. after bulk Mark reviewed) so unread dots clear immediately.
 function markLinesRead(p, slugs) {
-  if (!p || !Array.isArray(slugs) || !slugs.length) return;
-  try { lineReads = { ...lineReads, ...JSON.parse(localStorage.getItem(READ_KEY) || '{}') }; } catch { /* Keep this visit's receipts. */ }
-  let changed = false;
+  if (!p || !Array.isArray(slugs) || !slugs.length) return false;
+  takeKeptReads();
+  const list = Array.isArray(p.landed) && Array.isArray(p.backlog) && typeof allLines === 'function' ? allLines(p) : (p.lines || []);
+  const set = {};
   for (const id of slugs) {
-    const l = lineById(p, id);
-    if (!l?.readRevision) continue;
-    const key = receiptKey(p, l);
-    if (lineReads[key] !== l.readRevision) { lineReads[key] = l.readRevision; changed = true; }
+    const l = list.find(x => x?.id === id);
+    const key = `${p.id}:${id}`;
+    if (l?.readRevision) {
+      if (lineReads[key] !== l.readRevision) { lineReads[key] = l.readRevision; set[id] = l.readRevision; }
+    } else if (lineReads[key] === LINE_UNREAD_MARK) {
+      delete lineReads[key];
+      set[id] = null;
+    }
   }
-  if (changed) {
-    try { localStorage.setItem(READ_KEY, JSON.stringify(lineReads)); } catch { /* Keep in memory if storage is unavailable. */ }
+  const changed = Object.keys(set).length > 0;
+  if (changed) { keepReads(); sendReads(p, set); }
+  return changed;
+}
+// Mark one or more Lines unread so their unread indicator shows until opened again.
+function markLinesUnread(p, slugs) {
+  if (!p || !Array.isArray(slugs) || !slugs.length) return false;
+  takeKeptReads();
+  const seed = {}, set = {};
+  if (p.example && !Object.keys(lineReads).some(k => k.startsWith(`${p.id}:`))) {
+    const list = Array.isArray(p.landed) && Array.isArray(p.backlog) && typeof allLines === 'function' ? allLines(p) : (p.lines || []);
+    for (const x of list) if (x?.id && x.readRevision) { lineReads[`${p.id}:${x.id}`] = x.readRevision; seed[x.id] = x.readRevision; }
   }
+  for (const id of slugs) {
+    if (!id) continue;
+    const key = `${p.id}:${id}`;
+    if (lineReads[key] !== LINE_UNREAD_MARK) { lineReads[key] = LINE_UNREAD_MARK; set[id] = LINE_UNREAD_MARK; }
+  }
+  const changed = Object.keys(set).length > 0;
+  if (changed) { keepReads(); sendReads(p, set, Object.keys(seed).length ? seed : null); }
+  return changed;
 }
 // ---------- Lines kept to hand in the sidebar ----------
 // The lines you pinned are kept with each line, in its file. Manual sidebar positions are personal to this browser.
@@ -975,6 +1156,9 @@ function setNeedHidden(key, marks) {
 }
 // `still` is every mark that place could show now, so a message that has gone is not remembered for ever.
 const hideNeedMark = (key, mark, still) => setNeedHidden(key, [...new Set([...(needHidden[key] || []).filter(m => still.includes(m)), mark])]);
+// A window coming back asks the folders what was read meanwhile in another one.
+addEventListener('visibilitychange', () => { if (!document.hidden) syncReads(); });   // Fired at the document, it bubbles to the window.
+addEventListener('focus', () => syncReads());
 addEventListener('storage', e => {
   if (e.key !== READ_KEY && e.key !== REPLY_KEY && e.key !== NEED_HIDE_KEY && e.key !== LINE_VISITS_KEY) return;
   try {
@@ -984,5 +1168,6 @@ addEventListener('storage', e => {
     else if (e.key === LINE_VISITS_KEY) lineVisits = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
     else needHidden = value;
   } catch { return; }
+  if (e.key === READ_KEY && typeof renderRail === 'function') renderRail();
   if (project() && S.route.view === 'home') refreshAfterChange();
 });

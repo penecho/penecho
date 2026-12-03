@@ -48,7 +48,8 @@ fs.mkdirSync(out,{recursive:true});
   }
   const cards=await page.locator('#canvasWelcomeActions > button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {y:r.y,h:r.height};}));
   assert.ok(cards.every(r=>Math.abs(r.y-cards[0].y)<1&&Math.abs(r.h-cards[0].h)<1),'Welcome cards align at both edges');
-  for(const id of ['inkColorPopover','aiColorPopover']) {
+  {
+   const id='inkColorPopover';
    const color=await page.locator('[aria-controls="'+id+'"]').evaluate(n=>{const s=getComputedStyle(n,'::before');return {content:s.content,color:s.backgroundColor,w:parseFloat(s.width)};});
    assert.ok(color.content!=='none'&&color.w>10&&color.color!=='rgba(0, 0, 0, 0)','Visible color dot '+id);
   }

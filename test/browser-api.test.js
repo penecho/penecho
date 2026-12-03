@@ -795,7 +795,7 @@ test("prompt routing, scoped built-in runner env, and screenshot retention work 
     // One line in every run; the whole of the routing is in .penecho/agent-help.md, read when a check needs it (PE-916).
     const ext = buildInstructions({ ...ctx, agent:"codex", ...(canvas ? { canvas } : {}) }, { kind:"work" });
     assert.match(ext, /Browser: use your own tools as the person asks/);
-    assert.match(ext, /headless check they did not ask to do in their own browser, see \/docs\/\.penecho\/agent-help\.md/);
+    assert.match(ext, /headless check they did not ask to do in their own browser, see \/docs\/\.penecho\/agent-help-cli\.md/);
     assert.doesNotMatch(ext, /Never use the person's own Chrome|Do not start a browser/i);
     const help = require("../src/server/project-lines/agent-help.js").text();
     assert.match(help, /opened Chrome, Edge or another browser for you/);

@@ -1,7 +1,7 @@
 // One Topic on one page: its line across the top, its one Markdown file down the middle, and on the right the detail of whichever piece of work you open.
 const LIVE = {};
 const LINE_FOLDED_KEY = 'penecho-line-folded-v1';
-try { if (typeof S === 'object' && S && typeof localStorage !== 'undefined' && localStorage.getItem(LINE_FOLDED_KEY) === '1') S.lineFolded = true; } catch { /* Private browsing still works for this visit. */ }
+if (typeof S === 'object' && S) S.lineFolded = true;
 const liveOf = (p, l) => LIVE[`${p.id}:${l.slug}`] ||= {};
 const topicApi = (p, l, verb) => `${pathFor(p.id)}/topics/${encodeURIComponent(l.slug)}/${verb}`;
 const plainOut = text => String(text || '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*/g, '').replace(/`/g, '');
@@ -39,15 +39,15 @@ function askFiles(ask, p = project(), pending = false) {
 }
 // Pictures you attached or marked up belong to your words, not to the result.
 function resultPictures(p, l) {
-  const yours = new Set([...l.ask.files, ...l.ask.later.flatMap(x => x.files || [])].map(f => f.path));
-  return l.pictures.filter(pic => fileEntry(p, pic.path) && !yours.has(pic.path));
+  const yours = new Set([...(l?.ask?.files || []), ...(l?.ask?.later || []).flatMap(x => x.files || [])].map(f => f.path));
+  return (l?.pictures || []).filter(pic => fileEntry(p, pic.path) && !yours.has(pic.path));
 }
-const resultFiles = (p, l) => { const yours = new Set([...l.ask.files, ...l.ask.later.flatMap(x => x.files || [])].map(f => f.path)), pics = new Set(l.pictures.map(pic => pic.path)); return topicFiles(p, l).filter(f => !yours.has(f.path) && !pics.has(f.path) && !/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.path)); };
+const resultFiles = (p, l) => { const yours = new Set([...(l?.ask?.files || []), ...(l?.ask?.later || []).flatMap(x => x.files || [])].map(f => f.path)), pics = new Set((l?.pictures || []).map(pic => pic.path)); return topicFiles(p, l).filter(f => !yours.has(f.path) && !pics.has(f.path) && !/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.path)); };
 const shortPath = path => String(path).replace(/^\/(?:Users|home)\/[^/]+/, '~');
 // What you put on a line yourself: an Ask, a note, a drawing. None of it is work.
 const isYours = LINE_STATUS.isYours;
 const isWork = LINE_STATUS.isWork;
-const isEnd = s => s.kind === 'merge' || s.kind === 'deliver';
+const isEnd = LINE_STATUS.isEnd;
 const latestWork = l => [...l.stations].reverse().find(x => isWork(x) && x.state !== 'todo' && x.state !== 'off');
 // Work you stopped, a stopped Work you discarded, or one carried on under your next Ask, stays greyed out and counts for nothing.
 const OFF_TEXT = { stopped:'Stopped by you', discarded:'Discarded', ended:'Stopped' };
@@ -98,11 +98,24 @@ const lineContinue = (l, cls) => l.status === 'stopped' && !lineWorking(l) && l.
 // A Work waiting for the one running to end (PE-558). Remove from queue gives its Ask back as Not sent; Stop would end the running Work too.
 const isQueued = (l, s) => isWork(s) && s.state === 'todo' && !s.unsent && !l.closed && !l.archived && l.stations.some(x => x !== s && isWork(x) && x.state === 'active');
 const unqueueButton = (l, s, running) => `<button type="button" class="btn sm lp-unqueue" data-act="unqueue-work" data-line="${esc(l.id)}" data-step="${esc(s.id)}" title="${esc(running ? `Waits for ${agentInfo(running.agent).name} to finish. Its Ask goes back to Not sent.` : 'Its Ask goes back to Not sent.')}">${ic('x', 14)}Remove from queue</button>`;
+// A queued Work can start at once, in a conversation of its own, while the Work ahead of it carries on.
+const startQueuedButton = (l, s) => availableAgents().length ? `<button type="button" class="btn sm primary lp-start-queued" data-act="start-queued" data-line="${esc(l.id)}" data-step="${esc(s.id)}" title="Starts now, beside the Work running. Both run at once.">${ic('play', 15)}Start now</button>` : '';
 const carryButton = (l, s) => (availableAgents().length ? `<button type="button" class="btn sm primary lp-carry" data-act="carry-on" data-line="${esc(l.id)}" data-step="${esc(s.id)}" aria-haspopup="menu">Carry on with${ic('down', 14)}</button>` : '');
 // Stop is there while a job (or an Orchestrator background review) is actively running or waiting to start on this line (not on an idle Needs-you pause).
 const canStop = l => !l.closed && !l.archived && (Boolean(l.running) || l.stations.some(s => isWork(s) && (s.state === 'active' || (s.state === 'todo' && l.status === 'working'))) || (typeof LINE_STATUS !== 'undefined' && Boolean(LINE_STATUS.lineReviewing?.(l))));
-const lineStopButton = (l, cls = 'btn sm') => !l.elsewhere && canStop(l)
-  ? `<button type="button" class="${cls}" data-act="line-do" data-verb="stop" data-line="${esc(l.id)}">${ic('stop', 14)}Stop</button>` : '';
+// What Stop on the line ends: every Work at work on it, and an Orchestrator review. With more than one, it says Stop all, so it is never taken for the Stop of one Work.
+const runningWorks = l => l.stations.filter(s => isWork(s) && s.state === 'active');
+const runningCount = l => runningWorks(l).length + (typeof LINE_STATUS !== 'undefined' && LINE_STATUS.lineReviewing?.(l) ? 1 : 0);
+const lineStopButton = (l, cls = 'btn sm') => {
+  if (l.elsewhere || !canStop(l)) return '';
+  const all = runningCount(l) > 1;
+  return `<button type="button" class="${cls}${all ? ' is-all' : ''}" data-act="line-do" data-verb="stop" data-line="${esc(l.id)}"${all ? ' title="Stops every agent working on this Line"' : ''}>${ic(all ? 'stopall' : 'stop', 14)}${all ? 'Stop all' : 'Stop'}</button>`;
+};
+// Stop on one Work: a small icon with the Work's own status, on its card and in its panel, away from the Line's button. The others at work go on.
+// The server says which Work it can stop alone; one from before this says nothing, and Stop on the line is all there is.
+const canStopWork = (l, s) => !l.closed && !l.archived && !l.elsewhere && isWork(s) && s.state === 'active' && s.stopOne === true;
+const workStopButton = (l, s) => canStopWork(l, s)
+  ? `<button type="button" class="lp-wstop" data-act="work-stop" data-line="${esc(l.id)}" data-step="${esc(s.id)}" title="Stop this Work" aria-label="Stop ${esc(stepLabel(s))}">${ic('stop', 12)}</button>` : '';
 const waitingWhyOf = l => l?.why || l?.stations?.find(s => isWork(s) && s.state === 'wait')?.why || '';
 const isBlockedWaitingWhy = why => why === 'Not sent' || /^Out of credits/i.test(why || '') || /^Working on /i.test(why || '');
 function isWaitingReplyLine(l) {
@@ -259,9 +272,10 @@ function stopRow(p, l, s, curI, first = s.index === 0, last = s.index === l.stat
   const rvInfo = kind === 'orch-review' && !s.reviewing && !s.reviewStopped ? s.review : null;
   const rvUnverified = Boolean(rvInfo && typeof reviewVerdictOf === 'function' && reviewVerdictOf(rvInfo) === 'unverified');
   const rvIgnored = Boolean(rvInfo?.ignored);
+  // A Work's node is the agent who did it, so the rail says who at a glance and still says how it went through the ring.
+  const hasFace = kind === 'work' && Boolean(s.agent && s.agent !== 'you');
   const workMeta = kind === 'work' ? (() => {
-    const hasAgent = Boolean(s.agent && s.agent !== 'you');
-    const who = hasAgent ? `${av(s.agent, 14)}<span class="lps-agent">${esc(agentInfo(s.agent).name)}</span>` : '';
+    const who = hasFace ? `${av(s.agent, 14)}<span class="lps-agent">${esc(agentInfo(s.agent).name)}</span>` : '';
     const detail = s.took || (s.state === 'active' && s.now ? s.now : '');
     return who || detail ? `<span class="lps-meta">${who}${detail ? `<span class="lps-took">${esc(detail)}</span>` : ''}</span>` : '';
   })() : '';
@@ -272,7 +286,7 @@ function stopRow(p, l, s, curI, first = s.index === 0, last = s.index === l.stat
     : kind === 'work' ? `<span class="lps-row"><span class="lps-title">${esc(stepLabel(s))}</span>${workStopBadge(s)}</span>${workMeta}`
     : kind === 'orch-review' ? `<span class="lps-row"><span class="lps-title">Review</span>${orchReviewStopBadge(s)}</span><span class="lps-meta">${s.agent ? av(s.agent, 14) : ic('orchestrate', 13)}<span class="lps-agent">${esc(reviewStopMeta(s))}</span>${s.took ? `<span class="lps-took">${esc(s.took)}</span>` : ''}</span>`
     : `<span class="lps-end">${esc(words)}</span>`;
-  return `<button type="button" class="lps k-${kind} st-${s.state} ${s.isTodo ? 'is-todo' : ''} ${s.toReview ? 'to-review' : ''} ${isReviewed(s) ? 'is-reviewed' : ''} ${s.unsent ? 'is-unsent' : ''} ${rvUnverified ? 'is-unverified' : ''} ${rvIgnored ? 'is-ignored' : ''} ${(stopIdx ?? s.index) > curI ? 'after' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${S.lineSel?.id === s.id ? 'sel' : ''}" data-act="line-stop" data-line="${esc(l.id)}" data-step="${esc(s.id)}" aria-label="${esc(stepLabel(s))}, ${esc(stateWord(s))}${isReviewed(s) ? ', reviewed' : ''}: ${esc(plainOut(words))}"><span class="lps-node">${kind === 'ask' ? '' : kind === 'orch-review' && !s.reviewing && !s.reviewStopped ? ic('orchestrate', 11) : nodeIcon(s, s.kind === 'merge' && s.state === 'wait')}</span><span class="lps-txt">${text}</span></button>`;
+  return `<button type="button" class="lps k-${kind} st-${s.state} ${hasFace ? 'has-face' : ''} ${s.isTodo ? 'is-todo' : ''} ${s.toReview ? 'to-review' : ''} ${isReviewed(s) ? 'is-reviewed' : ''} ${s.unsent ? 'is-unsent' : ''} ${rvUnverified ? 'is-unverified' : ''} ${rvIgnored ? 'is-ignored' : ''} ${(stopIdx ?? s.index) > curI ? 'after' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${S.lineSel?.id === s.id ? 'sel' : ''}" data-act="line-stop" data-line="${esc(l.id)}" data-step="${esc(s.id)}" aria-label="${esc(stepLabel(s))}${hasFace ? esc(` by ${agentInfo(s.agent).name}`) : ''}, ${esc(stateWord(s))}${isReviewed(s) ? ', reviewed' : ''}: ${esc(plainOut(words))}"><span class="lps-node">${hasFace ? `${av(s.agent, 20)}${s.state === 'active' ? '<i class="spin"></i>' : ''}` : kind === 'ask' ? '' : kind === 'orch-review' && !s.reviewing && !s.reviewStopped ? ic('orchestrate', 11) : nodeIcon(s, s.kind === 'merge' && s.state === 'wait')}</span><span class="lps-txt">${text}</span></button>`;
 }
 function listHTML(p, l) {
   const stations = threadStations(l), curI = stations.indexOf(currentStation(l)), shown = stations.filter(s => s.kind !== 'ask' || askVisible(s));
@@ -312,6 +326,7 @@ function hideStopCard() { $('#stopCard')?.remove(); }
 // What moves the work on sits beside the title. Archive is in the `…` menu, where a slip of the hand does not reach it.
 function lineHeadActions(p, l, state, cur) {
   const line = esc(l.id);
+  if (l.archiving) return '<button type="button" class="btn sm" disabled aria-busy="true">Archiving…</button>';
   if (l.archived) return `<button type="button" class="btn sm" data-act="reopen-line" data-line="${line}">Back to lines</button>`;
   if (l.queued) return `${availableAgents().length ? `<button type="button" class="btn sm primary" data-act="line-do" data-verb="start" data-line="${line}">${ic('play', 15)}Start now</button>` : `<button type="button" class="btn sm primary" data-act="copy-prompt" data-line="${line}">${ic('copy', 15)}Copy prompt</button>`}${endStoppedButton(p, l)}`;
   if (l.landed || state === 'notes') return lineStopButton(l);
@@ -346,8 +361,9 @@ function placeLegacyParts(p, l) {
 }
 function subLineStatusInfo(x) {
   if (x.archived || x.closed) return { key:'archived', cls:'s-archived', label:'Archived', bucket:6 };
+  if (workRunning(x)) return { key:'working', cls:'s-working', label:'Working', bucket:1 };
   if (lineNeedsYou(x)) return { key:'wait', cls:'s-wait', label:'Needs you', bucket:0 };
-  if (lineWorking(x) || lineState(x) === 'working' || (typeof isReviewPending === 'function' ? isReviewPending(x) : typeof LINE_STATUS !== 'undefined' && Boolean(LINE_STATUS.isReviewPending?.(x)))) return { key:'working', cls:'s-working', label:'Working', bucket:1 };
+  if (lineState(x) === 'working' || (typeof isReviewPending === 'function' ? isReviewPending(x) : typeof LINE_STATUS !== 'undefined' && Boolean(LINE_STATUS.isReviewPending?.(x)))) return { key:'working', cls:'s-working', label:'Working', bucket:1 };
   const st = lineState(x);
   if (st === 'error') return { key:'error', cls:'s-error', label:'Stopped', bucket:2 };
   if (isTodo(x)) return { key:'todo', cls:'s-todo', label:'Todo', bucket:3 };
@@ -397,7 +413,7 @@ function lineHeadHTML(p, l) {
   return `<div class="lp-head-row${state === 'error' || l.archived ? ' has-key-status' : ''}">${projectsToggleHTML()}<button type="button" class="icon-btn lp-show" data-act="line-side" aria-label="Show the line" title="Show the line">${ic('panel', 18)}</button>
     <h1 id="lpTitle" title="${esc(l.title)}">${esc(l.title)}</h1>
     <div class="lp-meta">${legacyParentHTML(p, l)}${roleBadge}${stateChip(state, l)}${l.branch ? branchChip(p, l) : l.newBranchFrom ? `<span class="row-branch is-new" title="Starts when you paste this">${ic('branch', 13)}New branch from ${esc(l.newBranchFrom)}</span>` : ''}${diff}${l.commit ? `<code class="commit">${esc(l.commit)}</code>` : ''}</div>
-    <div class="lp-acts">${walkHTML(p, l)}${chatButtons(l)}${lineHeadActions(p, l, state, currentStation(l))}${l.archived ? '' : `<button type="button" class="icon-btn lp-pin" data-act="line-pin" data-line="${esc(l.id)}" aria-pressed="${pinned}" aria-label="${pinned ? 'Unpin' : 'Pin'} this line" title="${pinned ? 'Unpin' : 'Pin'} this line">${ic('star', 17)}</button>`}<button type="button" class="icon-btn" data-act="line-menu" data-line="${esc(l.id)}" aria-label="More for this Line" aria-haspopup="menu">${ic('more', 18)}</button></div></div>${parentBar}${typeof tokenLineHTML === 'function' ? tokenLineHTML(l) : ''}`;
+    <div class="lp-acts">${walkHTML(p, l)}${chatButtons(l)}${lineHeadActions(p, l, state, currentStation(l))}${typeof lineBrowserHeadHTML === 'function' ? lineBrowserHeadHTML(p, l) : ''}${l.archived ? '' : `<button type="button" class="icon-btn lp-pin" data-act="line-pin" data-line="${esc(l.id)}" aria-pressed="${pinned}" aria-label="${pinned ? 'Unpin' : 'Pin'} this line" title="${pinned ? 'Unpin' : 'Pin'} this line">${ic('star', 17)}</button>`}<button type="button" class="icon-btn" data-act="line-menu" data-line="${esc(l.id)}" aria-label="More for this Line" aria-haspopup="menu">${ic('more', 18)}</button></div></div>${parentBar}${typeof tokenLineHTML === 'function' ? tokenLineHTML(l) : ''}`;
 }
 
 // ---------- The next line in the same filter ----------
@@ -614,13 +630,24 @@ function runMode(l, agent, preset, step = null) {
   if (!l.running || !l.runAgent) return '';
   if (l.elsewhere) return 'next';
   if (l.runHasQuestions && draftHasRefs(step)) return 'next';
-  return l.runSteers && agent === l.runAgent && (fromRunningWork(l, preset) || setupOf(preset) === (l.runSetup || '|')) ? 'steer' : 'next';
+  const canSteer = Boolean(l.runSteers || l.runSteerMode === 'interrupt-resume');
+  return canSteer && agent === l.runAgent && (fromRunningWork(l, preset) || setupOf(preset) === (l.runSetup || '|')) ? 'steer' : 'next';
 }
 const runVerb = (mode, name) => mode === 'steer' ? `Steer into ${name}` : mode === 'next' ? `Run with ${name} next` : `Run with ${name}`;
-const runWhy = (mode, l) => mode === 'steer' ? `Goes into the Work ${agentInfo(l.runAgent).name} is doing now` : mode === 'next' ? `Starts when ${agentInfo(l.runAgent).name} finishes` : '';
+const runWhy = (mode, l) => mode === 'steer'
+  ? (l.runSteers ? `Goes into the Work ${agentInfo(l.runAgent).name} is doing now` : `Interrupts and continues ${agentInfo(l.runAgent).name}'s Work now`)
+  : mode === 'next' ? `Starts when ${agentInfo(l.runAgent).name} finishes` : '';
+const autoRunPresets = () => {
+  if (typeof autoPresets === 'function') return autoPresets();
+  const all = typeof runnablePresets === 'function' ? runnablePresets()
+    : (S.presets?.presets || []).filter(x => x.available && (typeof runnableAgents !== 'function' || runnableAgents().some(a => a.id === x.agent)));
+  const hasSaved = all.some(x => !x.auto);
+  return all.filter(x => x.showInPicker !== false && (!hasSaved || (!x.auto && x.allowDelegation !== false)));
+};
 const orchAutoChoice = (p, l, s = null) => {
   if (HOSTED || !l?.orchestratorRef) return false;
   if (typeof ORCHSET === 'object' && ORCHSET.missing) return false;
+  if (!autoRunPresets().length) return false;
   if (typeof orchSettings === 'function' && orchSettings(p)) return true;
   if (typeof loadOrchSettings === 'function' && typeof ORCHSET === 'object' && !ORCHSET.loading) {
     queueMicrotask(() => loadOrchSettings(p));
@@ -630,8 +657,9 @@ const orchAutoChoice = (p, l, s = null) => {
 const showRunAuto = (l, picks) => !HOSTED && !l.orchestratorRef && picks.length > 0;
 function runChoice(p, l, s = null) {
   const picks = typeof runPresets === 'function' ? runPresets() : [];
+  const autoPicks = autoRunPresets();
   const allowAuto = orchAutoChoice(p, l, s);
-  const offerAuto = allowAuto || showRunAuto(l, picks);
+  const offerAuto = allowAuto || showRunAuto(l, autoPicks);
   const explicitAuto = allowAuto && S.runPresetOn?.[l.id] === 'auto';
   const explicitPick = Boolean(S.runWith?.[l.id] || S.runPresetOn?.[l.id]);
   if (explicitAuto || (!explicitPick && allowAuto && s?.savedAgentId === 'auto')) {
@@ -666,7 +694,7 @@ function runSplit(p, l, s) {
   return `<span class="run-split${more ? '' : ' is-one'}"><button type="button" class="btn sm run-main" data-act="unsent-run" data-agent="${esc(a.id)}" data-preset="${esc(preset?.id || '')}"${runSnapAttrs(l, mode)} ${step}${why ? ` title="${esc(why)}"` : ''}>${ic('play', 13)}<span>${esc(runVerb(mode, name))}</span></button>${more ? `<button type="button" class="btn sm run-pick" data-act="unsent-run-pick" ${step} aria-haspopup="menu" aria-label="Run with another agent" title="Run with another agent">${ic('down', 14)}</button>` : ''}</span>`;
 }
 function runAutoButton(l, step) {
-  if (typeof runPresets !== 'function' || !showRunAuto(l, runPresets())) return '';
+  if (typeof runPresets !== 'function' || !showRunAuto(l, autoRunPresets())) return '';
   const label = runVerb(l.running && l.runAgent ? 'next' : '', 'PenEcho Auto');
   return `<button type="button" class="btn sm" data-act="unsent-run-auto" ${step}>${ic('spark', 14)}${label}</button>`;
 }
@@ -800,7 +828,12 @@ async function runUnsent(p, l, step, agent, presetId = '', expected = null) {
     const draft = stationById(l, step);
     const snap = expected || steerSnapshot(l, isAuto ? (l.running && l.runAgent ? 'next' : '') : (a ? runMode(l, a.id, guess, draft) : ''));
     const mode = snap?.expectedMode || '';
-    const r = await actAtOnce(l, 'run-unsent', { step, agent:isAuto ? '' : (a?.id || ''), ...(preset ? { preset:preset.id } : {}), ...(snap || {}) }, asksSent(step, isAuto ? '' : (a?.id || ''), mode));
+    let canvasExtra = {};
+    if (typeof EMBED !== 'undefined' && EMBED?.canvas && !EMBED.rail && typeof embedCanvasReady === 'function') {
+      const view = await embedCanvasReady().catch(() => null);
+      canvasExtra = { canvas:EMBED.canvas, ...(view ? { canvasView:view } : {}) };
+    }
+    const r = await actAtOnce(l, 'run-unsent', { step, agent:isAuto ? '' : (a?.id || ''), ...(preset ? { preset:preset.id } : {}), ...(snap || {}), ...canvasExtra }, asksSent(step, isAuto ? '' : (a?.id || ''), mode));
     const picked = r?.auto?.agent;
     const autoNote = picked && (l.orchestratorRef
       ? `Orchestrator started · ${typeof ORCH_KIND === 'object' && ORCH_KIND[r.auto.kind] ? `${ORCH_KIND[r.auto.kind]} job → ` : ''}${picked}`
@@ -871,7 +904,7 @@ ACT['unsent-run-pick'] = el => {
   };
   const when = mode => ({ steer:'Steers in', next:'Runs next' })[mode] || '';
   const autoMode = l.running && l.runAgent ? 'next' : '';
-  const autoEntries = showRunAuto(l, saved) || orchAutoChoice(p, l, draft)
+  const autoEntries = showRunAuto(l, autoRunPresets()) || orchAutoChoice(p, l, draft)
     ? [{ row:{ label:'PenEcho Auto', icon:'spark', note:['Model and effort chosen automatically', when(autoMode)].filter(Boolean).join(' · '), on:on === 'auto', fn:run('', 'auto', autoMode) }, credit:{ id:'' } }]
     : [];
   const entries = (hasPresets
@@ -893,11 +926,11 @@ ACT['unsent-paste-pick'] = el => {
   $('#menu')?.classList.add('paste-menu');
 };
 ACT['unsent-files'] = el => { const l = lineById(project(), el.dataset.line); copyAskFiles(l, el.dataset.step).catch(error => toast(error.message)); };
-// Edit moves it to the box, attachments and all. Sending it from there makes it an Ask again. On a line with nothing else, the box is the one that starts a new line.
+// Edit moves the Ask and its attachments into its Line's composer.
 ACT['unsent-edit'] = async el => {
   const p = project(), l = lineById(p, el.dataset.line), s = l && stationById(l, el.dataset.step), form = $('.lp-dock .composer'); if (!s) return;
   try {
-    const taken = await act(l, 'take-unsent', { step:s.id });
+    const taken = await act(l, 'take-unsent', { step:s.id, keepLine:form?.dataset.on === 'step' }, p);
     delete S.handed?.[`${l.id}/${s.id}`];
     if (taken.alone || !form) {
       if (l.orchestratorRef && !HOSTED && typeof orchBoxKey === 'function') {
@@ -913,9 +946,12 @@ ACT['unsent-edit'] = async el => {
       requestAnimationFrame(() => focusBox($$('.composer').find(x => x.dataset.comp === `home-${p.id}`)));
       return;
     }
-    askIntoBox(project(), form.dataset.comp, l, s, taken);
-    refreshAfterChange();
-    focusBox($('.lp-dock .composer'));
+    askIntoBox(project(p.id) || p, form.dataset.comp, l, s, taken);
+    rememberBoxes();
+    if (S.cur === p.id && S.route.view === 'line' && S.route.line === l.id) {
+      refreshAfterChange();
+      focusBox($('.lp-dock .composer'));
+    }
   } catch (error) { toast(error.message); }
 };
 ACT['unsent-drop'] = el => {
@@ -994,16 +1030,82 @@ function fvOpenScoped(p, path, scope) {
   return true;
 }
 function pageScope(p, el) {
-  const panelPics = el.closest?.('#lppResult .result-pics'), group = panelPics || el.closest?.('.lp-drawing') || el.parentElement;
+  const panelPages = el.closest?.('#lppResult .result-pages, #lppResult .result-pics');
+  const workPages = el.closest?.('.lp-page-cards');
+  const group = panelPages || workPages || el.closest?.('.lp-drawing') || el.parentElement;
   const panel = el.closest?.('#lpPanel[data-step]'), work = el.closest?.('[data-step]');
-  return { kind:'pages', container:panelPics ? 'panel' : 'drawing', line:S.route.line || '', step:panel?.dataset?.step || work?.dataset?.step || '', keys:fvScopeKeys(p, group ? $$('[data-act="open-page"]', group) : [el]) };
+  return { kind:'pages', container:panelPages ? 'panel' : workPages ? 'work' : 'drawing', line:S.route.line || '', step:panel?.dataset?.step || work?.dataset?.step || '', keys:fvScopeKeys(p, group ? $$('[data-act="open-page"]', group) : [el]) };
 }
 // A page an agent drew is a picture on its Canvas and stays a page, one you can use. Canvases & files lists it; so does the line it came from.
 const canvasPage = (p, c) => (c && p.files?.find(f => f.kind === 'page' && f.path === c.source.replace(/\.penecho\.json$/, '.explorer.html'))) || null;
 const pageButton = (p, c, cls = 'btn sm line-pic-edit') => { const f = canvasPage(p, c); return f ? `<button type="button" class="${cls} line-page-open" data-act="open-page" data-path="${esc(f.path)}" title="Open the page and use it">${ic('page', 14)}<span>Open page</span></button>` : ''; };
+// Standalone designed HTML pages (not slides and not .explorer.html already wrapped by a Canvas picture) show directly
+// as live visual preview cards on the Line detail page and open in the interactive popup viewer on click.
+function isStandalonePagePath(p, rel) {
+  if (!rel || !/\.html?$/i.test(rel) || /\.slide-\d{1,2}\.html$/i.test(rel)) return false;
+  if (/\.explorer\.html$/i.test(rel)) {
+    const src = rel.replace(/\.explorer\.html$/i, '.penecho.json');
+    if ((p.pictures || []).some(c => c.source === src)) return false;
+  }
+  return true;
+}
+function pagePreviewUrl(p, rel) {
+  const it = typeof fvItem === 'function' ? fvItem(p, rel) : null;
+  const entry = fileEntry(p, rel);
+  const base = it && typeof flPageUrl === 'function' ? flPageUrl(p, it) : fileUrl(p, rel);
+  const v = Math.round(it?.mtime || entry?.mtime || 0);
+  return v ? `${base}${base.includes('?') ? '&' : '?'}v=${v}` : base;
+}
+function pageTitleFor(p, rel, given = '') {
+  if (given && !given.includes('/') && given !== rel.split('/').pop()) return given;
+  const it = typeof fvItem === 'function' ? fvItem(p, rel) : null;
+  if (it?.title) return it.title;
+  const entry = fileEntry(p, rel);
+  if (entry?.title) return entry.title;
+  return rel.split('/').pop();
+}
+function pagePreviewCardHTML(p, l, page, { inPanel = false } = {}) {
+  const tr = typeof linesT === 'function' ? linesT : v => v;
+  const title = pageTitleFor(p, page.path, page.title || '');
+  const url = pagePreviewUrl(p, page.path);
+  const badge = tr('Open & interact');
+  const askAbout = inPanel && !l.archived && !l.closed
+    ? `<button type="button" class="link" data-act="conv-about" data-path="${esc(page.path)}">${esc(tr('Ask about this'))}</button>`
+    : '';
+  return `<figure class="lp-page-card${inPanel ? ' is-panel' : ''}">
+    <button type="button" class="lp-page-preview-btn" data-act="open-page" data-path="${esc(page.path)}" title="${esc(`${badge}: ${title}`)}" aria-label="${esc(`${badge}: ${title}`)}">
+      <span class="lp-page-stage">
+        <span class="fl-mark lp-page-fallback" aria-hidden="true">${ic('page', 24)}</span>
+        <div class="fl-page-preview" data-page-url="${esc(url)}" aria-hidden="true" inert></div>
+        <span class="lp-page-badge" aria-hidden="true">${ic('expand', 12)}<span>${esc(badge)}</span></span>
+      </span>
+    </button>
+    <figcaption class="lp-page-foot">
+      <span class="lp-page-meta"><strong title="${esc(title)}">${esc(title)}</strong><span class="lp-page-tag">${esc(tr('Live HTML'))}</span></span>
+      ${askAbout}
+    </figcaption>
+  </figure>`;
+}
+function workResultPages(p, l, s, links = []) {
+  const seen = new Set(), out = [];
+  const add = (rel, title = '') => {
+    if (!rel || seen.has(rel) || !isStandalonePagePath(p, rel) || !fileEntry(p, rel)) return;
+    seen.add(rel);
+    out.push({ path:rel, title:pageTitleFor(p, rel, title) });
+  };
+  for (const o of s?.outputs || []) if (o.kind === 'page' && !o.code) add(o.path, o.title);
+  for (const f of links || []) add(f.path, f.name);
+  if (latestWork(l) === s) {
+    for (const f of resultFiles(p, l)) add(f.path, f.title);
+  }
+  return out;
+}
 ACT['open-page'] = el => {
   const p = project(), path = el.dataset.path;
-  if (!fvOpenScoped(p, path, pageScope(p, el))) fvOpen(p, path);
+  if (!fvOpenScoped(p, path, pageScope(p, el))) {
+    if (typeof fvItem === 'function' && fvItem(p, path)) fvOpen(p, path);
+    else if (typeof openLightbox === 'function') openLightbox(p, path, { from:el });
+  }
 };
 function picButton(p, l, pic, cls) {
   const c = canvasByPath(p, pic.path);
@@ -1047,7 +1149,8 @@ function topicChooserHTML(p, l, sOrOpts = null, maybeOpts = {}) {
   const waitReply = s ? workWaitingReply(l, s) : isWaitingReplyLine(l);
   const drafts = (S.qDrafts && S.qDrafts[qDraftKey(l.id, '__topic__', rev, p.id, stepId)]) || {};
   const draftNote = typeof drafts.__note === 'string' ? drafts.__note : '';
-  const stop = !inPanel && canStop(l) ? `<button type="button" class="btn sm q-stop" data-act="line-do" data-verb="stop" data-line="${esc(l.id)}">${ic('stop', 14)}Stop</button>` : '';
+  const stop = inPanel ? '' : lineStopButton(l, 'btn sm q-stop');
+  const dismiss = `<button type="button" class="q-dismiss${stop ? '' : ' is-end'}" data-act="dismiss-q" data-line="${esc(l.id)}"${stepAttr} title="Dismiss" aria-label="Dismiss">${ic('x', 14)}</button>`;
   if (openQs.length) {
     const line = esc(l.id);
     const who = openQs[0].from || s?.agent || l.runAgent || l.agent || 'agent';
@@ -1061,14 +1164,14 @@ function topicChooserHTML(p, l, sOrOpts = null, maybeOpts = {}) {
     }).join('');
     const targetQ = esc(openQs.length === 1 ? openQs[0].id : '__topic__');
     const goWord = (waitReply || isWaitingReplyLine(l)) && openQs.length === 1 ? 'Continue' : 'Reply';
-    return `<article class="q-card is-topic-q${openQs.length > 1 ? ' is-multi-q' : ''}${inPanel ? ' is-panel-q' : ''}" data-project="${esc(p.id)}"${stepAttr} data-question-rev="${esc(rev)}" data-q-card="${openQs.length === 1 ? esc(openQs[0].id) : 'topic'}"><div class="q-from">${av(who, 22)}<span>${esc(agentInfo(who).name)} is asking you</span>${stop}</div>${blocks}<div class="q-custom"><input type="text" class="q-input" data-q-kind="topic" data-line="${line}"${stepAttr} data-q="${targetQ}" value="${esc(draftNote)}" placeholder="Add optional feedback, or type your own reply…" aria-label="Reply or optional feedback"><button type="button" class="btn sm primary q-go-btn" data-act="submit-q-topic" data-line="${line}"${stepAttr} data-q="${targetQ}">${goWord} ↵</button></div></article>`;
+    return `<article class="q-card is-topic-q${openQs.length > 1 ? ' is-multi-q' : ''}${inPanel ? ' is-panel-q' : ''}" data-project="${esc(p.id)}"${stepAttr} data-question-rev="${esc(rev)}" data-q-card="${openQs.length === 1 ? esc(openQs[0].id) : 'topic'}"><div class="q-from">${av(who, 22)}<span>${esc(agentInfo(who).name)} is asking you</span>${stop}${dismiss}</div>${blocks}<div class="q-custom"><input type="text" class="q-input" data-q-kind="topic" data-line="${line}"${stepAttr} data-q="${targetQ}" value="${esc(draftNote)}" placeholder="Add optional feedback, or type your own reply…" aria-label="Reply or optional feedback"><button type="button" class="btn sm primary q-go-btn" data-act="submit-q-topic" data-line="${line}"${stepAttr} data-q="${targetQ}">${goWord} ↵</button></div></article>`;
   }
   if (!waitReply) return '';
   const waitWork = s || l.stations?.find(x => isWork(x) && x.state === 'wait');
   const who = s?.agent || l.asking?.agent || waitWork?.agent || l.runAgent || l.agent || 'agent';
   const prompt = s?.why || waitingWhyOf(l) || s?.out || l.asking?.questions?.[0]?.text || 'Needs your reply to continue.';
   const line = esc(l.id);
-  return `<article class="q-card is-waiting-reply${inPanel ? ' is-panel-q' : ''}" data-project="${esc(p.id)}"${stepAttr} data-question-rev="${esc(rev)}" data-q-card="__waiting__"><div class="q-from">${av(who, 22)}<span>${esc(agentInfo(who).name)} is waiting for you</span>${stop}</div><p>${inlineSay(prompt)}</p><div class="q-custom"><input type="text" class="q-input" data-q-kind="waiting" data-line="${line}"${stepAttr} data-q="__waiting__" value="${esc(draftNote)}" placeholder="Type your reply to continue…" aria-label="Reply to continue"><button type="button" class="btn sm primary q-go-btn" data-act="submit-q-topic" data-line="${line}"${stepAttr} data-q="__waiting__">Continue ↵</button></div></article>`;
+  return `<article class="q-card is-waiting-reply${inPanel ? ' is-panel-q' : ''}" data-project="${esc(p.id)}"${stepAttr} data-question-rev="${esc(rev)}" data-q-card="__waiting__"><div class="q-from">${av(who, 22)}<span>${esc(agentInfo(who).name)} is waiting for you</span>${stop}${dismiss}</div><p>${inlineSay(prompt)}</p><div class="q-custom"><input type="text" class="q-input" data-q-kind="waiting" data-line="${line}"${stepAttr} data-q="__waiting__" value="${esc(draftNote)}" placeholder="Type your reply to continue…" aria-label="Reply to continue"><button type="button" class="btn sm primary q-go-btn" data-act="submit-q-topic" data-line="${line}"${stepAttr} data-q="__waiting__">Continue ↵</button></div></article>`;
 }
 function questionsHTML(p, l) {
   return '';
@@ -1249,6 +1352,12 @@ function lineStation(l, id) {
   const work = l.stations?.find(s => s.id === m[1]);
   return work ? makeOrchReviewStation(l, work) : null;
 }
+const duplicateMergeStop = (prev, next) => Boolean(prev && next
+  && prev.kind === 'merge' && next.kind === 'merge'
+  && prev.state === 'done' && next.state === 'done'
+  && !prev.finished && !next.finished
+  && String(prev.out || '').trim()
+  && String(prev.out || '').trim() === String(next.out || '').trim());
 function threadStations(l) {
   const existing = new Set((l?.stations || []).filter(isOrchReview).map(s => s.id));
   const out = [];
@@ -1256,6 +1365,10 @@ function threadStations(l) {
     if (isOrchReview(s)) {
       if (!s.agent) s.agent = reviewAgentOf(s.review || s.reviewPending || s.reviewStopped);
       out.push(s);
+      continue;
+    }
+    if (duplicateMergeStop(out[out.length - 1], s)) {
+      out[out.length - 1] = s;
       continue;
     }
     out.push(s);
@@ -1419,23 +1532,109 @@ function orchRateCardHTML(s, l = null) {
 }
 // ---------- On-demand Work review button (Quiet Split beside Refer) ----------
 const WORK_REVIEW_PICK = new Map();
+const WORK_REVIEW_RECENT_KEY = 'penecho-recent-reviewers-v1';
+const WORK_REVIEW_RECENT_MAX = 20;
+let WORK_REVIEW_RECENT = null;
 const workReviewKey = (p, l, s) => `${p?.id || ''}\0${l?.id || ''}\0${s?.id || ''}`;
 const canManualReview = (l, s) => Boolean(!HOSTED && l && !l.archived && !l.closed && s && isWork(s) && !isReviewWork(s) && !isOrchReview(s) && !s.unsent && s.state === 'done');
+function normalizeRecentReviewers(list) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const id = String(raw || '').trim();
+    if (id && id !== 'auto' && !out.includes(id)) out.push(id);
+    if (out.length >= WORK_REVIEW_RECENT_MAX) break;
+  }
+  return out;
+}
+function loadRecentReviewersCache() {
+  if (Array.isArray(WORK_REVIEW_RECENT)) return WORK_REVIEW_RECENT;
+  try {
+    const raw = typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function' ? localStorage.getItem(WORK_REVIEW_RECENT_KEY) : null;
+    WORK_REVIEW_RECENT = raw ? normalizeRecentReviewers(JSON.parse(raw)) : [];
+  } catch {
+    WORK_REVIEW_RECENT = [];
+  }
+  return WORK_REVIEW_RECENT;
+}
+function saveRecentReviewersCache(list) {
+  WORK_REVIEW_RECENT = normalizeRecentReviewers(list);
+  try {
+    if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+      localStorage.setItem(WORK_REVIEW_RECENT_KEY, JSON.stringify(WORK_REVIEW_RECENT));
+    }
+  } catch { /* Keep in memory if storage is unavailable. */ }
+  return WORK_REVIEW_RECENT;
+}
+function recordRecentReviewer(p, reviewerId, serverList = null) {
+  const set = typeof orchSettings === 'function' ? orchSettings(p) : null;
+  if (Array.isArray(serverList)) {
+    const next = saveRecentReviewersCache(serverList);
+    if (set) set.recentReviewers = [...next];
+    return next;
+  }
+  const id = String(reviewerId || '').trim();
+  if (!id || id === 'auto') return loadRecentReviewersCache();
+  const base = Array.isArray(set?.recentReviewers) && set.recentReviewers.length ? set.recentReviewers : loadRecentReviewersCache();
+  const next = saveRecentReviewersCache([id, ...base]);
+  if (set) set.recentReviewers = [...next];
+  return next;
+}
+function recentReviewerIdsFromProject(p) {
+  if (!p || typeof allLines !== 'function') return [];
+  const seen = [];
+  for (const l of allLines(p)) {
+    for (const st of l?.stations || []) {
+      const rv = st?.review && typeof st.review === 'object' ? st.review : (st?.reviewPending && typeof st.reviewPending === 'object' ? st.reviewPending : null);
+      if (!rv || !rv.manual || rv.mode !== 'user' || !rv.presetId) continue;
+      const ts = Date.parse(rv.at || rv.startedAt || '') || 0;
+      seen.push({ id:String(rv.presetId).trim(), ts });
+    }
+  }
+  seen.sort((a, b) => b.ts - a.ts);
+  return normalizeRecentReviewers(seen.map(x => x.id));
+}
+function recentReviewerIds(p, set) {
+  const fromServer = normalizeRecentReviewers(set?.recentReviewers);
+  if (fromServer.length) return fromServer;
+  const fromCache = loadRecentReviewersCache();
+  if (fromCache.length) return fromCache;
+  return recentReviewerIdsFromProject(p);
+}
 function workReviewModelOf(raw) {
-  const m = String(raw || '').trim().toLowerCase();
+  const s = String(raw || '').trim();
+  const base = s.includes('/') ? s.slice(s.lastIndexOf('/') + 1).trim() : s;
+  const m = base.toLowerCase();
   if (!m || m === 'default' || m === 'auto') return '';
   return m;
+}
+function workStationModelOf(s) {
+  if (!s) return '';
+  const direct = workReviewModelOf(
+    s.model
+    || s.picked?.model
+    || s.tokens?.requestModelId
+    || s.tokens?.requestModel
+    || s.tokens?.lastRequest?.model
+    || s.selected?.model
+    || s.resolvedModel
+    || ''
+  );
+  if (direct) return direct;
+  const presets = Array.isArray(S?.presets?.presets) ? S.presets.presets : [];
+  const workPreset = s.savedAgentId ? presets.find(x => x.id === s.savedAgentId) : null;
+  if (workPreset) return workReviewModelOf(workPreset.model || workPreset.effectiveModel || '');
+  const autoPreset = s.agent ? presets.find(x => x.auto && x.agent === s.agent) : null;
+  return workReviewModelOf(autoPreset?.model || autoPreset?.effectiveModel || '');
 }
 function sameReviewerAsWork(r, s) {
   if (!r || !s) return false;
   if (r.id && s.savedAgentId && r.id === s.savedAgentId) return true;
   const agent = String(r.agent || '').trim();
-  if (!agent || !s.agent) return false;
   const mine = workReviewModelOf(r.model);
-  const theirs = workReviewModelOf(s.model || s.selected?.model || s.picked?.model || '');
-  if (!mine || !theirs) return agent === s.agent;
+  const theirs = workStationModelOf(s);
+  if (!mine || !theirs) return Boolean(agent && s.agent && agent === s.agent);
   if (mine === theirs) return true;
-  if (agent === s.agent) {
+  if (agent && s.agent && agent === s.agent) {
     const aliasOf = (short, full) => /^[a-z0-9]{3,}$/.test(short) && (full.includes(`-${short}-`) || full.endsWith(`-${short}`) || full.startsWith(`${short}-`));
     if (aliasOf(mine, theirs) || aliasOf(theirs, mine)) return true;
   }
@@ -1446,24 +1645,31 @@ function workReviewCandidates(p, s) {
   const set = orchSettings(p);
   if (!set || !Array.isArray(set.reviewers)) return null;
   const presets = Array.isArray(S?.presets?.presets) ? S.presets.presets : [];
+  const hasSaved = presets.some(x => !x.auto && x.available !== false);
   const all = set.reviewers.filter(r => r && r.id).map(r => {
     const preset = presets.find(x => x.id === r.id);
+    const autoEligible = !presets.length || !preset || (!hasSaved || (!preset.auto && preset.allowDelegation !== false));
     return {
       id:r.id,
       name:r.name || preset?.name || r.id,
       agent:r.agent || preset?.agent || '',
       model:r.model || preset?.model || preset?.effectiveModel || '',
       effort:r.effort || preset?.effort || preset?.effectiveEffort || '',
+      autoEligible,
     };
   });
   const eligible = all.filter(r => !sameReviewerAsWork(r, s));
+  const canAuto = eligible.some(r => r.autoEligible);
   const defaultId = set.reviewer && set.reviewer !== 'auto' ? set.reviewer : 'auto';
-  return { set, defaultId, eligible };
+  const recent = recentReviewerIds(p, set).map(id => eligible.find(r => r.id === id)).find(Boolean) || null;
+  const recentId = recent ? recent.id : '';
+  return { set, defaultId, recentId, eligible, canAuto };
 }
 function workReviewSelected(p, l, s, info) {
   const savedPick = WORK_REVIEW_PICK.get(workReviewKey(p, l, s));
-  const defaultPick = info.defaultId !== 'auto' && info.eligible.some(r => r.id === info.defaultId) ? info.defaultId : 'auto';
-  const id = savedPick && (savedPick === 'auto' || info.eligible.some(r => r.id === savedPick)) ? savedPick : defaultPick;
+  const fallback = info.canAuto ? 'auto' : (info.eligible[0]?.id || 'auto');
+  const defaultPick = info.defaultId !== 'auto' && info.eligible.some(r => r.id === info.defaultId) ? info.defaultId : fallback;
+  const id = savedPick && ((savedPick === 'auto' && info.canAuto) || info.eligible.some(r => r.id === savedPick)) ? savedPick : defaultPick;
   if (id === 'auto') return { id:'auto', name:'PenEcho Auto', auto:true };
   return info.eligible.find(r => r.id === id) || { id:'auto', name:'PenEcho Auto', auto:true };
 }
@@ -1736,6 +1942,7 @@ function orchReviewItem(p, l, s) {
       <span class="lp-open">${ic('right', 15)}</span>
     </header>
     ${whoHTML || why ? `<div class="rv-agent-why">${whoHTML}${why ? `<span class="rv-why">${esc(why)}</span>` : ''}</div>` : ''}
+    ${!s.reviewing && typeof tokenReviewHTML === 'function' ? tokenReviewHTML(s, info, l.id) : ''}
     ${body}
     ${actions}
   </article>`;
@@ -1765,6 +1972,8 @@ function orchReviewPanelWhere(l, s) {
   const parts = [];
   if (model || effort) parts.push(`<span class="wc-how">${model ? `<code title="${esc(model)}">${esc(model)}</code>` : '<span>Default model</span>'}${effort ? `<span class="wc-sep" aria-hidden="true">·</span><span>${esc(effort)} effort</span>` : ''}</span>`);
   if (at) parts.push(`<span class="lpp-rv-at">${esc(at)}</span>`);
+  const tokens = !s.reviewing && typeof tokenReviewHTML === 'function' ? tokenReviewHTML(s, info, l.id) : '';
+  if (tokens) parts.push(tokens);
   return parts.length ? `<section class="where-card" aria-label="Reviewer details">${parts.join('')}</section>` : '';
 }
 function reviewRawOutputOf(p, l, s) {
@@ -1976,17 +2185,18 @@ function workItem(p, l, s) {
   const carry = carryWork(l) === s && lineState(l) !== 'error' ? (resume ? carryButton(l, s).replace(' primary', '') : carryButton(l, s)) : '';
   // Send again sits under any Work that failed, beside Carry on with when that is here too.
   const resend = resendWork(l) === s ? resendButton(l, s) : '';
-  const queued = isQueued(l, s) ? unqueueButton(l, s, l.stations.find(x => isWork(x) && x.state === 'active')) : '';
+  const queued = isQueued(l, s), running = l.stations.find(x => isWork(x) && x.state === 'active');
+  const queuedActs = queued ? `<div class="lp-go">${startQueuedButton(l, s)}${unqueueButton(l, s, running)}</div>` : '';
   const ask = workAsking(l, s), qs = workQuestions(l, s), waitReply = workWaitingReply(l, s);
   const askingNow = Boolean(s.asked || (ask && ask.isBlocking !== false));
   const waitingOnYou = Boolean(askingNow || qs.length > 0 || waitReply);
   const dotState = waitingOnYou ? 'wait' : s.state;
-  const stop = queued ? `<div class="lp-go">${queued}</div>` : (askingNow && ask && !ask.answerable) ? `<div class="lp-go">${answerAct(l, 'btn sm primary', ask)}</div>` : s.state === 'wait' && !s.finished && s.wait ? `<div class="lp-go"><button type="button" class="btn sm primary" data-act="approve-step" data-line="${line}">${ic('check', 15)}${s.kind === 'grill' ? 'Go ahead' : 'Approve and continue'}</button></div>` : resume || carry || resend ? `<div class="lp-go">${resume}${carry}${resend}</div>` : '';
+  const stop = queued ? queuedActs : (askingNow && ask && !ask.answerable) ? `<div class="lp-go">${answerAct(l, 'btn sm primary', ask)}</div>` : s.state === 'wait' && !s.finished && s.wait ? `<div class="lp-go"><button type="button" class="btn sm primary" data-act="approve-step" data-line="${line}">${ic('check', 15)}${s.kind === 'grill' ? 'Go ahead' : 'Approve and continue'}</button></div>` : resume || carry || resend ? `<div class="lp-go">${resume}${carry}${resend}</div>` : '';
   const tools = s.state === 'active' || queued ? '' : nodeTools(l, s, [deleteTool(l, s)]);
   const mark = reviewMark(l, s);
   const headActs = tools || mark ? `<span class="lp-work-tools">${tools}${mark}</span>` : '';
   return `<article class="lp-work w-${dotState} ${resume || carry || resend ? 'can-carry' : ''} ${isReviewed(s) ? 'is-reviewed' : ''} ${on ? 'on' : ''} ${typeof justEnded === 'function' && justEnded(l, s) ? 'just-ended' : ''}" id="item-${esc(s.id)}" data-step="${esc(s.id)}" data-act="line-work" data-line="${line}" tabindex="0" role="button" aria-pressed="${on}" aria-label="Open ${esc(stepLabel(s))}"${typeof fromMark === 'function' ? fromMark(l, s) : ''}>
-    <header><span class="nd st-${dotState}" style="--c:${color}">${waitingOnYou ? '' : nodeIcon(s, false)}</span><strong>${esc(stepLabel(s))}</strong>${waitingOnYou ? `<span class="line-hint line-answer">Waiting on you</span>` : ''}${s.diff ? `<span class="row-diff"><i>+${s.diff.add}</i> <u>−${s.diff.del}</u></span>` : ''}${ratingBadge(s)}${orchRatingBadge(s)}${headActs}<span class="lp-open">${ic('right', 15)}</span></header>
+    <header><span class="nd st-${dotState}" style="--c:${color}">${waitingOnYou ? '' : nodeIcon(s, false)}</span><strong>${esc(stepLabel(s))}</strong>${waitingOnYou ? `<span class="line-hint line-answer">Waiting on you</span>` : ''}${s.diff ? `<span class="row-diff"><i>+${s.diff.add}</i> <u>−${s.diff.del}</u></span>` : ''}${ratingBadge(s)}${orchRatingBadge(s)}${headActs}${workStopButton(l, s)}<span class="lp-open">${ic('right', 15)}</span></header>
     ${workSubHTML(s)}
     ${pics.length ? `<div class="lp-pics lp-pics-big">${pics.map(pic => { const c = canvasByPath(p, pic.path); return bigPic(p, pic.path, pic.title || 'Picture', c ? `${pptDownloadButton(c)}<button type="button" class="btn sm line-pic-edit" data-act="open-canvas" data-canvas="${esc(c.source)}" data-doc="${esc(l.topicPath)}" title="Edit on canvas">${ic('pen', 14)}<span>Edit on canvas</span></button>` : ''); }).join('')}</div>` : ''}
     ${outputsHTML(p, l, s, canvasPages(p, s, pics))}
@@ -2003,9 +2213,12 @@ const outputName = (p, o) => o.title || (o.kind === 'line' ? lineById(p, o.line)
 const canvasPages = (p, s, pics) => pics.map(pic => canvasPage(p, canvasByPath(p, pic.path))).filter(f => f && !(s.outputs || []).some(o => o.path === f.path)).map(f => ({ kind:'page', path:f.path }));
 function outputsHTML(p, l, s, more = []) {
   const outs = [...more, ...(s.outputs || [])].filter(o => outputThere(p, o)); if (!outs.length) return '';
-  const pics = outs.filter(o => o.kind === 'picture'), rest = outs.filter(o => o.kind !== 'picture');
+  const pics = outs.filter(o => o.kind === 'picture');
+  const pages = outs.filter(o => o.kind === 'page' && !o.code && isStandalonePagePath(p, o.path) && fileEntry(p, o.path));
+  const pagePaths = new Set(pages.map(o => o.path));
+  const rest = outs.filter(o => o.kind !== 'picture' && !pagePaths.has(o.path));
   const card = o => { const name = outputName(p, o), away = o.kind === 'artifact' || o.code; return `<button type="button" class="lp-out" data-act="open-output" data-kind="${esc(o.kind)}" data-path="${esc(o.path)}"${o.line ? ` data-line="${esc(o.line)}"` : ''}${o.code ? ` data-code="1" data-topic="${esc(l.id)}" data-step="${esc(s.id)}"` : ''} title="${esc(o.code ? shortPath(o.path) : name)}"><span class="lp-out-ic">${ic(OUT_ICON[o.kind] || FILE_ICON(o.path), 17)}</span><strong>${esc(name)}</strong>${ic(away ? 'expand' : 'right', 14)}</button>`; };
-  return `${pics.length ? `<div class="lp-pics lp-out-pics">${pics.map(o => `<div class="lp-pic" title="${esc(outputName(p, o))}">${picturePreview(p, o.path, outputName(p, o))}</div>`).join('')}</div>` : ''}${rest.length ? `<div class="lp-outs">${rest.map(card).join('')}</div>` : ''}`;
+  return `${pics.length ? `<div class="lp-pics lp-out-pics">${pics.map(o => `<div class="lp-pic" title="${esc(outputName(p, o))}">${picturePreview(p, o.path, outputName(p, o))}</div>`).join('')}</div>` : ''}${pages.length ? `<div class="lp-page-cards${pages.length > 1 ? ' is-grid' : ''}" role="group" aria-label="Designed pages">${pages.map(o => pagePreviewCardHTML(p, l, { path:o.path, title:outputName(p, o) })).join('')}</div>` : ''}${rest.length ? `<div class="lp-outs">${rest.map(card).join('')}</div>` : ''}`;
 }
 // What a job and its parts made, as a row on the Orchestrator's card (orchestrator.js orchMadeHTML): each Canvas with its page, document,
 // deck, table, video, Artifact and prototype, newest first. The Line page lists none under its name: each Work shows its own.
@@ -2067,14 +2280,16 @@ ACT['open-output'] = el => {
 function endItem(p, l, s) {
   const line = esc(l.id), on = S.lineSel?.id === s.id;
   const readOnly = typeof HOSTED !== 'undefined' && HOSTED?.read;
-  const todoBtn = todoMark(l, p);
-  const showReview = !readOnly && !lineWorking(l) && (s.toReview || (s.isTodo && nextToReview(l)) || canMarkReviewed(l));
-  const subs = l.orchestratorRef && typeof subLinesOf === 'function' ? subLinesOf(p, l) : [];
+  const lastEnd = [...(l.stations || [])].reverse().find(isEnd) || null;
+  const isFinalEnd = !lastEnd || !(l.stations || []).includes(s) || s === lastEnd;
+  const todoBtn = isFinalEnd ? todoMark(l, p) : '';
+  const showReview = isFinalEnd && !readOnly && !lineWorking(l) && (s.toReview || (s.isTodo && nextToReview(l)) || canMarkReviewed(l));
+  const subs = isFinalEnd && l.orchestratorRef && typeof subLinesOf === 'function' ? subLinesOf(p, l) : [];
   const treePlan = subs.length && typeof reviewTreePlan === 'function' ? reviewTreePlan(p, l) : null;
-  const showTree = Boolean(treePlan && !readOnly && (treePlan.subMarkableCount > 0 || (!HOSTED && treePlan.subStoppedCount + treePlan.subWaitingCount > 0)));
+  const showTree = isFinalEnd && Boolean(treePlan && !readOnly && (treePlan.subMarkableCount > 0 || (!HOSTED && treePlan.subStoppedCount + treePlan.subWaitingCount > 0)));
   const treeSaving = Boolean(S.treeReviewSaving?.has(`${p.id}:${l.id}`));
   if (s.state === 'todo') {
-    if (l.archived || l.closed || lineWorking(l) || (!todoBtn && !showReview && !showTree)) return '';
+    if (!isFinalEnd || l.archived || l.closed || lineWorking(l) || (!todoBtn && !showReview && !showTree)) return '';
     const wait = lineNeedsYou(l), err = !wait && lineState(l) === 'error';
     const stateCls = wait ? 'is-wait' : err ? 'is-error' : '';
     const ndState = wait ? 'wait' : err ? 'error' : 'todo';
@@ -2086,7 +2301,7 @@ function endItem(p, l, s) {
     </div>`;
   }
   return `<article class="lp-work lp-end w-${s.state} ${s.isTodo ? 'is-todo' : ''} ${s.toReview ? 'to-review' : ''} ${on ? 'on' : ''}" id="item-${esc(s.id)}" data-step="${esc(s.id)}" data-act="line-work" data-line="${line}" tabindex="0" role="button" aria-pressed="${on}" aria-label="Open ${esc(stepLabel(s))}">
-    <header><span class="nd st-${s.state}" style="--c:${STATE_COLOR[lineState(l)] || 'var(--ink3)'}">${ic(s.isTodo ? 'box' : s.toReview ? 'eye' : 'check', 12)}</span><strong>${esc(stepLabel(s))}</strong>${s.when ? `<time>${esc(s.when)}</time>` : ''}
+    <header><span class="nd st-${s.state}" style="--c:${STATE_COLOR[isFinalEnd ? lineState(l) : 'landed'] || 'var(--ink3)'}">${ic(s.isTodo ? 'box' : s.toReview ? 'eye' : 'check', 12)}</span><strong>${esc(stepLabel(s))}</strong>${s.when ? `<time>${esc(s.when)}</time>` : ''}
       <span class="lp-end-actions">${todoBtn}${showReview ? `<button type="button" class="btn sm lp-all-reviewed" data-act="all-reviewed" data-line="${line}"${S.lineMarkSaving?.has(`${p.id}:${l.id}`) ? ' disabled aria-busy="true"' : ''}>${ic('check', 14)}Mark all reviewed</button>` : ''}${showTree ? `<button type="button" class="btn sm lp-tree-reviewed" data-act="review-tree-menu" data-line="${line}" aria-haspopup="dialog"${treeSaving ? ' disabled aria-busy="true"' : ''}>Mark with sub-Lines…</button>` : ''}</span>${s.state === 'done' && !s.finished ? nodeTools(l, s, [deleteTool(l, s)]) : ''}<span class="lp-open">${ic('right', 15)}</span></header>
   </article>`;
 }
@@ -2109,11 +2324,16 @@ function noteItem(p, l, s) {
 // A drawing is the thing itself: open it and keep drawing.
 function canvasItem(p, l, s) {
   const pics = (s.pictures || []).filter(pic => fileEntry(p, pic.path)), line = esc(l.id), step = esc(s.id);
-  const c = pics.map(pic => canvasByPath(p, pic.path)).find(Boolean), name = pics[0]?.title || 'Drawing';
+  // A Canvas with nothing drawn on it yet has no picture: it is still there, empty, and opens as any other.
+  const blank = pics.length ? null : (s.pictures || []).map(pic => canvasByPath(p, pic.path)).find(c => c && !c.hasPicture && fileEntry(p, c.source));
+  const c = blank || pics.map(pic => canvasByPath(p, pic.path)).find(Boolean), name = pics[0]?.title || blank?.title || 'Drawing';
+  const open = c && !l.archived && !l.closed;
   return `<section class="lp-drawing" id="item-${step}" data-step="${step}"${typeof fromMark === 'function' ? fromMark(l, s) : ''}>
-    ${pics.length ? pics.map(pic => `<div class="lp-draw-view">${picturePreview(p, pic.path, pic.title)}</div>`).join('') : '<p class="muted lp-draw-gone">The drawing is not in the folder any more.</p>'}
+    ${pics.length ? pics.map(pic => `<div class="lp-draw-view">${picturePreview(p, pic.path, pic.title)}</div>`).join('')
+      : blank ? `<div class="lp-draw-view"><button type="button" class="pic-preview lp-draw-blank" ${open ? `data-act="open-canvas" data-canvas="${esc(blank.source)}" data-doc="${esc(l.topicPath)}"` : 'disabled'} aria-label="Open ${esc(name)}">${ic('pen', 18)}</button></div>`
+      : '<p class="muted lp-draw-gone">The drawing is not in the folder any more.</p>'}
     ${s.text ? `<div class="lp-note-words words md-words">${wordsMd(applyPendingTasks(p, l, s, s.text), p, { interactive: canToggleStepTask(l, s) })}</div>` : ''}
-    <footer class="lp-draw-foot"><strong title="${esc(name)}">${esc(name)}</strong>${pptDownloadButton(c)}${pageButton(p, c)}${c && !l.archived && !l.closed ? `<button type="button" class="btn sm line-pic-edit" data-act="open-canvas" data-canvas="${esc(c.source)}" data-doc="${esc(l.topicPath)}" title="Edit on canvas">${ic('pen', 14)}<span>Edit on canvas</span></button>` : ''}</footer>
+    <footer class="lp-draw-foot"><strong title="${esc(name)}">${esc(name)}</strong>${pptDownloadButton(c)}${pageButton(p, c)}${open ? `<button type="button" class="btn sm line-pic-edit" data-act="open-canvas" data-canvas="${esc(c.source)}" data-doc="${esc(l.topicPath)}" title="Edit on canvas">${ic('pen', 14)}<span>Edit on canvas</span></button>` : ''}</footer>
     ${nodeTools(l, s, [l.archived || l.closed ? '' : nodeTool('line-refer', 'refer', 'Refer to this in the box', s), deleteTool(l, s)])}
   </section>`;
 }
@@ -2215,6 +2435,7 @@ ACT['line-draw'] = el => {
 
 // ---------- The detail of one piece of work, on the right ----------
 const workPanelDocked = () => innerWidth > 860 && !(typeof EMBED !== 'undefined' && EMBED);
+const panelPopAllowed = (page = $('#linePage')) => workPanelDocked() && !page?.classList?.contains('has-browser');
 let panelRoute = null;
 function selectedStep(l, r) {
   const s = r.step && lineStation(l, r.step);
@@ -2270,18 +2491,78 @@ function whereParts(l, s) {
   const how = who && who !== 'you' ? `<span class="wc-how">${model || effort
     ? `${model ? `<code title="${esc(model)}">${esc(model)}</code>` : '<span>Model not recorded</span>'}<span class="wc-sep" aria-hidden="true">·</span>${effort ? `<span>${esc(effort)} effort</span>` : '<span>effort not recorded</span>'}`
     : '<span>Model and effort not recorded</span>'}${accessName ? `<span class="wc-sep" aria-hidden="true">·</span><span>${esc(accessName)}</span>` : ''}</span>` : '';
-  return { acts:[way, file].filter(Boolean).join(''), way, workFile, copyRefs, meta:[place, how].filter(Boolean).join('') };
+  return { acts:[way, file].filter(Boolean).join(''), way, workFile, copyRefs, refs, meta:[place, how].filter(Boolean).join('') };
 }
-function workToolbarInnerHTML(p, l, s) {
+function workToolbarResultState(p, l, s, doc) {
+  const ask = typeof workAsking === 'function' ? workAsking(l, s) : (s?.asking || (l?.asking && (!l.asking.step || l.asking.step === s?.id) ? l.asking : null));
+  if (ask?.kind === 'tool' || s.state === 'todo') return { text:'', copying:{ words:'', paths:[] }, canCopy:false };
+  const { pics, text, stopped } = resultParts(p, s, doc);
+  if (s.state === 'off' && !text && !pics.length && !stopped && !(isWork(s) && stopWhyWords(s))) return { text:'', copying:{ words:'', paths:[] }, canCopy:false };
+  const copying = workParts(p, l, s, doc);
+  return { text, copying, canCopy:Boolean(copying.words || copying.paths.length) };
+}
+function workToolbarCopyHTML(l, s, copying, refs) {
+  const { words, paths } = copying || { words:'', paths:[] };
+  const apart = filesApart(paths), hasFiles = apart && paths.length > 0;
+  const hasWords = Boolean(words), canCopyResult = hasWords || paths.length > 0;
+  const hasRefs = Boolean(refs);
+  if (!canCopyResult && !hasRefs) return '';
+  if (!canCopyResult) {
+    const label = s.detail ? 'Copy Work and Line file paths' : 'Copy Line file path';
+    return `<button type="button" class="icon-btn lpp-tb-copy" data-act="copy-refs" data-refs="${esc(refs)}" aria-label="${label}" title="${esc(`${s.detail ? 'Copy paths' : 'Copy path'}\n${refs}`)}">${ic('copy', 14)}</button>`;
+  }
+  const filesText = hasFiles ? copiedLabel(paths) : '';
+  const justCopied = hasFiles && hasWords && Boolean(copiedNow(l, s));
+  const multi = hasRefs || (hasFiles && hasWords);
+  if (!multi) {
+    if (hasFiles && !hasWords) {
+      return `<button type="button" class="lpp-tb-btn lpp-tb-copy-btn lp-copy-btn" data-act="copy-files" data-step="${esc(s.id)}" title="${esc(`Copy ${filesText}`)}" aria-label="${esc(`Copy ${filesText}`)}">${ic('clip', 13)}<span>Copy ${esc(filesText)}</span></button>`;
+    }
+    return `<button type="button" class="lpp-tb-btn lpp-tb-copy-btn lp-copy-btn" data-act="copy-step" data-step="${esc(s.id)}" title="Copy result" aria-label="Copy result">${ic('copy', 13)}<span>Copy</span></button>`;
+  }
+  const mainIsFiles = justCopied || (hasFiles && !hasWords);
+  const mainAct = mainIsFiles ? 'copy-files' : 'copy-step';
+  const mainIcon = mainIsFiles ? 'clip' : 'copy';
+  const mainLabel = mainIsFiles ? `Copy ${filesText}` : 'Copy';
+  const mainTip = mainIsFiles ? `Copy ${filesText}` : hasFiles ? 'Copy text' : 'Copy result';
+  const menuAttrs = [
+    'data-act="copy-menu"',
+    `data-step="${esc(s.id)}"`,
+    hasWords ? 'data-has-words="1"' : '',
+    filesText ? `data-files="${esc(filesText)}"` : '',
+    hasRefs ? `data-refs="${esc(refs)}"` : '',
+    s.detail ? 'data-has-detail="1"' : '',
+  ].filter(Boolean).join(' ');
+  return `<span class="lpp-tb-copy-split${justCopied ? ' is-held' : ''}" data-copy-split="${esc(s.id)}"><button type="button" class="lpp-tb-copy-main lp-copy-btn" data-act="${mainAct}" data-step="${esc(s.id)}" title="${esc(mainTip)}" aria-label="${esc(mainTip)}">${ic(mainIcon, 13)}<span>${esc(mainLabel)}</span></button><button type="button" class="lpp-tb-copy-pick" ${menuAttrs} aria-haspopup="menu" aria-expanded="false" aria-label="More copy options" title="More copy options">${ic('down', 11)}</button></span>`;
+}
+function workToolbarInnerHTML(p, l, s, doc = s?.detail && typeof docById === 'function' ? docById(s.detail, p) : null) {
   if (!l || !s || !isWork(s) || isOrchReview(s)) return '';
   const refer = l.archived || l.closed ? '' : `<button type="button" class="lpp-tb-btn" data-act="line-refer" data-step="${esc(s.id)}">${ic('refer', 13)}<span>Refer</span></button>`;
   const review = workToolbarReviewHTML(p, l, s);
-  const { way, workFile, copyRefs } = whereParts(l, s);
-  return [refer, review, way, workFile, copyRefs].filter(Boolean).join('');
+  const { way, workFile, refs } = whereParts(l, s);
+  const { text, copying } = workToolbarResultState(p, l, s, doc);
+  const copy = workToolbarCopyHTML(l, s, copying, refs);
+  const source = S.resultMode === 'source';
+  const srcBtn = text
+    ? `<button type="button" class="icon-btn lpp-tb-src lpp-src" data-act="result-mode" data-mode="${source ? 'read' : 'source'}" aria-pressed="${source}" aria-label="Markdown source" title="${source ? 'Back to reading' : 'Markdown source'}">${ic('code', 15)}</button>`
+    : '';
+  const right = copy || srcBtn ? `<span class="lpp-tb-right">${copy}${srcBtn}</span>` : '';
+  return [refer, review, way, workFile, right].filter(Boolean).join('');
 }
 function workToolbarHTML(p, l, s) {
   const inner = workToolbarInnerHTML(p, l, s);
   return `<div class="lpp-toolbar" id="lppToolbar" role="toolbar" aria-label="Work actions"${inner ? '' : ' hidden'}>${inner}</div>`;
+}
+function syncWorkToolbar(p, l, s, doc) {
+  const tb = $('#lppToolbar');
+  if (!tb) return;
+  const nextTb = workToolbarInnerHTML(p, l, s, doc);
+  if (tb.dataset.h === nextTb) return;
+  const focusAct = tb.contains(document.activeElement) ? document.activeElement.dataset?.act : '';
+  tb.dataset.h = nextTb;
+  tb.innerHTML = nextTb;
+  tb.hidden = !nextTb;
+  if (focusAct) $(`[data-act="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(focusAct) : focusAct}"]`, tb)?.focus({ preventScroll:true });
 }
 const whereActions = (l, s) => whereParts(l, s).acts;
 function whereCard(l, s) {
@@ -2320,7 +2601,7 @@ function syncPanelPop() {
   const page = $('#linePage'), panel = $('#lpPanel');
   if (!page || !panel) { S.panelPopped = false; return false; }
   const head = $('#lppHead', panel);
-  const allowed = Boolean(S.lineSel && head && !panel.hidden && workPanelDocked());
+  const allowed = Boolean(S.lineSel && head && !panel.hidden && panelPopAllowed(page));
   if (!allowed) S.panelPopped = false;
   const on = Boolean(S.panelPopped);
   page.classList.toggle('panel-popped', on);
@@ -2349,7 +2630,9 @@ function syncPanelPop() {
   return on;
 }
 function setPanelPopped(next, { focus = false } = {}) {
-  const want = Boolean(next) && Boolean(S.lineSel) && Boolean($('#lppHead')) && !$('#lpPanel')?.hidden && workPanelDocked();
+  const page = $('#linePage');
+  const allowed = panelPopAllowed(page);
+  const want = Boolean(next) && Boolean(S.lineSel) && Boolean($('#lppHead')) && !$('#lpPanel')?.hidden && allowed;
   const changed = Boolean(S.panelPopped) !== want;
   S.panelPopped = want;
   syncPanelPop();
@@ -2361,7 +2644,7 @@ function setPanelPopped(next, { focus = false } = {}) {
     if (head && l && s) head.dataset.h = panelHead(l, s);
     if (s && $('#lppRows') && typeof paintRows === 'function') paintRows(p, l, s);
   }
-  if (focus) $('#lpPanel [data-act="panel-pop"]')?.focus({ preventScroll:true });
+  if (focus && allowed) $('#lpPanel [data-act="panel-pop"]')?.focus({ preventScroll:true });
 }
 function panelHead(l, s) {
   if (isOrchReview(s)) return orchReviewPanelHead(l, s);
@@ -2369,9 +2652,12 @@ function panelHead(l, s) {
   const chip = s.finished && s.state === 'wait' ? 'ready' : s.state === 'active' ? 'working' : s.state === 'done' ? 'landed' : s.state === 'wait' ? 'wait' : s.state === 'error' ? 'error' : s.state === 'off' ? 'off' : 'todo';
   const text = s.finished && s.state === 'wait' ? 'Finished' : s.state === 'off' ? (s.off === 'stopped' && ['error', 'limit'].includes(s.stopWhy) ? 'Stopped' : offText(s)) : { done:'Done', active:'Working', wait:'Needs you', error:'Stopped', todo:'Not started' }[s.state];
   const target = followedStopTarget(l, s);
-  const discard = isWork(s) && s.state === 'error' && !l.archived && !l.closed ? `<button type="button" class="btn sm" data-act="discard-work" data-line="${esc(l.id)}" data-step="${esc(s.id)}">Discard</button>` : isQueued(l, s) ? unqueueButton(l, s, l.stations.find(x => isWork(x) && x.state === 'active')) : '';
-  return `<div class="lpp-title"><h2>${esc(s.toReview && s.kind === 'merge' ? 'Merge' : stepLabel(s))}</h2>${isEnd(s) ? '' : `<span class="chip c-${chip}">${esc(text)}</span>`}${s.agent && s.agent !== 'you' ? `<span class="lpp-who">${av(s.agent, 20)}<span class="lpp-who-name">${esc(agentInfo(s.agent).name)}</span></span>` : ''}${s.took && !isEnd(s) ? `<time>${esc(s.took)}</time>` : ''}${ratingBadge(s)}${orchRatingBadge(s)}</div>
-    <div class="lpp-tools">${continueButton(l, s)}${target ? followedStopButton(l, s, target) : ''}${reviewMark(l, s)}${discard}${panelExpandButton()}<button type="button" class="icon-btn" data-act="panel-close" aria-label="Close">${ic('x', 18)}</button></div>`;
+  const queued = isQueued(l, s), running = l.stations.find(x => isWork(x) && x.state === 'active');
+  const queuedActs = queued ? `${startQueuedButton(l, s)}${unqueueButton(l, s, running)}` : '';
+  const discard = isWork(s) && s.state === 'error' && !l.archived && !l.closed ? `<button type="button" class="btn sm" data-act="discard-work" data-line="${esc(l.id)}" data-step="${esc(s.id)}">Discard</button>` : '';
+  const stateChip = isEnd(s) ? '' : `<span class="chip c-${chip}">${esc(text)}</span>`, stopWork = workStopButton(l, s);
+  return `<div class="lpp-title"><h2>${esc(s.toReview && s.kind === 'merge' ? 'Merge' : stepLabel(s))}</h2>${stopWork ? `<span class="lpp-state">${stateChip}${stopWork}</span>` : stateChip}${s.agent && s.agent !== 'you' ? `<span class="lpp-who">${av(s.agent, 20)}<span class="lpp-who-name">${esc(agentInfo(s.agent).name)}</span></span>` : ''}${s.took && !isEnd(s) ? `<time>${esc(s.took)}</time>` : ''}${ratingBadge(s)}${orchRatingBadge(s)}</div>
+    <div class="lpp-tools">${continueButton(l, s)}${target ? followedStopButton(l, s, target) : ''}${reviewMark(l, s)}${queuedActs}${discard}${panelExpandButton()}<button type="button" class="icon-btn" data-act="panel-close" aria-label="Close">${ic('x', 18)}</button></div>`;
 }
 function panelBody(p, l, s) {
   if (isOrchReview(s)) {
@@ -2402,7 +2688,6 @@ function panelBody(p, l, s) {
   <div class="lpp-scroll" id="lppScroll">
     <div class="lpp-summary">
       <div id="lppTokens">${typeof tokenWorkHTML === 'function' ? tokenWorkHTML(s,l.id) : ''}</div>
-      <div id="lppResultTools"></div>
     </div>
     <div id="lppLive"></div>
     <section class="result" id="lppResult" aria-label="Result"></section>
@@ -2421,14 +2706,15 @@ function panelBody(p, l, s) {
   </footer>`;
 }
 const detailsOpen = s => Boolean(S.detailsShown?.[s.id] ?? (s.state === 'active' || s.state === 'error' || s.asked));
-// What the agent made that is not a picture. A prototype runs right here.
+// What the agent made that is not a picture or standalone HTML page (standalone HTML pages show as direct visual cards with the result).
 function panelMade(p, l) {
-  const proto = `files/${l.slug}/prototype.html`, hasProto = fileEntry(p, proto), files = resultFiles(p, l).filter(f => f.path !== proto), folders = topicFolders(p, l);
-  return `${hasProto ? `<div class="conv-proto pf"><div class="pf-bar"><i></i><i></i><i></i><span>prototype.html</span><a class="btn sm" href="${esc(fileUrl(p, proto, true))}">${ic('down', 14)}Download</a></div><iframe class="pf-frame" sandbox="allow-scripts" src="${esc(assetUrl(p, proto))}" title="Prototype"></iframe></div>` : ''}${files.length || folders.length ? `<div class="conv-files msg-files">${folders.map(folderChip).join('')}${files.map(fileChip).join('')}</div>` : ''}`;
+  const files = resultFiles(p, l).filter(f => !isStandalonePagePath(p, f.path)), folders = topicFolders(p, l);
+  return `${files.length || folders.length ? `<div class="conv-files msg-files">${folders.map(folderChip).join('')}${files.map(fileChip).join('')}</div>` : ''}`;
 }
 // What a Work's result holds, for showing and for copying alike.
-function resultParts(p, s, md) {
-  const pics = s.pictures.filter(pic => fileEntry(p, pic.path)), raw = md ? mdSection(md, 'Result') : '', text = raw || (s.state === 'todo' ? '' : s.out), stopped = s.state === 'active' ? '' : md ? mdSection(md, 'Stopped') : s.state === 'error' ? s.why : '';
+function resultParts(p, s, doc) {
+  const md = doc?.md;
+  const pics = s.pictures.filter(pic => fileEntry(p, pic.path)), raw = doc?.workResult || (md ? mdSection(md, 'Result') : ''), text = raw || (s.state === 'todo' ? '' : s.out), stopped = s.state === 'active' ? '' : md ? mdSection(md, 'Stopped') : s.state === 'error' ? s.why : '';
   const links = LINE_STATUS.markdownLinks(raw).map(link => ({ name:link.name, path:linkedPath(s.detail, link.href) })).filter(f => fileEntry(p, f.path) && !pics.some(pic => pic.path === f.path));
   return { pics, text, stopped, links };
 }
@@ -2436,7 +2722,7 @@ function resultParts(p, s, md) {
 const docsFile = (p, rel) => `${p.vault.path.replace(/[\\/]+$/, '')}/${rel}`;
 const isPicturePath = path => /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(path);
 const copiedLabel = paths => filesLabel({ attachments:paths.length, what:paths.every(isPicturePath) ? 'picture' : 'file' });
-const canCopyFiles = () => S.thisComputer && /Mac/.test(navigator.platform);
+const canCopyFiles = () => S.thisComputer && typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '');
 // Words and files never share a paste: Claude's box and OpenCode's keep only the files and cancel the words, and Codex's keeps only the words. So each has a button of its own, and your words are never at risk.
 const filesApart = paths => paths.length > 0 && canCopyFiles();
 // Where a file has no button of its own, its path is what reaches the agent. In the form a pasted Ask takes, so PenEcho still tells your words from the list if this comes back from a conversation.
@@ -2452,14 +2738,14 @@ function askParts(p, l, s) {
   return { words:askOnly(s.text), paths, refers:(s.refers || []).map(r => referForm(docsFile(p, (r.step && stationById(l, r.step)?.detail) || l.topicPath), r)) };
 }
 // What a Work has attached is what its panel shows: its pictures, the files its result links to, and on the latest Work the files made on this line.
-function workParts(p, l, s, md) {
-  const { pics, links, text, stopped } = resultParts(p, s, md), made = latestWork(l) === s ? resultFiles(p, l) : [];
+function workParts(p, l, s, doc) {
+  const { pics, links, text, stopped } = resultParts(p, s, doc), made = latestWork(l) === s ? resultFiles(p, l) : [];
   return { words:text || stopped, paths:[...new Set([...pics, ...links, ...made].map(f => f.path))] };
 }
 const copyForcedKeys = new Map();
 const copyPartsOf = async (p, l, s) => {
   if (s.kind === 'ask') return askParts(p, l, s);
-  let md = '';
+  let doc = null;
   if (s.detail) {
     const known = docById(s.detail, p), entryMtime = fileEntry(p, s.detail)?.mtime || 0;
     const settled = s.state !== 'active' && s.state !== 'todo';
@@ -2468,33 +2754,42 @@ const copyPartsOf = async (p, l, s) => {
     const forceKey = `${p.id}|${s.detail}|${s.state}|${s.out || ''}|${entryMtime}`;
     const force = missing && copyForcedKeys.get(s.detail) !== forceKey;
     try {
-      const doc = await loadDoc(p, s.detail, { force });
-      md = doc?.md || '';
-      if (force && (mdSection(md, 'Result') || !mdSection(md, 'Now'))) copyForcedKeys.set(s.detail, forceKey);
+      doc = await loadDoc(p, s.detail, { force });
+      if (force && (mdSection(doc?.md || '', 'Result') || !mdSection(doc?.md || '', 'Now'))) copyForcedKeys.set(s.detail, forceKey);
     } catch {
-      if (hasKnownResult) md = known.md;
-      else if (settled) throw new Error('Could not load the full result. Try again.');
-      else md = known?.md || '';
+      if (!hasKnownResult && settled) throw new Error('Could not load the full result. Try again.');
+      doc = known;
     }
   }
-  return workParts(p, l, s, md);
+  return workParts(p, l, s, doc);
 };
 const copiedNow = (l, s) => (S.copied?.line === l.id && S.copied.step === s.id ? S.copied : null);
-function copyButtons(s, { words, paths, refers = [] }, cls, size) {
-  const step = `data-step="${esc(s.id)}"`, apart = filesApart(paths);
-  return `${apart && !(words || refers.length) ? '' : `<button type="button" class="${cls} lp-copy-btn" data-act="copy-step" ${step}>${ic('copy', size)}${apart ? 'Copy text' : 'Copy'}</button>`}${apart ? `<button type="button" class="${cls} lp-copy-btn" data-act="copy-files" ${step}>${ic('clip', size)}Copy ${esc(copiedLabel(paths))}</button>` : ''}`;
-}
-// A result's copy: one Copy, or Copy ▾ when words and files go apart. Just after the words were copied, the files are one click away.
-function resultCopyHTML(l, s, copying) {
-  const { words, paths } = copying;
-  if (!filesApart(paths) || !words) return copyButtons(s, copying, 'btn sm', 14);
-  if (copiedNow(l, s)) return `<button type="button" class="btn sm lp-copy-btn" data-act="copy-files" data-step="${esc(s.id)}">${ic('clip', 14)}Copy ${esc(copiedLabel(paths))}</button>`;
-  return `<button type="button" class="btn sm lp-copy-btn" data-act="copy-menu" data-step="${esc(s.id)}" data-files="${esc(copiedLabel(paths))}" aria-haspopup="menu">${ic('copy', 14)}Copy${ic('down', 12)}</button>`;
-}
-ACT['copy-menu'] = el => openMenu(el, [
-  { label:'Copy text', icon:'copy', fn:() => ACT['copy-step'](el) },
-  { label:`Copy ${el.dataset.files}`, icon:'clip', fn:() => ACT['copy-files'](el) },
-], { align:'right' });
+ACT['copy-menu'] = el => {
+  const hasWords = el.dataset.hasWords === '1' || (!el.dataset.refs && Boolean(el.dataset.files));
+  const files = el.dataset.files || '';
+  const refs = el.dataset.refs || '';
+  const hasDetail = el.dataset.hasDetail === '1';
+  const items = [];
+  if (hasWords) items.push({ label:files ? 'Copy text' : 'Copy result', icon:'copy', fn:() => ACT['copy-step'](el) });
+  if (files) items.push({ label:`Copy ${files}`, icon:'clip', fn:() => ACT['copy-files'](el) });
+  if (refs) {
+    if (items.length) items.push({ sep:true });
+    items.push({
+      label:hasDetail ? 'Copy file paths' : 'Copy Line file path',
+      note:hasDetail ? 'Work & Line .md' : 'Line .md',
+      icon:'doc',
+      fn:() => ACT['copy-refs'](el),
+    });
+  }
+  if (!items.length) return;
+  const stepId = el.dataset.step || '';
+  const resolveAnchor = el.closest?.('#lppToolbar') && stepId ? () => {
+    const escId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(stepId) : stepId;
+    const target = $(`#lppToolbar [data-act="copy-menu"][data-step="${escId}"]`, $('#lpPanel') || document);
+    return target && menuAnchorRect(target) ? target : null;
+  } : null;
+  openMenu(el, items, { align:'right', resolveAnchor });
+};
 ACT['copy-step'] = async el => {
   const p = project(), l = lineById(p, S.route.line), s = l && stationById(l, el.dataset.step); if (!s) return;
   let parts;
@@ -2513,22 +2808,12 @@ ACT['copy-files'] = async el => {
   const { paths } = parts;
   // If the files cannot go on the clipboard, where they are still can.
   if (!await pasteboard({ paths })) { await copyText(paths.map(rel => docsFile(p, rel)).join('\n'), 'Could not copy the files, so their paths are copied instead.'); return; }
-  toast(`Copied ${copiedLabel(paths)}. Press ${/Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'} in the same box.`);
+  toast(`Copied ${copiedLabel(paths)}. Press ${typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '') ? '⌘V' : 'Ctrl+V'} in the same box.`);
   S.copied = null;
   refreshLine();
 };
 // A picture the result links to is shown above it, or as a file under it, so Reading leaves out its Markdown instead of showing "!Title".
 const withoutShownPictures = (p, s, pics, text) => (s.detail ? String(text).replace(/!\[[^\]]*\]\(([^)\s]+)\)/g, (m, href) => { const at = linkedPath(s.detail, href); return pics.some(pic => pic.path === at) || fileEntry(p, at) ? '' : m; }) : text);
-function resultToolsHTML(p, l, s, md) {
-  const ask = typeof workAsking === 'function' ? workAsking(l, s) : (s?.asking || (l?.asking && (!l.asking.step || l.asking.step === s?.id) ? l.asking : null));
-  if (ask?.kind === 'tool' || s.state === 'todo') return '';
-  const { pics, text, stopped } = resultParts(p, s, md);
-  if (s.state === 'off' && !text && !pics.length && !stopped && !(isWork(s) && stopWhyWords(s))) return '';
-  const source = S.resultMode === 'source', copying = workParts(p, l, s, md), canCopy = copying.words || copying.paths.length;
-  // Copy and the source switch sit beside the token summary, above the result (PE-562).
-  const tools = text ? `<button type="button" class="icon-btn lpp-src" data-act="result-mode" data-mode="${source ? 'read' : 'source'}" aria-pressed="${source}" aria-label="Markdown source" title="${source ? 'Back to reading' : 'Markdown source'}">${ic('code', 16)}</button>` : '';
-  return tools || canCopy ? `<div class="lpp-result-tools${source || copiedNow(l, s) ? ' is-held' : ''}">${canCopy ? `<div class="lpp-copy">${resultCopyHTML(l, s, copying)}</div>` : ''}${tools}</div>` : '';
-}
 // Codex's Windows sandbox could not start, so its commands did not run (service.js CODEX_SANDBOX_NOTE): Full access in Settings is the way out.
 const sandboxHintHTML = s => isWork(s) && s.sandboxFailed ? `<div class="at-error at-fixable" role="alert">${ic('hint', 16)}<span><strong>Codex could not start its sandbox in this folder, so its commands did not run.</strong><br>Set this agent's Access to Full access, then send again.</span><button type="button" class="btn sm" data-act="sandbox-settings" data-id="${esc(s.savedAgentId || '')}">Open Settings</button></div>` : '';
 // The saved agent the Work ran with opens for editing, its Access field there; one PenEcho made itself has no Access to change.
@@ -2538,21 +2823,24 @@ ACT['sandbox-settings'] = el => {
   if (x && !x.auto) openPresetForm(x);
 };
 function resultHTML(p, l, s, doc) {
-  const md = doc?.md;
-  const { pics, text, stopped, links } = resultParts(p, s, md), source = S.resultMode === 'source';
+  const { pics, text, stopped, links } = resultParts(p, s, doc), source = S.resultMode === 'source';
+  const pages = workResultPages(p, l, s, links);
+  const pagePaths = new Set(pages.map(pg => pg.path));
+  const otherLinks = links.filter(f => !pagePaths.has(f.path));
   const ask = typeof workAsking === 'function' ? workAsking(l, s) : (s?.asking || (l?.asking && (!l.asking.step || l.asking.step === s?.id) ? l.asking : null));
   if (ask?.kind === 'tool') return askedHTML(l, s);
   if (s.state === 'todo') return `<p class="muted lpp-empty">Not started yet.</p>`;
   const why = isWork(s) ? stopWhyWords(s) : '';
-  if (s.state === 'off' && !text && !pics.length && !stopped && !why) return `<p class="muted lpp-empty">${s.off === 'discarded' ? 'Discarded.' : 'Stopped before it started.'}</p>`;
+  if (s.state === 'off' && !text && !pics.length && !pages.length && !stopped && !why) return `<p class="muted lpp-empty">${s.off === 'discarded' ? 'Discarded.' : 'Stopped before it started.'}</p>`;
   // An error says what went wrong under its plain words; a limit or your Stop says all there is in them.
   const raw = stopped && (!why || stopWhyOf(s) === 'error') ? stopped : '';
   const panelChooser = topicChooserHTML(p, l, s, { inPanel:true });
   const reviewBtn = l.archived || l.closed ? '' : workReviewButtonHTML(p, l, s);
   return `${sandboxHintHTML(s)}${stopped || why ? `<div class="at-error ${s.state === 'off' ? 'is-off' : ''}" role="alert">${ic('hint', 16)}<span>${why ? `<strong>${esc(why)}</strong>` : ''}${raw ? `${why ? '<br>' : ''}${esc(raw)}` : ''}</span></div>` : ''}
     ${pics.length ? `<div class="result-pics">${pics.map(pic => `<figure class="lpp-fig">${picButton(p, l, pic, 'result-pic')}<figcaption><span>${esc(pic.title)}</span>${l.archived || l.closed ? '' : `<button type="button" class="link" data-act="conv-about" data-path="${esc(pic.path)}">Ask about this</button>`}</figcaption></figure>`).join('')}</div>` : ''}
-    ${text ? `<div class="result-text">${source ? `<div class="src">${highlightSource(text)}</div>` : `<div class="at-say">${sayHTML(withoutShownPictures(p, s, pics, text), (label, href) => workFileAnchor(label, href, p, doc || { path:s.detail }))}</div>`}</div>` : !pics.length && !stopped && s.state === 'done' ? '<p class="muted lpp-empty">The agent left no message for this one.</p>' : ''}
-    ${links.length ? `<div class="result-files">${links.map(f => fileChip({ path:f.path, workPreview:true })).join('')}</div>` : ''}
+    ${pages.length ? `<div class="result-pages${pages.length > 1 ? ' is-grid' : ''}" role="group" aria-label="Designed pages">${pages.map(pg => pagePreviewCardHTML(p, l, pg, { inPanel:true })).join('')}</div>` : ''}
+    ${text ? `<div class="result-text">${source ? `<div class="src">${highlightSource(text)}</div>` : `<div class="at-say">${sayHTML(withoutShownPictures(p, s, pics, text), (label, href) => workFileAnchor(label, href, p, doc || { path:s.detail }))}</div>`}</div>` : !pics.length && !pages.length && !stopped && s.state === 'done' ? '<p class="muted lpp-empty">The agent left no message for this one.</p>' : ''}
+    ${otherLinks.length ? `<div class="result-files">${otherLinks.map(f => fileChip({ path:f.path, workPreview:true })).join('')}</div>` : ''}
     ${panelChooser}
     ${reviewBtn ? `<div class="lpp-actions" role="group" aria-label="Review actions">${reviewBtn}</div>` : ''}
     ${orchRateCardHTML(s, l)}
@@ -2597,7 +2885,6 @@ async function fillPanel(p, l, s) {
   if (host) {
     const first = s.detail ? docById(s.detail, p) : null;
     const paint = doc => {
-      const md = doc?.md;
       const cur = document.activeElement;
       const ask = typeof workAsking === 'function' ? workAsking(l, s) : (s?.asking || (l?.asking && (!l.asking.step || l.asking.step === s?.id) ? l.asking : null));
       const identity = JSON.stringify([l.id, s.id, s.questionRev, s.waitingReply, ask]);
@@ -2605,13 +2892,13 @@ async function fillPanel(p, l, s) {
       if (unchanged && host.contains(cur) && (cur?.closest?.('.q-card') || cur?.classList?.contains('rate-note-input'))) return;
       host.dataset.prompt = identity;
       const scroller = $('#lppScroll'), prevTop = scroller ? scroller.scrollTop : 0;
-      const toolsHost = $('#lppResultTools'), tools = resultToolsHTML(p, l, s, md);
-      if (toolsHost && toolsHost.dataset.h !== tools) { toolsHost.dataset.h = tools; toolsHost.innerHTML = tools; }
+      if (typeof syncWorkToolbar === 'function') syncWorkToolbar(p, l, s, doc);
       const next = resultHTML(p, l, s, doc);
       if (host.dataset.h !== next) {
         host.dataset.h = next;
         host.innerHTML = next;
         if (scroller && prevTop) scroller.scrollTop = prevTop;
+        if (typeof flPreviewMount === 'function') flPreviewMount();
       }
     };
     paint(first);
@@ -2663,7 +2950,7 @@ async function fillPanel(p, l, s) {
   }).catch(() => {});
   const whole = $('#stepDiff');
   if (whole) api(topicApi(p, l, 'diff')).then(data => { if (stillHere() && $('#stepDiff')) $('#stepDiff').innerHTML = diffHTML(data.files) + (data.truncated ? '<p class="muted">This change is too large to show in full.</p>' : ''); }).catch(() => {});
-  if ($('#lppRows')) { await loadActivity(p, l).catch(() => {}); if (stillHere()) paintRows(p, l, s); }
+  if ($('#lppRows')) { await loadActivity(p, l).catch(() => {}); if (stillHere()) { if (S.flying) S.flyMissed = true; else paintRows(p, l, s); } }
 }
 function panelInto(p, l, s) {
   const panel = $('#lpPanel'), page = $('#linePage'); if (!panel || !page) return;
@@ -2687,6 +2974,8 @@ function panelInto(p, l, s) {
   panel.innerHTML = `<header class="lpp-head" id="lppHead">${head}</header>${panelBody(p, l, s)}`;
   const headEl = $('#lppHead', panel);
   if (headEl) headEl.dataset.h = head;
+  const tbEl = $('#lppToolbar', panel);
+  if (tbEl) tbEl.dataset.h = tbEl.innerHTML;
   syncPanelPop();
   if (!panel.dataset.rateBound) {
     panel.dataset.rateBound = '1';
@@ -2712,49 +3001,74 @@ function panelInto(p, l, s) {
       }
     });
   }
+  // Paint the live activity area synchronously on Frame 1 when the Work is active (or activity was pre-fetched),
+  // so the right panel glides in already populated with zero empty-box pop-in.
+  if ($('#lppRows')) {
+    const a = activityOf(p, l);
+    if (a.loaded || stepLive(a, s, l)) paintRows(p, l, s);
+  }
   fillPanel(p, l, s);
 }
 
 // ---------- What the agent did ----------
 const ACTIVITY = {};
-const activityOf = (p, l) => ACTIVITY[`${p.id}:${l.slug}`] ||= { rows:new Map(), seq:0, running:false, started:0, now:'', loaded:false };
+const activityInFlight = new Map();
+const activityOf = (p, l) => ACTIVITY[`${p.id}:${l.slug}`] ||= { rows:new Map(), seq:0, running:false, started:0, heardAt:0, heardAts:{}, now:'', nows:{}, loaded:false };
 async function loadActivity(p, l) {
   // A line still being saved has no file yet, so nothing has run on it.
   if (typeof isSaving === 'function' && isSaving(l.slug)) return false;
-  const a = activityOf(p, l), data = await api(topicApi(p, l, `activity?after=${a.seq}`));
-  for (const row of data.rows) a.rows.set(row.i, row);
-  const changed = data.seq !== a.seq || data.running !== a.running || !a.loaded;
-  a.seq = data.seq; a.running = data.running; a.started = data.started; a.now = data.now; a.reviews = data.reviews || {}; a.loaded = true;
-  return changed;
+  const key = `${p.id}:${l.slug}`;
+  if (activityInFlight.has(key)) return activityInFlight.get(key);
+  const a = activityOf(p, l);
+  const req = api(topicApi(p, l, `activity?after=${a.seq}`)).then(data => {
+    for (const row of data.rows) a.rows.set(row.i, row);
+    const changed = data.seq !== a.seq || data.running !== a.running || !a.loaded;
+    a.seq = data.seq; a.running = data.running; a.started = data.started; a.heardAt = data.heardAt || 0; a.heardAts = data.heardAts || {}; a.now = data.now; a.nows = data.nows || {}; a.reviews = data.reviews || {}; a.loaded = true;
+    return changed;
+  }).finally(() => {
+    if (activityInFlight.get(key) === req) activityInFlight.delete(key);
+  });
+  activityInFlight.set(key, req);
+  return req;
 }
-// Enough Markdown for what agents say: paragraphs, lists, code and tables stay readable, and nothing from it can run.
+// Enough Markdown for what agents say: paragraphs, lists, code, math and tables stay readable, and nothing from it can run.
 function inlineSay(text) {
-  return esc(text).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1');
+  const held = [], hold = html => { held.push(html); return `\u0000${held.length - 1}\u0000`; };
+  const codeHeld = String(text ?? '').replace(/\u0000/g, '').replace(/`([^`\n]+)`/g, (_, code) => hold(`<code>${esc(code)}</code>`));
+  const mathHeld = typeof holdMath === 'function' ? holdMath(codeHeld, hold, false) : codeHeld;
+  return esc(mathHeld)
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(（])\*([^*\s\n](?:[^*\n]*[^*\s\n])?)\*(?=$|[\s.,;:!?)\]）】])/g, '$1<em>$2</em>')
+    .replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1')
+    .replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]);
 }
 // The whole reply can link to a web page or a file referenced by its Work. On the map and in lists the words sit inside a button, and a link cannot, so inlineSay keeps only its label.
-function sayInline(text, fileLink) {
+function sayInline(text, fileLink, { breaks = false } = {}) {
   const held = [], hold = html => { held.push(html); return `\u0000${held.length - 1}\u0000`; };
+  const emphasize = escaped => escaped
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(（])\*([^*\s\n](?:[^*\n]*[^*\s\n])?)\*(?=$|[\s.,;:!?)\]）】])/g, '$1<em>$2</em>');
   const webLink = (label, url) => hold(`<a href="${url}" target="_blank" rel="noopener">${label}</a>`);
   // Protect code before parsing links. Escape the label and destination exactly once.
   const codeHeld = String(text ?? '').replace(/\u0000/g, '').replace(/`([^`\n]+)`/g, (_, code) => hold(`<code>${esc(code)}</code>`));
   const restore = words => words.replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n] || '');
-  const linked = replaceMarkdownLinks(holdMath(codeHeld, hold, false), ({ image, name, href }) => {
-    if (/^https?:\/\//i.test(href)) return (image ? '!' : '') + webLink(restore(esc(name)), esc(href));
+  const linked = replaceMarkdownLinks(holdMath(codeHeld, hold), ({ image, name, href }) => {
+    if (/^https?:\/\//i.test(href)) return (image ? '!' : '') + webLink(restore(emphasize(esc(name))), esc(href));
     const anchor = !image && fileLink?.(name, href);
     return anchor ? hold(restore(anchor)) : (image ? '!' : '') + name;
   });
-  return esc(linked)
+  let out = emphasize(esc(linked)
     .replace(/(^|[\s(（])(https?:\/\/[^\s<\u0000]+)/g, (_, before, found) => {
       const url = found.replace(/(?:[.,;:!?。，；：！？）」》]|&#39;|&quot;)+$/, ''), rest = found.slice(url.length);
       return `${before}${webLink(url, url)}${rest}`;
-    })
-    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]);
+    }));
+  if (breaks) out = out.replace(/\n/g, '<br>');
+  return out.replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]);
 }
 function sayHTML(text, fileLink) {
   const inline = words => sayInline(words, fileLink);
   const out = []; let list = null, para = [], table = null;
-  const flush = () => { if (para.length) { out.push(`<p>${para.map(line => inline(line)).join('<br>')}</p>`); para = []; } if (list) { out.push(`<${list.tag}>${list.items.map(x => `<li>${inline(x)}</li>`).join('')}</${list.tag}>`); list = null; } if (table) { const [head, ...body] = table.filter(r => !r.every(c => /^:?-{2,}:?$/.test(c))); out.push(`<div class="say-table"><table><thead><tr>${(head || []).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); table = null; } };
+  const flush = () => { if (para.length) { out.push(`<p>${sayInline(para.join('\n'), fileLink, { breaks:true })}</p>`); para = []; } if (list) { const start = list.tag === 'ol' && list.start !== 1 ? ` start="${list.start}"` : ''; out.push(`<${list.tag}${start}>${list.items.map(x => `<li>${inline(x)}</li>`).join('')}</${list.tag}>`); list = null; } if (table) { const [head, ...body] = table.filter(r => !r.every(c => /^:?-{2,}:?$/.test(c))); out.push(`<div class="say-table"><table><thead><tr>${(head || []).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); table = null; } };
   const lines = String(text).split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -2771,12 +3085,20 @@ function sayHTML(text, fileLink) {
       out.push(`<pre>${esc(code.join('\n'))}</pre>`);
       continue;
     }
-    if (/^\s*\|.*\|\s*$/.test(line)) { if (para.length || list) flush(); (table ||= []).push(line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())); continue; }
+    const math = typeof consumeMathBlock === 'function' ? consumeMathBlock(lines, i) : null;
+    if (math) {
+      flush();
+      out.push(`<div class="md-math">${mathSpan(math.tex, true)}</div>`);
+      if (math.tail) para.push(math.tail);
+      i = math.end;
+      continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(line)) { if (para.length || list) flush(); (table ||= []).push(typeof splitTableCells === 'function' ? splitTableCells(line) : line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())); continue; }
     if (table) flush();
     if (!para.length && /^ {0,3}(?:---+|\*\*\*+|___+)\s*$/.test(line)) { flush(); out.push('<hr>'); continue; }
-    const bullet = line.match(/^\s*[-*]\s+(.*)$/), number = line.match(/^\s*\d+[.)]\s+(.*)$/), heading = line.match(/^#{1,6}\s+(.*)$/);
+    const bullet = line.match(/^\s*[-*]\s+(.*)$/), number = line.match(/^\s*(\d+)[.)]\s+(.*)$/), heading = line.match(/^#{1,6}\s+(.*)$/);
     if (heading) { flush(); out.push(`<p class="say-h">${inline(heading[1])}</p>`); continue; }
-    if (bullet || number) { const tag = bullet ? 'ul' : 'ol'; if (para.length || list?.tag !== tag) flush(); (list ||= { tag, items:[] }).items.push((bullet || number)[1]); continue; }
+    if (bullet || number) { const tag = bullet ? 'ul' : 'ol'; if (para.length || list?.tag !== tag) flush(); list ||= { tag, items:[], start:number ? parseInt(number[1], 10) : 1 }; list.items.push(bullet ? bullet[1] : number[2]); continue; }
     if (!line.trim()) { flush(); continue; }
     if (list) flush();
     para.push(line);
@@ -2798,11 +3120,21 @@ function toolRow(row, l) {
     ? `<details class="at s-${esc(row.state)}" data-row="${row.i}"><summary>${head}</summary><div class="at-body">${body}</div></details>`
     : `<div class="at s-${esc(row.state)}" data-row="${row.i}">${head}</div>`;
 }
+const activityPicSrc = (l, name) => apiUrl(topicApi(project(), l, `activity-picture?name=${encodeURIComponent(name)}`));
+// Small pictures beside a step: each opens the picture viewer over the page (not the step), ← and → go round all of them.
+// The viewer names a picture after the file the agent read, when it read one.
+function activityPics(row, l) {
+  const base = String(describeToolRow(row, l).detail || '').split('/').pop();
+  return (row.pictures || []).map(name => [name, /\.(?:png|jpe?g|gif|webp|bmp|svg)$/i.test(base) ? base : `Picture${name.slice(name.lastIndexOf('.'))}`]);
+}
+function activityThumbsHTML(kind, pics, l, max) {
+  const shown = pics.slice(0, max).map(([name]) => name), extra = pics.length - shown.length;
+  const btn = (i, inner, cls, label) => `<button type="button" class="${cls}" data-act="view-activity-pic" data-line="${esc(l.id)}" data-i="${i}" aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
+  const more = extra > 0 ? btn(shown.length, `+${extra}`, 'at-group-more', `Open ${extra} more pictures`) : '';
+  return `<span class="at-${kind}-thumbs" data-pics="${esc(JSON.stringify(pics))}">${more}${shown.map((name, i) => btn(i, `<img class="at-${kind}-thumb" src="${esc(activityPicSrc(l, name))}" alt="" loading="lazy">`, 'at-thumb', 'Open picture')).join('')}</span>`;
+}
 function toolRowThumbsHTML(row, l) {
-  if (!row.pictures?.length) return '';
-  const shown = row.pictures.slice(0, 2), extra = row.pictures.length - shown.length;
-  const src = name => apiUrl(topicApi(project(), l, `activity-picture?name=${encodeURIComponent(name)}`));
-  return `<span class="at-row-thumbs" aria-hidden="true">${extra > 0 ? `<span class="at-group-more">+${extra}</span>` : ''}${shown.map(name => `<img class="at-row-thumb" src="${esc(src(name))}" alt="" loading="lazy">`).join('')}</span>`;
+  return row.pictures?.length ? activityThumbsHTML('row', activityPics(row, l), l, 2) : '';
 }
 function toolRowTargetHTML(row, info) {
   if (!info.detail) return '';
@@ -3101,7 +3433,8 @@ function activityBriefHTML(rows, l) {
   }
   return `<section class="at-brief" aria-label="Work progress summary">${sections.join('')}</section>`;
 }
-function liveFooterText(rows, l, a, s, reviewStep) {
+const LIVE_QUIET_MS = 3 * 60000;
+function liveFooterText(rows, l, a, s, reviewStep, nowMs = Date.now()) {
   const running = rows.filter(r => r.kind === 'tool' && r.state === 'running');
   if (running.length > 1) return `Running ${running.length} steps in parallel`;
   if (running.length === 1) {
@@ -3109,17 +3442,29 @@ function liveFooterText(rows, l, a, s, reviewStep) {
     return [info.verb, info.detail].filter(Boolean).join(' · ') || stepNow(a, s);
   }
   const last = rows[rows.length - 1];
-  if (last?.kind === 'retry' && last.text) return last.text;
-  if (reviewStep) return stepNow(a, s);
-  if (rows.some(r => r.kind === 'tool')) return 'Thinking…';
-  return stepNow(a, s);
+  const base = last?.kind === 'retry' && last.text ? last.text
+    : reviewStep ? stepNow(a, s)
+    : rows.some(r => r.kind === 'tool' || (r.kind === 'say' && r.thinking)) ? 'Thinking…'
+    : stepNow(a, s);
+  if (reviewStep) return base;
+  const heardAt = (s?.id && a?.heardAts?.[s.id]) || a?.heardAt || 0;
+  const quietMs = heardAt > 0 ? nowMs - heardAt : 0;
+  if (quietMs >= LIVE_QUIET_MS) return `${base} · no new output for ${Math.floor(quietMs / 60000)}m`;
+  return base;
 }
 // What the agent saw when it read a picture, as its own app shows it.
 function toolPictures(row, l) {
   if (!row.pictures?.length) return '';
-  const src = name => apiUrl(topicApi(project(), l, `activity-picture?name=${encodeURIComponent(name)}`));
-  return `<div class="at-pictures">${row.pictures.map(name => `<a href="${esc(src(name))}" target="_blank" rel="noopener"><img src="${esc(src(name))}" alt="" loading="lazy"></a>`).join('')}</div>`;
+  return `<div class="at-pictures" data-pics="${esc(JSON.stringify(activityPics(row, l)))}">${row.pictures.map((name, i) => `<a href="${esc(activityPicSrc(l, name))}" target="_blank" rel="noopener" data-act="view-activity-pic" data-line="${esc(l.id)}" data-i="${i}" aria-label="Open picture"><img src="${esc(activityPicSrc(l, name))}" alt="" loading="lazy"></a>`).join('')}</div>`;
 }
+ACT['view-activity-pic'] = el => {
+  const p = project(), l = p && lineById(p, el.dataset.line);
+  let pics = [];
+  try { pics = JSON.parse(el.closest('[data-pics]')?.dataset.pics || '[]'); } catch {}
+  if (!l || !pics.length || typeof openLightbox !== 'function') return;
+  const list = pics.map(([name, title]) => ({ id:`activity:${name}`, name:title, url:activityPicSrc(l, name) }));
+  openLightbox(p, list[Math.min(+el.dataset.i || 0, list.length - 1)], { list, from:el });
+};
 // Agents report real paths, and a folder can be reached through a link (macOS's /var and /private/var), so both spellings count.
 const samePrefix = (text, folder) => [folder, `/private${folder}`].find(x => x && (text === x || text.startsWith(`${x}/`)));
 function shortTarget(target, l) {
@@ -3184,11 +3529,8 @@ function toolGroupSummaryHTML(rows, l, live) {
   return shown.length ? toolGroupCap(shown.join(', ')) : `${rows.length} ${rows.length === 1 ? 'step' : 'steps'}`;
 }
 function toolGroupThumbsHTML(rows, l) {
-  const pics = rows.flatMap(r => r.pictures || []);
-  if (!pics.length) return '';
-  const shown = pics.slice(0, 3), extra = pics.length - shown.length;
-  const src = name => apiUrl(topicApi(project(), l, `activity-picture?name=${encodeURIComponent(name)}`));
-  return `<span class="at-group-thumbs" aria-hidden="true">${extra > 0 ? `<span class="at-group-more">+${extra}</span>` : ''}${shown.map(name => `<img class="at-group-thumb" src="${esc(src(name))}" alt="" loading="lazy">`).join('')}</span>`;
+  const pics = rows.flatMap(r => activityPics(r, l));
+  return pics.length ? activityThumbsHTML('group', pics, l, 3) : '';
 }
 function toolGroup(rows, l, live) {
   const hasRunning = Boolean(live && rows.some(r => r.state === 'running'));
@@ -3198,8 +3540,8 @@ function toolGroup(rows, l, live) {
   return `<details class="at-group${hasRunning ? ' is-running' : ''}${hasFailed ? ' has-failed' : ''}" data-group="g${rows[0].i}"><summary><span class="at-group-main">${hasRunning ? '<i class="spin" aria-hidden="true"></i>' : ''}<span class="at-group-label">${summary}<span class="at-group-chev" aria-hidden="true">${ic('right', 12)}</span></span></span>${thumbs}</summary><div class="at-group-body">${rows.map(row => toolRow(row, l)).join('')}</div></details>`;
 }
 // A review is not one of the Line's runs: it is live while its reviewer reads, from when it started, saying what it does now.
-const stepLive = (a, s) => (isOrchReview(s) ? Boolean(s.reviewing) : a.running && s.state === 'active');
-const stepStarted = (a, s) => (isOrchReview(s) ? Date.parse(s.reviewPending?.startedAt || '') || a.started : a.started);
+const stepLive = (a, s, l = null) => (isOrchReview(s) ? Boolean(s.reviewing) : (a.running || (!a.loaded && Boolean(l?.running))) && s.state === 'active');
+const stepStarted = (a, s, l = null) => (isOrchReview(s) ? Date.parse(s.reviewPending?.startedAt || '') || a.started : (a.started || (!a.loaded && l?.running ? (l.lastActivityAt || l.updatedAt || Date.now()) : 0)));
 const stepNow = (a, s) => (isOrchReview(s) ? a.reviews?.[s.id] || 'Reviewing' : a.now || 'Working');
 function rowsOfStep(a, s) {
   const rows = [...a.rows.values()].filter(row => row.step === s.id && row.kind !== 'me').sort((x, y) => x.i - y.i);
@@ -3213,7 +3555,7 @@ function rowsOfStep(a, s) {
   return rows;
 }
 function rowsHTML(p, l, a, s) {
-  const rows = rowsOfStep(a, s), live = stepLive(a, s) || (a.running && s.asked), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
+  const rows = rowsOfStep(a, s), live = stepLive(a, s, l) || (a.running && s.asked), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
   const parts = [];
   let lastSay = null;
   if (!live && !reviewStep) {
@@ -3246,8 +3588,8 @@ function rowsHTML(p, l, a, s) {
 const elapsed = started => { const s = Math.max(0, Math.round((Date.now() - started) / 1000)); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`; };
 function paintRows(p, l, s) {
   const host = $('#lppRows'); if (!host || S.lineSel?.id !== s.id) return;
-  const a = activityOf(p, l), rows = rowsOfStep(a, s), live = stepLive(a, s), started = stepStarted(a, s), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
-  const sig = `${a.seq}|${live}|${s.state}|${s.id}`, count = $('#lppCount'), n = rows.filter(row => row.kind === 'tool').length;
+  const a = activityOf(p, l), rows = rowsOfStep(a, s), live = stepLive(a, s, l), started = stepStarted(a, s, l), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
+  const sig = `${a.loaded ? 1 : 0}|${a.seq}|${live}|${s.state}|${s.id}`, count = $('#lppCount'), n = rows.filter(row => row.kind === 'tool').length;
   const nonStart = rows.filter(row => row.kind !== 'start').length;
   // The picture of what it is doing, while it runs (live.js).
   const band = $('#lppLive');
@@ -3293,6 +3635,7 @@ if (typeof ACT === 'object' && ACT) {
 }
 async function pollActivity() {
   const r = S.route, p = project(); if (!p || document.hidden || r.view !== 'line' || S.activityBusy) return;
+  if (S.flying) { S.flyMissed = true; return; }
   const l = lineById(p, r.line); if (!l) return;
   S.activityBusy = true;
   try {
@@ -3304,7 +3647,7 @@ async function pollActivity() {
     // The agent or a background review just started or stopped, so the rest of the page should say so now.
     const liveReviewing = Object.keys(a.reviews || {}).length > 0;
     const stateReviewing = Boolean(l.stations?.some(x => x.reviewing));
-    if (a.running !== Boolean(l.running) || liveReviewing !== stateReviewing) poll();
+    if (a.loaded && (a.running !== Boolean(l.running) || liveReviewing !== stateReviewing)) poll();
     if (a.running && a.now) $$('.lp-work.w-active').forEach(work => { const now = $('.lp-sum', work), nows = a.nows || {}, said = nows[work.dataset.step] || (Object.keys(nows).length ? '' : a.now); if (now && said) now.innerHTML = inlineSay(said); });
   } catch { /* The main poll reports a lost connection. */ } finally { S.activityBusy = false; }
 }
@@ -3542,15 +3885,11 @@ function lineHTML(p, r) {
   if (typeof fvBackTo === 'function') fvBackTo(`${p.id}:line`);
   const s = selectedStep(l, r);
   S.lineSel = s;
-  const backParent = typeof lineParentOrigin === 'function' ? lineParentOrigin(p.id, l.id) : null;
-  const backOrch = !backParent && lineOrchestratorOrigin(p.id, l.id);
-  const backLabel = backParent ? (backParent.fromCode || backParent.fromTitle || p.name) : backOrch ? 'Orchestrator' : p.name;
-  const backTitle = backParent ? `Back to ${backParent.fromTitle || backParent.fromCode}` : '';
   const subsHtml = typeof subLinesHTML === 'function' ? subLinesHTML(p, l) : '';
   const subsRouteOnly = Boolean(subsHtml && !(typeof subLinesOf === 'function' && subLinesOf(p, l).length));
   return `<div class="lp ${S.lineFolded ? 'folded' : ''} ${s ? 'has-panel' : ''}" id="linePage" style="--c:${STATE_COLOR[(typeof isReviewPending === 'function' ? isReviewPending(l) : typeof LINE_STATUS !== 'undefined' && LINE_STATUS.isReviewPending?.(l)) ? 'working' : lineState(l)] || 'var(--ink2)'}">
     <aside class="lp-side" id="lpSide" aria-label="The line">
-      <div class="lp-side-top">${projectsToggleHTML()}<button type="button" class="ghost lp-back" data-act="line-back" data-line="${esc(l.id)}"${backTitle ? ` title="${esc(backTitle)}"` : ''}>${ic('left', 16)}<span>${esc(backLabel)}</span></button>${reviewProgress(l)}<button type="button" class="icon-btn lp-fold" data-act="line-fold" aria-label="${S.lineFolded ? 'Expand the line' : 'Fold the line'}" title="${S.lineFolded ? 'Expand the line' : 'Fold the line'}" aria-pressed="${Boolean(S.lineFolded)}">${ic('panel', 18)}</button></div>
+      <div class="lp-side-top">${projectsToggleHTML()}<div class="lp-side-acts">${reviewProgress(l)}<button type="button" class="icon-btn lp-fold" data-act="line-fold" aria-label="${S.lineFolded ? 'Expand the line' : 'Fold the line'}" title="${S.lineFolded ? 'Expand the line' : 'Fold the line'}" aria-pressed="${Boolean(S.lineFolded)}">${ic('panel', 18)}</button></div></div>
       <div class="lp-list" id="lpList">${listHTML(p, l)}</div>
       <div class="lp-topic-side" id="lpTopicSide"></div>
     </aside>
@@ -3565,20 +3904,63 @@ function lineHTML(p, r) {
     </main>
     <div class="lp-panel-backdrop" id="lpPanelBackdrop" hidden></div>
     <aside class="lp-panel" id="lpPanel" ${s ? '' : 'hidden'} aria-label="This piece of work"></aside>
+    <section class="lp-browser" id="lpBrowser" hidden aria-label="Embedded browser"></section>
   </div>`;
 }
-// A line before it exists: its page with one empty node, and the box. Nothing is made until you add its first node.
+// A line before it exists: beside a Canvas it keeps the embedded panel; otherwise it reuses the centered New line (Quick Start) page.
 function newLineHTML(p) {
-  return `<div class="lp is-new" id="linePage">
-    <aside class="lp-side" aria-label="The line">
-      <div class="lp-side-top">${projectsToggleHTML()}<button type="button" class="ghost lp-back" data-act="line-back">${ic('left', 16)}<span>${esc(p.name)}</span></button></div>
-      <div class="lp-list"><div class="lps is-empty first last" aria-hidden="true"><span class="lps-node"></span><span class="lps-txt"></span></div></div>
-    </aside>
-    <header class="lp-head">${projectsToggleHTML()}<h1>${EMBED ? 'This Canvas' : 'New line'}</h1></header>
-    <main class="lp-main">
-      ${EMBED ? `<div class="embed-start"><strong>Nothing about this Canvas yet</strong><span>Write a note, or ask AI about what you drew.</span></div>` : '<div class="lp-sheet"></div>'}
-      <div class="lp-dock">${composerHTML('home-' + p.id, { placeholder:EMBED ? 'Write a note, or ask AI about this Canvas.' : composerWords(p), preview:true })}</div>
-    </main>
+  if (EMBED) {
+    return `<div class="lp is-new" id="linePage">
+      <aside class="lp-side" aria-label="The line">
+        <div class="lp-side-top">${projectsToggleHTML()}</div>
+        <div class="lp-list"><div class="lps is-empty first last" aria-hidden="true"><span class="lps-node"></span><span class="lps-txt"></span></div></div>
+      </aside>
+      <header class="lp-head">${projectsToggleHTML()}<h1>This Canvas</h1></header>
+      <main class="lp-main">
+        <div class="embed-start"><strong>Nothing about this Canvas yet</strong><span>Write a note, or ask AI about what you drew.</span></div>
+        <div class="lp-dock">${composerHTML('home-' + p.id, { placeholder:'Write a note, or ask AI about this Canvas.', preview:true })}</div>
+      </main>
+    </div>`;
+  }
+  const freshEntry = typeof document === 'undefined' || !document.querySelector('#view .qs-page');
+  if (!HOSTED && typeof quickStartHTML === 'function') {
+    if (typeof QS === 'object' && QS) {
+      if (QS.projectId !== p.id) { QS.branchTarget = null; QS.triedProject = ''; }
+      QS.projectId = p.id;
+      QS.explicitNone = false;
+      if (typeof qsReadOrchSaved === 'function') QS.orchOn = qsReadOrchSaved();
+      if (freshEntry && typeof qsConsumeFirstVisitAddOpen === 'function') QS.addOpen = qsConsumeFirstVisitAddOpen();
+    }
+    return quickStartHTML();
+  }
+  const open = typeof QS === 'object' && QS
+    ? (freshEntry && typeof qsConsumeFirstVisitAddOpen === 'function' ? (QS.addOpen = qsConsumeFirstVisitAddOpen()) : Boolean(QS.addOpen))
+    : false;
+  const pathText = p.code || p.docsPath || '';
+  const shownPath = pathText ? (typeof shortPath === 'function' ? shortPath(pathText) : pathText) : p.name;
+  return `<div class="page qs-page" id="qsRoot">
+    <div class="qs-stage">
+      <header class="qs-hero">
+        <h1 class="qs-title">What should we work on?</h1>
+      </header>
+      <div class="qs-dock">
+        ${composerHTML('home-' + p.id, { placeholder:'Start a new line. Type / for quick starts.', preview:true, on:'newline' })}
+        <div class="qs-panel-shell" id="qsAddShell" data-open="${open}" aria-hidden="${!open}"${open ? '' : ' inert'}>
+          <div class="qs-panel-inner">
+            <section class="qs-add" id="qsAdd" aria-label="Add to this request"></section>
+          </div>
+        </div>
+        <div class="qs-how-shell" id="qsHowShell" data-open="${!open}" aria-hidden="${open}"${open ? ' inert' : ''}>
+          <div class="qs-how-inner">
+            <div class="qs-under-bar" role="toolbar" aria-label="Line destination">
+              <div class="qs-under-left">
+                <span class="qs-meta-btn qs-meta-static" title="${esc(shownPath)}">${glyph(p, 17)}<span class="qs-proj-name">${esc(p.name)}</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>`;
 }
 function itemTop(id) {
@@ -3616,6 +3998,78 @@ function markHere(id, { centre = false } = {}) {
   const r = rectOf(row), b = rectOf(list);
   if (centre) list.scrollTop += r.top - b.top - b.height / 2 + r.height / 2;
   else if (r.top < b.top + 24 || r.bottom > b.bottom - 24) list.scrollTo({ top:list.scrollTop + r.top - b.top - b.height / 2 + r.height / 2, behavior:reducedMotion() ? 'auto' : 'smooth' });
+}
+let panelOutsideCleanup = null;
+const PANEL_OUTSIDE_IGNORE = '#menu, #lightbox, #switcher, #sysModal, .sysm-layer, .pld-back, #toast, dialog, .lp-review-pop';
+const PANEL_STEP_TRIGGER = '[data-act="line-work"], [data-act="line-stop"]:not(.k-ask), [data-act="open-step"], [data-act="need-reply"], [data-act="panel-pop"], [data-act="panel-close"]';
+function isFloatingJobPanel(page = $('#linePage'), panel = $('#lpPanel')) {
+  if (!page || !panel || panel.hidden || !S.lineSel || S.panelPopped) return false;
+  if (page.classList.contains('has-browser')) return true;
+  try {
+    const pos = typeof getComputedStyle === 'function' ? getComputedStyle(panel)?.position : '';
+    return pos === 'absolute' || pos === 'fixed';
+  } catch {
+    return false;
+  }
+}
+function detachPanelOutsideClose() {
+  panelOutsideCleanup?.();
+  panelOutsideCleanup = null;
+}
+function attachPanelOutsideClose() {
+  detachPanelOutsideClose();
+  if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+  let blockNextClick = false;
+  const onDown = e => {
+    blockNextClick = false;
+    if (S.route?.view !== 'line') return;
+    const page = $('#linePage'), panel = $('#lpPanel');
+    if (!isFloatingJobPanel(page, panel)) return;
+    const t = e.target;
+    if (!t || panel.contains(t) || $('#menu') || t.closest?.(PANEL_OUTSIDE_IGNORE)) {
+      blockNextClick = true;
+    }
+  };
+  const onClick = e => {
+    const blocked = blockNextClick;
+    blockNextClick = false;
+    if (blocked || S.route?.view !== 'line') return;
+    const page = $('#linePage'), panel = $('#lpPanel');
+    if (!isFloatingJobPanel(page, panel)) return;
+    const t = e.target;
+    if (!t || panel.contains(t)) return;
+    if ($('#menu') || t.closest?.(PANEL_OUTSIDE_IGNORE) || t.closest?.(PANEL_STEP_TRIGGER)) return;
+    ACT['panel-close']();
+  };
+  const onBrowserFocus = () => {
+    if (S.route?.view !== 'line') return;
+    const page = $('#linePage'), panel = $('#lpPanel');
+    if (!isFloatingJobPanel(page, panel) || $('#menu')) return;
+    ACT['panel-close']();
+  };
+  document.addEventListener('pointerdown', onDown, true);
+  document.addEventListener('click', onClick, true);
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('penecho:browser-focus', onBrowserFocus);
+  }
+  panelOutsideCleanup = () => {
+    document.removeEventListener('pointerdown', onDown, true);
+    document.removeEventListener('click', onClick, true);
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('penecho:browser-focus', onBrowserFocus);
+    }
+  };
+}
+function foldLineSideAuto() {
+  S.lineFolded = true;
+  $('#linePage')?.classList.add('folded');
+  const btn = $('.lp-fold');
+  if (btn) {
+    btn.setAttribute('aria-label', 'Expand the line');
+    btn.setAttribute('title', 'Expand the line');
+    btn.setAttribute('aria-pressed', 'true');
+  }
+  hideStopCard();
 }
 function mountLine(p, r) {
   const l = lineById(p, r.line); if (!l) return;
@@ -3683,9 +4137,14 @@ function mountLine(p, r) {
   spyLine();
   markHere($('.lps.here', list)?.dataset.step, { centre:true });
   if (typeof fvPendingTry === 'function') (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fvPendingTry) : fvPendingTry());
+  attachPanelOutsideClose();
+  if (typeof mountLineBrowser === 'function') mountLineBrowser();
+  if (typeof flPreviewMount === 'function') flPreviewMount();
 }
 function unmountLine() {
-  S.lineSel = null; S.sideOpen = false; S.panelPopped = false;
+  detachPanelOutsideClose();
+  if (typeof unmountLineBrowser === 'function') unmountLineBrowser();
+  S.lineSel = null; S.sideOpen = false; S.panelPopped = false; S.lineFolded = true;
   const back = $('#lpPanelBackdrop'); if (back) back.hidden = true;
   $('#lpPanel')?.classList.remove('is-popped');
   $('#linePage')?.classList.remove('panel-popped');
@@ -3773,7 +4232,7 @@ function refreshLine() {
       } else {
         // Only the latest Work shows what the line made: a Work that went back to Not started has made nothing.
         const made = $('#lppMade'); if (made) { const nextMade = latestWork(l) === s ? panelMade(p, l) : ''; if (made.dataset.h !== nextMade) { made.dataset.h = nextMade; made.innerHTML = nextMade; if (scroller && prevTop) scroller.scrollTop = prevTop; } }
-        const tb = $('#lppToolbar'); if (tb) { const nextTb = workToolbarInnerHTML(p, l, s); if (tb.dataset.h !== nextTb) { tb.dataset.h = nextTb; tb.innerHTML = nextTb; tb.hidden = !nextTb; } }
+        syncWorkToolbar(p, l, s);
         const whereActs = $('#lppWhereActs'); if (whereActs) { const nextActs = whereActions(l, s); if (whereActs.dataset.h !== nextActs) { whereActs.dataset.h = nextActs; whereActs.innerHTML = nextActs; } }
         const where = $('#lppWhere'); if (where) { const nextWhere = whereCard(l, s); if (where.dataset.h !== nextWhere) { where.dataset.h = nextWhere; where.innerHTML = nextWhere; } }
         fillPanel(p, l, s);
@@ -3786,6 +4245,7 @@ function refreshLine() {
     if (ta && ta.placeholder !== ph) { ta.placeholder = ph; ta.setAttribute('aria-label', ph); }
     syncComposer(dockForm);
   }
+  if (typeof flPreviewMount === 'function') flPreviewMount();
 }
 function pickStep(l, s, { scroll = true } = {}) {
   const p = project();
@@ -3958,6 +4418,7 @@ async function startWorkReview(p, l, s, reviewerId) {
   WORK_REVIEW_BUSY.add(key);
   try {
     const r = await api(`${pathFor(p.id)}/orchestrator/review`, { method:'POST', body:{ line:l.id, work:s.id, reviewer:chosen } });
+    recordRecentReviewer(p, chosen, r?.recentReviewers);
     s.reviewing = true;
     s.reviewStopped = null;
     if (r?.reviewPending) s.reviewPending = r.reviewPending;
@@ -4027,6 +4488,7 @@ async function resendWorkReview(p, l, s, reviewerId = '') {
   try {
     const chosen = String(reviewerId || '').trim();
     const r = await api(`${pathFor(p.id)}/orchestrator/review/resend`, { method:'POST', body:{ line:l.id, work:s.id, ...(chosen ? { reviewer:chosen } : {}) } });
+    recordRecentReviewer(p, chosen || (r?.reviewPending?.mode === 'user' ? r.reviewPending.presetId : ''), r?.recentReviewers);
     s.reviewing = true;
     s.reviewStopped = null;
     if (r?.reviewPending) s.reviewPending = r.reviewPending;
@@ -4103,8 +4565,17 @@ ACT['review-resend-pick'] = el => {
   const presetNote = r => [r.model, r.effort ? `${r.effort} effort` : '', r.id === info.defaultId ? 'Setting' : ''].filter(Boolean).join(' · ');
   const items = [
     { head:'Send review again with' },
-    { label:'PenEcho Auto', icon:'orchestrate', note:`Picks best-rated coding agent that did not do this work${info.defaultId === 'auto' ? ' · Setting' : ''}`, fn:() => resendWorkReview(p, l, s, 'auto') },
-    ...sorted.map(r => ({ label:r.name, av:r.agent || undefined, note:presetNote(r), fn:() => resendWorkReview(p, l, s, r.id) })),
+    ...(info.canAuto ? [{ label:'PenEcho Auto', icon:'orchestrate', note:`Picks best-rated coding agent that did not do this work${info.defaultId === 'auto' ? ' · Setting' : ''}`, fn:() => resendWorkReview(p, l, s, 'auto') }] : []),
+    ...sorted.map(r => {
+      const isRecent = Boolean(info.recentId && r.id === info.recentId);
+      return {
+        label:r.name,
+        av:r.agent || undefined,
+        note:presetNote(r),
+        ...(isRecent ? { cls:'is-recent-reviewer', badge:'Recent reviewer', title:'Recently used reviewer' } : {}),
+        fn:() => resendWorkReview(p, l, s, r.id),
+      };
+    }),
     { sep:true },
     { label:'Orchestrator settings…', icon:'gear', fn:() => { if (typeof ORCHSET === 'object') ORCHSET.openAfterLoad = true; go({ view:'orchestrator' }); } },
   ];
@@ -4134,20 +4605,24 @@ ACT['work-review-pick'] = el => {
   };
   const items = [
     { head:'Review with' },
-    {
+    ...(info.canAuto ? [{
       label:'PenEcho Auto',
       icon:'orchestrate',
       note:`Picks best-rated coding agent that did not do this work${info.defaultId === 'auto' ? ' · Setting' : ''}`,
       on:selected.id === 'auto',
       fn:() => startWorkReview(p, l, s, 'auto'),
-    },
-    ...sorted.map(r => ({
-      label:r.name,
-      av:r.agent || undefined,
-      note:presetNote(r),
-      on:selected.id === r.id,
-      fn:() => startWorkReview(p, l, s, r.id),
-    })),
+    }] : []),
+    ...sorted.map(r => {
+      const isRecent = Boolean(info.recentId && r.id === info.recentId);
+      return {
+        label:r.name,
+        av:r.agent || undefined,
+        note:presetNote(r),
+        on:selected.id === r.id,
+        ...(isRecent ? { cls:'is-recent-reviewer', badge:'Recent reviewer', title:'Recently used reviewer' } : {}),
+        fn:() => startWorkReview(p, l, s, r.id),
+      };
+    }),
     { sep:true },
     {
       label:'Orchestrator settings…',
@@ -4544,6 +5019,15 @@ ACT['line-do'] = async el => {
   }
   catch (error) { el.disabled = false; toast(error.message); }
 };
+// Stop on one Work: the others at work on the line go on. Stop on the line (line-do) ends them all.
+ACT['work-stop'] = async el => {
+  const p = project(), l = lineById(p, el.dataset.line), s = l && stationById(l, el.dataset.step);
+  if (!l || !s) return;
+  el.disabled = true; el.setAttribute('aria-busy', 'true');
+  letStartGo(l);
+  try { await act(l, 'stop', { step:el.dataset.step }); toast(`Stopped ${stepLabel(s)}`); refreshAfterChange(); }
+  catch (error) { el.disabled = false; el.removeAttribute('aria-busy'); toast(error.message); }
+};
 ACT['discard-work'] = async el => {
   const l = lineById(project(), el.dataset.line);
   el.disabled = true;
@@ -4562,6 +5046,16 @@ ACT['resend-work'] = async el => {
   } catch (error) { el.disabled = false; toast(error.message); }
 };
 // Out of the queue: the Work goes, its Ask is Not sent where Asks wait, and the Work running now carries on.
+// Waves away what the agent asked: nothing is sent and the line stops waiting for an answer.
+ACT['dismiss-q'] = async el => {
+  const l = lineById(project(), el.dataset.line);
+  if (!l) return;
+  el.disabled = true;
+  try {
+    await act(l, 'dismiss-questions', el.dataset.step ? { step:el.dataset.step } : {});
+    refreshAfterChange();
+  } catch (error) { el.disabled = false; toast(error.message); }
+};
 ACT['unqueue-work'] = async el => {
   const l = lineById(project(), el.dataset.line);
   el.disabled = true;
@@ -4573,9 +5067,21 @@ ACT['unqueue-work'] = async el => {
     toast('Out of the queue. Not sent yet.');
   } catch (error) { el.disabled = false; toast(error.message); }
 };
-ACT['reopen-line'] = async el => {
+// Start now: the Work waiting its turn runs beside the one that is running, which carries on untouched.
+ACT['start-queued'] = async el => {
   const l = lineById(project(), el.dataset.line);
-  try { await act(l, 'reopen', l.archiveOperation ? { archiveOperation:l.archiveOperation } : {}); toast(`${l.title} is back on the lines.`); render(); }
+  el.disabled = true;
+  try {
+    const r = await act(l, 'start', { step:el.dataset.step });
+    refreshAfterChange();
+    requestAnimationFrame(() => document.getElementById(`item-${r?.step || el.dataset.step}`)?.scrollIntoView({ block:'center', behavior:'smooth' }));
+    toast('Started now.');
+  } catch (error) { el.disabled = false; toast(error.message); }
+};
+ACT['reopen-line'] = async el => {
+  const p = project(), l = p && lineById(p, el.dataset.line);
+  if (!l || l.archiving) return;
+  try { await undoLineArchive(p, l, 'reopen', l.archiveOperation ? { archiveOperation:l.archiveOperation } : {}); toast(`${l.title} is back on the lines.`); }
   catch (error) { toast(error.message); }
 };
 // The branches that would leave the map with commits not yet where they merge to: no line stays on them once these are archived.
@@ -4584,7 +5090,7 @@ function unmergedLeaving(p, going) {
   for (const l of going) {
     const info = branchInfo(p, l);
     if (!l.branch || l.mergeOf || found.has(l.branch) || info.merged || info.mergeable !== true) continue;
-    if (allLines(p).some(x => x.branch === l.branch && !x.mergeOf && !x.archived && !ids.has(x.id))) continue;
+    if (allLines(p).some(x => x.branch === l.branch && !x.mergeOf && !x.archived && !ids.has(x.id) && sameFolder(p, x, l))) continue;
     found.set(l.branch, { line:l, branch:l.branch, into:mergeTarget(p, l).name, ahead:info.ahead || 0 });
   }
   return [...found.values()];
@@ -4617,25 +5123,80 @@ function openMergeFor(l, s) {
 // A Topic stays on the lines until you do this, however long ago it finished.
 // Outdated (PE-425) archives it the same way, marked as no longer valid or replaced by newer work. A line in the Archive already only gets the mark.
 const OUTDATED_SAY = 'No longer valid, or replaced by newer work. It goes to the Archive.';
-async function archiveLine(l, anchor, outdated = false, p = project()) {
-  const group = !outdated && l.orchestratorRef ? archiveScope(p, [l]) : null;
-  const was = l.archived, answer = was ? { choice:'archive' } : await archiveWarning(p, group?.moving || [l], anchor);
+function refreshArchiveDisplay(id) {
+  if (S.cur !== id) renderRail();
+  else if (S.route.view === 'archive' && !S.newPage && !S.quickStart && !S.shelfPage) {
+    const view = $('#view'), top = view?.scrollTop;
+    S.archiveReadChanged = null;
+    render();
+    if (view) view.scrollTop = top;
+  } else refreshAfterChange();
+}
+function updateArchiveDisplay(id) {
+  const p = project(id);
+  if (p) showLineArchives(p);
+  refreshArchiveDisplay(id);
+}
+async function refreshArchiveState(id) {
+  try { await loadState(id, { force:true, view:S.cur !== id ? 'rail' : undefined }); }
+  catch { return; }   // A read can fail after the archive was saved. The next poll can reconcile it.
+  refreshArchiveDisplay(id);
+}
+async function undoLineArchive(p, l, verb, body) {
+  await api(topicApi(p, l, verb), { method:'POST', body });
+  invalidateArchiveReads(p.id);
+  const change = lineArchiveChange(p.id, l.id);
+  if (change?.saved) {
+    if (change.root === l.id) setLineArchiveChanges(p.id, archivesFor(p.id).filter(other => other !== change));
+    else change.ids.delete(l.id);
+    updateArchiveDisplay(p.id);
+  }
+  await refreshArchiveState(p.id);
+}
+async function archiveLine(l, anchor, outdated = false, p = project(), origin = S.route) {
+  if (!l || lineArchiveChange(p.id, l.id)) return;
+  const source = archiveSource(project(p.id) || p);
+  const group = !outdated && l.orchestratorRef ? archiveScope(source, [l]) : null;
+  const moving = group?.moving || [l], busy = () => moving.some(line => lineArchiveChange(p.id, line.id));
+  if (busy()) { toast('Archiving…'); return; }
+  const was = l.archived, answer = was ? { choice:'archive' } : await archiveWarning(source, moving, anchor);
   if (answer?.choice === 'merge') {
     if (S.cur === p.id) openMergeFor(answer.line, answer.step);
     else switchProject(p.id, { route:{ view:'line', line:answer.line.id, step:answer.step.id } });
     return;
   }
-  if (answer?.choice !== 'archive') return;
+  if (answer?.choice !== 'archive' || busy()) return;
+  const change = { root:l.id, ids:new Set(moving.map(line => line.id)), outdated, saved:false };
+  setLineArchiveChanges(p.id, [...archivesFor(p.id), change]);
+  showLineArchives(project(p.id) || p);
+  // An embedded panel can be unloaded by navigation. Keep its Line in view while the save runs.
+  const onArchivedLine = !was && S.cur === p.id && S.route === origin && origin.view === 'line' && change.ids.has(origin.line);
+  const canLeave = !EMBED && !window.PenEchoCanvasShell?.active && !S.newPage && !S.quickStart && !S.shelfPage;
+  if (onArchivedLine && canLeave) go({ view:'home' }, { read:true });
+  else refreshArchiveDisplay(p.id);
+  toast('Archiving…');
+  let result;
   try {
-    const result = await act(l, outdated ? 'outdated' : 'close', group ? { expectedChildren:group.roots[0].children.map(child => child.id) } : {}, p);
-    const archived = new Set(result?.archivedLines || [l.id]);
-    if (S.cur === p.id) S.plan = S.plan.filter(x => !archived.has(x.from));
-    const undo = outdated && was ? () => act(l, 'outdated', { outdated:false }, p) : () => act(l, 'reopen', result?.archiveOperation ? { archiveOperation:result.archiveOperation } : {}, p);
-    const count = archived.size - 1;
-    toast(outdated ? (was ? 'Marked outdated' : 'Outdated and archived') : count ? `Archived job and ${count} ${count === 1 ? 'sub-session' : 'sub-sessions'}` : 'Archived', { label:'Undo', fn:() => undo().then(refreshAfterChange).catch(error => toast(error.message)) });
-    refreshAfterChange();
-    if (!was && S.cur === p.id && (anchor?.dataset.act === 'rail-line-menu' ? S.route.line === l.id : S.route.view !== 'home')) go({ view:'home' });
-  } catch (error) { toast(error.message); }
+    result = await api(topicApi(p, l, outdated ? 'outdated' : 'close'), { method:'POST', body:group ? { expectedChildren:group.roots[0].children.map(child => child.id) } : {} });
+  } catch (error) {
+    setLineArchiveChanges(p.id, archivesFor(p.id).filter(other => other !== change));
+    invalidateArchiveReads(p.id);
+    updateArchiveDisplay(p.id);
+    toast(error.message);
+    await refreshArchiveState(p.id);
+    return;
+  }
+  change.saved = true;
+  change.ids = new Set(result?.archivedLines || [l.id]);
+  change.operation = result?.archiveOperation;
+  invalidateArchiveReads(p.id);
+  if (S.cur === p.id) S.plan = S.plan.filter(x => !change.ids.has(x.from));
+  updateArchiveDisplay(p.id);
+  const undo = outdated && was ? () => undoLineArchive(p, l, 'outdated', { outdated:false })
+    : () => undoLineArchive(p, l, 'reopen', change.operation ? { archiveOperation:change.operation } : {});
+  const count = change.ids.size - 1;
+  toast(outdated ? (was ? 'Marked outdated' : 'Outdated and archived') : count ? `Archived job and ${count} ${count === 1 ? 'sub-session' : 'sub-sessions'}` : 'Archived', { label:'Undo', fn:() => undo().catch(error => toast(error.message)) });
+  await refreshArchiveState(p.id);
 }
 ACT['archive-line'] = el => archiveLine(lineById(project(), el.dataset.line), el);
 ACT['line-outdated'] = el => archiveLine(lineById(project(), el.dataset.line), el, true);
@@ -4699,45 +5260,98 @@ async function toggleLinePin(p, l, button) {
     renderRail();
     if (S.cur === p.id && !EMBED?.rail) { if (S.route.view === 'home') Pano.update(); else refreshLine(); }
     if (focused && button.dataset.act === 'rail-line-menu') railLineMenuButton(p.id, l.id)?.focus({ preventScroll:true });
+    else if (focused && button.dataset.act === 'rail-line-pin') railLineQuickButton(p.id, l.id, 'rail-line-pin')?.focus({ preventScroll:true });
     else if (focused && S.cur === p.id) $$('[data-act="line-pin"]').find(el => el.dataset.line === l.id)?.focus({ preventScroll:true });
     toast(on ? 'Pinned' : 'Unpinned');
   } catch (error) { toast(error.message); }
   finally { button?.removeAttribute('aria-busy'); }
 }
 ACT['line-pin'] = el => { const p = project(); return toggleLinePin(p, lineById(p, el.dataset.line), el); };
-function railLineMenuButton(pid, id) {
-  return $('#railList .rail-line[data-p="' + CSS.escape(pid) + '"][data-line="' + CSS.escape(id) + '"]')?.nextElementSibling;
+function railLineRow(pid, id) {
+  return $('#railList .rail-line[data-p="' + CSS.escape(pid) + '"][data-line="' + CSS.escape(id) + '"]');
 }
-ACT['rail-line-menu'] = el => {
-  const row = el.previousElementSibling, { p:pid, line:id } = row.dataset;
-  if (HOSTED?.read || isSaving(id)) return;
-  if (currentMenuAnchor() === el && $('#menu')) { closeMenu(); return; }
-  const summary = summaryOf(pid);
-  if (!summary) return;
-  const f = railPick(summary).byId.get(id);
-  if (!f) return;
-  // Resolve the owning project when an action needs its details. Opening the menu never downloads a project.
-  const run = fn => async () => {
+function railLineMenuButton(pid, id) {
+  return railLineRow(pid, id)?.parentElement?.querySelector('.rail-line-more') || null;
+}
+function railLineQuickButton(pid, id, act) {
+  return railLineRow(pid, id)?.parentElement?.querySelector(`[data-act="${act}"]`) || null;
+}
+function railLineActionAnchor(pid, id, act) {
+  if (act === 'rail-line-menu') return railLineMenuButton(pid, id);
+  return railLineQuickButton(pid, id, act) || railLineRow(pid, id);
+}
+const railArchiveChecks = new Set();
+// Resolve the owning project when an action needs its details. Opening a menu or using Pin never downloads a project.
+function railLineRun(pid, id, fn, { archive = false, act = 'rail-line-menu' } = {}) {
+  return async () => {
+    const origin = S.route, key = railLineKey(pid, id);
+    if (archive && railArchiveChecks.has(key)) return;
     try {
       let p = project(pid), l = p && lineById(p, id);
       if (pid !== S.cur || !l?.topicHash || p.partial === 'rail') {
-        await loadState(pid, { force:true, needs:{ lines:[id] } });
+        if (archive) { railArchiveChecks.add(key); toast('Checking…'); }
+        try { await loadState(pid, { force:true, needs:{ lines:[id] } }); }
+        finally { if (archive) railArchiveChecks.delete(key); }
         p = project(pid); l = p && lineById(p, id);
       }
       if (p?.readOnly) { toast('This project is read only.'); return; }
       if (!l || railLineHidden(l, shownState(l))) { renderRail(); return; }
-      await fn(p, l, railLineMenuButton(pid, id) || el);
+      await fn(p, l, railLineActionAnchor(pid, id, act) || document.body, origin);
     } catch (error) { toast(error.message); }
   };
+}
+ACT['rail-line-pin'] = el => {
+  const { p:pid, line:id } = el.dataset;
+  if (!pid || !id || HOSTED?.read || isSaving(id)) return;
+  return railLineRun(pid, id, (p, l, anchor) => {
+    if (l.archived) return;
+    return toggleLinePin(p, l, anchor);
+  }, { act:'rail-line-pin' })();
+};
+ACT['rail-line-archive'] = el => {
+  const { p:pid, line:id } = el.dataset;
+  if (!pid || !id || HOSTED?.read || isSaving(id)) return;
+  return railLineRun(pid, id, (p, l, anchor, origin) => archiveLine(l, anchor, false, p, origin), { act:'rail-line-archive', archive:true })();
+};
+function setLineUnreadState(p, id, unread) {
+  if (!p || !id) return;
+  if (unread) {
+    if (typeof markLinesUnread === 'function') markLinesUnread(p, [id]);
+  } else if (typeof markLinesRead === 'function') {
+    markLinesRead(p, [id]);
+  }
+  if (typeof renderRail === 'function') renderRail();
+  if (S.cur === p.id && !EMBED?.rail) {
+    if (S.route.view === 'home' && typeof Pano?.update === 'function') Pano.update();
+    else if (S.route.view === 'line' && typeof refreshLine === 'function') refreshLine();
+  }
+  toast(unread ? 'Marked unread' : 'Marked read');
+}
+ACT['rail-line-menu'] = (el, { point = null } = {}) => {
+  const item = el.closest?.('.rail-line-item');
+  const row = item?.querySelector('.rail-line[data-line]') || (el.matches?.('.rail-line') ? el : el.previousElementSibling);
+  if (!row?.dataset) return;
+  const { p:pid, line:id } = row.dataset;
+  if (HOSTED?.read || isSaving(id)) return;
+  if (!point && currentMenuAnchor() === el && $('#menu')) { closeMenu(); return; }
+  const summary = summaryOf(pid);
+  if (!summary) return;
+  const f = railPick(summary).byId.get(id);
+  if (!f) return;
+  const run = (fn, archive = false) => railLineRun(pid, id, fn, { archive });
   const canReviewFamily = (p, l) => {
     if (p.readOnly || !l?.orchestratorRef || allLines(p).some(x => x.id !== l.id && x.orchestratorRef === l.orchestratorRef)) return false;
     const plan = reviewTreePlan(p, l);
     return Boolean(plan.subs.length && plan.canOpen);
   };
   const owner = f.hasSubLines && project(pid);
+  const targetProject = () => (pid === S.cur ? project() : project(pid)) || summary;
+  const unreadNow = Boolean(f.unread || (typeof lineMarkedUnread === 'function' && lineMarkedUnread(pid, id)));
   const show = (anchor, familyDisabled) => openMenu(anchor, [
+    { label:'Rename', icon:'pen', fn:run((p, l, anchor) => lineDialog(l, 'rename', anchor, p)) },
     { label:f.pinned ? 'Unpin' : 'Pin', icon:'pin', fn:run((p, l, anchor) => isPinned(p, l) === f.pinned && toggleLinePin(p, l, anchor)) },
-    { label:'Archive', icon:'archive', fn:run((p, l, anchor) => archiveLine(l, anchor, false, p)) },
+    { label:unreadNow ? 'Mark read' : 'Mark unread', icon:unreadNow ? 'eye' : 'unread', fn:() => setLineUnreadState(targetProject(), id, !unreadNow) },
+    { label:'Archive', icon:'archive', fn:run((p, l, anchor, origin) => archiveLine(l, anchor, false, p, origin), true) },
     { label:'Mark reviewed', icon:'check', disabled:f.running || !f.canReviewLine, fn:run((p, l) => markLineReviewed(p, l)) },
     ...(f.hasSubLines ? [{ label:'Mark reviewed…', icon:'check', disabled:familyDisabled, fn:run((p, l, current) => {
       if (canReviewFamily(p, l)) openReviewTreePopover(current, p, l);
@@ -4745,8 +5359,8 @@ ACT['rail-line-menu'] = el => {
     }) }] : []),
     { sep:true },
     { label:'Delete', icon:'trash', disabled:f.running, fn:run((p, l, anchor) => l.running ? toast('Wait for work to finish before deleting this Line.') : lineDialog(l, 'delete', anchor, p)) },
-  ], { align:'right', resolveAnchor:() => anchor.isConnected ? anchor : railLineMenuButton(pid, id) });
-  show(el, Boolean(owner && owner.partial !== 'rail' && !canReviewFamily(owner, lineById(owner, id))));
+  ], { align:point ? 'left' : 'right', point, resolveAnchor:() => anchor.isConnected ? anchor : railLineMenuButton(pid, id) });
+  show(point ? row : el, Boolean(owner && owner.partial !== 'rail' && !canReviewFamily(owner, lineById(owner, id))));
 };
 function copyLineReference(p, l) {
   const target = HOSTED && !HOSTED.shared
@@ -4760,14 +5374,16 @@ ACT['line-menu'] = el => {
   const folder = l.folder || l.workdir;
   const subs = l.orchestratorRef && typeof subLinesOf === 'function' ? subLinesOf(p, l) : [];
   const treePlan = subs.length && typeof reviewTreePlan === 'function' ? reviewTreePlan(p, l) : null;
+  const unreadNow = !l.archived && typeof lineUnread === 'function' && lineUnread(p, l);
   openMenu(el, [
     { group:'This Line', items:[
       ...(treePlan?.canOpen ? [{ label:'Mark reviewed…', icon:'check', fn:() => openReviewTreePopover(el, p, l) }] : []),
+      ...(!l.archived ? [{ label:unreadNow ? 'Mark read' : 'Mark unread', icon:unreadNow ? 'eye' : 'unread', fn:() => setLineUnreadState(p, l.id, !unreadNow) }] : []),
       { label:'Copy Line reference', note:'Paste into another session to find this Line', icon:'copy', fn:() => copyLineReference(p, l) },
       { label:'Open Line file', note:l.topicPath.split('/').pop(), icon:'doc', fn:() => openDoc(l.topicPath, el) },
       { label:'Copy Line file path', icon:'copy', disabled:!l.topicAbsolutePath, fn:() => copyText(l.topicAbsolutePath, 'Line file path copied') },
       { label:'Rename', icon:'pen', fn:() => lineDialog(l, 'rename', el) },
-      { label:'Move to project…', icon:'swap', disabled:Boolean(l.branch) || Boolean(l.running), fn:() => moveLineMenu(l, el) },
+      { label:'Copy to project…', icon:'copy', ...(l.running ? { disabled:true, note:'Available when its work finishes' } : {}), fn:() => copyLineMenu(l, el) },
       ...(typeof meetcueLineItems === 'function' ? meetcueLineItems(p, l) : []),
     ] },
     { group:'Git branch', items:l.branch ? [
@@ -4818,7 +5434,7 @@ ACT['merge-now'] = el => {
 const mergeAgent = (p, l) => agentInfo(l.agent || defaultPresetAgent() || p.defaultAgent || availableAgents()[0]?.id || 'claude').name;
 // Into the parent first for a branch from a branch, then the trunk. Only this Topic is offered when other Topics share the branch.
 function mergeChoices(p, l) {
-  const trunk = l.base || p.trunk, up = mergeTarget(p, l), others = lineMates(p, l) - 1, d = l.diff || { add:0, del:0, files:0 };
+  const trunk = l.base || trunkOfLine(p, l), up = mergeTarget(p, l), others = lineMates(p, l) - 1, d = l.diff || { add:0, del:0, files:0 };
   const what = `<span class="row-diff"><i>+${d.add}</i> <u>−${d.del}</u></span> in ${d.files} ${d.files === 1 ? 'file' : 'files'}`;
   const along = others > 0 ? `${others} other ${others === 1 ? 'Topic goes' : 'Topics go'} with it` : '';
   const rows = [];
@@ -5613,6 +6229,222 @@ function flightToHome(lineId, interrupted) {
     flyLine(l, from, to, { title:flipTitle($('.hl-title', row), from.title) });
   };
 }
+// From Quick Start ("What should we work on?") into the Line it just started:
+// the page never feels left behind — the prompt card morphs smoothly into the Ask while the
+// Line's rail, header, Work card, live panel, and bottom composer glide smoothly into place around it.
+function flightFromQuickStart(lineId) {
+  if (reducedMotion()) return null;
+  const qsRoot = $('#qsRoot'), viewEl = $('#view');
+  const compEl = qsRoot && $('.qs-composer, .qs-dock > .composer', qsRoot);
+  if (!qsRoot || !viewEl || !compEl || typeof viewEl.animate !== 'function') return null;
+  const viewRect = flightRect(viewEl), compRect = flightRect(compEl);
+  if (!viewRect?.width || !compRect?.width) return null;
+  const heroEl = $('.qs-hero', qsRoot), heroRect = heroEl ? flightRect(heroEl) : null;
+  const ctxEl = $('.qs-under-bar, .qs-context-bar', qsRoot), ctxRect = ctxEl ? flightRect(ctxEl) : null;
+  const footEl = $('.qs-foot-hint', qsRoot), footRect = footEl ? flightRect(footEl) : null;
+  const barEl = $('#projbar'), wasBareBar = Boolean(barEl?.classList?.contains('bare'));
+  const barTitleEl = wasBareBar ? $('.projbar-title', barEl) : null, barTitleRect = barTitleEl ? flightRect(barTitleEl) : null;
+
+  const stripIds = node => {
+    node.removeAttribute('id');
+    node.querySelectorAll?.('[id]').forEach(el => el.removeAttribute('id'));
+  };
+  const stage = document.createElement('div');
+  stage.className = 'fly-ghost qs-fly-stage';
+  stage.inert = true;
+  stage.style.cssText = `position:fixed;left:${viewRect.left}px;top:${viewRect.top}px;width:${viewRect.width}px;height:${viewRect.height}px;overflow:hidden;pointer-events:none;z-index:38;`;
+
+  const placePart = (src, rect, cls = '') => {
+    if (!src || !rect || !rect.width || !rect.height) return null;
+    const g = src.cloneNode(true);
+    stripIds(g);
+    if (cls) g.classList.add(...cls.split(' ').filter(Boolean));
+    g.style.position = 'absolute';
+    g.style.left = `${rect.left - viewRect.left}px`;
+    g.style.top = `${rect.top - viewRect.top}px`;
+    g.style.width = `${rect.width}px`;
+    g.style.height = `${rect.height}px`;
+    g.style.margin = '0';
+    g.style.boxSizing = 'border-box';
+    stage.append(g);
+    return g;
+  };
+
+  const ctxGhost = placePart(ctxEl, ctxRect, 'qs-fly-part');
+  const heroGhost = placePart(heroEl, heroRect, 'qs-fly-part');
+  const compGhost = placePart(compEl, compRect, 'qs-fly-part qs-fly-comp qs-composer');
+  const footGhost = placePart(footEl, footRect, 'qs-fly-part');
+  if (compGhost) {
+    compGhost.removeAttribute('data-comp');
+    const srcTa = $('textarea', compEl), dstTa = $('textarea', compGhost);
+    if (srcTa && dstTa) {
+      dstTa.value = srcTa.value;
+      dstTa.style.height = `${flightRect(srcTa).height || srcTa.offsetHeight}px`;
+      dstTa.scrollTop = srcTa.scrollTop;
+    }
+    compGhost.querySelectorAll?.('img').forEach(img => img.classList.add('is-loaded'));
+  }
+
+  let barGhost = null;
+  if (barTitleEl && barTitleRect && barTitleRect.width > 0) {
+    barGhost = barTitleEl.cloneNode(true);
+    stripIds(barGhost);
+    barGhost.classList.add('fly-ghost', 'qs-bar-ghost');
+    barGhost.inert = true;
+    barGhost.style.cssText = `position:fixed;left:${barTitleRect.left}px;top:${barTitleRect.top}px;width:${barTitleRect.width}px;height:${barTitleRect.height}px;margin:0;pointer-events:none;z-index:42;display:flex;align-items:center;`;
+    document.body.append(barGhost);
+    flightCleanups.push(() => barGhost.remove());
+  }
+
+  document.body.append(stage);
+  flightCleanups.push(() => stage.remove());
+
+  return () => {
+    const page = $('#linePage');
+    if (!page) { cleanFlight(); return; }
+    S.flying = true;
+    S.flyMissed = false;
+    if (typeof zoomEnds === 'number') zoomEnds = Math.max(zoomEnds, performance.now() + 620);
+    const anims = [];
+    const play = (el, keyframes, opts) => {
+      if (!el?.animate) return null;
+      const a = el.animate(keyframes, opts);
+      anims.push(a);
+      return a;
+    };
+    let done = false, timer = 0;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      for (const a of anims) { try { a.cancel(); } catch {} }
+      page.classList.remove('qs-entering');
+      cleanFlight();
+      S.flying = false;
+      S.flightEnd = null;
+      if (S.flyMissed) {
+        S.flyMissed = false;
+        refreshAfterChange();
+        pollActivity();
+      }
+    };
+    S.flightEnd = finish;
+    page.classList.add('qs-entering');
+
+    const EASE_OUT_EXPO = 'cubic-bezier(.16, 1, .3, 1)';
+    const EASE_SOFT = 'cubic-bezier(.22, 1, .36, 1)';
+
+    // 1. Pic 1's hero, context strip, foot hint, and standalone bar title clear cleanly away on the same canvas.
+    play(heroGhost, [
+      { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      { opacity:0, transform:'translate3d(0,-28px,0) scale(.95)' },
+    ], { duration:190, easing:'cubic-bezier(.4, 0, .2, 1)', fill:'forwards' });
+    play(ctxGhost, [
+      { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      { opacity:0, transform:'translate3d(0,-14px,0) scale(.975)' },
+    ], { duration:150, easing:'cubic-bezier(.4, 0, .2, 1)', fill:'forwards' });
+    play(footGhost, [
+      { opacity:1, transform:'translate3d(0,0,0)' },
+      { opacity:0, transform:'translate3d(0,12px,0)' },
+    ], { duration:140, easing:'ease-out', fill:'forwards' });
+    play(barGhost, [
+      { opacity:1, transform:'translate3d(0,0,0)' },
+      { opacity:0, transform:'translate3d(-10px,0,0)' },
+    ], { duration:125, easing:'ease-out', fill:'forwards' });
+    if (wasBareBar && $('#projbar')) {
+      $$('#projbar .project-name, #projbar .subnav, #projbar .bar-right').forEach((el, i) => {
+        play(el, [
+          { opacity:0, transform:'translate3d(8px,0,0)' },
+          { opacity:1, transform:'translate3d(0,0,0)' },
+        ], { duration:300, delay:95 + i * 25, easing:EASE_SOFT, fill:'backwards' });
+      });
+    }
+
+    // 2. Hero continuity: pic 1's composer and pic 2's Ask travel on the EXACT same easing curve and vector,
+    // so your words stay locked together as the white composer card seamlessly morphs into the Ask bubble.
+    const thread = $('#lpThread', page);
+    const askEl = thread && $('.lp-ask, .lp-note, [data-step]', thread);
+    const askRect = askEl ? flightRect(askEl) : null;
+    if (askEl && askRect && askRect.width > 0) {
+      const dx = clamp(compRect.left - askRect.left, -260, 260);
+      const dy = clamp(compRect.top - askRect.top, -220, 420);
+      const cmpBar = compGhost && $('.qs-cmp-bar, .cmp-bar', compGhost);
+      play(cmpBar, [{ opacity:1 }, { opacity:0 }], { duration:90, easing:'ease-out', fill:'forwards' });
+      play(compGhost, [
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+        { opacity:0.45, offset:0.24, transform:`translate3d(${(-dx * 0.56).toFixed(1)}px,${(-dy * 0.56).toFixed(1)}px,0) scale(.985)` },
+        { opacity:0, offset:0.44, transform:`translate3d(${(-dx * 0.84).toFixed(1)}px,${(-dy * 0.84).toFixed(1)}px,0) scale(.98)` },
+        { opacity:0, transform:`translate3d(${(-dx).toFixed(1)}px,${(-dy).toFixed(1)}px,0) scale(.98)` },
+      ], { duration:440, easing:EASE_OUT_EXPO, fill:'forwards' });
+      play(askEl, [
+        { opacity:0, transform:`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(1.01)` },
+        { opacity:0.65, offset:0.24, transform:`translate3d(${(dx * 0.44).toFixed(1)}px,${(dy * 0.44).toFixed(1)}px,0) scale(1.004)` },
+        { opacity:1, offset:0.46, transform:`translate3d(${(dx * 0.16).toFixed(1)}px,${(dy * 0.16).toFixed(1)}px,0) scale(1)` },
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      ], { duration:440, easing:EASE_OUT_EXPO, fill:'backwards' });
+      const askKl = askEl.previousElementSibling?.classList?.contains('lp-kl') ? askEl.previousElementSibling : null;
+      play(askKl, [
+        { opacity:0, transform:'translate3d(0,12px,0)' },
+        { opacity:1, transform:'translate3d(0,0,0)' },
+      ], { duration:300, delay:145, easing:EASE_SOFT, fill:'backwards' });
+    } else {
+      play(compGhost, [
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+        { opacity:0, transform:'translate3d(0,-18px,0) scale(.97)' },
+      ], { duration:220, easing:'ease-out', fill:'forwards' });
+    }
+
+    const dockEl = $('.lp-dock', page), dockRect = dockEl ? flightRect(dockEl) : null;
+    if (dockEl && dockRect && dockRect.height > 0) {
+      const dockDy = clamp(compRect.top - dockRect.top, -170, -24);
+      play(dockEl, [
+        { opacity:0, transform:`translate3d(0,${dockDy.toFixed(1)}px,0) scale(.985)` },
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      ], { duration:450, delay:115, easing:EASE_OUT_EXPO, fill:'backwards' });
+    }
+
+    // 3. Pic 2's workspace panels glide smoothly outward from the edges & underneath the Ask.
+    play($('#lpSide', page), [
+      { opacity:0, transform:'translate3d(-26px,0,0)' },
+      { opacity:1, transform:'translate3d(0,0,0)' },
+    ], { duration:400, delay:65, easing:EASE_OUT_EXPO, fill:'backwards' });
+    play($('#lpHead', page), [
+      { opacity:0, transform:'translate3d(0,-18px,0)' },
+      { opacity:1, transform:'translate3d(0,0,0)' },
+    ], { duration:370, delay:60, easing:EASE_OUT_EXPO, fill:'backwards' });
+    for (const el of [$('#lpFilters', page), $('#lpSubLines', page)]) {
+      if (el && !el.hidden) {
+        play(el, [
+          { opacity:0, transform:'translate3d(0,-8px,0)' },
+          { opacity:1, transform:'translate3d(0,0,0)' },
+        ], { duration:310, delay:140, easing:EASE_SOFT, fill:'backwards' });
+      }
+    }
+    if (thread) {
+      let afterAsk = !askEl, idx = 0;
+      for (const child of [...thread.children]) {
+        if (child === askEl) { afterAsk = true; continue; }
+        if (!afterAsk || child.id === 'lpAsks' && !child.children.length) continue;
+        play(child, [
+          { opacity:0, transform:'translate3d(0,22px,0) scale(.985)' },
+          { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+        ], { duration:420, delay:Math.min(280, 145 + idx * 35), easing:EASE_OUT_EXPO, fill:'backwards' });
+        idx += 1;
+      }
+    }
+    const panel = $('#lpPanel', page);
+    if (panel && !panel.hidden) {
+      play(panel, [
+        { opacity:0, transform:'translate3d(44px,0,0) scale(.99)' },
+        { opacity:1, transform:'translate3d(0,0,0) scale(1)' },
+      ], { duration:470, delay:135, easing:EASE_OUT_EXPO, fill:'backwards' });
+    }
+
+    timer = setTimeout(finish, 660);
+    if (anims.length) Promise.allSettled(anims.map(a => a.finished)).then(finish);
+    else finish();
+  };
+}
 
 // ---------- Draw on any Markdown file. Your marks become a picture with your words. ----------
 const marksFor = key => S.marks[key] ||= [];
@@ -5634,6 +6466,7 @@ function markupHTML(p, r) {
   if (!doc) { loadDoc(p, r.doc).then(() => { if (S.route.view === 'markup') render(); }).catch(error => toast(error.message)); return '<div class="page"><p class="empty-line">Opening…</p></div>'; }
   return `<div class="step-page markup-page" id="stepPage">
     <header class="step-top">
+      ${typeof historyHTML === 'function' ? historyHTML() : ''}
       <button type="button" class="ghost back" data-act="markup-back">${ic('left', 17)}<span>${esc(doc.path.split('/').pop())}</span></button>
       <div class="step-path"><strong class="markup-title">Draw on this file, then say what should change</strong></div>
       <div class="step-acts"><button type="button" class="icon-btn" data-act="toggle-side" aria-label="Show or hide the panel" title="Show or hide the panel">${ic('panel', 19)}</button></div>

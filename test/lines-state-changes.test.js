@@ -26,7 +26,7 @@ function page() {
     pathFor:id => `/projects/${id}`, api:url => new Promise((resolve, reject) => requests.push({ url, resolve, reject })),
     adoptState:state => { adopted.push(state); c.S.data[state.project.id] = { ...state, id:state.project.id, partial:state.view || "" }; },
   });
-  vm.runInContext(source.slice(source.indexOf("const stateView ="), source.indexOf("async function loadProjects()")), c);
+  vm.runInContext(source.slice(source.indexOf("const stateView ="), source.indexOf("async function loadProjects(")), c);
   return { c, requests, adopted, run:code => vm.runInContext(code, c) };
 }
 

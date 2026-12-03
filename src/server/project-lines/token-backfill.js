@@ -5,7 +5,7 @@ const Tokens = require("./token-evidence.js");
 
 const HEAD = /^--- (\d{4}-\d\d-\d\d \d\d:\d\d) (.+) \(([^()]+)\)$/;
 // Only lines that can carry usage or a tool result are parsed; the rest of a large log is skipped by a cheap text test.
-const USEFUL = /"(?:thread\/tokenUsage\/updated|assistant|result|init|message_end|turn\.completed|tool_result|item\/completed|status|step_finish|tool_use|tool_call|step_update|tool_execution_start|tool_execution_end|session\.resume_hint)"/;
+const USEFUL = /"(?:thread\/tokenUsage\/updated|assistant|result|init|message_end|turn\.completed|tool_result|item\/completed|status|step_finish|tool_use|tool_call|tool_call_update|step_update|acp_prompt_usage|tool_execution_start|tool_execution_end|session\.resume_hint)"/;
 
 // Each "--- <time> <Work label> (<agent>)" header starts one run of that Work.
 function sections(text) {
@@ -106,11 +106,155 @@ function withTotals(evidence, fromLog) {
 // and what it was compared with, but no request. The log's attempts fill it in, one for one, and the comparison is made again.
 // Returns null when the attempts do not pair up.
 function withUsage(evidence, fromLog) {
-  if (!evidence?.attempts?.length || !fromLog?.attempts?.length || evidence.attempts.some(a => a.requests.length)) return null;
+  if (!evidence?.attempts?.length || !fromLog?.attempts?.length || Tokens.hasUsage(evidence) || !Tokens.hasUsage(fromLog)) return null;
   // A run that measured nothing is not in the log's evidence, so the saved attempts that measured something must be the ones left after the same filter.
   if (evidence.attempts.length !== fromLog.attempts.length) return null;
   const attempts = evidence.attempts.map((a, i) => { const b = fromLog.attempts[i]; return { ...a, requests:b.requests.map(r => ({ ...r, at:Math.max(r.at || 0, a.startedAt || 0) })), events:b.events, reads:b.reads || [], totals:b.totals, source:b.source, complete:b.complete, firstSeen:b.firstSeen, firstMissing:b.firstMissing }; });
   return Tokens.recompare({ ...evidence, attempts, readsVersion:Tokens.READS_VERSION, backfilled:{ ...(fromLog.backfilled || {}), usage:true } });
+}
+
+// Parse Antigravity's per-step PLANNER_RESPONSE usage (and matched GENERIC tool outputs) from transcript.jsonl / transcript_full.jsonl.
+// Scoped by `minStep` and `[since, until]` so resumed conversations never count an earlier Work's steps.
+function antigravityTranscriptEvents(text, { sessionId = "", since = 0, until = Infinity, minStep = -1, includeReads = false, fallbackAt = 0 } = {}) {
+  const planners = [], byStepIndex = new Map(), generics = includeReads ? new Map() : null;
+  for (const raw of String(text || "").split("\n")) {
+    if (!raw || raw[0] !== "{") continue;
+    const isPlanner = raw.includes('"PLANNER_RESPONSE"');
+    const isGeneric = includeReads && !isPlanner && raw.includes('"GENERIC"');
+    if (!isPlanner && !isGeneric) continue;
+    let o; try { o = JSON.parse(raw); } catch { continue; }
+    if (!o || typeof o !== "object") continue;
+    if (isGeneric) {
+      if (o.type === "GENERIC" && Number.isInteger(o.step_index)) generics.set(o.step_index, o);
+      continue;
+    }
+    const hasErrorUsage = o.status === "ERROR" && ((o.input_tokens || 0) > 0 || (o.output_tokens || 0) > 0 || (o.cache_read_tokens || 0) > 0);
+    if (o.type !== "PLANNER_RESPONSE" || (o.status !== "DONE" && !hasErrorUsage)) continue;
+    if (!Number.isSafeInteger(o.input_tokens) || o.input_tokens < 0) continue;
+    const idx = Number.isInteger(o.step_index) ? o.step_index : -1;
+    if (minStep >= 0 && idx >= 0 && idx <= minStep) continue;
+    const parsedAt = Date.parse(o.created_at || "");
+    const at = Number.isFinite(parsedAt) ? parsedAt : fallbackAt;
+    if (since > 0 && Number.isFinite(parsedAt) && parsedAt < since) continue;
+    if (Number.isFinite(until) && Number.isFinite(parsedAt) && parsedAt > until) continue;
+    const entry = { o, idx, at };
+    if (idx >= 0) {
+      const prev = byStepIndex.get(idx);
+      if (prev) { planners[prev.pos] = entry; continue; }
+      byStepIndex.set(idx, { pos:planners.length });
+    }
+    planners.push(entry);
+  }
+  planners.sort((a, b) => (a.idx >= 0 && b.idx >= 0 ? a.idx - b.idx : 0));
+  const out = [];
+  for (const { o, idx, at } of planners) {
+    const requestId = idx >= 0 ? `${sessionId}:${idx}` : "";
+    out.push({
+      at,
+      stepIndex:idx,
+      requestId,
+      event:{
+        type:"PLANNER_RESPONSE",
+        conversation_id:sessionId,
+        step_index:o.step_index,
+        status:o.status === "ERROR" ? "ERROR" : "DONE",
+        model:o.model,
+        input_tokens:o.input_tokens,
+        cache_read_tokens:o.cache_read_tokens,
+        output_tokens:o.output_tokens,
+      },
+    });
+    if (includeReads && idx >= 0 && Array.isArray(o.tool_calls)) {
+      for (let ci = 0; ci < o.tool_calls.length; ci++) {
+        const tc = o.tool_calls[ci], g = generics.get(idx + 1 + ci);
+        if (!tc?.name || !g) continue;
+        const mediaChars = Array.isArray(g.media) ? g.media.length * Tokens.IMAGE_CHARS : 0;
+        const chars = mediaChars + (typeof g.content === "string" ? g.content.length : 0);
+        out.push({
+          at,
+          stepIndex:g.step_index,
+          requestId,
+          event:{ type:"antigravity_transcript_read", requestId, name:tc.name, args:tc.args, chars },
+        });
+      }
+    }
+  }
+  return out;
+}
+
+// Upgrade saved Antigravity ACP evidence that only recorded turn-aggregate usage (`acp:...`) using Antigravity's transcript.
+// Returns the upgraded evidence, or null when nothing can be upgraded.
+function withAntigravityTranscript(evidence, readTranscript, { cwd = "", detailEndedAt = 0 } = {}) {
+  if (!evidence?.attempts?.length || typeof readTranscript !== "function" || Tokens.hasUsage(evidence)) return null;
+  const cache = new Map(), seenSteps = new Map();
+  let changed = false;
+  const attempts = evidence.attempts.map(a => {
+    if (a.agent !== "antigravity" || (a.requests || []).some(r => !Tokens.isAggregateRequest(r))) return a;
+    const sid = a.sessionId
+      || (a.requests || []).map(r => /^acp:([^:]+):/.exec(r?.id || "")?.[1]).find(Boolean)
+      || (a.results || []).map(id => /^acp:([^:]+):/.exec(id || "")?.[1]).find(Boolean)
+      || "";
+    if (!sid) return a;
+    const rawEnd = a.endedAt || Math.max(0, ...(a.requests || []).map(r => r?.at || 0)) || detailEndedAt || 0;
+    if (!a.startedAt || !rawEnd) return a;
+    if (!cache.has(sid)) cache.set(sid, readTranscript(sid) || "");
+    const text = cache.get(sid);
+    if (!text) return a;
+    const used = seenSteps.get(sid) || new Set();
+    seenSteps.set(sid, used);
+    const items = antigravityTranscriptEvents(text, {
+      sessionId:sid,
+      since:a.startedAt - 2000,
+      until:rawEnd + 2000,
+      includeReads:true,
+      fallbackAt:a.startedAt,
+    }).filter(item => item.event.type !== "PLANNER_RESPONSE" || !Number.isInteger(item.stepIndex) || !used.has(item.stepIndex));
+    const plannerItems = items.filter(item => item.event.type === "PLANNER_RESPONSE");
+    if (!plannerItems.length) return a;
+    const scratch = Tokens.create({ workId:evidence.workId, taskId:evidence.taskId, taskMode:"earlier", continuedFromWork:"", baseline:null, manifest:"", at:a.startedAt });
+    const built = Tokens.startAttempt(scratch, { id:a.id, agent:"antigravity", config:a.config, sessionId:sid, resumed:Boolean(a.resumed), cwd, at:a.startedAt });
+    if (a.model) built.model = a.model;
+    const keptReqIds = new Set();
+    for (const item of items) {
+      if (item.event.type === "PLANNER_RESPONSE") {
+        if (Number.isInteger(item.stepIndex) && item.stepIndex >= 0) used.add(item.stepIndex);
+        if (item.requestId) keptReqIds.add(item.requestId);
+      } else if (item.requestId && !keptReqIds.has(item.requestId)) {
+        continue;
+      }
+      Tokens.observe(scratch, built, item.event, { at:item.at });
+    }
+    Tokens.finish(scratch, built, rawEnd);
+    if (!built.requests.length) return a;
+    changed = true;
+    const next = {
+      ...a,
+      sessionId:sid,
+      requests:built.requests,
+      events:built.events,
+      reads:built.reads,
+      totals:built.totals,
+      source:built.source,
+      complete:true,
+      firstSeen:true,
+      firstMissing:false,
+      endedAt:a.endedAt || rawEnd,
+      ...(built.model ? { model:built.model } : {}),
+    };
+    delete next.results;
+    delete next.reported;
+    return next;
+  });
+  if (!changed) return null;
+  const baseline = Tokens.isAggregateRef(evidence.startup?.baseline) ? null : evidence.startup?.baseline || null;
+  const updated = {
+    ...evidence,
+    attempts,
+    readsVersion:Tokens.READS_VERSION,
+    startup:{ ...evidence.startup, baseline },
+    backfilled:{ ...(evidence.backfilled || {}), source:"Antigravity transcript", usage:true, at:Date.now() },
+  };
+  return Tokens.recompare(updated);
 }
 
 // A Work done in Claude's own app (Claude desktop, or Claude Code in a terminal) is read into its line from the conversation's transcript,
@@ -161,4 +305,4 @@ function fromRollout({ workId, lines, since, until, via = "Codex desktop", threa
   return a.requests.length ? e : null;
 }
 
-module.exports = { sections, evidenceFor, withReads, withTotals, withUsage, labelTime, fromTranscript, fromRollout };
+module.exports = { sections, evidenceFor, withReads, withTotals, withUsage, antigravityTranscriptEvents, withAntigravityTranscript, labelTime, fromTranscript, fromRollout };

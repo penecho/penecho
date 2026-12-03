@@ -172,7 +172,7 @@ test("home and line composers hide output buttons inside + and show only an acti
 
   ctx.ACT["cmp-plus"](form.querySelector(".cmp-plus"));
   assert.deepEqual(Array.from(plusMenu.filter(i => !i.sep), i => i.label), [
-    "Add images or files", "Add new canvas", "Diagram", "Explorer", "Slides", "Note card", "MeetCue",
+    "Add images or files", "Add new canvas", "Diagram", "Explorer", "Slides", "Note card", "UI Design", "MeetCue",
   ]);
 
   plusMenu.find(i => i.label === "Diagram").fn();
@@ -183,4 +183,48 @@ test("home and line composers hide output buttons inside + and show only an acti
   ctx.ACT["make-chip"](form.querySelector(".cmp-chip"));
   assert.equal(chips.hidden, true, "clearing the active choice hides the chip container again");
   assert.deepEqual([...form.querySelectorAll(".cmp-chip")], []);
+});
+
+test("penecho.ai offers no Slides: not in +, not as a choice again, and an old Slides Ask only shows its tag", () => {
+  const vm = require("node:vm");
+  const { window, document } = require("./helpers/dom.js").parseHTML("<html><body></body></html>");
+  let plusMenu = null;
+  const ctx = vm.createContext({
+    window, document, console, setTimeout, clearTimeout, addEventListener: () => {},
+    ICONS: {}, ACT: {}, S: { comp: {}, cur: "p1", route: { view: "line", line: "l1" } },
+    HOSTED: { key: "p1", read: false }, EMBED: false,
+    $: (s, r = document) => r.querySelector(s),
+    $$: (s, r = document) => [...r.querySelectorAll(s)],
+    esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])),
+    ic: name => `<svg data-ic="${name}"></svg>`,
+    can: () => true,
+    project: () => ({ id: "p1", lines: [] }),
+    detectPath: () => ({ kind: "line", stay: true }),
+    boxTarget: () => null,
+    branchPicker: () => "",
+    openMenu: (_el, items) => { plusMenu = items; },
+    closeMenu: () => {},
+    getComputedStyle: () => ({ lineHeight: "22", paddingTop: "0", paddingBottom: "0", paddingRight: "0" }),
+    navigator: { platform: "MacIntel", userAgent: "Mac" },
+  });
+  for (const file of ["composer.js", "make.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/lines", file), "utf8"), ctx);
+  }
+  document.body.innerHTML = ctx.composerHTML("line-box", { placeholder: "Add to this line.", preview: true, on: "step", topic: "l1" });
+  const form = document.querySelector(".composer");
+  ctx.syncComposer(form);
+  ctx.ACT["cmp-plus"](form.querySelector(".cmp-plus"));
+  assert.deepEqual(Array.from(plusMenu.filter(i => !i.sep), i => i.label), [
+    "Add images or files", "Add new canvas", "Diagram", "Explorer", "Note card", "UI Design", "MeetCue",
+  ]);
+  ctx.chooseMake(form, "slides");
+  assert.deepEqual([...form.querySelectorAll(".cmp-chip")], [], "Slides cannot be chosen another way either");
+  ctx.chooseMake(form, "explorer");
+  assert.match(form.innerHTML, /Add notes or a picture/, "the Explorer does not promise to read a PDF");
+  assert.doesNotMatch(form.innerHTML, /PDF/);
+  const tagOf = make => vm.runInContext(`makeTagHTML(${JSON.stringify({ make })})`, ctx);
+  const tag = tagOf({ kind: "slides", sub: "investor" });
+  assert.match(tag, /^<span class="lp-make-tag">/, "an Ask made with Slides on a computer still says so");
+  assert.doesNotMatch(tag, /make-again/);
+  assert.match(tagOf({ kind: "diagram", sub: "auto" }), /data-act="make-again"/);
 });

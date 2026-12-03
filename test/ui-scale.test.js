@@ -300,7 +300,7 @@ test("Branch menu in composer stays inside the zoomed viewport", async () => {
       homeBox:() => ({}), boxTarget:() => ({ main:true }),
       api:async () => ({ branches:[] }), pathFor:() => "/p", folderBranch:() => "main",
       latestBranch:() => "main", lineState:() => "done",
-      ageWords:() => "", chooseTarget() {},
+      ageWords:() => "", chooseTarget() {}, targetProject:p => p, folderChoicesHTML:() => "",
     });
     vm.runInContext(core, ctx, { filename:"public/lines/core.js" });
     vm.runInContext(compSrc.slice(branchStart, branchEnd), ctx, { filename:"openBranchMenu" });

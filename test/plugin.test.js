@@ -784,6 +784,8 @@ test("widget host keeps generated HTML in an opaque inner frame and snapshots it
   assert.match(host, /penecho-widget-activate"[\s\S]*?pointerId:event\.pointerId[\s\S]*?pointerType:event\.pointerType[\s\S]*?localX:Number\(event\.clientX\)[\s\S]*?localY:Number\(event\.clientY\)/);
   assert.match(host, /if \(tapped\) parent\.postMessage\(\{[\s\S]*?penecho-widget-activate[\s\S]*?localX:press\.clientX[\s\S]*?localY:press\.clientY[\s\S]*?\}, "\*"\)[\s\S]*?pointerMessage\(TOUCH_END/);
   assert.match(host, /validActivateMessage\(message\)[\s\S]*?localX:message\.localX[\s\S]*?localY:message\.localY[\s\S]*?parentOrigin/);
+  assert.match(host, /if \(!widgetState\.interactive \|\| event\.isTrusted === false\) return[\s\S]*?parent\.postMessage\(\{ type:"penecho-widget-press" \}, "\*"\)/);
+  assert.match(host, /message\.type === "penecho-widget-press" && widgetState\.interactive\) parent\.postMessage\(\{ type:message\.type \}, parentOrigin\)/);
   assert.match(host, /press\.pointerType === "touch" && \(moved \|\| touchCount\(\) >= 2\)[\s\S]*?press\.navigation = true/);
   assert.doesNotMatch(host, /pointerMessage\(TOUCH_MOVE|const TOUCH_MOVE/);
   assert.doesNotMatch(host, /penecho-widget-copy-source|copySourceText|updateCopySourceScale|MAX_COPY_TEXT_LENGTH/);
@@ -1036,6 +1038,13 @@ test("widget iframe preserves native navigation while forwarding only focus and 
     { pointerId:tap.messages[1].pointerId, pointerType:tap.messages[1].pointerType, localX:tap.messages[1].localX, localY:tap.messages[1].localY },
     { pointerId:3, pointerType:"touch", localX:100, localY:100 }
   );
+
+  const interactive = widgetRuntimeHarness();
+  interactive.respond({ type:"penecho-widget-state", selected:false, active:true, interactive:true, scaleX:1, scaleY:1 });
+  interactive.pointer("pointerdown", { pointerType:"mouse", isTrusted:true });
+  assert.deepEqual(interactive.messages.map((message) => message.type), ["penecho-widget-press"], "native Hand presses reach the Canvas without stealing the interaction");
+  interactive.pointer("pointerdown", { pointerType:"mouse", isTrusted:false });
+  assert.equal(interactive.messages.filter((message) => message.type === "penecho-widget-press").length, 1, "authored scripts cannot raise their own Widget");
 
   const middle = widgetRuntimeHarness();
   middle.pointer("pointerdown", { pointerType:"mouse", button:1 });

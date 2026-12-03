@@ -9,7 +9,7 @@ const { test, after } = require("node:test");
 const F = require("../src/server/project-lines/format.js");
 const { createAgents } = require("../src/server/project-lines/agents.js");
 const { createProjectLines } = require("../src/server/project-lines/http.js");
-const { parseReview, scoreOf, reviewAsk, reviewPrompt, runReviewCommand } = require("../src/server/project-lines/orch-review.js");
+const { parseReview, scoreOf, reviewAsk, reviewPrompt, runReviewCommand, REVIEW_WAIT_MS, REVIEW_EXTEND_MS } = require("../src/server/project-lines/orch-review.js");
 const LINE_STATUS = require("../public/lines/line-status.js");
 
 const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "penecho-orch-review-test-")));
@@ -50,6 +50,7 @@ function setup() {
   return { lines, service, orchestrator, project, fast, other, directory };
 }
 const lineDoc = (service, project, slug) => F.parseLine(service.readDoc(project, slug));
+const lineOfState = (service, project, slug) => { const state = service.stateOf(project); return [...state.lines, ...(state.backlog || []), ...(state.landed || [])].find(l => l.id === slug); };
 const stationOf = (service, project, slug) => {
   const state = service.stateOf(project), line = [...state.lines, ...(state.backlog || []), ...(state.landed || [])].find(l => l.id === slug);
   return line.stations.findLast(s => s.kind === "work");
@@ -127,7 +128,12 @@ test("sync brings prices and ratings from penecho.ai, and never replaces a price
   service.presets.add({ agent:"fake", name:"Fake mine", model:"mine-1" });
   const asked = [];
   const files = {
-    "/leaderboard.json":{ tables:{ all:{ ranked:[{ agent:"other", model:"model-b", effort:"", rating:4.5, rated:8 }, { agent:"fake", model:"model-a", effort:"", rating:2.4, rated:5 }], collecting:[] },
+    "/leaderboard.json":{ tables:{ all:{ ranked:[
+      { agent:"other", model:"model-b", effort:"", rating:4.5, rated:8 },
+      { agent:"fake", model:"model-a", effort:"", rating:2.4, rated:5 },
+      { agent:"fake", model:"prelim-model", effort:"high", rating:5.0, rated:4, preliminary:true },
+      { agent:"fake", model:"light-model", effort:"high", rating:4.8, rated:12, lightOnly:true },
+    ], collecting:[{ agent:"fake", model:"collecting-model", effort:"high", rating:4.9, rated:2 }] },
       code:{ ranked:[{ agent:"fake", model:"model-a", effort:"", rating:3, rated:1 }] } } },
     // penecho.ai lists every model, spelled its own way: only the models used here are taken, under their name here.
     "/model-prices.json":{ models:[{ model:"mine-1", input:9, output:9 }, { model:"vendor/Model.A", input:3, output:15, cached:0.3 }, { model:"bad", input:-1, output:2 }, { model:"never-used-here", input:1, output:1 }] },
@@ -150,7 +156,17 @@ test("sync brings prices and ratings from penecho.ai, and never replaces a price
   // An agent with no record of its own starts at its penecho.ai rating (2-4.5), not at an imagined 4.
   assert.equal(orchestrator.reviews.cloudStart("other", "model-b", "", "code"), 4.5);
   assert.equal(orchestrator.reviews.cloudStart("fake", "model-a", "", "code"), 2.4, "one rating of a kind is too few: all kinds count");
+  assert.equal(orchestrator.reviews.cloudStart("fake", "prelim-model", "high", "code"), null, "Method 5.0 excludes Preliminary Cloud rows from routing priors");
+  assert.equal(orchestrator.reviews.cloudStart("fake", "light-model", "high", "code"), null, "Method 5.0 excludes Light-only Cloud rows from routing priors");
+  assert.equal(orchestrator.reviews.cloudStart("fake", "collecting-model", "high", "code"), null, "Method 5.0 excludes collecting rows from routing priors");
   assert.equal(orchestrator.reviews.cloudStart("fake", "unknown", "", ""), null);
+  // A stripped Leaderboard (no reporter counts, only the visible threshold) still brings its ratings.
+  files["/leaderboard.json"] = { thresholds:{ defaultVisible:20 }, tables:{ all:{ ranked:[{ agent:"other", model:"model-b", effort:"", rating:4.2, rated:8 }] } } };
+  const stripped = await orchestrator.sync();
+  assert.equal(stripped.missed.includes("ratings"), false, "a board without reporter counts still brings ratings");
+  assert.equal(stripped.sync.ratings, 1);
+  assert.equal(orchestrator.reviews.cloudStart("other", "model-b", "", "code"), 4.2);
+  assert.equal(orchestrator.reviews.cloudStart("fake", "model-a", "", "code"), null, "only what the board listed is kept");
   // The prices file missing on penecho.ai still syncs the ratings; penecho.ai down says so.
   delete files["/model-prices.json"];
   assert.equal((await orchestrator.sync()).sync.prices, 0);
@@ -158,7 +174,7 @@ test("sync brings prices and ratings from penecho.ai, and never replaces a price
   files["/leaderboard.json"] = { available:false, tables:{ all:{ ranked:[], collecting:[] } } };
   files["/model-prices.json"] = { models:[{ model:"vendor/Model.A", input:5, output:15 }] };
   await orchestrator.sync();
-  assert.equal(orchestrator.reviews.cloudStart("other", "model-b", "", "code"), 4.5, "unavailable Leaderboard keeps last good starting ratings");
+  assert.equal(orchestrator.reviews.cloudStart("other", "model-b", "", "code"), 4.2, "unavailable Leaderboard keeps last good starting ratings");
   assert.equal(orchestrator.prices().find(p => p.model === "model-a").input, 5, "prices still update");
   // No Leaderboard at all: the prices are still taken, and the ratings are named as not synced.
   delete files["/leaderboard.json"];
@@ -200,6 +216,10 @@ test("a finished orchestrator job is reviewed by another agent, and the review r
   }
   assert.equal(summaryPending.shown, "working");
   assert.equal(summaryPending.stations.find(s => s.reviewing)?.reviewing, true);
+
+  // The Line's own Markdown says the review step is not yet done while it runs.
+  const pendingDoc = F.parseLine(service.readDoc(project, job.line));
+  assert.equal(pendingDoc.steps.find(s => s.kind === "orch-review").done, false);
 
   const reviewed = await until(() => stationOf(service, project, job.line).review, "the review card");
   const settledLine = service.stateOf(project).lines.find(l => l.id === job.line);
@@ -275,6 +295,84 @@ test("what the reviewer does is kept as steps of the review, the way a Work's st
   assert.equal(done.reviews[step], undefined, "nothing is said to be happening once it ends");
   assert.ok(done.rows.filter(r => r.step === work.id).length, "the Work keeps its own steps");
   assert.ok(!done.rows.some(r => r.step === work.id && r.id?.startsWith(step)));
+});
+
+test("a review counts the tokens its reviewer used, shows them on its card, and adds them to the project's totals", async t => {
+  const { lines, service, orchestrator, project, fast } = setup();
+  t.after(() => lines.close());
+  const real = service.agents.command;
+  service.agents.command = (id, o) => ({ ...real(id, o), ...(id === "other" ? { json:true } : {}) });
+  const say = o => JSON.stringify(o);
+  orchestrator.reviews.use({ shortMinutes:0, run:async (command, prompt, opts) => {
+    opts.onLine(say({ type:"assistant", message:{ id:"m1", model:"claude-opus-5-5", content:[{ type:"tool_use", id:"t1", name:"Read", input:{ file_path:"a.js" } }],
+      usage:{ input_tokens:1200, cache_read_input_tokens:30000, cache_creation_input_tokens:500, output_tokens:80 } } }));
+    opts.onLine(say({ type:"assistant", message:{ id:"m2", model:"claude-opus-5-5", content:[{ type:"text", text:JSON.stringify(FORM) }],
+      usage:{ input_tokens:300, cache_read_input_tokens:31000, cache_creation_input_tokens:0, output_tokens:900 } } }));
+    return JSON.stringify(FORM);
+  } });
+  const job = await orchestrator.start(project, { goal:"Hide Topics", preset:fast.id });
+  const review = (await until(() => stationOf(service, project, job.line).review, "the review card"));
+  const work = stationOf(service, project, job.line);
+  // Anthropic input leaves out the cache, so the total in is new + cache reads + cache writes.
+  assert.deepEqual(review.tokens, { inputTokens:63000, outputTokens:980, cacheReadInputTokens:61000, cacheWriteInputTokens:500 });
+  const saved = JSON.parse(fs.readFileSync(path.join(project.docsPath, "works", job.line, `${work.id}--review.tokens.json`), "utf8"));
+  assert.equal(saved.attempts.length, 1);
+  assert.equal(saved.startup.status, "review", "a review is never counted as a fresh start");
+  const totals = service.stateOf(project).tokens;
+  assert.equal(totals.inputTokens, 63000, "the project's totals count the review");
+  assert.equal(totals.outputTokens, 980);
+  const record = totals.records.find(r => r.stepId === `${work.id}--review`);
+  assert.equal(record?.label, `Review of ${work.label}`);
+  // A review is shown as a review, never as a Work that "could not be resumed".
+  assert.equal(record.startup.status, "review");
+  // The review's own station carries its counts and evidence, so the Line's totals and its token details include it.
+  const line = lineOfState(service, project, job.line), rv = line.stations.find(s => s.id === `${work.id}--review`);
+  assert.equal(rv.tokens.inputTokens, 63000);
+  assert.equal(rv.tokens.startup.status, "review");
+  assert.equal(rv.tokenEvidencePath, `works/${job.line}/${work.id}--review.tokens.json`);
+  assert.equal(line.tokens.inputTokens, 63000 + (work.tokens?.inputTokens || 0));
+  assert.equal(line.tokens.tasks, line.stations.filter(s => s.tokens?.taskMode === "new").length, "a review is not counted as a fresh start");
+  // A Work's details file keeps it too, so another PenEcho sees the same card.
+  const detail = F.parseOrchReviewDetail(fs.readFileSync(path.join(project.docsPath, "works", job.line, `${work.id}--review.md`), "utf8"));
+  assert.equal(detail.review.tokens.outputTokens, 980);
+});
+
+test("a stopped review keeps what it used, and continuing it adds the rest", async t => {
+  const { lines, service, orchestrator, project, fast } = setup();
+  t.after(() => lines.close());
+  const real = service.agents.command;
+  service.agents.command = (id, o) => ({ ...real(id, o), ...(id === "other" ? { json:true } : {}) });
+  const say = o => JSON.stringify(o);
+  const usage = (id, input, read, out) => say({ type:"assistant", message:{ id, model:"claude-opus-5-5", content:[{ type:"text", text:"checking" }],
+    usage:{ input_tokens:input, cache_read_input_tokens:read, cache_creation_input_tokens:0, output_tokens:out } } });
+  let runs = 0;
+  orchestrator.reviews.use({ shortMinutes:0, run:async (command, prompt, opts) => {
+    runs += 1;
+    opts.onLine(say({ type:"system", subtype:"init", session_id:"rv-sess-1" }));
+    opts.onLine(usage(`m1-${runs}`, 1000, 20000, 100));
+    throw Object.assign(new Error("Temporary disconnect"), { code:"AGENT_FAILED" });
+  } });
+  const job = await orchestrator.start(project, { goal:"Hide Topics", preset:fast.id });
+  const stopped = await until(() => stationOf(service, project, job.line).reviewStopped, "the review stopped");
+  // A failed run is tried once more; each run's usage counts.
+  assert.equal(runs, 2);
+  assert.deepEqual(stopped.tokens, { inputTokens:42000, outputTokens:200, cacheReadInputTokens:40000, cacheWriteInputTokens:0 });
+  const work = stationOf(service, project, job.line), step = `${work.id}--review`;
+  assert.equal(service.stateOf(project).tokens.records.find(r => r.stepId === step)?.inputTokens, 42000);
+
+  orchestrator.reviews.use({ shortMinutes:0, run:async (command, prompt, opts) => {
+    opts.onLine(usage("m2", 500, 22000, 900));
+    return JSON.stringify(FORM);
+  } });
+  orchestrator.continueReview(project, { line:job.line, work:work.id });
+  const review = await until(() => { const st = stationOf(service, project, job.line); return !st.reviewing && st.review?.tokens ? st.review : null; }, "the continued review");
+  assert.deepEqual(review.tokens, { inputTokens:64500, outputTokens:1100, cacheReadInputTokens:62000, cacheWriteInputTokens:0 });
+  const saved = JSON.parse(fs.readFileSync(path.join(project.docsPath, "works", job.line, `${step}.tokens.json`), "utf8"));
+  assert.equal(saved.attempts.length, 3);
+  const record = service.stateOf(project).tokens.records.find(r => r.stepId === step);
+  assert.equal(record.inputTokens, 64500);
+  assert.equal(record.outputTokens, 1100);
+  assert.equal(record.startup.status, "review", "a continued review is still a review, not a Work that could not be resumed");
 });
 
 test("a reviewer that prints plain words shows them as one reply, and a second try says why", async t => {
@@ -1659,4 +1757,281 @@ test("auto-assigned reviewer records configured model & effort when preset uses 
   const detailMd2 = service.store.readText(project, F.detailPath(job2.line, "work-1--review")).text;
   assert.match(detailMd2, /^model: claude-opus-5-5$/m);
   assert.match(detailMd2, /\*\*Reviewer:\*\* Other · claude-opus-5-5 \(Auto reviewer\)/);
+});
+
+test("auto reviewer skips presets excluded from orchestrator, while explicit user selection of an excluded preset still reviews", async t => {
+  const { lines, service, orchestrator, project, fast, other } = setup();
+  t.after(() => lines.close());
+  const backup = service.presets.add({ agent:"other", name:"Other Backup", model:"m-backup", effort:"high" });
+  orchestrator.setSettings({ review:false });
+
+  // Rate `other` higher than `backup` for coding so Auto would normally pick `other`.
+  const seed = async (preset, score) => {
+    const made = await orchestrator.call(project, { do:"create-line", task:"code task", agent:preset.id, kind:"code" });
+    await until(() => lineDoc(service, project, made.line).status === "done", "seed work done");
+    await orchestrator.call(project, { do:"rate", line:made.line, work:made.work, score, note:"ok" });
+  };
+  for (let i = 0; i < 3; i++) await seed(other, 4.9);
+  for (let i = 0; i < 3; i++) await seed(backup, 4.1);
+
+  const fakeWork = { agent:"fake", savedAgentId:fast.id, model:"m-fast" };
+  assert.equal(orchestrator.reviews.pickReviewer(project, fakeWork, "auto").reviewer.id, other.id);
+
+  // Exclude `other` from orchestrator assignments (still visible in pickers).
+  service.presets.update(other.id, { allowDelegation:false });
+
+  // 1. Settings still lists `other` so the user can manually select it as reviewer.
+  assert.ok(orchestrator.settings().reviewers.some(r => r.id === other.id));
+
+  // 2. Auto reviewer skips excluded `other` and picks eligible `backup`.
+  const autoPick = orchestrator.reviews.pickReviewer(project, fakeWork, "auto");
+  assert.equal(autoPick.reviewer.id, backup.id);
+  assert.equal(autoPick.mode, "auto");
+
+  // 3. Explicit user selection of excluded `other` (in settings or per-Work) STILL works.
+  orchestrator.setSettings({ review:true, reviewer:other.id });
+  const settingsPick = orchestrator.reviews.pickReviewer(project, fakeWork);
+  assert.equal(settingsPick.reviewer.id, other.id);
+  assert.equal(settingsPick.mode, "user");
+  const manualPick = orchestrator.reviews.pickReviewer(project, fakeWork, other.id, { manual:true });
+  assert.equal(manualPick.reviewer.id, other.id);
+  assert.equal(manualPick.mode, "user");
+
+  // 4. Exclude `backup` too so NO eligible reviewer remains for fakeWork when reviewer is Auto.
+  service.presets.update(backup.id, { allowDelegation:false });
+  orchestrator.setSettings({ review:true, reviewer:"auto" });
+  assert.equal(orchestrator.reviews.pickReviewer(project, fakeWork, "auto"), null);
+
+  // 5. Fallback to Auto when the user-selected reviewer did the work itself also excludes opted-out presets.
+  orchestrator.setSettings({ review:true, reviewer:fast.id });
+  assert.equal(orchestrator.reviews.pickReviewer(project, fakeWork), null);
+
+  // 6. Automatic post-job review does NOT run when every other preset is excluded, while explicit manual review with excluded preset succeeds.
+  let ran = 0;
+  orchestrator.reviews.use({
+    shortMinutes:0,
+    run:async () => {
+      ran += 1;
+      return JSON.stringify({ verdict:"ready", outcome:5, verification:null, safety:null, requirements:[{ text:"Check", state:"done" }], findings:[], note:"Done." });
+    },
+  });
+  orchestrator.setSettings({ review:true, reviewer:"auto" });
+  const job = await orchestrator.start(project, { goal:"Check excluded auto-review", preset:fast.id });
+  await until(() => lineDoc(service, project, job.line).status === "done", "job finished");
+  await wait(150);
+  assert.equal(ran, 0, "auto-review must not pick an excluded preset");
+  const work = stationOf(service, project, job.line);
+  assert.equal(work.review, undefined);
+
+  // Manual request with reviewer:"auto" fails with NO_REVIEWER, while explicit reviewer:other.id succeeds.
+  assert.throws(() => orchestrator.requestReview(project, { line:job.line, work:work.id, reviewer:"auto" }), { code:"NO_REVIEWER" });
+  const explicit = orchestrator.requestReview(project, { line:job.line, work:work.id, reviewer:other.id });
+  assert.equal(explicit.reviewPending.presetId, other.id);
+  assert.equal(explicit.reviewPending.mode, "user");
+  const doneRev = await until(() => stationOf(service, project, job.line).review, "explicit excluded reviewer done");
+  assert.equal(doneRev.by, other.name);
+  assert.equal(doneRev.mode, "user");
+  assert.equal(ran, 1);
+
+  // 7. Removing all `other` presets while `fast` stays saved does not let Auto pick unpinned auto:other.
+  service.presets.remove(other.id);
+  service.presets.remove(backup.id);
+  assert.equal(orchestrator.reviews.pickReviewer(project, fakeWork, "auto"), null);
+});
+
+test("runReviewCommand uses a dynamic 15-minute timeout that extends by 5 minutes while the reviewer keeps responding", async t => {
+  assert.equal(REVIEW_WAIT_MS, 15 * 60 * 1000);
+  assert.equal(REVIEW_EXTEND_MS, 5 * 60 * 1000);
+
+  // Orchestrator review passes the 15 min initial wait and 5 min extension step to runReviewCommand.
+  const { lines, service, orchestrator, project, fast } = setup();
+  t.after(() => lines.close());
+  let passedOpts = null;
+  orchestrator.reviews.use({
+    shortMinutes:0,
+    run:async (_cmd, _prompt, opts) => {
+      passedOpts = opts;
+      return JSON.stringify({ verdict:"ready", outcome:5, verification:null, safety:null, requirements:[{ text:"Check", state:"done" }], findings:[], note:"Done." });
+    },
+  });
+  const job = await orchestrator.start(project, { goal:"Dynamic timeout check", preset:fast.id });
+  await until(() => stationOf(service, project, job.line)?.review, "review finished");
+  assert.equal(passedOpts.waitMs, REVIEW_WAIT_MS);
+  assert.equal(passedOpts.extendMs, REVIEW_EXTEND_MS);
+
+  const { EventEmitter } = require("node:events");
+  const { PassThrough } = require("node:stream");
+  const makeFakeSpawn = drive => () => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    child.killed = false;
+    child.kill = () => { child.killed = true; };
+    const timers = [];
+    const at = (ms, fn) => {
+      const id = setTimeout(() => { if (!child.killed) fn(); }, ms);
+      timers.push(id);
+    };
+    child.on("cleanup", () => timers.forEach(clearTimeout));
+    const origKill = child.kill;
+    child.kill = () => { origKill(); timers.forEach(clearTimeout); };
+    drive(child, at);
+    return child;
+  };
+  const finalJson = JSON.stringify({ verdict:"ready", outcome:5, verification:5, safety:5, requirements:[{ text:"Check", state:"done" }], findings:[], note:"Finished after extensions." });
+
+  // 1. Responding during the tail of waitMs and each subsequent extendMs window extends repeatedly until completion.
+  const activeStart = Date.now();
+  const activeOut = await runReviewCommand(
+    { command:"fake", args:[], json:true },
+    "Review",
+    {
+      cwd:temp,
+      waitMs:180,
+      extendMs:80,
+      spawnFn:makeFakeSpawn((child, at) => {
+        at(130, () => child.stdout.write(`${JSON.stringify({ type:"assistant", message:{ content:[{ type:"text", text:"step 1" }] } })}\n`));
+        at(210, () => child.stdout.write(`${JSON.stringify({ type:"assistant", message:{ content:[{ type:"text", text:"step 2" }] } })}\n`));
+        at(290, () => child.stdout.write(`${JSON.stringify({ type:"assistant", message:{ content:[{ type:"text", text:"step 3" }] } })}\n`));
+        at(350, () => {
+          child.stdout.write(`${JSON.stringify({ type:"assistant", message:{ content:[{ type:"text", text:finalJson }] } })}\n`);
+          child.emit("close", 0);
+        });
+      }),
+    }
+  );
+  assert.ok(Date.now() - activeStart >= 320, "survived across initial waitMs + multiple extendMs windows");
+  assert.equal(parseReview(activeOut).note, "Finished after extensions.");
+
+  // 2. Emitting only an early init line then hanging does NOT extend at waitMs.
+  const hungEarlyStart = Date.now();
+  await assert.rejects(
+    runReviewCommand(
+      { command:"fake", args:[], json:true },
+      "Review",
+      {
+        cwd:temp,
+        waitMs:180,
+        extendMs:120,
+        spawnFn:makeFakeSpawn((child, at) => {
+          at(10, () => child.stdout.write(`${JSON.stringify({ type:"system", subtype:"init", session_id:"s1" })}\n`));
+          // stderr noise alone must not extend a silent review.
+          at(150, () => child.stderr.write("retrying...\n"));
+        }),
+      }
+    ),
+    { code:"TIMEOUT", status:504 }
+  );
+  const hungEarlyElapsed = Date.now() - hungEarlyStart;
+  assert.ok(hungEarlyElapsed < 270, `hung early process should time out at waitMs (~180ms) without extending, got ${hungEarlyElapsed}ms`);
+
+  // 3. Extending once then going silent for a full extendMs window times out after that extension.
+  const stalledLaterStart = Date.now();
+  await assert.rejects(
+    runReviewCommand(
+      { command:"fake", args:[], json:true },
+      "Review",
+      {
+        cwd:temp,
+        waitMs:150,
+        extendMs:70,
+        spawnFn:makeFakeSpawn((child, at) => {
+          at(110, () => child.stdout.write(`${JSON.stringify({ type:"assistant", message:{ content:[{ type:"text", text:"still working" }] } })}\n`));
+          // Then silent through the 70ms extension window.
+        }),
+      }
+    ),
+    { code:"TIMEOUT", status:504 }
+  );
+  const stalledElapsed = Date.now() - stalledLaterStart;
+  assert.ok(stalledElapsed >= 205 && stalledElapsed < 320, `expected timeout after one extension (~220ms), got ${stalledElapsed}ms`);
+
+  // 4. Pi RPC streaming noise frames (message_update) count as live responses so long streaming turns still extend.
+  const piSeen = [];
+  const piOut = await runReviewCommand(
+    { command:"fake", args:[], input:"pi-rpc", dialect:"pi" },
+    "Review",
+    {
+      cwd:temp,
+      waitMs:150,
+      extendMs:70,
+      onLine:line => piSeen.push(line),
+      spawnFn:makeFakeSpawn((child, at) => {
+        at(115, () => child.stdout.write(`${JSON.stringify({ type:"message_update", assistantMessageEvent:{ type:"thinking_delta", delta:"..." } })}\n`));
+        at(185, () => child.stdout.write(`${JSON.stringify({ type:"message_update", assistantMessageEvent:{ type:"text_delta", delta:"..." } })}\n`));
+        at(235, () => {
+          child.stdout.write(`${JSON.stringify({ type:"message_end", message:{ role:"assistant", stopReason:"end_turn", content:[{ type:"text", text:finalJson }] } })}\n`);
+          child.stdout.write(`${JSON.stringify({ type:"agent_end", isTerminal:true, yielded:true })}\n`);
+          child.emit("close", 0);
+        });
+      }),
+    }
+  );
+  assert.equal(parseReview(piOut).note, "Finished after extensions.");
+  assert.equal(piSeen.some(l => l.includes('"message_update"')), false, "pi-rpc noise frames stay filtered from onLine");
+
+  // 5. extendMs: 0 enforces a strict fixed waitMs deadline even when stdout is active.
+  await assert.rejects(
+    runReviewCommand(
+      { command:"fake", args:[], json:true },
+      "Review",
+      {
+        cwd:temp,
+        waitMs:120,
+        extendMs:0,
+        spawnFn:makeFakeSpawn((child, at) => {
+          at(40, () => child.stdout.write(`${JSON.stringify({ type:"assistant", message:{ content:[{ type:"text", text:"working" }] } })}\n`));
+          at(90, () => child.stdout.write(`${JSON.stringify({ type:"assistant", message:{ content:[{ type:"text", text:"still working" }] } })}\n`));
+          at(180, () => {
+            child.stdout.write(`${JSON.stringify({ type:"assistant", message:{ content:[{ type:"text", text:finalJson }] } })}\n`);
+            child.emit("close", 0);
+          });
+        }),
+      }
+    ),
+    { code:"TIMEOUT", status:504 }
+  );
+});
+
+test("manual reviews persist recentReviewers in MRU order, allow same-agent different-model presets, ignore auto, and prune removed presets", async t => {
+  const { lines, service, orchestrator, project, fast, other } = setup();
+  t.after(() => lines.close());
+  const fastAlt = service.presets.add({ agent:"fake", name:"Fake model B", model:"model-b" });
+  const fastA = service.presets.add({ agent:"fake", name:"Fake model A", model:"model-a" });
+  assert.deepEqual(orchestrator.settings().recentReviewers, []);
+
+  // Create a finished Work done by Other so both fake presets can review it.
+  const created = await service.request(project, { text:"Build feature", preset:other.id });
+  await until(() => lineDoc(service, project, created.slug).status === "done", "work done");
+  const st = stationOf(service, project, created.slug);
+  orchestrator.reviews.use({ run:async () => JSON.stringify({ verdict:"ready", outcome:5, verification:null, safety:null, requirements:[{ text:"Build feature", state:"done" }], findings:[], note:"Looks good." }) });
+
+  // 1. Review with fastA -> recentReviewers = [fastA.id]
+  const r1 = orchestrator.requestReview(project, { line:created.slug, work:st.id, reviewer:fastA.id });
+  assert.deepEqual(r1.recentReviewers, [fastA.id]);
+  assert.deepEqual(orchestrator.settings().recentReviewers, [fastA.id]);
+  await until(() => !orchestrator.reviews.isReviewing(project, created.slug, st.id), "review 1 done");
+
+  // 2. Review with fastAlt (same agent "fake", different model "model-b") -> recentReviewers = [fastAlt.id, fastA.id]
+  const r2 = orchestrator.requestReview(project, { line:created.slug, work:st.id, reviewer:fastAlt.id });
+  assert.deepEqual(r2.recentReviewers, [fastAlt.id, fastA.id]);
+  assert.deepEqual(orchestrator.settings().recentReviewers, [fastAlt.id, fastA.id]);
+  await until(() => !orchestrator.reviews.isReviewing(project, created.slug, st.id), "review 2 done");
+
+  // 3. Review with Auto does not overwrite recentReviewers.
+  const rAuto = orchestrator.requestReview(project, { line:created.slug, work:st.id, reviewer:"auto" });
+  assert.deepEqual(rAuto.recentReviewers, [fastAlt.id, fastA.id]);
+  assert.deepEqual(orchestrator.settings().recentReviewers, [fastAlt.id, fastA.id]);
+  await until(() => !orchestrator.reviews.isReviewing(project, created.slug, st.id), "review auto done");
+
+  // 4. Re-using fastA moves it back to the front -> [fastA.id, fastAlt.id]
+  const r3 = orchestrator.requestReview(project, { line:created.slug, work:st.id, reviewer:fastA.id });
+  assert.deepEqual(r3.recentReviewers, [fastA.id, fastAlt.id]);
+  await until(() => !orchestrator.reviews.isReviewing(project, created.slug, st.id), "review 3 done");
+
+  // 5. Removing a preset filters it out of settings().recentReviewers.
+  service.presets.remove(fastA.id);
+  assert.deepEqual(orchestrator.settings().recentReviewers, [fastAlt.id]);
+  assert.ok(fast);
 });

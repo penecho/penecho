@@ -36,14 +36,21 @@ test("score uses only Orchestrator and user ratings, ignores follow-ups, and omi
   const withFollowups = agentIndex([row({ followups:4 })]).tables.all.ranked[0];
   assert.deepEqual(withFollowups, noFollowups, "follow-up count must not change score, interval, or rating");
   assert.equal("followupRate" in noFollowups, false);
-  // Standard bucket: 4 orchestrator scores summing to 18 + 2 user goods (weight 2, value 4.5) = 36 / 8 = 4.5.
-  // Conservative prior = min(4.5, 4.0) = 4.0, priorWeight = 8:
-  //   Standard = (36 + 8*4.0) / 16 = 4.25; Heavy = (8*4.0 + 2*4.5) / 10 = 4.10;
-  //   Composite (0.7*S + 0.3*H) = 4.205 -> 4.21, score = 100 * (4.205 - 1) / 4 = 80.1.
-  assert.equal(noFollowups.rating, 4.21);
-  assert.equal(noFollowups.score, 80.1);
+  // Method 5.0 Standard bucket: 4 combined scores summing to 18 + 2 unreviewed user goods (weight 1, value 4.5) = 27 / 6 = 4.5.
+  // Conservative prior = min(4.5, 4.0) = 4.0, priorWeights = { light:6, standard:6, heavy:4 }:
+  //   Standard = (27 + 6*4.0) / 12 = 4.25;
+  //   Heavy = 4.0 + 0.16 * (3 / (3 + 4)) = 4.0686;
+  //   Composite (0.7*S + 0.3*H) = 4.1956 -> 4.20, score = 100 * (4.1956 - 1) / 4 = 79.9.
+  assert.equal(noFollowups.rating, 4.2);
+  assert.equal(noFollowups.score, 79.9);
   assert.equal(noFollowups.provenScope, "standard");
   assert.equal(noFollowups.lightOnly, false);
+
+  // Method 5.0 requires >= 3 rated Works and explicit effort before moving out of collecting.
+  const thin = agentIndex([row({ works:5, finished:5, scoreCount:2, scoreSum:10, good:0, bad:0 })]);
+  assert.equal(thin.tables.all.ranked.length, 0, "fewer than 3 rated Works stay in collecting");
+  assert.equal(thin.tables.all.collecting.length, 1);
+  assert.equal(agentIndex([row({ effort:"" }), row({ effort:"default" })]).works, 0, "default effort is excluded from Agent index");
 
   const worse = agentIndex([row({ good:0, bad:3 })]).tables.all.ranked[0];
   assert.ok(worse.score < noFollowups.score);

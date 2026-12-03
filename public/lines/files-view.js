@@ -4,7 +4,7 @@
 // the browser's Back, or the Canvas's way back, opens the viewer again on the same file.
 const FV = { key:'', place:'', hash:'', mtime:0, i:0, opening:0, home:null, scope:null };
 const FV_BACK = 'penecho-files-back';
-const FV_ON_SEL = '.fl-card.fv-on, #panoRows .st-pic.fv-on, .lp-out.fv-on, .line-page-open.fv-on';
+const FV_ON_SEL = '.fl-card.fv-on, #panoRows .st-pic.fv-on, .lp-out.fv-on, .line-page-open.fv-on, .lp-page-preview-btn.fv-on';
 const fvEscape = s => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(s) : String(s));
 const fvShown = () => Boolean(FV.key && $('#lightbox:not([hidden]) > .fv'));
 const fvIsPic = path => /\.(png|jpe?g|gif|webp|svg)$/i.test(path || '');
@@ -52,8 +52,8 @@ async function fvOpenHome(p, key, { line = '', step = '' } = {}) {
 }
 
 function fvStageHTML(p, it) {
-  const pic = it.pic && fvIsPic(it.pic) ? it.pic : '';
-  if (pic) return `<div class="lb-image-viewport fv-view" tabindex="0" role="group" aria-label="${esc(it.title)}"><img src="${esc(assetUrl(p, pic))}" alt="${esc(it.title)}" draggable="false"></div>
+  const picUrl = it.canvas?.libraryThumb || (it.pic && fvIsPic(it.pic) ? assetUrl(p, it.pic) : '');
+  if (picUrl) return `<div class="lb-image-viewport fv-view" tabindex="0" role="group" aria-label="${esc(it.title)}"><img src="${esc(picUrl)}" alt="${esc(it.title)}" draggable="false"></div>
     <div class="fv-zoom lb-image-controls"><button type="button" class="btn sm" data-zoom="out" aria-label="Zoom out">${ic('minus', 16)}</button><output aria-label="Zoom">100%</output><button type="button" class="btn sm" data-zoom="in" aria-label="Zoom in">${ic('plus', 16)}</button><button type="button" class="btn sm" data-zoom="fit">Fit</button></div>`;
   // A page runs where it cannot call anywhere, as it does in its own tab.
   if (it.kind === 'page') return `<iframe class="fv-frame" sandbox="allow-scripts" src="${esc(flPageUrl(p, it))}" title="${esc(it.title)}"></iframe>`;
@@ -127,10 +127,13 @@ function fvCard(key, ctx = {}) {
   if (scope?.kind === 'made') return $(`.made .made-open[data-path="${fvEscape(fvItem(p, key)?.path || key)}"], .made .made-open[data-path="${fvEscape(fvItem(p, key)?.pic || key)}"]`);
   if (scope?.kind === 'pages') {
     const path = fvItem(p, key)?.path || key;
-    const host = scope.container === 'panel'
-      ? (scope.step ? `#lpPanel[data-step="${fvEscape(scope.step)}"] .result-pics ` : '#lpPanel .result-pics ')
-      : (scope.step ? `#lpThread #item-${fvEscape(scope.step)} ` : '#lpThread ');
-    return $(`${host}.line-page-open[data-act="open-page"][data-path="${fvEscape(path)}"]`);
+    const sel = `[data-act="open-page"][data-path="${fvEscape(path)}"]`;
+    if (scope.container === 'panel') {
+      const panel = scope.step ? `#lpPanel[data-step="${fvEscape(scope.step)}"] ` : '#lpPanel ';
+      return $(`${panel}.result-pages ${sel}, ${panel}.result-pics ${sel}`);
+    }
+    const host = scope.step ? `#lpThread #item-${fvEscape(scope.step)} ` : '#lpThread ';
+    return $(`${host}.lp-page-preview-btn${sel}, ${host}.line-page-open${sel}`);
   }
   const card = $(`.fl-card[data-key="${fvEscape(key)}"]`); if (card) return card;
   const stack = flStacked(flShown(p)).find(s => s.items?.some(x => x.key === key));
@@ -215,7 +218,15 @@ ACT['home-picture'] = el => fvOpenHome(project(), el.dataset.path, el.dataset);
 ACT['fv-close'] = () => fvClose();
 ACT['fv-step'] = el => fvStep(+el.dataset.d);
 ACT['fv-go'] = el => { const p = project(), it = fvItem(p, el.dataset.key); if (it) fvPaint(p, it); };
-ACT['fv-canvas'] = () => { const { p, it } = fvNow(); if (it?.canvas) openCanvasPage(canvasUrl(p, { source:it.source, doc:it.canvas.topic ? `lines/${it.canvas.topic}.md` : '', title:it.title }), $('#lightbox .fv-view img')); };
+ACT['fv-canvas'] = () => {
+  const { p, it } = fvNow();
+  if (it?.canvas?.libraryHref) {
+    if (typeof HOSTED !== 'undefined' && HOSTED && typeof hostedGo === 'function') hostedGo(it.canvas.libraryHref);
+    else location.assign(it.canvas.libraryHref);
+    return;
+  }
+  if (it?.canvas) openCanvasPage(canvasUrl(p, { source:it.source, doc:it.canvas.topic ? `lines/${it.canvas.topic}.md` : '', title:it.title }), $('#lightbox .fv-view img'));
+};
 ACT['fv-tab'] = () => { const { p, it } = fvNow(); if (it) window.open(flPageUrl(p, it), '_blank', 'noopener'); };
 ACT['fv-doc'] = () => { const { it } = fvNow(); if (it) openDoc(it.path); };
 ACT['fv-copy'] = () => { const { p, it } = fvNow(); if (it) return fvCopy(p, it); };

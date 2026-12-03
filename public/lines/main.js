@@ -17,7 +17,7 @@ function hashToRoute(hash) {
   let parts;
   try { parts = hash.replace(/^#/, '').split('/').map(decodeURIComponent); } catch { return null; }
   const id = parts[0];
-  if (!id || !S.projects.some(p => p.id === id)) return null;
+  if (!id || (!S.projects.some(p => p.id === id) && (HOSTED || id !== 'my-canvases'))) return null;
   const v = parts[1];
   if (!v) return { cur:id, route:{ view:'home' } };
   // A link saved before every click led to one page still opens at the right place.
@@ -33,13 +33,14 @@ function hashToRoute(hash) {
 // Preset agents, Canvas AI and MCP (#agents[/prices|/canvas|/apps], and bare #settings), API providers, Canvas view and General
 // (#settings/canvas, #settings/general) and Archived. Older Settings AI links open Preset agents.
 const OUTSIDE_PAGES = new Set(['#archived', '#agents', '#providers', '#settings', '#setup']);
-const SETTINGS_TABS = new Set(['canvas', 'general']);
+const SETTINGS_TABS = new Set(['canvas', 'shortcuts', 'general']);
 const agentsTabFromHash = hash => ({ '#agents':'agents', '#agents/prices':'prices', '#agents/canvas':'canvas', '#agents/apps':'apps', '#agents/mcp':'apps', '#settings':'agents', '#settings/agents':'agents', '#settings/apps':'apps', '#settings/mcp':'apps' })[hash] || null;
 const settingsTabFromHash = hash => {
   const m = String(hash || '').match(/^#settings\/([^/?#]+)/);
   return m && SETTINGS_TABS.has(m[1]) ? m[1] : null;
 };
 const settingsHash = hash => hash === '#settings' || hash.startsWith('#settings/');
+const startHash = hash => typeof quickStartHash === 'function' && quickStartHash(hash);
 // MeetCue's pages are outside pages too: #meetcue and #meetcue/<meeting> (meetcue.js).
 const outsidePage = hash => OUTSIDE_PAGES.has(hash) || agentsTabFromHash(hash) !== null || settingsHash(hash) || (typeof meetcueHash === 'function' && meetcueHash(hash));
 const parseShelfPage = hash => {
@@ -110,18 +111,24 @@ function go(route, options = {}) {
   setRailGoing(null, { draw:false });
   if (!savedEdit) saveOpenEdit();
   if (typeof recordDocNavigation === 'function') recordDocNavigation(route, { from, back, docBack, keepDocTrail });
-  const wasNewPage = Boolean(S.newPage), wasShelfPage = Boolean(S.shelfPage), wasView = S.route.view;
-  S.newPage = false; S.shelfPage = false;
+  const wasNewPage = Boolean(S.newPage), wasQuickStart = Boolean(S.quickStart), wasShelfPage = Boolean(S.shelfPage), wasView = S.route.view;
+  const qsLaunch = S.qsLaunch;
+  S.qsLaunch = null;
+  S.newPage = false; S.quickStart = false; S.shelfPage = false;
   const rectOf = el => typeof pageRect === 'function' ? pageRect(el) : (el?.getBoundingClientRect?.() || null);
   const prevNode = $('#view > *'), prevRect = prevNode ? rectOf(prevNode) : null, rect = from?.getBoundingClientRect ? rectOf(from) : null;
-  const wasLine = !projectChanged && !wasNewPage && !wasShelfPage && wasView === 'line' ? S.route.line : null;
-  const wasHome = !projectChanged && !wasNewPage && !wasShelfPage && wasView === 'home';
+  const wasLine = !projectChanged && !wasNewPage && !wasQuickStart && !wasShelfPage && wasView === 'line' ? S.route.line : null;
+  const wasHome = !projectChanged && !wasNewPage && !wasQuickStart && !wasShelfPage && wasView === 'home';
   const fromHomeLines = route.view === 'line' && wasHome && fromHomeLinesClick(from, route.line);
   const backToHomeLines = Boolean(back && wasLine && route.view === 'home' && hasHomeLinesOrigin(S.cur, wasLine));
+  const fromQuickStart = Boolean(route.view === 'line' && $('#qsRoot') && qsLaunch && qsLaunch.projectId === S.cur && qsLaunch.line === route.line);
   const interrupted = S.flightSnapshot?.();
   endFlight();
-  // Only clicking a line from All lines on the project homepage (and returning back) animates.
-  const flight = fromHomeLines ? flightToLine(route.line, from, interrupted) : backToHomeLines ? flightToHome(wasLine, interrupted) : null;
+  // Clicking a line from All lines (and returning back), or launching a new line from Quick Start, animates.
+  const flight = fromHomeLines ? flightToLine(route.line, from, interrupted)
+    : backToHomeLines ? flightToHome(wasLine, interrupted)
+    : fromQuickStart && typeof flightFromQuickStart === 'function' ? flightFromQuickStart(route.line)
+    : null;
   const nextHomeLinesOrigin = route.view === 'line'
     ? (fromHomeLines ? { project:S.cur, line:route.line } : restoredHomeLinesOrigin || docBack?.homeLinesOrigin || (wasLine === route.line && hasHomeLinesOrigin(S.cur, route.line) ? { project:S.cur, line:route.line } : null))
     : null;
@@ -129,15 +136,21 @@ function go(route, options = {}) {
   if (typeof closeReviewTreePopover === 'function') closeReviewTreePopover();
   if (typeof walkOnGo === 'function') walkOnGo(route);   // the filtered list a line was opened from (line.js)
   if (S.route.view === 'line' && (route.view !== 'line' || route.line !== S.route.line)) S.panelPopped = false;
+  if (route.view === 'line' && (S.route.view !== 'line' || route.line !== S.route.line)) S.lineFolded = true;
   S.route = route;
   S.homeLinesOrigin = nextHomeLinesOrigin;
   if (typeof setDocRouteProject === 'function') setDocRouteProject(S.cur);
   syncHash(replace, restoredOrigin || docBack?.orchestratorOrigin || null, lineOrigin || docBack?.lineOrigin || null, nextHomeLinesOrigin);
-  render();
-  readOpenedLine();
-  if (typeof recordOpenedLine === 'function') recordOpenedLine();
-  if (wasLine && S.route.view === 'home') showRow(wasLine);
-  if (docBack && typeof restoreDocOriginScroll === 'function') restoreDocOriginScroll(docBack);
+  try {
+    render();
+    readOpenedLine();
+    if (typeof recordOpenedLine === 'function') recordOpenedLine();
+    if (wasLine && S.route.view === 'home') showRow(wasLine);
+    if (docBack && typeof restoreDocOriginScroll === 'function') restoreDocOriginScroll(docBack);
+  } catch (error) {
+    endFlight();
+    throw error;
+  }
   const page = $('#view > *');
   if (flight) { lastFrom = null; flight(); return; }
   // Switching projects, clicking from the sidebar, or opening a line/home outside All lines shows the page directly without zooming out.
@@ -165,7 +178,7 @@ ACT['doc-back'] = () => {
   go(entry.route, { back:true, docBack:entry });
 };
 function syncHash(replace, restoredOrigin, restoredLineOrigin, restoredHomeLinesOrigin) {
-  if (S.newPage || S.shelfPage || S.underSettings) return;
+  if (S.newPage || S.quickStart || S.shelfPage || S.underSettings || S.bootingFirstCanvas || (typeof window !== 'undefined' && window.PenEchoCanvasShell?.active)) return;
   rememberProjectRoute();
   const h = '#' + routeToHash(S.route);
   if (location.hash === h || h === '#') return;
@@ -192,7 +205,7 @@ let outsideShown = {};
 // What #view holds now: a project's page or New project, or '' for anything else. Settings opens over it and leaves it be.
 let viewShows = '';
 function resetViewCache() { viewShows = ''; }
-const viewKey = () => (S.newPage ? 'new' : `${S.cur || ''}#${routeToHash(S.route)}`);
+const viewKey = () => (S.newPage ? 'new' : S.quickStart ? `start:${typeof QS === 'object' ? QS.projectId || '' : ''}` : `${S.cur || ''}#${routeToHash(S.route)}`);
 function render() {
   if (embedRailOnly()) return;
   if (settingsUp()) {
@@ -219,8 +232,9 @@ function render() {
 function renderPage() {
   const p = project(), view = $('#view');
   if (Pano.sheet?.isConnected) homeTop[Pano.owner] = view.scrollTop;
+  if (typeof saveComposerCarets === 'function') saveComposerCarets(view);
   // New pages with a server still running the old code would only show errors.
-  if (S.needsRestart) { view.innerHTML = '<div class="page"><p class="empty-line">Restart PenEcho to finish this update, then reload this page.</p></div>'; return; }
+  if (S.needsRestart) { refreshChrome(); view.innerHTML = '<div class="page"><p class="empty-line">Restart PenEcho to finish this update, then reload this page.</p></div>'; return; }
   if (typeof cloudPageRender === 'function' && cloudPageRender(view)) return;   // Cloud: a project that is only in PenEcho Cloud (cloud.js)
   // MeetCue's pages draw themselves (meetcue.js).
   if (typeof renderMeetcue === 'function' && renderMeetcue(view)) return;
@@ -239,6 +253,7 @@ function renderPage() {
     }
     return;
   }
+  if (typeof renderQuickStart === 'function' && renderQuickStart(view)) return;
   if (!p) {
     document.body.classList.remove('is-full', 'on-line');
     unmountLine(); SHEET?.destroy(); SHEET = null;
@@ -252,12 +267,16 @@ function renderPage() {
   // An old link never strands you: fall back to the nearest thing that still exists.
   if ((r.view === 'doc' || r.view === 'markup') && !fileEntry(p, r.doc) && listsFiles(p)) S.route = { view:'home' };
   if (r.view === 'topics' && p.projectTopics === false) S.route = { view:'home' };
+  if (r.view === 'stats' && ((typeof statsAvailable === 'function' && !statsAvailable(p)) || HOSTED)) {
+    S.route = { view:p.myCanvases && !allLines(p).length ? 'canvases' : 'home' };
+  }
   if (r.view === 'line') {
     const l = lineById(p, r.line);
     if (!l) { S.route = { view:'home' }; S.lineFilter = null; projectPositions.delete(S.cur); }
     else if (r.step && !l.light && !stationById(l, r.step)) S.route = { view:'line', line:r.line };
   }
   if (S.route.view !== 'line') unmountLine();
+  if (S.route.view !== 'line' && S.route.view !== 'orchestrator' && typeof unmountPageBrowser === 'function') unmountPageBrowser();
   if (!VIEWS[S.route.view]) S.route = { view:'home' };
   // Beside a Canvas there is the line, or the start of one.
   if (!embedKeeps(S.route)) S.route = { view:'newline' };
@@ -269,7 +288,7 @@ function renderPage() {
   // My Canvases opens on its Canvases until one of them has become a line.
   if (p.myCanvases && S.route.view === 'home' && !allLines(p).length) S.route = { view:'canvases' };
   syncHash(true);
-  document.body.classList.toggle('on-line', S.route.view === 'line' || S.route.view === 'newline');
+  document.body.classList.toggle('on-line', S.route.view === 'line' || (S.route.view === 'newline' && Boolean(EMBED)));
   hideStopCard();
   const full = FULLSCREEN.has(S.route.view);
   document.body.classList.toggle('is-full', full);
@@ -278,13 +297,20 @@ function renderPage() {
   refreshChrome();
   document.title = `${p.name} · PenEcho Lines`;
   if (S.outline) { unmountLine(); view.innerHTML = outlineHTML(p, S.route); view.scrollTop = 0; return; }
-  const focusOrchGoal = S.route.view === 'orchestrator' && !S.underSettings &&
-    (viewShows !== viewKey() || !$('#orchGoal', view) || document.activeElement?.id === 'orchGoal');
+  const forcedOrchGoal = Boolean(S.focusOrchGoal && S.route.view === 'orchestrator' && !S.underSettings);
+  const focusOrchGoal = forcedOrchGoal || (S.route.view === 'orchestrator' && !S.underSettings &&
+    (viewShows !== viewKey() || !$('#orchGoal', view) || document.activeElement?.id === 'orchGoal'));
+  if (forcedOrchGoal) S.focusOrchGoal = false;
   view.innerHTML = VIEWS[S.route.view](p, S.route);
   view.scrollTop = 0;
   afterRender(p, S.route);
   if (S.route.view === 'line') readLineFiles(p, S.route.line);
-  if (focusOrchGoal) $('#orchGoal', view)?.focus({ preventScroll:true });
+  if (focusOrchGoal) {
+    const scroll = $('#orchScroll', view); if (scroll) scroll.scrollTop = 0;
+    const goal = $('#orchGoal', view);
+    if (typeof focusComposerInput === 'function') focusComposerInput(goal, { preventScroll:true });
+    else goal?.focus({ preventScroll:true });
+  }
   if (S.route.view === 'home') view.scrollTop = homeTop[p.id] || 0;
 }
 // An open line shows its own files; when its words link to any other file of the folder, the folder's list comes a moment later.
@@ -324,8 +350,23 @@ function afterRender(p, r) {
   if (r.view === 'topics' && typeof seeChangedTopics === 'function') seeChangedTopics();
   if (r.view === 'vault') vaultPreview(p);
   if (S.route.view === 'line') mountLine(p, S.route);
+  if (S.route.view === 'orchestrator' && typeof mountPageBrowser === 'function') mountPageBrowser();
   // Beside a Canvas the panel opens with it, and the keys stay with the Canvas: P is still the pen.
-  if (r.view === 'newline' && !EMBED) $('#view .lp-dock .cmp-input')?.focus();
+  if (r.view === 'newline' && !EMBED) {
+    if ($('#qsRoot .qs-composer') && typeof mountQuickStart === 'function') mountQuickStart();
+    else {
+      const qsRoot = $('#qsRoot');
+      if (qsRoot && $('#qsAdd', qsRoot) && typeof qsSyncAddShells === 'function') {
+        qsSyncAddShells(qsRoot);
+        if (typeof QS === 'object' && QS?.addOpen && typeof qsRefreshAddPanel === 'function') {
+          qsRefreshAddPanel($('.composer', qsRoot));
+        }
+      }
+      const ta = $('#view .lp-dock .cmp-input, #view .qs-dock .cmp-input, #view .qs-input');
+      if (typeof focusComposerInput === 'function') focusComposerInput(ta);
+      else ta?.focus();
+    }
+  }
   if (r.view === 'markup') mountMarkup(p, r);
 }
 // What you point at is read before you press it: a line not read yet, or another project in the rail. One at a time, the last one pointed at.
@@ -381,18 +422,27 @@ async function poll() {
   try {
     const known = project() ? new Set(allLines(project()).map(l => l.id)) : null;
     if (S.cur) changed = await loadState(S.cur);
-    if (project() && typeof pendingDrawing === 'function' && pendingDrawing()?.project === S.cur) {
-      await takeDrawing(project()).catch(() => {});
-      boxUrls(project());
-      changed = true;
+    const pending = typeof pendingDrawing === 'function' ? pendingDrawing() : null;
+    const drawTargetId = pending?.project && (pending.project === S.cur || S.quickStart) ? pending.project : '';
+    if (drawTargetId) {
+      if (drawTargetId !== S.cur && !S.data[drawTargetId]) await loadState(drawTargetId, { force:true }).catch(() => {});
+      const drawProj = project(drawTargetId);
+      if (drawProj) {
+        await takeDrawing(drawProj).catch(() => {});
+        boxUrls(drawProj);
+        const qsForm = S.quickStart ? $('#qsRoot .qs-composer') : null;
+        if (qsForm && typeof syncComposer === 'function') syncComposer(qsForm);
+        changed = true;
+      }
     }
     if (project()) topicsChanged = checkTopics();
     // A conversation someone started in their agent's own app has just become a Topic.
     if (changed && known && !S.syncing) for (const l of allLines(project())) if (!known.has(l.id) && l.source) toast(`New in ${l.source}: ${l.title}`, { label:'Open', fn:() => go({ view:'line', line:l.id }) });
     if (Date.now() - listed > LIST_MS) {
       listed = Date.now();
-      await Promise.all([loadProjects(), loadAgents()]);
+      await Promise.all([loadProjects({ first:Boolean(S.foldersHeld) }), loadAgents(), syncReads()]);
       renderRail();
+      if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
       if (!$('#switcher').hidden) renderSwitcher();
     }
     outageSince = null;
@@ -416,6 +466,9 @@ async function poll() {
   if (topicsChanged.length && S.cur === asked) announceTopics(project(), topicsChanged);
   // Redrawing is the page's own work. A mistake in it is not a lost connection, so it says what it is, once.
   if (!changed) { finishOrchestratorResume(); return; }
+  if (typeof EMBED !== 'undefined' && EMBED && !EMBED.rail && typeof embedTell === 'function') {
+    embedTell({ canvasUpdated:true, project:S.cur, canvas:EMBED.canvas });
+  }
   let orchRefreshed;
   try { orchRefreshed = refreshAfterChange(); if (!$('#switcher').hidden) renderSwitcher(); redrawProblem = ''; }
   catch (error) { console.error(error); if (redrawProblem !== error.message) { redrawProblem = error.message; toast(error.message); } }
@@ -433,7 +486,7 @@ function bindGlobal() {
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
-    if (el.matches('a[data-act="preview-work-file"], a[data-act="viewer-line"]') && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+    if (el.matches('a[data-act="preview-work-file"], a[data-act="viewer-line"], a[data-act="view-activity-pic"]') && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
     const handler = ACT[el.dataset.act];
     if (!handler) return;
     e.preventDefault();
@@ -447,10 +500,17 @@ function bindGlobal() {
   document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') readAhead(e.target); }, { passive:true });
   document.addEventListener('pointerdown', e => readAhead(e.target, 0), { passive:true });
   document.addEventListener('focusin', e => readAhead(e.target));
-  // Right-click a project in the sidebar to rename or pin it.
+  // Right-click a project in the sidebar to rename or pin it; a Line opens the same menu as its three dots.
   document.addEventListener('contextmenu', e => {
+    const line = e.target.closest('.rail-line[data-p][data-line]');
+    if (line) {
+      if (HOSTED?.read || isSaving(line.dataset.line)) return;
+      e.preventDefault();
+      ACT['rail-line-menu'](line, { point:{ x:e.clientX, y:e.clientY } });
+      return;
+    }
     const row = e.target.closest('.rail-row[data-p]'), s = row && summaryOf(row.dataset.p);
-    if (!s || s.missing) return;
+    if (!s || s.missing || s.quickLines) return;
     e.preventDefault();
     openMenu(row, [
       { label:'Rename', icon:'pen', fn:() => ACT['project-rename'](row) },
@@ -463,6 +523,17 @@ function bindGlobal() {
       const id = railOrder()[+e.code.slice(5) - 1]?.id;
       if (id) { e.preventDefault(); switchProject(id); }
       return;
+    }
+    if (!e.defaultPrevented && !e.isComposing && e.key === ',' && !e.altKey && !e.shiftKey) {
+      const mac = /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent || '');
+      const mod = mac ? (e.metaKey && !e.ctrlKey) : (e.ctrlKey && !e.metaKey);
+      const tag = e.target?.tagName;
+      if (mod && tag !== 'INPUT' && tag !== 'TEXTAREA' && !e.target?.isContentEditable && !(typeof SET === 'object' && SET.shortcutRecording)) {
+        e.preventDefault();
+        if (settingsUp()) closeSettings();
+        else openSettings(typeof defaultSettingsTab === 'function' ? defaultSettingsTab() : 'agents');
+        return;
+      }
     }
     if (e.key === 'Escape') {
       if (e.defaultPrevented) return;
@@ -498,10 +569,10 @@ function bindGlobal() {
       await window.PenEchoCanvasShell.openFromHash(hash, history.state?.canvasTarget || null);
       return;
     }
-    const r = hashToRoute(hash), special = hash === '#new' || outsidePage(hash);
+    const r = hashToRoute(hash), isStart = startHash(hash), special = hash === '#new' || isStart || outsidePage(hash);
     if (!r && !special) return;
     const transition = ++navigationTransition;
-    const shelfCandidate = special && hash !== '#new' ? parseShelfPage(hash) : false;
+    const shelfCandidate = special && hash !== '#new' && !isStart ? parseShelfPage(hash) : false;
     const settingsOverCanvas = Boolean(window.PenEchoCanvasShell?.active && shelfCandidate && SETTINGS_PAGES.has(shelfCandidate));
     if (window.PenEchoCanvasShell?.active && !settingsOverCanvas) {
       const closed = await window.PenEchoCanvasShell.close();
@@ -511,10 +582,33 @@ function bindGlobal() {
     if (transition !== navigationTransition) return;
     captureProjectPosition(); rememberProjectRoute();
     if (special) {
-      const shelf = hash !== '#new' && parseShelfPage(hash), over = SETTINGS_PAGES.has(shelf);
-      // Settings opens over New project too, and a link that opened it is stepped back over when it closes.
+      const shelf = hash !== '#new' && !isStart && parseShelfPage(hash), over = SETTINGS_PAGES.has(shelf);
+      // Settings opens over New project and Quick Start too, and a link that opened it is stepped back over when it closes.
       if (over && !settingsUp()) { SET.pushed = true; SET.from = document.activeElement; }
-      S.newPage = hash === '#new' || (over && S.newPage); S.shelfPage = shelf; S.hashWrite = hash; render(); return;
+      if (isStart && typeof parseQuickStartHash === 'function') {
+        const parsed = parseQuickStartHash(hash);
+        if (parsed && typeof QS === 'object') {
+          const wantNone = !parsed.projectId && Boolean(history.state?.qsNoProject || QS.pendingNone);
+          QS.pendingNone = false;
+          const nextId = parsed.projectId || (wantNone ? '' : (typeof qsDefaultProjectId === 'function' ? qsDefaultProjectId() : ''));
+          QS.projectId = nextId;
+          QS.explicitNone = !nextId;
+          QS.triedProject = '';
+          if (QS.pendingBranch && QS.pendingBranch.projectId === nextId) {
+            QS.branchTarget = QS.pendingBranch.target;
+            QS.pendingBranch = null;
+          } else {
+            QS.pendingBranch = null;
+            QS.branchTarget = null;
+          }
+          if (!parsed.projectId && wantNone && !history.state?.qsNoProject) {
+            try { history.replaceState({ ...(history.state || {}), qsNoProject:true }, '', hash); } catch {}
+          }
+        }
+      }
+      S.newPage = hash === '#new' || (over && S.newPage);
+      S.quickStart = isStart || (over && S.quickStart);
+      S.shelfPage = shelf; S.hashWrite = hash; render(); return;
     }
     if (r.cur !== S.cur || !project()) {
       if (r.cur !== S.cur && !S.data[r.cur]) setRailGoing(r.cur);
@@ -524,7 +618,7 @@ function bindGlobal() {
     await holdFor(project(r.cur), r.route);
     if (transition !== navigationTransition) return;
     setRailGoing(null, { draw:false });
-    S.newPage = false; S.shelfPage = false; S.hashWrite = hash;
+    S.newPage = false; S.quickStart = false; S.shelfPage = false; S.hashWrite = hash;
     // The browser's Back closes a line the same way the page's own button does.
     const wasLine = r.cur === S.cur && S.route.view === 'line' && r.route.view === 'home' ? S.route.line : null;
     const backToHomeLines = Boolean(wasLine && hasHomeLinesOrigin(S.cur, wasLine));
@@ -532,6 +626,7 @@ function bindGlobal() {
     const flight = backToHomeLines ? flightToHome(wasLine) : null;
     if (S.cur !== r.cur) S.lineFilter = null;
     if (S.cur !== r.cur || S.route.view !== 'line' || r.route.view !== 'line' || r.route.line !== S.route.line) S.panelPopped = false;
+    if (r.route.view === 'line' && (S.cur !== r.cur || S.route.view !== 'line' || r.route.line !== S.route.line)) S.lineFolded = true;
     S.cur = r.cur; S.route = r.route; S.panelShut = null;
     S.homeLinesOrigin = r.route.view === 'line' && typeof lineHomeLinesOrigin === 'function' ? lineHomeLinesOrigin(r.cur, r.route.line) : null;
     if (typeof syncDocTrailOnHash === 'function') syncDocTrailOnHash(S.cur, S.route);
@@ -556,6 +651,13 @@ function bindGlobal() {
     if (S.route.view === 'line') refreshLine();
   });
   $('#lightbox').addEventListener('pointerdown', e => { if (e.target.id === 'lightbox') closeLightbox(); });
+  $('#projbar')?.addEventListener('pointerdown', e => {
+    if (!e.target?.closest?.('button, a, input, select, [role="button"]')) return;
+    if ($('#lightbox') && !$('#lightbox').hidden) { if (typeof fvShown === 'function' && fvShown()) fvClose(); else closeLightbox(); }
+    if ($('#switcher') && !$('#switcher').hidden && !e.target.closest('[data-act="open-switcher"]')) closeSwitcher();
+    if (typeof settingsUp === 'function' && settingsUp()) closeSettings();
+    if (S.route.view === 'line' && S.panelPopped && typeof setPanelPopped === 'function') setPanelPopped(false);
+  }, true);
   document.addEventListener('change', e => {
     if (e.target.id === 'projectMemory' || e.target.id === 'projectTopics') {
       const on = e.target.checked, key = e.target.id, what = key === 'projectMemory' ? 'Project memory' : 'Project Topics';
@@ -581,7 +683,25 @@ function bindGlobal() {
     poll();
   });
   // Coming back from the Canvas restores this page from cache. Its picture may be new.
-  addEventListener('pageshow', e => { $('#canvasZoom')?.remove(); $('#rail')?.classList.remove('rail-leaving'); if (e.persisted && S.cur) { S.docs = {}; loadState(S.cur, { force:true }).then(async () => { await takeDrawing(project()); boxUrls(project()); render(); }).catch(error => toast(error.message)); } });
+  addEventListener('pageshow', e => {
+    $('#canvasZoom')?.remove();
+    $('#rail')?.classList.remove('rail-leaving');
+    if (!e.persisted) return;
+    const drawId = S.quickStart && typeof pendingDrawing === 'function' ? (pendingDrawing()?.project || '') : '';
+    const targetId = drawId || S.cur;
+    if (!targetId) return;
+    S.docs = {};
+    loadState(targetId, { force:true }).then(async () => {
+      const target = project(targetId);
+      if (target) {
+        await takeDrawing(target);
+        boxUrls(target);
+      }
+      render();
+      const qsForm = S.quickStart ? $('#qsRoot .qs-composer') : null;
+      if (qsForm && typeof syncComposer === 'function') syncComposer(qsForm);
+    }).catch(error => toast(error.message));
+  });
   addEventListener('pagehide', rememberBoxes);
   addEventListener('pagehide', keepRail);
   addEventListener('pagehide', keepPage);
@@ -593,90 +713,138 @@ function bindGlobal() {
 // The list of projects is enough to draw the sidebar, so it is drawn as soon as it comes, before the open project is read.
 // It stays a picture until the page is ready (railLive): a click before then would be lost under what the page opens on.
 function railFromList() {
-  const was = { cur:S.cur, route:S.route }, r = hashToRoute(location.hash);
+  const was = { cur:S.cur, route:S.route, quickStart:S.quickStart }, r = hashToRoute(location.hash);
   if (EMBED?.rail) S.cur = summaryOf(EMBED.project) ? EMBED.project : null;
+  else if (startHash(location.hash)) S.quickStart = true;
   else if (r) { S.cur = r.cur; S.route = r.route; }
   const rail = $('#rail');
   if (rail) rail.inert = true;
   railPictureOnly = false;
   try { renderRail(); } catch { /* The sidebar is drawn with the page. */ }
-  finally { S.cur = was.cur; S.route = was.route; }
+  finally { S.cur = was.cur; S.route = was.route; S.quickStart = was.quickStart; }
 }
 async function boot() {
   hostedBoot();   // Hosted: what penecho.ai cannot do is taken out before the page starts (hosted.js)
   $('#app').innerHTML = chromeHTML();
+  bindRailResize();
   const hasRail = showKeptRail() || (typeof showWarmRail === 'function' && showWarmRail());
   const hasPage = showKeptPage();
   if (typeof showColdSkeleton === 'function' && (!hasRail || !hasPage)) showColdSkeleton({ rail:!hasRail, view:!hasPage });
   try { if (sessionStorage.getItem('penecho-lines-zoomed')) { sessionStorage.removeItem('penecho-lines-zoomed'); document.body.classList.add('zoomed-in'); } } catch { /* Only the last part of the animation depends on this. */ }
   bindGlobal(); wireDrop();
-  try { await Promise.all([restoreBoxes(), loadProjects().then(railFromList), loadAgents()]); }
+  try { await Promise.all([restoreBoxes(), loadProjects({ first:true }).then(railFromList), loadAgents()]); }
   catch (error) {
     railPictureOnly = false; $('#railList').replaceChildren(); railLive();
     // Another PenEcho runs these Lines: open them there, or wait here; this page comes back by itself once this PenEcho has taken over.
     const busy = error.code === 'RUNTIME_BUSY', port = Number(error.data?.owner?.port) || 0;
     const there = busy && port && port !== Number(location.port) ? `${location.protocol}//${location.hostname}:${port}${location.pathname}${location.hash}` : '';
+    renderProjbar();
     $('#view').innerHTML = `<div class="page"><p class="empty-line">${esc(error.message)}</p>${there ? `<p><a class="btn sm primary" href="${esc(there)}">Open</a></p>` : ''}</div>`;
     window.PenEchoOpening?.ready();
     if (busy) { const wait = setInterval(() => api('/projects').then(() => { clearInterval(wait); location.reload(); }, () => {}), 3000); }
     return;
   }
   S.routes = Object.create(null);
+  let savedLastStay = false;
   try {
     const saved = JSON.parse(localStorage.getItem('penecho-lines') || '{}');
     S.tabs = (Array.isArray(saved.tabs) ? saved.tabs : []).filter(id => summaryOf(id)); S.cur = summaryOf(saved.cur) ? saved.cur : null;
     for (const p of S.projects) if (saved.routes?.[p.id]) S.routes[p.id] = projectRoute(saved.routes[p.id]);
+    savedLastStay = Boolean(S.cur);
   } catch { /* Tabs simply start fresh. */ }
   const initialCanvasHash = window.PenEchoCanvasShell?.enabled?.() ? window.PenEchoCanvasShell.parseCanvasHash(location.hash) : null;
-  if (initialCanvasHash && summaryOf(initialCanvasHash.project)) S.cur = initialCanvasHash.project;
+  if (initialCanvasHash && (summaryOf(initialCanvasHash.project) || (!HOSTED && initialCanvasHash.project === 'my-canvases'))) S.cur = initialCanvasHash.project;
   const lastProject = S.cur, r = hashToRoute(location.hash);
   if (r) { S.cur = r.cur; S.route = r.route; }
-  S.newPage = location.hash === '#new'; S.shelfPage = parseShelfPage(location.hash);
-  // Opened with nothing asked for while you have no project of your own (only My Canvases and the examples): New project, with the examples in the sidebar.
-  if (!location.hash && !S.projects.some(p => !p.myCanvases && !p.example) && !HOSTED && !EMBED) { S.newPage = true; S.hashWrite = '#new'; history.replaceState(null, '', '#new'); }
-  if (typeof cloudPageFromHash === 'function') cloudPageFromHash();   // Cloud: #cloud/<key> is a page too (cloud.js)
-  // Open the last project, or the next one whose folder can still be found.
-  const desktopStartup = !location.hash && window.PenEchoOpening?.desktopLaunch;
-  const recent = S.projects.filter(p => !p.missing && (!desktopStartup || (!p.example && !p.myCanvases && !p.archived)))
-    .sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0)).map(p => p.id);
-  const wanted = S.cur;
-  for (const id of [...new Set([S.cur, ...recent])].filter(Boolean)) {
-    try { await loadState(id, { force:true, route:r?.cur === id ? r.route : lastProjectRoute(id) }); S.cur = id; applyRoles(project()); break; }
-    catch { S.cur = null; S.route = { view:'home' }; }
+  S.newPage = location.hash === '#new';
+  S.quickStart = typeof quickStartHash === 'function' && quickStartHash(location.hash);
+  if (S.quickStart && typeof parseQuickStartHash === 'function') {
+    const parsed = parseQuickStartHash(location.hash);
+    if (parsed && typeof QS === 'object') {
+      const wantNone = !parsed.projectId && Boolean(history.state?.qsNoProject);
+      QS.projectId = parsed.projectId || (wantNone ? '' : (typeof qsDefaultProjectId === 'function' ? qsDefaultProjectId() : ''));
+      QS.explicitNone = !QS.projectId;
+      QS.branchTarget = null;
+      QS.pendingBranch = null;
+      QS.pendingNone = false;
+      QS.triedProject = '';
+    }
   }
-  if (!r || r.cur !== S.cur) S.route = lastProjectRoute(S.cur);
+  S.shelfPage = S.quickStart ? false : parseShelfPage(location.hash);
+  if (typeof cloudPageFromHash === 'function') cloudPageFromHash();   // Cloud: #cloud/<key> is a page too (cloud.js)
+  // A fresh user (no saved last-stay, no own project, no saved canvas or quick line) lands directly on a new blank Canvas in My Canvases.
+  const hasOwnProject = S.projects.some(p => !p.myCanvases && !p.quickLines && !p.example && !p.archived);
+  const hasSavedCanvas = S.projects.some(p => p.myCanvases && (Number(p.pictures) > 0 || (p.lines?.length || 0) > 0 || (p.landed?.length || 0) > 0));
+  const hasQuickLine = S.projects.some(p => p.quickLines && ((p.lines?.length || 0) + (p.landed?.length || 0) + (p.backlog?.length || 0) > 0));
+  const isFreshUser = !location.hash && !HOSTED && !EMBED && !savedLastStay && (
+    S.firstOpen === true ||
+    (!hasOwnProject && !hasSavedCanvas && !hasQuickLine && !S.projects.some(p => !p.myCanvases && !p.quickLines && !p.example))
+  );
+  const mineProjectId = S.projects.find(p => p.myCanvases)?.id || 'my-canvases';
+  const firstCanvasTarget = isFreshUser && window.PenEchoCanvasShell?.enabled?.()
+    ? { project:mineProjectId, source:'files/canvases/canvas-1/canvas-1.penecho.json', title:'Canvas 1', back:`${mineProjectId}/canvases`, fresh:true }
+    : null;
+  // Open the last project, or the next available one (own projects first, then My Canvases / Quick Lines, then Demo examples).
+  const byRecent = (a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0);
+  const available = S.projects.filter(p => !p.missing && !p.archived);
+  const ownRecent = available.filter(p => !p.example && !p.myCanvases && !p.quickLines).sort(byRecent);
+  const specialRecent = available.filter(p => p.myCanvases || p.quickLines).sort(byRecent);
+  const exampleRecent = available.filter(p => p.example).sort(byRecent);
+  const recent = [...ownRecent, ...specialRecent, ...exampleRecent].map(p => p.id);
+  const wanted = firstCanvasTarget ? null : S.cur;
+  if (firstCanvasTarget) {
+    S.cur = firstCanvasTarget.project;
+    S.route = { view:'canvases' };
+    try { await loadState(firstCanvasTarget.project, { force:true, route:S.route }); applyRoles(project()); } catch { /* Virtual empty state fallback when offline. */ }
+  } else {
+    for (const id of [...new Set([S.cur, ...recent])].filter(Boolean)) {
+      try { await loadState(id, { force:true, route:r?.cur === id ? r.route : lastProjectRoute(id) }); S.cur = id; applyRoles(project()); break; }
+      catch { S.cur = null; S.route = { view:'home' }; }
+    }
+    if (!r || r.cur !== S.cur) S.route = lastProjectRoute(S.cur);
+  }
   S.homeLinesOrigin = S.route.view === 'line' && typeof lineHomeLinesOrigin === 'function' ? lineHomeLinesOrigin(S.cur, S.route.line) : null;
   if (typeof setDocRouteProject === 'function') setDocRouteProject(S.cur);
-  if (S.cur && !S.tabs.includes(S.cur)) S.tabs.push(S.cur);
+  if (S.cur && !firstCanvasTarget && !S.tabs.includes(S.cur)) S.tabs.push(S.cur);
   // Old boxes did not include a project ID. Only the last project's explicitly open line identifies an owner.
   if (r?.cur === lastProject && S.cur === lastProject && S.route.view === 'line') {
     const name = 'conv-' + S.route.line, old = name.replace(/[^A-Za-z0-9_-]/g, ch => `_${ch.codePointAt(0).toString(36)}`);
     const nameWithProject = 'conv-' + S.cur + '-' + S.route.line, key = nameWithProject.replace(/[^A-Za-z0-9_-]/g, ch => `_${ch.codePointAt(0).toString(36)}`);
     if (S.comp[old] && !S.comp[key]) { S.comp[key] = S.comp[old]; S.comp[key].project = S.cur; delete S.comp[old]; }
   }
+  const pendingDrawId = !initialCanvasHash && !firstCanvasTarget && typeof pendingDrawing === 'function' ? (pendingDrawing()?.project || '') : '';
   if (project()) {
-    if (!initialCanvasHash) await takeDrawing(project()).catch(error => toast(error.message));
+    if (!initialCanvasHash && !firstCanvasTarget && (!pendingDrawId || pendingDrawId === S.cur)) await takeDrawing(project()).catch(error => toast(error.message));
     boxUrls(project());
   }
-  if (wanted && S.cur !== wanted) toast('That project\'s folder could not be found. Choose it in the sidebar to fix it.');
-  render();
-  railLive();
-  if (typeof saveWarmRail === 'function') saveWarmRail();
-  if (initialCanvasHash && window.PenEchoCanvasShell?.enabled?.()) {
-    void window.PenEchoCanvasShell.openFromHash(location.hash, history.state?.canvasTarget || null);
-  }
-  window.PenEchoOpening?.ready();   // An opening carried on from the Canvas page fades now that there is a page under it (opening.js)
-  // Made by the Canvas page's New project, which comes here (start.js).
-  try { const made = !EMBED && sessionStorage.getItem('penecho-lines-made'); if (made) { sessionStorage.removeItem('penecho-lines-made'); syncIfNew(made); } } catch { /* Sync conversations is still a click. */ }
-  try {
-    const raw = !EMBED && sessionStorage.getItem('penecho-lines-import-conflict');
-    if (raw) {
-      sessionStorage.removeItem('penecho-lines-import-conflict');
-      const conflict = JSON.parse(raw);
-      if (conflict && (!conflict.projectId || conflict.projectId === S.cur) && typeof toastCodeConflict === 'function') toastCodeConflict(conflict);
+  if (pendingDrawId && pendingDrawId !== S.cur && S.quickStart) {
+    await loadState(pendingDrawId, { force:true }).catch(() => {});
+    const drawProj = project(pendingDrawId);
+    if (drawProj) {
+      await takeDrawing(drawProj).catch(error => toast(error.message));
+      boxUrls(drawProj);
     }
-  } catch { /* No stored import notice. */ }
+  }
+  if (wanted && S.cur !== wanted) toast('That project\'s folder could not be found. Choose it in the sidebar to fix it.');
+  S.bootingFirstCanvas = Boolean(firstCanvasTarget);
+  try {
+    render();
+    railLive();
+    if (typeof saveWarmRail === 'function') saveWarmRail();
+    if (firstCanvasTarget && window.PenEchoCanvasShell?.enabled?.()) {
+      void window.PenEchoCanvasShell.open(firstCanvasTarget, { fresh:true, pushHistory:false, replaceHistory:true });
+    } else if (initialCanvasHash && window.PenEchoCanvasShell?.enabled?.()) {
+      void window.PenEchoCanvasShell.openFromHash(location.hash, history.state?.canvasTarget || null);
+    } else {
+      window.PenEchoOpening?.ready();
+    }
+  } finally {
+    S.bootingFirstCanvas = false;
+  }
+  // Made by New project (start.js).
+  try { const made = !EMBED && sessionStorage.getItem('penecho-lines-made'); if (made) { sessionStorage.removeItem('penecho-lines-made'); syncIfNew(made); } } catch { /* Sync conversations is still a click. */ }
   readOpenedLine();
+  syncReads();
   if (typeof recordOpenedLine === 'function') recordOpenedLine();
   syncHash(true);
   checkAgents();
@@ -685,6 +853,6 @@ async function boot() {
   setInterval(pollActivity, ACTIVITY_MS);
   setInterval(() => { if (!document.hidden && S.route?.view === 'home' && typeof tickRecentTimes === 'function') tickRecentTimes(); }, 20000);
   window.__lines = { S, project, go, poll, lineById, lineState };
-  window.PenEchoCanvasShell?.warmSoon?.();
+  if (!firstCanvasTarget && !initialCanvasHash) window.PenEchoCanvasShell?.warmSoon?.();
 }
 boot();

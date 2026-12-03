@@ -16,7 +16,8 @@ const search = `?${new URLSearchParams({ linesProject:target.project, linesCanva
 const response = (data, status = 200) => ({ ok:status < 400, status, json:async () => data });
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const prefetchSource = source => source.slice(0, source.indexOf("// Opened on its own"));
+const prefetchSource = source => source.slice(0, source.indexOf("// Hosted inside the persistent Projects shell"));
+const cacheSource = source => source.slice(source.indexOf("  // Bounded on-demand cache of opened Canvases"), source.indexOf("  const projectLinesUnsavedKey"));
 const requestSource = source => source.slice(source.indexOf("  async function projectLinesRequest("), source.indexOf("  // A picture from a project"));
 const openSource = source => source.slice(source.indexOf("  async function projectLinesOpen("), source.indexOf("  // The picture a new Canvas"));
 function lifecycleSource(source) {
@@ -29,6 +30,7 @@ function harness({ source = bridge, info = { exists:true, source:{ name:"On disk
   const context = vm.createContext({
     URLSearchParams, encodeURIComponent, window:{}, projectLinesTarget:{ ...target }, projectLinesRun:{ ready:false },
     projectLinesZh:() => false, fetch:async (address, options) => { calls.push(["fetch", address, options]); return response(info); },
+    projectLinesCloneStored:stored => stored && typeof stored === "object" && stored.item ? { item:{ ...stored.item }, tileEntries:Array.isArray(stored.tileEntries) ? [...stored.tileEntries] : [] } : null,
     canvasDocuments:{ records, activeId:"blank" }, canvasDocumentsDraft:{ savedKey:"" }, state:{ theme:"light" },
     canvasDocumentsStartDraft:async restore => { calls.push(["draft", restore]); },
     canvasDocumentsSettleDraft:async (...args) => { calls.push(["settle", ...args]); },
@@ -44,7 +46,7 @@ function harness({ source = bridge, info = { exists:true, source:{ name:"On disk
     canvasDocumentsDraftKey:() => "selected-key", canvasDocumentsRender:() => {},
     projectLinesRestoreView:() => calls.push(["view"]), projectLinesRememberView:() => {}, setCanvasMode:mode => calls.push(["mode", mode]),
   });
-  vm.runInContext(bridge.slice(bridge.indexOf("  const projectLinesHost ="), bridge.indexOf("  const projectLinesLocal =")) + requestSource(source) + openSource(source), context);
+  vm.runInContext(bridge.slice(bridge.indexOf("  const projectLinesHost ="), bridge.indexOf("  const projectLinesLocal =")) + cacheSource(source) + requestSource(source) + openSource(source), context);
   return { context, calls, selected, records };
 }
 function lifecycle(context, source = bridge, { readyState = "loading", local = true, hasTarget = true } = {}) {
@@ -78,6 +80,21 @@ test("the page starts one authenticated read of the exact selected Canvas before
   assert.equal(h.context.canvasDocumentsDraft.savedKey, "selected-key");
   await h.context.projectLinesRequest(query);
   assert.equal(h.calls.filter(call => call[0] === "fetch").length, 2, "later reads must be fresh");
+});
+
+test("the page asks the folder only whether its kept copy changed", async () => {
+  const fetched = [];
+  const key = `penecho-lines-sha:local:${target.project}:${target.source}`;
+  const context = vm.createContext({
+    URLSearchParams, encodeURIComponent, Promise,
+    location:{ search }, window:{}, fetch:async (address, options) => { fetched.push([address, options]); return response({ exists:true, unchanged:true, sha:"kept-sha" }); },
+    localStorage:{ getItem:name => name === key ? JSON.stringify({ sha:"kept-sha", base:"kept-base" }) : null },
+  });
+  vm.runInContext(prefetchSource(cover), context);
+  assert.equal(fetched.length, 1);
+  const url = new URL(fetched[0][0], "http://localhost");
+  assert.equal(url.searchParams.get("haveSha"), "kept-sha");
+  assert.equal(url.searchParams.get("haveRev"), "kept-base");
 });
 
 test("prefetch stays out of ordinary, Viewer, Cloud and browser-draft startup", () => {
@@ -156,6 +173,90 @@ test("a clean saved copy refreshes from disk; a new picture still seeds an edita
   assert.ok(fresh.calls.some(call => call[0] === "mode" && call[1] === "pen"));
 });
 
+test("a kept copy is shown before the folder answers, then checked in the background", async () => {
+  const kept = { item:{ name:"Kept copy", id:"kept-1" }, tileEntries:[] };
+  const h = harness();
+  let answer;
+  h.context.localStorage = {
+    getItem:name => name.endsWith(`project a:${target.source}`) ? JSON.stringify({ sha:"kept-sha", base:"kept-base" }) : null,
+    setItem() {}, removeItem() {},
+  };
+  h.context.projectLinesCacheRead = async () => kept;
+  h.context.fetch = (address, options) => new Promise(resolve => {
+    h.calls.push(["fetch", address, options]);
+    answer = data => resolve(response(data));
+  });
+  await h.context.projectLinesOpen();
+  assert.equal(h.context.projectLinesRun.ready, true, "the kept copy is open before the folder answers");
+  assert.equal(h.context.projectLinesRun.sha, "kept-sha");
+  assert.equal(h.context.projectLinesRun.base, "kept-base");
+  assert.ok(h.calls.some(call => call[0] === "show"), "the kept copy is shown");
+  assert.equal(h.calls.some(call => call[0] === "decode"), false, "nothing is decoded from the folder first");
+  assert.equal(h.calls.filter(call => call[0] === "fetch").length, 1, "the folder is asked once, after the showing");
+  answer({ exists:true, unchanged:true, sha:"kept-sha", base:"kept-base", contentSig:"c", widgetsSig:"w" });
+  await pause(10);
+  assert.equal(h.context.projectLinesRun.ready, true);
+  assert.equal(h.context.projectLinesRun.contentSig, "c");
+  assert.equal(h.context.projectLinesRun.widgetsSig, "w");
+});
+
+test("a kept copy that changed in the folder is swapped in after it is shown", async () => {
+  const kept = { item:{ name:"Kept copy", id:"kept-1" }, tileEntries:[] };
+  const h = harness(), reloads = [];
+  let answer;
+  h.context.localStorage = {
+    getItem:name => name.endsWith(`project a:${target.source}`) ? JSON.stringify({ sha:"kept-sha", base:"kept-base" }) : null,
+    setItem() {}, removeItem() {},
+  };
+  h.context.projectLinesCacheRead = async () => kept;
+  h.context.projectLinesReloadFromServer = async (info, options) => { reloads.push([info, options]); return true; };
+  h.context.fetch = (address, options) => new Promise(resolve => {
+    h.calls.push(["fetch", address, options]);
+    answer = data => resolve(response(data));
+  });
+  await h.context.projectLinesOpen();
+  assert.equal(h.context.projectLinesRun.sha, "kept-sha");
+  answer({ exists:true, sha:"new-sha", base:"new-base", source:{ name:"New copy" } });
+  await pause(20);
+  assert.equal(reloads.length, 1, "the folder's newer copy is taken");
+  assert.equal(reloads[0][0].sha, "new-sha");
+  assert.equal(reloads[0][1].stale, true, "an older kept copy is not a conflict");
+  assert.equal(reloads[0][1].quiet, true);
+});
+
+test("a card under the pointer reads its Canvas ahead into the kept-copy cache", async () => {
+  const h = harness({ info:{ exists:true, sha:"b-sha", base:"b-base", source:{ name:"B" } } });
+  const writes = [];
+  h.context.projectLinesCacheWrite = async (key, entry) => writes.push([key, entry]);
+  h.context.projectLinesPrefetch({ project:target.project, source:"files/b.penecho.json", doc:"lines/b.md" });
+  await pause(20);
+  const asked = h.calls.filter(call => call[0] === "fetch");
+  assert.equal(asked.length, 1);
+  assert.match(asked[0][1], /files%2Fb\.penecho\.json/);
+  assert.equal(writes.length, 1, "the read-ahead copy is kept");
+  assert.equal(writes[0][1].sha, "b-sha");
+  assert.equal(writes[0][1].stored.item.name, "B");
+  assert.equal(h.context.projectLinesRun.ready, false, "nothing is opened");
+});
+
+test("read-ahead fetches the full bundle when localStorage has a stale sha whose IndexedDB entry was evicted", async () => {
+  const h = harness({ info:{ exists:true, sha:"evicted-sha", base:"b-base", source:{ name:"Evicted" } } });
+  const writes = [];
+  h.context.localStorage = {
+    getItem:name => name.endsWith(`${target.project}:files/evicted.penecho.json`) ? JSON.stringify({ sha:"evicted-sha", base:"b-base" }) : null,
+    setItem() {}, removeItem() {},
+  };
+  h.context.projectLinesCacheRead = async () => null;
+  h.context.projectLinesCacheWrite = async (key, entry) => writes.push([key, entry]);
+  h.context.projectLinesPrefetch({ project:target.project, source:"files/evicted.penecho.json", doc:"lines/b.md" });
+  await pause(20);
+  const asked = h.calls.filter(call => call[0] === "fetch");
+  assert.equal(asked.length, 1);
+  assert.doesNotMatch(asked[0][1], /haveSha=/, "evicted cache miss must not send haveSha or server returns unchanged without source");
+  assert.equal(writes.length, 1, "the full copy is written back to cache");
+  assert.equal(writes[0][1].stored.item.name, "Evicted");
+});
+
 test("local project boot skips Library and previous-canvas rendering without changing other routes", async () => {
   const guard = bootstrap.match(/if \(window\.PENECHO_CONFIG\?\.runtime !== "viewer"[^;{}]*?refreshSnapshots\(\)\.catch\(\(\) => \{\}\);/)[0];
   const draft = bootstrap.slice(bootstrap.indexOf("  const localFolderPage="), bootstrap.indexOf("  requestAnimationFrame(() => {", bootstrap.indexOf("  const localFolderPage=")));
@@ -228,7 +329,7 @@ test("a Canvas whose picture is behind draws it again once you are still, and se
   await still.look(5000);
   assert.equal(still.sent.length, 0, "not while the Canvas has only just opened");
   await still.look(1000);
-  assert.deepEqual(JSON.parse(JSON.stringify(still.sent)), [{ path:"files/a.penecho.json", redraw:true, png:"data:image/png;base64,AA", base:"v1", sources:{ w:"h" } }], "the picture, and nothing of the Canvas");
+  assert.deepEqual(JSON.parse(JSON.stringify(still.sent)), [{ path:"files/a.penecho.json", redraw:true, png:"data:image/png;base64,AA", base:"v1", sources:{ w:"h" }, sha:"" }], "the picture, and nothing of the Canvas");
   await still.look(9000);
   assert.equal(still.sent.length, 1, "once");
   assert.equal(still.saves.length, 0, "opening a Canvas saves nothing on it");

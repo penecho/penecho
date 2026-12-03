@@ -77,6 +77,7 @@ function panelHarness({ apiImpl, workFileEntry = null } = {}) {
     stopWhyOf:() => '',
     latestWork:() => l.stations[l.stations.length - 1],
     resultFiles:() => [],
+    workResultPages:() => [],
     askOnly:x => x,
     askedHTML:() => '',
     topicChooserHTML:() => '',
@@ -327,6 +328,25 @@ test('fillPanel forces refresh when finished Work has stale cached doc without #
   assert.match(finalHtml, /Move both skills to user-level\./);
 });
 
+test('the Work panel and Copy result use a recovered answer while the cached Markdown stays raw', async () => {
+  const detail = 'works/demo/work-3.md';
+  const raw = '## Result\n\nA background command timed out.\n';
+  const text = 'The original answer is here.\n\nA background command timed out.';
+  const h = panelHarness({
+    workFileEntry:{ path:detail, mtime:100, size:raw.length },
+    apiImpl:async () => ({ md:raw, hash:'raw-hash', mtime:100, workResult:{ text, recovered:true } }),
+  });
+  const s = { id:'work-3', kind:'work', state:'done', detail, out:'A background command timed out.', pictures:[], files:[], refers:[] };
+  h.l.stations.push(s);
+  h.S.lineSel = s;
+  await h.c.fillPanel(h.p, h.l, s);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual([...h.document.querySelectorAll('#lppResult p')].map(p => p.textContent), text.split('\n\n'));
+  assert.equal((await h.c.copyPartsOf(h.p, h.l, s)).words, text);
+  assert.equal(h.S.docs['p:' + detail].md, raw);
+  assert.equal(h.S.docs['p:' + detail].hash, 'raw-hash');
+});
+
 test('unclosed result wrapper and unclosed code fence inside wrapper never swallow later sections', () => {
   const unclosedWrapper = [
     '## Result',
@@ -421,6 +441,33 @@ test('sayHTML supports ~~~ fences and does not turn indented dashes or Setext un
   assert.match(html, /<pre>## Inside tilde fence\n---<\/pre>/);
   assert.equal((html.match(/<hr>/g) || []).length, 1);
   assert.match(html, /Setext title<br>---/);
+});
+
+test('sayHTML preserves ordered-list numbers across nested bullets and blank lines', () => {
+  const h = panelHarness({ apiImpl:async () => ({}) });
+  const html = h.c.sayHTML([
+    '3. **Canvas live-sync**',
+    '   - **Changes:** First details',
+    '',
+    '4. **Canvas top bar**',
+    '   - **Changes:** Second details',
+    '',
+    '5. **Single-row Work toolbar**',
+    '   - **Changes:** Third details',
+    '',
+    '8) **Shared Lines UI**',
+    '9) **Follow-up**',
+  ].join('\n'));
+  const { document } = parseHTML(`<main>${html}</main>`);
+  const lists = [...document.querySelectorAll('ol')];
+  assert.deepEqual(lists.map(list => list.getAttribute('start')), ['3', '4', '5', '8']);
+  assert.deepEqual(lists.map(list => list.textContent), [
+    'Canvas live-sync',
+    'Canvas top bar',
+    'Single-row Work toolbar',
+    'Shared Lines UIFollow-up',
+  ]);
+  assert.equal(document.querySelectorAll('ul').length, 3);
 });
 
 test('fillPanel retries once when forced load succeeds with stale doc still lacking ## Result, and saveDoc invalidates earlier forced loadDoc', async () => {

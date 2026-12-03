@@ -1860,7 +1860,7 @@
   }
   function resetCanvasDefaultMode() {
     const hasContent = tiles.size || state.images.length || state.textBoxes.length || state.preservedSnapshotAnimations.length || (pluginEnabled("animation") && state.animations.length) || visibleWidgets().length;
-    setCanvasMode(hasContent || (typeof window !== "undefined" && Boolean(window.projectLinesWelcomeOpen)) ? "hand" : "pen", {
+    setCanvasMode(hasContent ? "hand" : "pen", {
       preserveSelection:true,
       skipDraftFinalize:true,
       preserveWidgetRefinement:true,
@@ -1921,9 +1921,7 @@
     setStatusKey("newCanvasReady");
   }
   function openNewCanvasDialog() {
-    const open = () => requestCanvasTransition({ type:"new" });
-    // A new Canvas opens on the Canvas's own welcome, not on PenEcho Lines.
-    return window.projectLinesNewCanvas ? window.projectLinesNewCanvas(open) : open();
+    return requestCanvasTransition({ type:"new" });
   }
   async function completeNewCanvas(saveMode) {
     const name = document.querySelector("#newSnapshotName").value;
@@ -1958,7 +1956,7 @@
   }
   async function performCanvasTransition(transition) {
     if (transition?.type === "close") {
-      const closed=await canvasDocumentsClose(transition.documentId,transition.sourceDocumentId);
+      const closed=await canvasDocumentsClose(transition.documentId,transition.sourceDocumentId,{allowInactive:transition.allowInactive===true});
       if(closed)await transition.onComplete?.();
       return closed;
     }
@@ -1974,7 +1972,11 @@
     }
     // New and Load park the current document in the workspace. Only closing
     // removes that document and needs a save/discard decision.
-    if (transition?.type !== "close" || !canvasHasUnsavedChanges()) return performCanvasTransition(transition);
+    const inactiveClose = transition?.type === "close" && transition.allowInactive === true && typeof canvasDocuments !== "undefined" && transition.documentId !== canvasDocuments.activeId;
+    const unsaved = inactiveClose
+      ? (typeof canvasDocumentHasUnsavedChanges === "function" ? canvasDocumentHasUnsavedChanges(canvasDocuments.records.get(transition.documentId)) : false)
+      : canvasHasUnsavedChanges();
+    if (transition?.type !== "close" || !unsaved) return performCanvasTransition(transition);
     pendingCanvasTransition = transition;
     const dialog = document.querySelector("#newCanvasDialog");
     document.querySelector("#newSnapshotName").value = transition?.type === "close" ? currentCanvasDisplayName() || "" : "";

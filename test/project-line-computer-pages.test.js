@@ -273,3 +273,29 @@ test("hostedOrchAgents uses orchRefreshBox when presets change on the Orchestrat
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls.at(-1), ["paint", "orchBox", "<form></form>", true]);
 });
+
+test("loadCloudAccount interval skips hidden tabs and refreshes on visibilitychange after 60 s", () => {
+  const tail = cloud.slice(cloud.indexOf("// Asked once now and then every minute"));
+  let loads = 0, intervalFn = null, visFn = null, now = 100000;
+  const doc = { hidden:false, addEventListener:(ev, fn) => { if (ev === "visibilitychange") visFn = fn; } };
+  const c = vm.createContext({
+    document:doc,
+    Date:{ now:() => now },
+    loadCloudAccount:() => { loads++; },
+    setInterval:fn => { intervalFn = fn; return 1; },
+  });
+  vm.runInContext(tail, c);
+  assert.equal(loads, 1, "loads once at startup");
+  doc.hidden = true;
+  now += 65_000;
+  intervalFn();
+  assert.equal(loads, 1, "skips interval poll while hidden");
+  doc.hidden = false;
+  visFn();
+  assert.equal(loads, 2, "refreshes immediately on becoming visible after >= 60 s");
+  // Becoming visible again right away does not double-fetch.
+  visFn();
+  assert.equal(loads, 2);
+  intervalFn();
+  assert.equal(loads, 3, "polls normally while visible");
+});

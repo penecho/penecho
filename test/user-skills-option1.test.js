@@ -88,6 +88,23 @@ test("the shared memory helper resolves two projects offline and runs every comm
   assert.ok(fs.readdirSync(path.join(a.docsPath, ".history")).some(name => name.endsWith("__MEMORY.md")), "the existing history semantics remain");
 });
 
+test("a code folder in two projects asks for the docs folder, and each docs folder finds its own project", async t => {
+  const { root, home, service } = fixture(t, "shared-code-folder");
+  const code = repo(path.join(root, "code"));
+  const a = service.store.create({ name:"Project A", docsPath:path.join(root, "docs-a"), codePath:code });
+  const b = service.store.create({ name:"Project B", docsPath:path.join(root, "docs-b"), codePath:code });
+  await service.addMemorySkill(a);
+  service.close();
+  const before = fs.readFileSync(path.join(a.docsPath, "MEMORY.md"), "utf8");
+  const shared = memory(home, code, "add", "Facts", "Must not land (PE-1314, 2026-11-29)");
+  assert.equal(shared.status, 1);
+  assert.match(shared.stderr, /is in more than one PenEcho project \(“Project A”, “Project B”\)|is in more than one PenEcho project \(“Project B”, “Project A”\)/);
+  assert.match(shared.stderr, /--cwd with that project's docs folder/);
+  assert.equal(fs.readFileSync(path.join(a.docsPath, "MEMORY.md"), "utf8"), before);
+  assert.match(ok(memory(home, a.docsPath, "where")).stdout, /Project: Project A/);
+  assert.match(ok(memory(home, b.docsPath, "where")).stdout, /Project: Project B/);
+});
+
 test("the helper honors switches, archives and unknown folders, preserves user skills, and has an offline registry fallback", async t => {
   const { root, home, service } = fixture(t, "offline-safety");
   const code = repo(path.join(root, "code")), project = service.store.create({ name:"Safety", docsPath:path.join(root, "docs"), codePath:code });

@@ -55,7 +55,7 @@ for (const hosted of [false, true]) {
     const context = vm.createContext({
       document, navigator:{}, location:{ hash:"", pathname:"/" }, addEventListener() {},
       localStorage:{ getItem:() => null }, HOSTED:hosted, LINE_STATUS:require("../public/lines/line-status.js"),
-      view, render() {}, toast() {}, reopen:(line, action) => service.act(project, line.id, action),
+      view, render() {}, toast() {},
     });
     for (const file of ["core", "state", "composer", "pages", "line"]) {
       vm.runInContext(fs.readFileSync(path.join(__dirname, `../public/lines/${file}.js`), "utf8"), context, { filename:`${file}.js` });
@@ -63,7 +63,11 @@ for (const hosted of [false, true]) {
     document.body.innerHTML = vm.runInContext("archiveHTML(view)", context);
     assert.deepEqual([...document.querySelectorAll(".ar-row .row-name")].map(button => button.dataset.line).sort(), ["job", "separate-archive"]);
     assert.match(document.querySelector(".ar-row:has([data-line=job]) .ar-meta").textContent, /3 sub-sessions/);
-    const reopen = vm.runInContext("S.cur = view.project.id; S.data[S.cur] = view; act = reopen; ACT['reopen-line']", context);
+    Object.assign(context, {
+      api:(url, { body }) => service.act(project, url.split("/").at(-2), "reopen", body),
+      loadState:async () => {}, refreshAfterChange() {},
+    });
+    const reopen = vm.runInContext("S.cur = view.project.id; S.data[S.cur] = view; ACT['reopen-line']", context);
     await reopen(document.querySelector("[data-act=reopen-line][data-line=job]"));
     assert.deepEqual([read("job").status, read("exact-child").status, read("exact-child").why, read("legacy-child").status], ["notes", "waiting", "Needs input", "notes"]);
     assert.equal(read("old-child").commit, "abc1234");
@@ -114,17 +118,25 @@ for (const hosted of [false, true]) {
   });
 }
 
-test("a Line also gets an archive timestamp when it is combined into another Line", async t => {
+test("combining a Line into another Line keeps it active until manually archived", async t => {
   const { service, project, write, read } = setup(t);
   write("combined", { status:"ready" });
   const now = Date.parse("2026-11-14T10:00:00.012Z");
   t.mock.method(Date, "now", () => now);
   await service.land(project, "combined", { line:"remaining", into:"Remaining Line" });
+  assert.equal(read("combined")["archived at"], undefined);
+  assert.equal(service.stateOf(project).landed.length, 0);
+  const active = service.stateOf(project).lines.find(l => l.slug === "combined");
+  assert.equal(active.status, "done");
+  assert.equal(active.archived, false);
+  assert.equal(active.combined, "remaining");
+  assert.ok(active.landedAt, "the merge still has a date of its own");
+  await service.act(project, "combined", "close");
   assert.equal(read("combined")["archived at"], new Date(now).toISOString());
-  const line = service.stateOf(project).landed[0];
-  assert.equal(line.archivedAt, now);
-  assert.equal(line.status, "landed");
-  assert.ok(line.landedAt, "the merge still has a date of its own");
+  const archived = service.stateOf(project).landed[0];
+  assert.equal(archived.archivedAt, now);
+  assert.equal(archived.status, "closed");
+  assert.ok(archived.landedAt, "the merge date survives manual archiving");
 });
 
 test("Nested groups stay separate on restore, exact links win, and stale Undo cannot reopen a newer archive", async t => {
@@ -241,7 +253,7 @@ test("Archive renders the newest entry first from a mixed-order hosted view and 
   const context = vm.createContext({
     document, navigator:{}, location:{ hash:"", pathname:"/" }, addEventListener() {},
     localStorage:{ getItem:() => null }, HOSTED:true, LINE_STATUS:require("../public/lines/line-status.js"),
-    view, render() {}, toast() {}, reopen:(l, action) => service.act(project, l.id, action),
+    view, render() {}, toast() {},
   });
   for (const file of ["core", "state", "composer", "pages", "line"]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, `../public/lines/${file}.js`), "utf8"), context, { filename:`${file}.js` });
@@ -255,7 +267,11 @@ test("Archive renders the newest entry first from a mixed-order hosted view and 
   assert.equal(document.querySelector(".ar-row.is-outdated .ar-meta").textContent, "Outdated");
   assert.equal(buttons[0].textContent, "Back to lines");
   assert.equal(buttons[0].getAttribute("type"), "button");
-  const reopen = vm.runInContext("S.cur = view.project.id; S.data[S.cur] = view; act = reopen; ACT['reopen-line']", context);
+  Object.assign(context, {
+    api:(url, { body }) => service.act(project, url.split("/").at(-2), "reopen", body),
+    loadState:async () => {}, refreshAfterChange() {},
+  });
+  const reopen = vm.runInContext("S.cur = view.project.id; S.data[S.cur] = view; ACT['reopen-line']", context);
   await reopen(buttons[0]);
   assert.ok(service.stateOf(project).lines.some(l => l.id === "a-recent-archive"));
 });

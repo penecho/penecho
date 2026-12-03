@@ -93,7 +93,7 @@ const verification = (async () => {
     await page.reload(); await page.waitForSelector("#linePage");
     check("reload remembers the hidden project rail", await page.locator("#rail").isHidden());
     check("reload keeps the line draft", await draft().inputValue() === "Alpha unfinished reply");
-    await page.locator(".lp-back").click();
+    await page.locator('#projbar [data-act="go-view"][data-view="home"]').click();
     check("returning home keeps projects hidden", await page.locator("#rail").isHidden() && (await route()).view === "home");
     await screenshot("home-projects-hidden");
     await page.getByRole("button", { name:"Show projects", exact:true }).click();

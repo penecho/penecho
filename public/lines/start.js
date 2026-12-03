@@ -3,8 +3,8 @@
 (() => {
   // Where a new project's Markdown goes before there is any project to go beside.
   // The server says where, since on Windows that is a whole path such as C:\Users\you\Documents\PenEcho.
-  let DEFAULT_BASE = "~/Documents/PenEcho", HOST_CASE_INSENSITIVE = null;
-  const useBase = (base, { caseInsensitive } = {}) => { if (base) DEFAULT_BASE = base; if (typeof caseInsensitive === "boolean") HOST_CASE_INSENSITIVE = caseInsensitive; };
+  let DEFAULT_BASE = "~/Documents/PenEcho";
+  const useBase = base => { if (base) DEFAULT_BASE = base; };
   const WORDS = {
     en: {
       tagline:"Not another AI agent. A better way to work with yours.", start:"Start a project", justDraw:"Or just draw anywhere on this Canvas.", gives:"What one project gives you", startNew:"Start a project", backCanvas:"Back to my Canvas", drawCanvas:"Draw on a Canvas", worksWith:"Works with",
@@ -38,8 +38,6 @@
       examples:"Example projects", exApp:"Code · 3 lines", exClass:"Class notes · 2 lines", exDeck:"Excel to PPT · 1 line", exName:{ app:"Timeline app (Demo)", class:"Calculus class notes (Demo)", deck:"Sales review deck (Demo)" }, createTitle:"Create a project",
       name:"Project name", namePh:"Website redesign", docs:"Docs folder", docsDesc:"Where PenEcho stores your Lines as plain Markdown (.md) files you can read anywhere—managing task lifecycles, notes, drawings, and project memory.", code:"Code folder", optional:"optional", codeDesc:"Your existing source code or repository folder. Agents work on your code here, follow Git branches, and sync conversations into Lines.", codePh:"Leave empty if no source code", choose:"Choose…", create:"Create project", importDocs:"Open existing docs folder…", chooseImport:"Choose a PenEcho docs folder",
       codePrivacy:"Kept separate from your Docs folder—your code stays on the computer running PenEcho.",
-      codeUsed:(name, archived) => archived ? `Already used by archived project “${name}”. Choose another code folder.` : `Already used by project “${name}”. Choose another code folder.`,
-      importSkipped:(name, archived) => `Docs folder opened without linking the code folder: it is already used by ${archived ? "archived " : ""}project “${name}”.`,
       base:"One folder each, inside", folderRule:"Use an empty folder outside any existing PenEcho project. PenEcho manages the files and folders inside it.",
       folderErrors:{ PROJECT_EXISTS:"This folder already belongs to a PenEcho project. Open that project, or use “Open existing docs folder”.", PROJECT_OVERLAP:"This folder overlaps an existing PenEcho project. Choose an empty folder outside it.", FOLDER_NOT_EMPTY:"This docs folder is not empty. Choose an empty folder or a new folder path. To reopen a PenEcho project, use “Open existing docs folder”." },
       canvas:"Canvas", canvasP:"<strong>Where pictures come from.</strong> Diagrams, Visual Explorer pages and notes land in the Topic as images.", topicP:"<strong>One Topic, one file.</strong> What you asked and what was done, in order. Edit it here or in any Markdown editor.", tasksP:"<strong>The detail of each piece of work.</strong> The Topic links to them, so a new agent reads one file and only opens these if it needs to.",
@@ -76,9 +74,6 @@
       examples:"示例项目", exApp:"代码 · 3 条 Line", exClass:"课堂笔记 · 2 条 Line", exDeck:"Excel 生成 PPT · 1 条 Line", exName:{ app:"Timeline app (Demo)", class:"Calculus class notes (Demo)", deck:"Sales review deck (Demo)" }, createTitle:"创建一个项目",
       name:"项目名称", namePh:"网站改版", docs:"文档文件夹", docsDesc:"PenEcho 存放 Line 的地方，保存为纯 Markdown（.md）文件，随时随地都能阅读——同时管理任务生命周期、笔记、画图与项目记忆。", code:"代码文件夹", optional:"可选", codeDesc:"项目原有的源代码或仓库文件夹。Agent 会在这里编写代码、跟踪 Git 分支，并将对话同步为 Line。", codePh:"没有代码可留空", choose:"选择…", create:"创建项目", importDocs:"打开已有的文档文件夹…", chooseImport:"选择 PenEcho 文档文件夹",
       codePrivacy:"与文档文件夹分开存放，你的代码保留在运行 PenEcho 的电脑上。",
-      codeUsed:(name, archived) => archived ? `此代码文件夹已被归档项目“${name}”使用，请选择其他代码文件夹。` : `此代码文件夹已被项目“${name}”使用，请选择其他代码文件夹。`,
-      codeSubmit:(name, archived) => archived ? `此代码文件夹已被归档项目“${name}”使用。请在“设置 › 已归档”中恢复或删除“${name}”，或选择其他代码文件夹。` : `此代码文件夹已被项目“${name}”使用。请改为打开该项目，或先在项目设置中解除其代码文件夹关联。`,
-      importSkipped:(name, archived) => `文档文件夹已打开，但未关联代码文件夹：它已被${archived ? "归档" : ""}项目“${name}”使用。`,
       base:"每个项目占一个子文件夹，位置在", folderRule:"请选择已有 PenEcho 项目以外的空文件夹。PenEcho 会管理其中的文件和文件夹。",
       folderErrors:{ PROJECT_EXISTS:"此文件夹已属于一个 PenEcho 项目。请打开该项目，或使用“打开已有的文档文件夹”。", PROJECT_OVERLAP:"此文件夹与已有 PenEcho 项目的文件夹重叠。请选择该项目以外的空文件夹。", FOLDER_NOT_EMPTY:"此文档文件夹不是空的。请选择空文件夹或填写新的文件夹路径。要重新打开 PenEcho 项目，请使用“打开已有的文档文件夹”。" },
       canvas:"画布", canvasP:"<strong>图片从这里来。</strong>架构图、Visual Explorer 和笔记都以图片的形式放进 Topic。", topicP:"<strong>一个 Topic，一个文件。</strong>你问了什么、做了什么，按顺序写在里面。在这里或任何 Markdown 编辑器里修改。", tasksP:"<strong>每项工作的详情。</strong>Topic 会链接到它们，新 Agent 读一个文件就能接着做，需要时才打开这些。",
@@ -109,31 +104,6 @@
     const last = (projects || []).find(p => p.docsPath && !p.missing && !p.example);
     return last ? last.docsParent || last.docsPath.replace(/[\\/]+[^\\/]+[\\/]*$/, "") || DEFAULT_BASE : DEFAULT_BASE;
   }
-  // A typed path and a picked path should meet even when one uses ~, a trailing slash or different letter case on a case-insensitive host.
-  function codeFolderOwner(value, projects, { base = DEFAULT_BASE, excludeId = null, caseInsensitive = HOST_CASE_INSENSITIVE } = {}) {
-    const clean = folder => String(folder || "").trim().replace(/[\\/]+$/, "");
-    const suffix = clean(DEFAULT_BASE).replace(/^~/, "").replace(/\\/g, "/");
-    const roots = [clean(base), ...(projects || []).flatMap(p => [clean(p.docsParent), clean(p.docsPath), clean(p.code)])].filter(folder => folder && !folder.startsWith("~"));
-    const rooted = roots.find(folder => suffix && folder.replace(/\\/g, "/").toLowerCase().endsWith(suffix.toLowerCase()));
-    const home = rooted ? rooted.slice(0, -suffix.length) : "";
-    const foldCase = typeof caseInsensitive === "boolean"
-      ? caseInsensitive
-      : roots.some(folder => /^[A-Za-z]:[\\/]/.test(folder) || /^\/Users\//.test(folder))
-        ? true
-        : roots.some(folder => /^\/home\//.test(folder))
-          ? false
-          : typeof navigator !== "undefined" && /Mac|Win/i.test(`${navigator.platform || ""} ${navigator.userAgent || ""}`);
-    const key = folder => {
-      let normalized = clean(folder);
-      if (home) normalized = normalized.replace(/^~(?=$|[\\/])/, home);
-      normalized = normalized.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
-      return foldCase ? normalized.toLowerCase() : normalized;
-    };
-    const candidate = key(value);
-    if (!candidate) return null;
-    return (projects || []).find(p => p.id !== excludeId && p.code && key(p.code) === candidate) || null;
-  }
-
   // ---------- Choosing a folder ----------
   // On the computer running PenEcho the system's own dialog opens. From another machine, this shows that computer's folders, as PenEcho Agent does.
   async function pickFolder(prompt, lang = "en") {
@@ -141,6 +111,14 @@
     if (result.path) return result.path;
     if (result.canceled) return null;
     return browseFolders(prompt, lang);
+  }
+  // A form with Choose… is being used: a Mac takes seconds to make its folder dialog the first time, so the server makes it now and the
+  // click only has to show it. Asked again at most once a minute; nothing here waits for it.
+  let warmedAt = 0;
+  function warmFolderPicker() {
+    if (Date.now() - warmedAt < 60000) return;
+    warmedAt = Date.now();
+    call("/pick-folder", { method:"POST", body:{ warm:true } }).catch(() => {});
   }
   function browseFolders(prompt, lang = "en") {
     const w = WORDS[lang] || WORDS.en;
@@ -312,13 +290,13 @@
   // The picture beside the name: a project's folder, then its lines growing one mark at a time (a note, an Ask, an agent's work,
   // a Canvas, a meeting), each line with the file it is. Every piece carries the moment it appears (data-t, in milliseconds).
   const STAGE_MARK = {
-    note:'<rect class="st-note" x="-9.5" y="-12" width="19" height="24" rx="4.5"/><path class="st-glyph" d="M-4.5-4.5h9M-4.5.5h9M-4.5 5.5h5"/>',
-    ask:'<circle class="st-ask" r="8.5"/>',
-    work:who => `<circle class="st-work" r="11.5"/><text class="st-who" y="3.4">${who}</text>`,
-    run:who => `<circle class="st-work" r="11.5"/><text class="st-who" y="3.4">${who}</text><circle class="st-spin" r="16"/>`,
-    canvas:'<rect class="st-cv" x="-14" y="-11" width="28" height="22" rx="5.5"/><path class="st-cv-ink" d="M-8 3c3-8 6-8 8-2s5 4 8-3"/>',
-    meet:'<rect class="st-meet" x="-12" y="-12" width="24" height="24" rx="7.5"/><path class="st-glyph" d="M0-6.5v6M-4.5-1.5a4.5 4.5 0 0 0 9 0M0 3v3.5"/>',
-    done:'<circle class="st-done" r="11.5"/><path class="st-check" d="M-4.5 .5-1.2 3.8 4.8-3"/>',
+    note:'<rect class="st-note" x="-8" y="-11" width="16" height="22" rx="4"/><path class="st-note-glyph" d="M-4-5h8M-4 0h8M-4 5h5"/>',
+    ask:'<circle class="st-ask" r="9.5"/><circle class="st-ask-dot" r="2"/>',
+    work:who => `<circle class="st-work" r="11.5"/><text class="st-who" y="3.2">${who}</text>`,
+    run:who => `<circle class="st-work" r="11.5"/><text class="st-who" y="3.2">${who}</text><circle class="st-spin" r="15.5"/>`,
+    canvas:'<rect class="st-cv" x="-9" y="-7.5" width="18" height="15" rx="3.5"/><path class="st-cv-ink" d="M-6 2c2-3.6 4-3.6 6-1s4 1.6 6-1.4"/>',
+    meet:'<rect class="st-meet" x="-10.5" y="-10.5" width="21" height="21" rx="6"/><path class="st-meet-glyph" d="M0-5.5v5M-3.9-1.3a3.9 3.9 0 0 0 7.8 0M0 2.5v3"/>',
+    done:'<circle class="st-done" r="10"/><path class="st-check" d="M-4 .3l2.6 2.6L4.4-3.5"/>',
   };
   function stageHTML(lang = "en") {
     const w = WORDS[lang] || WORDS.en, [one, two, three] = w.exLines, X = 40, FIRST = 56, STEP = 86;
@@ -328,22 +306,23 @@
       { y:362, at:8500, title:three, marks:[["meet", w.kMeeting], ["note", w.kNote], ["ask", w.kAsk], ["work", "Pi", "Pi"]] },
     ];
     const chip = w.example.length * (lang === "zh" ? 13 : 7.6) + 28;
-    let out = `<path class="st-trunk st-seg" pathLength="1" d="M${X} 56V404" data-t="0"/><g class="st-pop" data-t="0"><rect class="st-chip" x="${X - 18}" y="24" width="${chip}" height="30" rx="8"/><text class="st-chip-t" x="${X - 4}" y="44">${esc(w.example)}</text></g>`;
+    let pathsOut = `<path class="st-trunk st-seg" pathLength="1" d="M${X} 54V404" data-t="0"/>`;
+    let marksOut = `<g class="st-pop" data-t="0"><rect class="st-chip" x="${X - 18}" y="24" width="${chip}" height="30" rx="8"/><text class="st-chip-t" x="${X - 4}" y="44">${esc(w.example)}</text></g>`;
     for (const line of lines) {
       let at = line.at, from = X;
       const [title, file] = line.title, fileW = file.length * 6.9 + 16;
-      out += `<text class="st-title st-fade" x="${X + 34}" y="${line.y - 24}" data-t="${at + 150}">${esc(title)}</text>`;
+      marksOut += `<text class="st-title st-fade" x="${X + 34}" y="${line.y - 24}" data-t="${at + 150}">${esc(title)}</text>`;
       line.marks.forEach(([kind, label, who], i) => {
         const x = X + FIRST + i * STEP, mark = STAGE_MARK[kind];
-        out += `<path class="st-line st-seg" pathLength="1" d="${i ? `M${from} ${line.y}H${x}` : `M${X} ${line.y - 26}q0 26 26 26H${x}`}" data-t="${at}"/>`;
+        pathsOut += `<path class="st-line st-seg" pathLength="1" d="${i ? `M${from} ${line.y}H${x}` : `M${X} ${line.y - 26}q0 26 26 26H${x}`}" data-t="${at}"/>`;
         at += 380;
-        out += `<g transform="translate(${x} ${line.y})"><g class="st-pop" data-t="${at}">${typeof mark === "function" ? mark(who) : mark}</g></g><text class="st-label st-fade" x="${x}" y="${line.y + 32}" data-t="${at + 80}">${esc(label)}</text>`;
+        marksOut += `<g transform="translate(${x} ${line.y})"><g class="st-pop" data-t="${at}">${typeof mark === "function" ? mark(who) : mark}</g></g><text class="st-label st-fade" x="${x}" y="${line.y + 32}" data-t="${at + 80}">${esc(label)}</text>`;
         at += 260; from = x;
       });
       // The file the line is, once the line is there.
-      out += `<g class="st-fade" data-t="${at + 200}"><rect class="st-file" x="${496 - fileW}" y="${line.y - 40}" width="${fileW}" height="22" rx="6"/><text class="st-file-t" x="${496 - fileW / 2}" y="${line.y - 24.5}">${esc(file)}</text></g>`;
+      marksOut += `<g class="st-fade" data-t="${at + 200}"><rect class="st-file" x="${496 - fileW}" y="${line.y - 40}" width="${fileW}" height="22" rx="6"/><text class="st-file-t" x="${496 - fileW / 2}" y="${line.y - 24.5}">${esc(file)}</text></g>`;
     }
-    return `<section class="pls-stage" data-lang="${esc(lang)}" role="img" aria-label="${esc(w.linesTitle)}"><svg viewBox="0 0 520 416" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${out}</svg></section>`;
+    return `<section class="pls-stage" data-lang="${esc(lang)}" role="img" aria-label="${esc(w.linesTitle)}"><svg viewBox="0 0 520 416" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${pathsOut}${marksOut}</svg></section>`;
   }
   // Plays the picture, rests, and plays it again while it is on the page.
   const stageTimers = new WeakMap();
@@ -452,7 +431,7 @@
     const w = WORDS[lang] || WORDS.en;
     const examples = showExamples ? `<section class="pls-examples" aria-label="${esc(w.examples)}">
         <h3>${esc(w.examples)}</h3>
-        <div class="pls-ex-row">${EXAMPLES.map(x => `<button type="button" class="pls-ex k-${x.kind}" data-example="${x.kind}"><span class="pls-ex-ic">${icon(x.icon, 18)}</span><span class="pls-ex-t"><strong>${esc(w.exName[x.kind])}</strong><span>${esc(w[x.words])}</span></span></button>`).join("")}</div>
+        <div class="pls-ex-row">${EXAMPLES.filter(x => !(typeof HOSTED !== "undefined" && HOSTED && x.kind === "deck")).map(x => `<button type="button" class="pls-ex k-${x.kind}" data-example="${x.kind}"><span class="pls-ex-ic">${icon(x.icon, 18)}</span><span class="pls-ex-t"><strong>${esc(w.exName[x.kind])}</strong><span>${esc(w[x.words])}</span></span></button>`).join("")}</div>
         <p class="pls-ex-error" role="alert" hidden></p>
       </section>` : "";
     const title = showTitle ? `<header class="pls-head"><h2 class="pls-title">${esc(w.start)}</h2>${drawHint ? `<span>${esc(w.justDraw)}</span>` : ""}</header>` : "";
@@ -550,16 +529,10 @@
     const ownName = () => folderSafe(nameField.value.trim()) || folderName(code.value.trim());
     const sep = /\\/.test(base) && !base.includes("/") ? "\\" : "/";
     const ownFolder = () => ownName() ? `${base.replace(/[\\/]+$/, "")}${sep}${ownName()}` : base;
-    const updateCodeHint = () => {
-      const owner = codeFolderOwner(code.value, projects, { base });
-      codePrivacy.textContent = owner ? w.codeUsed(owner.name, Boolean(owner.archived)) : w.codePrivacy;
-      codePrivacy.classList.toggle("is-conflict", Boolean(owner));
-    };
     const follow = () => {
       if (follows && document.activeElement !== docs) docs.value = ownFolder();
       sub.hidden = !follows;
       nameField.placeholder = (!follows && folderName(docs.value.trim())) || folderName(code.value.trim()) || w.namePh;
-      updateCodeHint();
     };
     nameField.addEventListener("input", follow);
     code.addEventListener("input", () => { code.removeAttribute("aria-invalid"); error.hidden = true; follow(); });
@@ -589,6 +562,7 @@
       }
       if (onExample) onExample(project, button); else zoomOpen(button, projectUrl(project), button.querySelector(".pls-ex-ic"));
     });
+    for (const kind of ["pointerenter", "focusin"]) form.addEventListener(kind, warmFolderPicker);
     for (const button of host.querySelectorAll("[data-pick]")) button.addEventListener("click", async () => {
       const field = button.dataset.pick;
       try {
@@ -605,16 +579,10 @@
       try {
         const folder = await pickFolder(w.chooseImport, lang);
         if (!folder) return;
-        const { project, codeConflict } = await call("/projects/import", { method:"POST", body:{ docsPath:folder } });
+        const { project } = await call("/projects/import", { method:"POST", body:{ docsPath:folder } });
         error.hidden = true;
-        if (onCreated) onCreated(project, { codeConflict });
-        else {
-          if (codeConflict) {
-            try { sessionStorage.setItem("penecho-lines-import-conflict", JSON.stringify({ ...codeConflict, projectId:project.id })); }
-            catch { /* The project still opens without linking the conflicting code folder. */ }
-          }
-          zoomOpen(host.querySelector(".pls-create"), projectUrl(project));
-        }
+        if (onCreated) onCreated(project);
+        else zoomOpen(host.querySelector(".pls-create"), projectUrl(project));
       } catch (problem) { fail(problem.message); }
     });
     let creating = false;
@@ -645,13 +613,8 @@
           zoomOpen(host.querySelector(".pls-create"), projectUrl(project));
         }
       } catch (problem) {
-        if (problem.code === "CODE_FOLDER_IN_USE") {
-          code.setAttribute("aria-invalid", "true");
-          fail(lang === "zh" && problem.conflict?.name ? w.codeSubmit(problem.conflict.name, Boolean(problem.conflict.archived)) : problem.message);
-        } else {
-          fail(lang === "zh" ? w.folderErrors[problem.code] || problem.message : problem.message);
-          if (w.folderErrors[problem.code] || problem.code === "BAD_FOLDER") docs.setAttribute("aria-invalid", "true");
-        }
+        fail(lang === "zh" ? w.folderErrors[problem.code] || problem.message : problem.message);
+        if (w.folderErrors[problem.code] || problem.code === "BAD_FOLDER") docs.setAttribute("aria-invalid", "true");
       } finally { creating = false; submit.disabled = false; }
     });
     if (agents) showAgents(host, agents); else knownAgents().then(list => showAgents(host, list));
@@ -659,5 +622,5 @@
     const found = host.querySelector("[data-pls-found]:not([data-found])");
     if (found) knownAgents().then(list => { if (found.isConnected) found.outerHTML = foundHTML(lang, list); });
   }
-  window.PenEchoProjects = { mount, codeFolderOwner, pickFolder, browseFolders, explainerHTML, benefitsHTML, featureListHTML, agentsHTML, linesModelHTML, stageHTML, followHTML:benefitsHTML, visionHTML, pictureHTML, statusText:(p, lang = "en") => statusText(p, WORDS[lang] || WORDS.en), zoomOpen, projectUrl, plain, useBase, guestModelAvailable, agents:knownAgents, toAskAIHTML, list:async () => { const first = window.projectLinesFirstList; window.projectLinesFirstList = null; const data = first ? (await first) || await call("/projects") : await call("/projects"); useBase(data?.base, { caseInsensitive:data?.caseInsensitive }); return data; } };
+  window.PenEchoProjects = { mount, pickFolder, warmFolderPicker, browseFolders, explainerHTML, benefitsHTML, featureListHTML, agentsHTML, linesModelHTML, stageHTML, followHTML:benefitsHTML, visionHTML, pictureHTML, statusText:(p, lang = "en") => statusText(p, WORDS[lang] || WORDS.en), zoomOpen, projectUrl, plain, useBase, guestModelAvailable, agents:knownAgents, toAskAIHTML, list:async () => { const data = await call("/projects"); useBase(data?.base, { caseInsensitive:data?.caseInsensitive }); return data; } };
 })();

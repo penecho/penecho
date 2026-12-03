@@ -1,0 +1,618 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="noir-lime">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinoform — Kinetic Identity &amp; Spatial Practice</title>
+<style>
+:root,html[data-palette="noir-lime"]{--bg:#0A0A0A;--s1:#151515;--s2:#1E1E1E;--ink:#F4F4F0;--ink2:#C4C4BC;--mut:#8E8E86;--ac:#C8FF00;--act:#C8FF00;--aci:#0A0A0A;--acs:rgba(200,255,0,.12);--acb:rgba(200,255,0,.35);--ln:rgba(244,244,240,.12);--ln2:rgba(244,244,240,.24);--nav:rgba(10,10,10,.85);--grd:rgba(244,244,240,.06);--lbg:#121212;--lcard:#1A1A1A;--link:#7C7C78;--lln:rgba(244,244,240,.15);--sh:0 24px 60px -24px rgba(0,0,0,.72);--cs:dark}
+html[data-palette="gallery-vermilion"]{--bg:#F6F5F1;--s1:#FFFFFF;--s2:#ECEAE3;--ink:#111111;--ink2:#3A3936;--mut:#615F59;--ac:#FF3D1F;--act:#C4240B;--aci:#111111;--acs:rgba(255,61,31,.10);--acb:rgba(255,61,31,.35);--ln:rgba(17,17,17,.12);--ln2:rgba(17,17,17,.24);--nav:rgba(246,245,241,.86);--grd:rgba(17,17,17,.06);--lbg:#E7E4DC;--lcard:#F2F0EA;--link:#5A5852;--lln:rgba(17,17,17,.16);--sh:0 24px 60px -28px rgba(17,17,17,.18);--cs:light}
+html[data-palette="ultraviolet-night"]{--bg:#0C0A18;--s1:#16132B;--s2:#201C3D;--ink:#F3F1FF;--ink2:#C7C2E8;--mut:#938CB8;--ac:#A855F7;--act:#C084FC;--aci:#0C0A18;--acs:rgba(168,85,247,.16);--acb:rgba(168,85,247,.42);--ln:rgba(243,241,255,.13);--ln2:rgba(243,241,255,.26);--nav:rgba(12,10,24,.85);--grd:rgba(243,241,255,.06);--lbg:#110E22;--lcard:#1A1632;--link:#7F78A6;--lln:rgba(243,241,255,.15);--sh:0 24px 60px -24px rgba(5,3,14,.8);--cs:dark}
+html[data-palette="chalk-cobalt"]{--bg:#F5F7FA;--s1:#FFFFFF;--s2:#E8EEF6;--ink:#0D1321;--ink2:#33415C;--mut:#5A6982;--ac:#2563EB;--act:#1D4ED8;--aci:#FFFFFF;--acs:rgba(37,99,235,.10);--acb:rgba(37,99,235,.35);--ln:rgba(13,19,33,.12);--ln2:rgba(13,19,33,.24);--nav:rgba(245,247,250,.86);--grd:rgba(13,19,33,.06);--lbg:#E6ECF4;--lcard:#F1F5FA;--link:#5A6982;--lln:rgba(13,19,33,.16);--sh:0 24px 60px -28px rgba(13,19,33,.16);--cs:light}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);color:var(--ink);color-scheme:var(--cs);scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background-color .22s,color .22s}
+.m,svg .sm{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+svg .ss{font-family:system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:40;height:60px;background:var(--nav);backdrop-filter:blur(16px);border-bottom:1px solid var(--ln)}
+.top-in,.sh{max-width:1320px;margin:0 auto;padding:0 28px}
+.top-in{height:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+.brand{display:inline-flex;align-items:center;gap:11px;justify-self:start;text-align:left}
+.bmark{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--ln2);background:var(--s1);transition:border-color .2s,transform .25s cubic-bezier(.16,1,.3,1)}
+.brand:hover .bmark{border-color:var(--ac);transform:rotate(45deg)}
+.bname{font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.bcoord{font-size:11px;color:var(--mut);letter-spacing:.04em;padding-left:10px;border-left:1px solid var(--ln)}
+.nav{display:inline-flex;padding:3px;border:1px solid var(--ln);background:var(--s1);gap:2px}
+.ntab{height:32px;padding:0 16px;font-size:12.5px;font-weight:600;letter-spacing:.03em;color:var(--mut);display:inline-flex;align-items:center;gap:8px;transition:color .15s,background-color .15s}
+.ntab:hover{color:var(--ink)}
+.ntab[aria-current="page"]{background:var(--ac);color:var(--aci)}
+.ntab i{font-style:normal;font-size:10.5px;opacity:.72}
+.top-r{justify-self:end;display:flex;align-items:center;gap:12px}
+.avail{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--ln);background:var(--s1);font-size:12px;color:var(--ink2);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ac);animation:p 2.4s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 var(--acb)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.btn-s,.btn-a,.btn-o{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:600;white-space:nowrap;transition:transform .18s,background-color .18s,color .18s,border-color .18s}
+.btn-s{height:34px;padding:0 15px;background:var(--ink);color:var(--bg);font-size:12.5px}
+.btn-s:hover{background:var(--ac);color:var(--aci);transform:translateY(-1px)}
+.btn-a{height:44px;padding:0 20px;background:var(--ac);color:var(--aci);font-size:13.5px;font-weight:700}
+.btn-a:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.btn-o{height:44px;padding:0 18px;border:1px solid var(--ln2);background:var(--s1);font-size:13.5px}
+.btn-o:hover{border-color:var(--ac);background:var(--acs)}
+
+.hero{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px;padding:40px 0 48px;border-bottom:1px solid var(--ln);align-items:stretch}
+.hcopy{display:flex;flex-direction:column;justify-content:space-between;gap:26px}
+.hmeta{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.kick{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border:1px solid var(--acb);background:var(--acs);color:var(--act);font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.hloc{font-size:12px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.dtitle{margin:0;font-size:clamp(46px,6.2vw,88px);line-height:.94;font-weight:700;letter-spacing:-.045em}
+.aw{color:var(--act)}
+.lead{margin:0;max-width:540px;font-size:17px;line-height:1.55;color:var(--ink2)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ln);padding-top:18px;gap:16px}
+.mets strong{display:block;font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.mets span{display:block;margin-top:4px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+
+.scard{border:1px solid var(--ln);background:var(--s1);display:flex;flex-direction:column;justify-content:space-between;min-height:400px;overflow:hidden;box-shadow:var(--sh)}
+.shead,.sfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;font-size:11px;color:var(--mut)}
+.shead{border-bottom:1px solid var(--ln);letter-spacing:.06em;text-transform:uppercase}
+.sfoot{border-top:1px solid var(--ln);background:var(--s2)}
+.scanvas{flex:1;display:grid;place-items:center;padding:18px;background-image:linear-gradient(var(--grd) 1px,transparent 1px),linear-gradient(90deg,var(--grd) 1px,transparent 1px);background-size:28px 28px}
+.scanvas svg{width:100%;max-width:340px;height:auto;display:block}
+.mpills{display:flex;gap:4px}
+.mpill{height:26px;padding:0 10px;font-size:11px;font-weight:600;color:var(--mut);border:1px solid transparent}
+.mpill:hover{color:var(--ink)}
+.mpill[aria-pressed="true"]{background:var(--ac);color:var(--aci);border-color:var(--ac)}
+
+.sec{padding:48px 0;border-bottom:1px solid var(--ln)}
+.sbar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:26px}
+.slbl{font-size:11.5px;color:var(--act);letter-spacing:.09em;text-transform:uppercase;font-weight:600;margin-bottom:6px}
+.stitle{margin:0;font-size:clamp(28px,3.2vw,40px);font-weight:700;letter-spacing:-.035em;line-height:1.05}
+.frow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fbtn{height:34px;padding:0 13px;border:1px solid var(--ln);background:var(--s1);color:var(--ink2);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:border-color .15s,background-color .15s,color .15s}
+.fbtn:hover{border-color:var(--ln2);color:var(--ink)}
+.fbtn[aria-pressed="true"]{background:var(--ac);color:var(--aci);border-color:var(--ac)}
+.fbtn em{font-style:normal;font-size:11px;opacity:.72}
+
+.wgrid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.92fr);gap:28px;align-items:start}
+.wlist{border-top:1px solid var(--ln)}
+.wrow{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto 40px;align-items:center;gap:16px;padding:20px 14px;border-bottom:1px solid var(--ln);text-align:left;position:relative;transition:background-color .16s,padding-left .2s cubic-bezier(.16,1,.3,1)}
+.wrow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac);transform:scaleY(0);transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.wrow:hover,.wrow[aria-current="true"]{background:var(--s1);padding-left:20px}
+.wrow[aria-current="true"]::before{transform:scaleY(1)}
+.wnum{font-size:12px;color:var(--mut)}
+.wrow[aria-current="true"] .wnum{color:var(--act);font-weight:700}
+.wmain strong{display:block;font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.wmain p{margin:4px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wtags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.tchip{font-size:11px;font-weight:600;padding:3px 8px;border:1px solid var(--ln);background:var(--s2);color:var(--ink2);white-space:nowrap}
+.warr{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--ln);color:var(--mut);transition:background-color .16s,color .16s,border-color .16s,transform .18s}
+.wrow:hover .warr,.wrow[aria-current="true"] .warr{background:var(--ac);color:var(--aci);border-color:var(--ac);transform:translate(2px,-2px)}
+
+.stage{position:sticky;top:80px;border:1px solid var(--ln);background:var(--s1);box-shadow:var(--sh);overflow:hidden}
+.sttop{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--ln);font-size:11.5px;color:var(--mut)}
+.stvis{aspect-ratio:16/11;background:var(--bg);background-image:linear-gradient(var(--grd) 1px,transparent 1px),linear-gradient(90deg,var(--grd) 1px,transparent 1px);background-size:24px 24px;display:grid;place-items:center;padding:20px;border-bottom:1px solid var(--ln)}
+.stvis svg{width:100%;height:100%;display:block}
+.stbody{padding:18px 18px 20px}
+.sttr{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sttr h3{margin:0;font-size:22px;font-weight:700;letter-spacing:-.03em}
+.stdesc{margin:8px 0 16px;font-size:13.5px;color:var(--ink2);line-height:1.55}
+.stsp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);margin-bottom:16px}
+.stsp div{padding:10px 8px 10px 0}
+.stsp div+div{padding-left:12px;border-left:1px solid var(--ln)}
+.stsp small{display:block;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.stsp strong{display:block;margin-top:3px;font-size:13px;font-weight:700}
+.stcta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stcta .btn-a{height:38px;padding:0 16px;font-size:13px;flex:1}
+.stbdg{font-size:11px;color:var(--mut);padding:4px 8px;border:1px solid var(--ln);background:var(--s2);white-space:nowrap}
+
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ln);background:var(--s1)}
+.ccell{padding:24px 22px;display:flex;flex-direction:column;gap:10px;transition:background-color .2s}
+.ccell+.ccell{border-left:1px solid var(--ln)}
+.ccell:hover{background:var(--s2)}
+.ccell h3{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.ccell p{margin:0;font-size:13.5px;color:var(--mut);line-height:1.5}
+.clist{margin:auto 0 0;padding:12px 0 0;list-style:none;border-top:1px solid var(--ln);font-size:12px;color:var(--ink2);display:grid;gap:4px}
+
+.chero{padding:36px 0 40px;border-bottom:1px solid var(--ln)}
+.ccrumb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.back{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border:1px solid var(--ln);background:var(--s1);font-size:12.5px;font-weight:600;color:var(--ink2)}
+.back:hover{border-color:var(--ac);color:var(--ink)}
+.cmtags{display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px;color:var(--mut)}
+.cmtags span{padding:4px 10px;border:1px solid var(--ln);background:var(--s1)}
+.chgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr);gap:28px;align-items:end}
+.ctitle{margin:0;font-size:clamp(42px,5.6vw,76px);line-height:.96;font-weight:700;letter-spacing:-.045em}
+.csum{margin:0;font-size:16px;color:var(--ink2);line-height:1.55}
+.kstrip{margin-top:32px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ln);background:var(--s1)}
+.kpi{padding:18px 20px}
+.kpi+.kpi{border-left:1px solid var(--ln)}
+.kpi strong{display:block;font-size:30px;font-weight:700;letter-spacing:-.035em;color:var(--act);line-height:1.05}
+.kpi span{display:block;margin-top:6px;font-size:12px;color:var(--mut)}
+
+.cmp{position:relative;border:1px solid var(--ln2);background:var(--s1);overflow:hidden;aspect-ratio:16/8.2;min-height:360px;--pos:50%;user-select:none;box-shadow:var(--sh)}
+.clayer{position:absolute;inset:0;width:100%;height:100%}
+.clayer svg{width:100%;height:100%;display:block}
+.cafter{clip-path:inset(0 0 0 var(--pos))}
+.cbadge{position:absolute;top:16px;z-index:4;padding:5px 10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;pointer-events:none}
+.cbadge.l{left:16px;background:var(--lcard);color:var(--link);border:1px solid var(--lln)}
+.cbadge.r{right:16px;background:var(--ac);color:var(--aci)}
+.cdiv{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;background:var(--ac);z-index:5;pointer-events:none;transform:translateX(-1px)}
+.cknob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:var(--ac);color:var(--aci);display:grid;place-items:center;font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.crange{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:6}
+.ccap{display:flex;justify-content:space-between;gap:16px;margin-top:12px;font-size:12.5px;color:var(--mut)}
+
+.sbox{border:1px solid var(--ln);background:var(--s1)}
+.stabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--ln);background:var(--s2)}
+.stab{height:44px;padding:0 20px;font-size:12.5px;font-weight:600;color:var(--mut);border-right:1px solid var(--ln);display:inline-flex;align-items:center;gap:8px}
+.stab:hover{color:var(--ink)}
+.stab[aria-selected="true"]{background:var(--s1);color:var(--ink);box-shadow:inset 0 -2px 0 var(--ac)}
+.spanel{padding:28px}
+.stool{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--ln)}
+.ppills{display:flex;flex-wrap:wrap;gap:6px}
+.pbtn{height:30px;padding:0 11px;border:1px solid var(--ln);background:var(--s2);font-size:12px;font-weight:600;color:var(--ink2)}
+.pbtn[aria-pressed="true"]{background:var(--ac);color:var(--aci);border-color:var(--ac)}
+.tsamp{font-size:clamp(36px,5vw,68px);font-weight:700;letter-spacing:-.045em;line-height:.98;margin:0 0 24px}
+.wf{border-top:1px solid var(--ln)}
+.wfr{display:grid;grid-template-columns:120px minmax(0,1fr) auto;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid var(--ln)}
+.mmat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mcard{padding:20px;border:1px solid var(--ln);background:var(--bg)}
+.mcard small{display:block;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.mcard strong{display:block;margin-top:8px;font-size:28px;color:var(--act);letter-spacing:-.02em}
+.mcard p{margin:8px 0 0;font-size:12px;color:var(--ink2)}
+.gbp{border:1px solid var(--ln);background:var(--bg);padding:18px}
+.gbp svg{width:100%;height:auto;display:block}
+.mstage{display:grid;gap:16px}
+.mtrack{display:grid;grid-template-columns:190px minmax(0,1fr) 90px;align-items:center;gap:16px;padding:14px 16px;border:1px solid var(--ln);background:var(--bg)}
+.mrail{position:relative;height:12px;background:var(--s2);border:1px solid var(--ln)}
+.mpuck{position:absolute;top:-5px;left:0;width:20px;height:20px;background:var(--ac);transition:left .85s var(--ease,cubic-bezier(0,0,1,1))}
+.mstage.playing .mpuck{left:calc(100% - 20px)}
+
+.ltbl{border-top:1px solid var(--ln)}
+.lrow{display:grid;grid-template-columns:52px minmax(0,1.3fr) minmax(0,1fr) 150px 104px;align-items:center;gap:16px;padding:16px 8px;border-bottom:1px solid var(--ln);font-size:13.5px}
+.lrow.hd{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);padding:10px 8px}
+.stag{justify-self:end;font-size:11px;font-weight:700;padding:4px 9px;border:1px solid var(--acb);background:var(--acs);color:var(--act)}
+
+.nxt{width:100%;margin:40px 0 12px;padding:34px 32px;border:1px solid var(--ln);background:var(--s1);display:flex;align-items:center;justify-content:space-between;gap:24px;text-align:left;transition:border-color .2s,background-color .2s}
+.nxt:hover{border-color:var(--ac);background:var(--s2)}
+.nxt small{display:block;font-size:11.5px;color:var(--act);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.nxt strong{display:block;margin-top:6px;font-size:clamp(28px,3.8vw,48px);font-weight:700;letter-spacing:-.035em;line-height:1.05}
+.narr{width:56px;height:56px;flex:none;border:1px solid var(--ln2);display:grid;place-items:center;font-size:22px}
+.nxt:hover .narr{background:var(--ac);color:var(--aci);border-color:var(--ac)}
+
+.bd{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.56);display:flex;justify-content:flex-end}
+.drw{width:min(440px,100%);height:100%;background:var(--s1);border-left:1px solid var(--ln2);padding:26px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+.dh{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--ln)}
+.dh h3{margin:0;font-size:20px;letter-spacing:-.02em}
+.cls{width:32px;height:32px;border:1px solid var(--ln);display:grid;place-items:center;font-size:16px}
+.cls:hover{border-color:var(--ac)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.fld input,.fld select,.fld textarea{padding:10px 12px;border:1px solid var(--ln2);background:var(--bg);font-size:14px}
+.fld textarea{min-height:96px;resize:vertical}
+.bconf{padding:14px;border:1px solid var(--acb);background:var(--acs);font-size:13.5px}
+.foot{padding:26px 0 40px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;font-size:12.5px;color:var(--mut)}
+.flinks{display:flex;gap:20px}
+
+@media (max-width:1040px){
+  .bcoord,.avail{display:none}
+  .hero,.wgrid,.chgrid{grid-template-columns:1fr}
+  .scard{min-height:340px}
+  .stage{position:static}
+  .cgrid,.kstrip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ccell:nth-child(3),.kpi:nth-child(3){border-left:0;border-top:1px solid var(--ln)}
+  .ccell:nth-child(4),.kpi:nth-child(4){border-top:1px solid var(--ln)}
+  .mmat{grid-template-columns:1fr}
+  .lrow{grid-template-columns:40px minmax(0,1fr) minmax(0,.9fr) 96px}
+  .lrow>:nth-child(4){display:none}
+}
+@media (max-width:680px){
+  .top-in,.sh{padding:0 16px}
+  .top-in{grid-template-columns:auto 1fr auto}
+  .wrow{grid-template-columns:34px minmax(0,1fr) 34px}
+  .wtags{display:none}
+  .cgrid{grid-template-columns:1fr}
+  .ccell+.ccell{border-left:0;border-top:1px solid var(--ln)}
+  .wfr,.mtrack{grid-template-columns:1fr;gap:6px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <button type="button" class="brand" data-nav="works" aria-label="Kinoform Works">
+      <span class="bmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" fill="var(--ac)"/><rect x="9" y="2" width="5" height="5" stroke="var(--ink)" stroke-width="1.4"/><rect x="2" y="9" width="5" height="5" stroke="var(--ink)" stroke-width="1.4"/><circle cx="11.5" cy="11.5" r="2.6" fill="var(--ink)"/></svg></span>
+      <span class="bname">Kinoform</span>
+      <span class="bcoord m">47.37°N · ZRH / TYO</span>
+    </button>
+    <nav class="nav" aria-label="Primary">
+      <button type="button" class="ntab" data-nav="works" aria-current="page"><i class="m">01</i>Works</button>
+      <button type="button" class="ntab" data-nav="case-study" aria-current="false"><i class="m">02</i>Case Study</button>
+    </nav>
+    <div class="top-r">
+      <span class="avail m"><i class="dot" aria-hidden="true"></i>Booking Q4 · 2 slots</span>
+      <button type="button" class="btn-s" id="openBriefBtn">Start a brief</button>
+    </div>
+  </div>
+</header>
+
+<main id="page-works" class="sh">
+  <section class="hero" aria-label="Studio Introduction">
+    <div class="hcopy">
+      <div class="hmeta">
+        <span class="kick m"><i class="dot" aria-hidden="true"></i>Live Availability · Q4 2026</span>
+        <span class="hloc m">Independent Kinetic Practice</span>
+      </div>
+      <h1 class="dtitle">Systems that<br><span class="aw">move</span> with weight.</h1>
+      <p class="lead">Kinoform builds kinetic brand architecture, real-time shaders, and tactile spatial interfaces for acoustic hardware, mobility, and cultural institutions.</p>
+      <div class="acts">
+        <button type="button" class="btn-a" data-nav="case-study">Open Solstice Case Study <span aria-hidden="true">→</span></button>
+        <button type="button" class="btn-o" id="jumpWorksBtn">Browse Selected Works <span class="m">06</span></button>
+      </div>
+      <div class="mets">
+        <div><strong class="m">42</strong><span>Global launches</span></div>
+        <div><strong class="m">14</strong><span>Design honors</span></div>
+        <div><strong class="m">60 fps</strong><span>Motion standard</span></div>
+      </div>
+    </div>
+    <aside class="scard" aria-label="Kinetic Geometry Field">
+      <div class="shead m"><span id="sLbl">STUDY 01 · APERTURE FIELD</span><span>KNF-26</span></div>
+      <div class="scanvas" id="sCanvas"></div>
+      <div class="sfoot">
+        <div class="mpills" role="group" aria-label="Kinetic geometry mode">
+          <button type="button" class="mpill m" data-sc="0" aria-pressed="true">01 Aperture</button>
+          <button type="button" class="mpill m" data-sc="1" aria-pressed="false">02 Resonance</button>
+          <button type="button" class="mpill m" data-sc="2" aria-pressed="false">03 Lattice</button>
+        </div>
+        <span class="m" id="sTel">θ 42.0° · 1.618</span>
+      </div>
+    </aside>
+  </section>
+
+  <section class="sec" id="selected-works" aria-label="Selected Works">
+    <div class="sbar">
+      <div><div class="slbl m">Archive · 2024—2026</div><h2 class="stitle">Selected Works</h2></div>
+      <div class="frow" role="group" aria-label="Filter projects by discipline" id="dFilters">
+        <button type="button" class="fbtn" data-filter="All" aria-pressed="true">All <em class="m">06</em></button>
+        <button type="button" class="fbtn" data-filter="Brand Systems" aria-pressed="false">Brand Systems <em class="m">04</em></button>
+        <button type="button" class="fbtn" data-filter="WebGL/Motion" aria-pressed="false">WebGL/Motion <em class="m">03</em></button>
+        <button type="button" class="fbtn" data-filter="Product" aria-pressed="false">Product <em class="m">02</em></button>
+        <button type="button" class="fbtn" data-filter="Spatial" aria-pressed="false">Spatial <em class="m">02</em></button>
+      </div>
+    </div>
+    <div class="wgrid">
+      <div class="wlist" id="worksList" role="list"></div>
+      <aside class="stage" aria-live="polite" aria-label="Active project preview">
+        <div class="sttop m"><span id="stIdx">PREVIEW · 01 / 06</span><span id="stCity">ZURICH · COPENHAGEN</span></div>
+        <div class="stvis" id="stVis"></div>
+        <div class="stbody">
+          <div class="sttr"><h3 id="stTitle">Solstice Audio</h3><span class="m" id="stYear" style="font-size:12px;color:var(--act);font-weight:600">2026</span></div>
+          <p class="stdesc" id="stDesc"></p>
+          <div class="stsp">
+            <div><small>Discipline</small><strong id="stDisc">Brand Systems</strong></div>
+            <div><small>Outcome</small><strong id="stOut">+48% pre-orders</strong></div>
+            <div><small>Format</small><strong id="stFmt">Identity + Shader</strong></div>
+          </div>
+          <div class="stcta">
+            <button type="button" class="btn-a" id="stCaseBtn">Inspect Solstice Case Study →</button>
+            <span class="stbdg m" id="stStat">CASE STUDY</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="sec" aria-label="Studio Capabilities">
+    <div class="sbar">
+      <div><div class="slbl m">Practice · Disciplines</div><h2 class="stitle">Studio Capabilities</h2></div>
+      <span class="m" style="font-size:12px;color:var(--mut)">FOUR INTEGRATED TEAMS · SENIOR LED</span>
+    </div>
+    <div class="cgrid">
+      <article class="ccell"><span class="m" style="font-size:11.5px;color:var(--act);font-weight:700">01 / IDENTITY</span><h3>Brand Systems</h3><p>Architectural visual languages built to scale from milled aluminum enclosures to flagship print monographs.</p><ul class="clist m"><li>+ Visual architecture</li><li>+ Custom display scales</li><li>+ Living brand specs</li></ul></article>
+      <article class="ccell"><span class="m" style="font-size:11.5px;color:var(--act);font-weight:700">02 / INTERACTION</span><h3>WebGL &amp; Motion</h3><p>Real-time procedural shaders, physics-calibrated choreography, and zero-jank interactive flagship launches.</p><ul class="clist m"><li>+ Custom GLSL fields</li><li>+ Kinetic choreography</li><li>+ Interactive narratives</li></ul></article>
+      <article class="ccell"><span class="m" style="font-size:11.5px;color:var(--act);font-weight:700">03 / INSTRUMENTS</span><h3>Product Interfaces</h3><p>High-density control surfaces, acoustic monitors, and instrument-grade software tuned for daily craft.</p><ul class="clist m"><li>+ Embedded HMI</li><li>+ Tactile design tokens</li><li>+ Live telemetry UI</li></ul></article>
+      <article class="ccell"><span class="m" style="font-size:11.5px;color:var(--act);font-weight:700">04 / ARCHITECTURE</span><h3>Spatial &amp; Exhibition</h3><p>Kinetic monolith signage, generative pavilion lighting, and companion guides for galleries and listening rooms.</p><ul class="clist m"><li>+ Wayfinding systems</li><li>+ Generative light fields</li><li>+ Exhibition companions</li></ul></article>
+    </div>
+  </section>
+
+  <footer class="foot m">
+    <span>© 2026 KINOFORM GMBH · ZURICH / TOKYO</span>
+    <div class="flinks"><span>HELLO@KINOFORM.STUDIO</span><span>UTC+1 / UTC+9</span></div>
+  </footer>
+</main>
+
+<main id="page-case-study" class="sh" hidden>
+  <section class="chero" aria-label="Solstice Audio Case Study">
+    <div class="ccrumb">
+      <button type="button" class="back" data-nav="works">← Back to Works</button>
+      <div class="cmtags m"><span>CASE 01 / 06</span><span>SOLSTICE AUDIO</span><span>BRAND SYSTEMS · WEBGL/MOTION</span><span>2026</span></div>
+    </div>
+    <div class="chgrid">
+      <h1 class="ctitle">Solstice Audio<br>Identity</h1>
+      <p class="csum">Recalibrating near-field acoustic engineering into a sculptural identity, hardware silkscreen grammar, and real-time acoustic dispersion visualizer for the Solstice Mk.IV studio monitor.</p>
+    </div>
+    <div class="kstrip">
+      <div class="kpi"><strong class="m">+48%</strong><span>Pre-order conversion lift</span></div>
+      <div class="kpi"><strong class="m">0.4 mm</strong><span>Enclosure grid tolerance</span></div>
+      <div class="kpi"><strong class="m">14</strong><span>Global listening rooms</span></div>
+      <div class="kpi"><strong class="m">60 fps</strong><span>Acoustic field shader</span></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-label="Before and After Comparison">
+    <div class="sbar">
+      <div><div class="slbl m">Transformation · 2022 vs 2026</div><h2 class="stitle">Visual Comparison</h2></div>
+      <div class="frow" role="group" aria-label="Comparison split presets">
+        <button type="button" class="fbtn m" data-split="14">Before 2022</button>
+        <button type="button" class="fbtn m" data-split="50" aria-pressed="true">50 / 50 Split</button>
+        <button type="button" class="fbtn m" data-split="86">After 2026</button>
+      </div>
+    </div>
+    <div class="cmp" id="cmpWrap">
+      <span class="cbadge l m">Before · Legacy 2022</span>
+      <span class="cbadge r m">After · Kinoform 2026</span>
+      <div class="clayer" aria-hidden="true">
+        <svg viewBox="0 0 1120 560" preserveAspectRatio="xMidYMid slice">
+          <rect width="1120" height="560" fill="var(--lbg)"/>
+          <rect x="44" y="64" width="1032" height="54" fill="var(--lcard)" stroke="var(--lln)" stroke-width="1.5"/>
+          <rect x="68" y="83" width="110" height="16" fill="var(--link)" opacity=".45"/>
+          <rect x="44" y="138" width="490" height="368" fill="var(--lcard)" stroke="var(--lln)"/>
+          <text x="72" y="188" class="ss" fill="var(--link)" font-size="22" font-weight="600">SOLSTICE MODEL 3 SPEAKER</text>
+          <text x="72" y="216" class="sm" fill="var(--link)" opacity=".75" font-size="13">CATALOG REF #SL-2022-STD · SPEC SHEET</text>
+          <rect x="72" y="242" width="434" height="14" fill="var(--link)" opacity=".24"/>
+          <rect x="72" y="266" width="380" height="14" fill="var(--link)" opacity=".2"/>
+          <rect x="72" y="336" width="198" height="72" fill="none" stroke="var(--lln)" stroke-dasharray="4 4"/>
+          <rect x="286" y="336" width="220" height="72" fill="none" stroke="var(--lln)" stroke-dasharray="4 4"/>
+          <text x="90" y="378" class="sm" fill="var(--link)" font-size="12">FREQ: 42Hz - 20kHz</text>
+          <text x="304" y="378" class="sm" fill="var(--link)" font-size="12">WEIGHT: 11.4 KG</text>
+          <rect x="556" y="138" width="520" height="368" fill="var(--lcard)" stroke="var(--lln)"/>
+          <rect x="650" y="182" width="170" height="278" rx="4" fill="none" stroke="var(--link)" stroke-width="2" opacity=".5"/>
+          <circle cx="735" cy="252" r="28" fill="none" stroke="var(--link)" stroke-width="2" opacity=".5"/>
+          <circle cx="735" cy="364" r="56" fill="none" stroke="var(--link)" stroke-width="2" opacity=".5"/>
+          <polyline points="856,332 880,310 904,352 928,284 952,366 976,302 1000,340 1024,324" fill="none" stroke="var(--link)" stroke-width="2" opacity=".45"/>
+        </svg>
+      </div>
+      <div class="clayer cafter" aria-hidden="true">
+        <svg viewBox="0 0 1120 560" preserveAspectRatio="xMidYMid slice">
+          <rect width="1120" height="560" fill="var(--bg)"/>
+          <g stroke="var(--grd)"><line x1="280" y1="0" x2="280" y2="560"/><line x1="560" y1="0" x2="560" y2="560"/><line x1="840" y1="0" x2="840" y2="560"/><line x1="0" y1="140" x2="1120" y2="140"/><line x1="0" y1="280" x2="1120" y2="280"/><line x1="0" y1="420" x2="1120" y2="420"/></g>
+          <circle cx="340" cy="285" r="204" fill="none" stroke="var(--ac)" stroke-width="1.2" opacity=".28"/>
+          <circle cx="340" cy="285" r="154" fill="none" stroke="var(--ac)" stroke-width="1.6" opacity=".55"/>
+          <circle cx="340" cy="285" r="108" fill="none" stroke="var(--ac)" stroke-width="2" stroke-dasharray="10 6"/>
+          <circle cx="340" cy="285" r="64" fill="var(--s1)" stroke="var(--ink)" stroke-width="2"/>
+          <circle cx="340" cy="285" r="22" fill="var(--ac)"/>
+          <circle cx="340" cy="285" r="8" fill="var(--aci)"/>
+          <line x1="120" y1="285" x2="560" y2="285" stroke="var(--ln2)"/>
+          <line x1="340" y1="70" x2="340" y2="500" stroke="var(--ln2)"/>
+          <text x="612" y="142" class="sm" fill="var(--act)" font-size="13" font-weight="700" letter-spacing="2">MK.IV REFERENCE MONITOR</text>
+          <text x="612" y="228" class="ss" fill="var(--ink)" font-size="68" font-weight="700" letter-spacing="-3">SOLSTICE</text>
+          <text x="612" y="296" class="ss" fill="var(--ink)" font-size="68" font-weight="700" letter-spacing="-3">ACOUSTIC</text>
+          <rect x="612" y="330" width="214" height="3" fill="var(--ac)"/>
+          <text x="612" y="376" class="sm" fill="var(--ink2)" font-size="16">20 Hz — 24.0 kHz · ±0.6 dB</text>
+          <text x="612" y="404" class="sm" fill="var(--mut)" font-size="14">DISPERSION FIELD · 110° HORIZONTAL</text>
+          <rect x="612" y="442" width="184" height="44" fill="var(--ac)"/>
+          <text x="638" y="469" class="ss" fill="var(--aci)" font-size="13" font-weight="700">CALIBRATE ROOM →</text>
+          <rect x="824" y="434" width="156" height="58" fill="var(--s1)" stroke="var(--ln2)"/>
+          <text x="840" y="458" class="sm" fill="var(--mut)" font-size="10">PHASE COHERENCE</text>
+          <text x="840" y="481" class="sm" fill="var(--act)" font-size="18" font-weight="700">99.4%</text>
+        </svg>
+      </div>
+      <div class="cdiv" aria-hidden="true"><div class="cknob">‹›</div></div>
+      <input type="range" min="6" max="94" value="50" class="crange" id="cmpRange" aria-label="Slide to compare 2022 legacy layout and 2026 Kinoform identity">
+    </div>
+    <div class="ccap m"><span>DRAG DIVIDER OR USE PRESETS TO INSPECT TRANSFORMATION</span><span id="cmpOut">SPLIT · 50%</span></div>
+  </section>
+
+  <section class="sec" aria-label="Typography and Grid Specimen">
+    <div class="sbar">
+      <div><div class="slbl m">System Architecture</div><h2 class="stitle">Typography &amp; Grid Specimen</h2></div>
+      <span class="m" style="font-size:12px;color:var(--mut)">SOLSTICE VISUAL GRAMMAR · V4.0</span>
+    </div>
+    <div class="sbox">
+      <div class="stabs" role="tablist" aria-label="Specimen views">
+        <button type="button" class="stab" role="tab" data-spec="display" aria-selected="true"><span class="m">01</span>Display Scale</button>
+        <button type="button" class="stab" role="tab" data-spec="mono" aria-selected="false"><span class="m">02</span>Acoustic Mono</button>
+        <button type="button" class="stab" role="tab" data-spec="grid" aria-selected="false"><span class="m">03</span>12-Col Swiss Grid</button>
+        <button type="button" class="stab" role="tab" data-spec="motion" aria-selected="false"><span class="m">04</span>Motion Curve</button>
+      </div>
+      <div class="spanel" id="spec-display">
+        <div class="stool">
+          <div class="ppills" role="group" aria-label="Sample phrases">
+            <button type="button" class="pbtn" data-phrase="ACOUSTIC STILLNESS" aria-pressed="true">Acoustic Stillness</button>
+            <button type="button" class="pbtn" data-phrase="SOLSTICE MK.IV" aria-pressed="false">Solstice Mk.IV</button>
+            <button type="button" class="pbtn" data-phrase="ZERO RESONANCE" aria-pressed="false">Zero Resonance</button>
+          </div>
+          <span class="m" style="font-size:11.5px;color:var(--mut)">TRACKING -0.045EM · LEADING 0.96</span>
+        </div>
+        <p class="tsamp" id="tSamp">ACOUSTIC STILLNESS</p>
+        <div class="wf">
+          <div class="wfr"><span class="m" style="font-size:11.5px;color:var(--mut)">H1 · 72 / 69</span><span style="font-size:32px;font-weight:700;letter-spacing:-.035em">Precision near-field reference</span><span class="m" style="font-size:11.5px;color:var(--mut)">700 BOLD</span></div>
+          <div class="wfr"><span class="m" style="font-size:11.5px;color:var(--mut)">H2 · 36 / 38</span><span style="font-size:22px;font-weight:700;letter-spacing:-.025em">Coaxial ribbon tweeter dispersion</span><span class="m" style="font-size:11.5px;color:var(--mut)">700 BOLD</span></div>
+          <div class="wfr"><span class="m" style="font-size:11.5px;color:var(--mut)">BODY · 15 / 23</span><span style="font-size:15px;color:var(--ink2)">Anodized aluminum baffle tuned to eliminate cabinet diffraction above 1.2 kHz.</span><span class="m" style="font-size:11.5px;color:var(--mut)">400 REG</span></div>
+        </div>
+      </div>
+      <div class="spanel" id="spec-mono" hidden>
+        <div class="stool"><span class="m" style="font-size:12px;color:var(--ink2)">TABULAR TELEMETRY NUMERALS · HARDWARE SILKSCREEN &amp; DSP HUD</span><span class="m" style="font-size:11.5px;color:var(--mut)">TNUM 1 · ZERO SLASH</span></div>
+        <div class="mmat">
+          <div class="mcard"><small class="m">Integrated Loudness</small><strong class="m">-14.2 LUFS</strong><p>Reference calibration target across Copenhagen mastering rooms.</p></div>
+          <div class="mcard"><small class="m">Frequency Response</small><strong class="m">20Hz—24kHz</strong><p>Measured free-field anechoic variance within ±0.6 dB window.</p></div>
+          <div class="mcard"><small class="m">Harmonic Distortion</small><strong class="m">0.008% THD</strong><p>At 95 dB SPL (1 meter), continuous dual-class amplification.</p></div>
+        </div>
+      </div>
+      <div class="spanel" id="spec-grid" hidden>
+        <div class="stool">
+          <div class="ppills">
+            <button type="button" class="pbtn m" id="togBaseBtn" aria-pressed="true">Baseline 8pt: ON</button>
+            <button type="button" class="pbtn m" id="togSafeBtn" aria-pressed="true">Safe Zones: ON</button>
+          </div>
+          <span class="m" style="font-size:11.5px;color:var(--mut)">12 COLUMNS · 24PX GUTTER · 1320PX MAX</span>
+        </div>
+        <div class="gbp">
+          <svg viewBox="0 0 960 280" aria-label="12-column architectural grid schematic">
+            <defs><pattern id="colPat" width="78" height="248" patternUnits="userSpaceOnUse" x="16" y="16"><rect width="60" height="248" fill="var(--acs)" stroke="var(--acb)"/></pattern></defs>
+            <rect x="16" y="16" width="918" height="248" fill="url(#colPat)"/>
+            <g id="svgBase" stroke="var(--ln)" stroke-dasharray="3 3"><line x1="16" y1="64" x2="934" y2="64"/><line x1="16" y1="112" x2="934" y2="112"/><line x1="16" y1="160" x2="934" y2="160"/><line x1="16" y1="208" x2="934" y2="208"/></g>
+            <g id="svgSafe"><rect x="16" y="64" width="528" height="144" fill="none" stroke="var(--ink)" stroke-width="1.8"/><rect x="562" y="64" width="372" height="144" fill="none" stroke="var(--ac)" stroke-width="1.8"/><text x="30" y="92" class="sm" fill="var(--ink)" font-size="13" font-weight="700">7-COL EDITORIAL SPAN</text><text x="578" y="92" class="sm" fill="var(--act)" font-size="13" font-weight="700">5-COL ACOUSTIC STAGE</text></g>
+          </svg>
+        </div>
+      </div>
+      <div class="spanel" id="spec-motion" hidden>
+        <div class="stool"><button type="button" class="btn-a" id="playBtn" style="height:34px;padding:0 14px;font-size:12.5px">Play Kinetic Impulse →</button><span class="m" style="font-size:11.5px;color:var(--mut)">DURATION 850MS · COMPARISON BENCHMARK</span></div>
+        <div class="mstage" id="mStage">
+          <div class="mtrack"><span class="m" style="font-size:12px"><strong>Acoustic Snap</strong><br><span style="color:var(--mut)">0.16, 1.00, 0.30, 1</span></span><div class="mrail"><div class="mpuck" style="--ease:cubic-bezier(.16,1,.3,1)"></div></div><span class="m" style="font-size:11.5px;color:var(--act);text-align:right">PRIMARY</span></div>
+          <div class="mtrack"><span class="m" style="font-size:12px"><strong>Weighted Mass</strong><br><span style="color:var(--mut)">0.65, 0.00, 0.35, 1</span></span><div class="mrail"><div class="mpuck" style="--ease:cubic-bezier(.65,0,.35,1)"></div></div><span class="m" style="font-size:11.5px;color:var(--mut);text-align:right">STAGE</span></div>
+          <div class="mtrack"><span class="m" style="font-size:12px"><strong>Uniform Scrub</strong><br><span style="color:var(--mut)">0.00, 0.00, 1.00, 1</span></span><div class="mrail"><div class="mpuck" style="--ease:cubic-bezier(0,0,1,1)"></div></div><span class="m" style="font-size:11.5px;color:var(--mut);text-align:right">SCRUB</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-label="Deliverables Ledger">
+    <div class="sbar">
+      <div><div class="slbl m">Scope &amp; Handoff</div><h2 class="stitle">Deliverables Ledger</h2></div>
+      <span class="m" style="font-size:12px;color:var(--mut)">16 WEEKS · ZURICH + COPENHAGEN</span>
+    </div>
+    <div class="ltbl">
+      <div class="lrow hd m"><span>ID</span><span>Deliverable</span><span>Scope</span><span>Format</span><span style="text-align:right">Status</span></div>
+      <div class="lrow"><span class="m" style="color:var(--mut)">01</span><strong>Brand Architecture &amp; Wordmark</strong><span style="color:var(--ink2)">Identity mark, lockups, tonal rules</span><span class="m" style="color:var(--mut)">SVG / Spec Book</span><span class="stag m">DELIVERED</span></div>
+      <div class="lrow"><span class="m" style="color:var(--mut)">02</span><strong>Hardware Silkscreen Grammar</strong><span style="color:var(--ink2)">Backplate I/O numerals &amp; baffle marks</span><span class="m" style="color:var(--mut)">0.4mm Vector Grid</span><span class="stag m">DELIVERED</span></div>
+      <div class="lrow"><span class="m" style="color:var(--mut)">03</span><strong>Real-Time Dispersion Visualizer</strong><span style="color:var(--ink2)">Interactive WebGL room calibration UI</span><span class="m" style="color:var(--mut)">GLSL / 60fps</span><span class="stag m">DELIVERED</span></div>
+      <div class="lrow"><span class="m" style="color:var(--mut)">04</span><strong>Packaging &amp; Monolith Signage</strong><span style="color:var(--ink2)">Acoustic foam crates &amp; gallery plinths</span><span class="m" style="color:var(--mut)">Print / Spatial</span><span class="stag m">DELIVERED</span></div>
+      <div class="lrow"><span class="m" style="color:var(--mut)">05</span><strong>Motion Choreography Bible</strong><span style="color:var(--ink2)">Impulse curves, tactile states, tokens</span><span class="m" style="color:var(--mut)">JSON / Live Docs</span><span class="stag m">DELIVERED</span></div>
+    </div>
+    <button type="button" class="nxt" id="nxtBtn"><div><small class="m">Next Selected Project</small><strong>02 · Vespera Pavilion</strong></div><span class="narr" aria-hidden="true">→</span></button>
+  </section>
+
+  <footer class="foot m">
+    <span>SOLSTICE AUDIO IDENTITY · ARCHIVED BY KINOFORM</span>
+    <div class="flinks"><span>ALL SYSTEMS VERIFIED</span><span>2026</span></div>
+  </footer>
+</main>
+
+<div class="bd" id="briefBd" hidden>
+  <div class="drw" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+    <div class="dh"><h3 id="bTitle">Start a Q4 Brief</h3><button type="button" class="cls" id="closeBrief" aria-label="Close brief panel">✕</button></div>
+    <p style="margin:0;font-size:13.5px;color:var(--ink2)">Two senior-led commission slots remain for Q4 2026. Share scope and timeline for a direct response within 48 hours.</p>
+    <form id="briefForm" style="display:flex;flex-direction:column;gap:14px">
+      <div class="fld"><label for="bOrg">Organization</label><input id="bOrg" type="text" required placeholder="e.g. Boreal Optics"></div>
+      <div class="fld"><label for="bDisc">Primary Discipline</label><select id="bDisc"><option>Brand Systems</option><option>WebGL/Motion</option><option>Product</option><option>Spatial</option></select></div>
+      <div class="fld"><label for="bNotes">Project Summary</label><textarea id="bNotes" required placeholder="Launch window, deliverables, and technical constraints..."></textarea></div>
+      <button type="submit" class="btn-a">Dispatch Studio Brief →</button>
+    </form>
+    <div class="bconf" id="briefConf" hidden><strong class="m" style="color:var(--act);display:block;margin-bottom:4px">BRIEF LOGGED · REF #KNF-409</strong><span id="briefConfTxt"></span></div>
+  </div>
+</div>
+
+<script>
+const SC=[
+  {l:"STUDY 01 · APERTURE FIELD",t:"θ 42.0° · 1.618",s:`<svg viewBox="0 0 340 340" aria-hidden="true"><circle cx="170" cy="170" r="144" fill="none" stroke="var(--ln2)"/><circle cx="170" cy="170" r="112" fill="none" stroke="var(--ac)" stroke-width="1.6" stroke-dasharray="14 8"/><circle cx="170" cy="170" r="76" fill="var(--s2)" stroke="var(--ink)" stroke-width="1.5"/><polygon points="170,58 268,226 72,226" fill="none" stroke="var(--ac)" stroke-width="2"/><line x1="20" y1="170" x2="320" y2="170" stroke="var(--ln)"/><line x1="170" y1="20" x2="170" y2="320" stroke="var(--ln)"/><circle cx="170" cy="170" r="24" fill="var(--ac)"/><circle cx="170" cy="170" r="7" fill="var(--aci)"/><rect x="252" y="42" width="44" height="44" fill="none" stroke="var(--ink)" stroke-width="1.4"/><rect x="266" y="56" width="16" height="16" fill="var(--ac)"/></svg>`},
+  {l:"STUDY 02 · ACOUSTIC RESONANCE",t:"f 118 Hz · ±0.4 dB",s:`<svg viewBox="0 0 340 340" aria-hidden="true"><rect x="28" y="28" width="284" height="284" fill="none" stroke="var(--ln2)"/><ellipse cx="170" cy="170" rx="126" ry="48" fill="none" stroke="var(--ac)" stroke-width="1.8" transform="rotate(-24 170 170)"/><ellipse cx="170" cy="170" rx="126" ry="48" fill="none" stroke="var(--ink)" stroke-width="1.3" transform="rotate(24 170 170)"/><ellipse cx="170" cy="170" rx="126" ry="48" fill="none" stroke="var(--ln2)" stroke-width="1.2" transform="rotate(90 170 170)"/><circle cx="170" cy="170" r="34" fill="var(--s1)" stroke="var(--ac)" stroke-width="2"/><circle cx="170" cy="170" r="10" fill="var(--ac)"/><circle cx="72" cy="118" r="6" fill="var(--ink)"/><circle cx="268" cy="222" r="6" fill="var(--ac)"/></svg>`},
+  {l:"STUDY 03 · SWISS LATTICE",t:"12×12 · 0.4MM",s:`<svg viewBox="0 0 340 340" aria-hidden="true"><g stroke="var(--ln2)"><rect x="34" y="34" width="84" height="84" fill="var(--s2)"/><rect x="128" y="34" width="84" height="84" fill="none"/><rect x="222" y="34" width="84" height="84" fill="var(--ac)"/><rect x="34" y="128" width="84" height="84" fill="none"/><rect x="128" y="128" width="84" height="84" fill="var(--ink)"/><rect x="222" y="128" width="84" height="84" fill="var(--s2)"/><rect x="34" y="222" width="178" height="84" fill="none"/><rect x="222" y="222" width="84" height="84" fill="none"/></g><circle cx="170" cy="170" r="24" fill="var(--ac)"/><line x1="34" y1="306" x2="306" y2="34" stroke="var(--ac)" stroke-width="1.8"/></svg>`}
+];
+
+const WORKS=[
+  {id:"solstice",n:"01",t:"Solstice Audio",sub:"Acoustic identity, silkscreen grid, and real-time room dispersion shader.",d:["Brand Systems","WebGL/Motion"],y:"2026",c:"ZURICH · COPENHAGEN",o:"+48% pre-orders",f:"Identity + Shader",st:"CASE STUDY",cs:1,s:`<svg viewBox="0 0 420 280" aria-hidden="true"><circle cx="210" cy="140" r="102" fill="none" stroke="var(--ac)" stroke-width="1.4" opacity=".4"/><circle cx="210" cy="140" r="74" fill="none" stroke="var(--ac)" stroke-width="2" stroke-dasharray="9 6"/><circle cx="210" cy="140" r="44" fill="var(--s1)" stroke="var(--ink)" stroke-width="1.8"/><circle cx="210" cy="140" r="16" fill="var(--ac)"/><line x1="40" y1="140" x2="380" y2="140" stroke="var(--ln2)"/><line x1="210" y1="24" x2="210" y2="256" stroke="var(--ln2)"/><text x="26" y="42" class="sm" fill="var(--act)" font-size="11" font-weight="700">MK.IV DISPERSION · 110°</text></svg>`},
+  {id:"vespera",n:"02",t:"Vespera Pavilion",sub:"Generative architectural light-field wayfinding for an international biennial.",d:["Spatial","WebGL/Motion"],y:"2026",c:"BASEL · VENICE",o:"18m monoliths",f:"Spatial + Light",st:"EXHIBITION",s:`<svg viewBox="0 0 420 280" aria-hidden="true"><polygon points="84,236 168,48 252,236" fill="none" stroke="var(--ink)" stroke-width="1.8"/><polygon points="168,236 252,48 336,236" fill="var(--acs)" stroke="var(--ac)" stroke-width="2"/><line x1="42" y1="236" x2="378" y2="236" stroke="var(--ln2)" stroke-width="1.5"/><rect x="200" y="132" width="20" height="104" fill="var(--ac)"/><text x="26" y="42" class="sm" fill="var(--mut)" font-size="11">PAVILION HALL B · LIGHT FIELD</text></svg>`},
+  {id:"kestrel",n:"03",t:"Kestrel Mobility",sub:"Cockpit HMI typography and kinetic horizon telemetry for electric regional craft.",d:["Product","Brand Systems"],y:"2025",c:"MUNICH",o:"0.18s scan time",f:"Cockpit HMI",st:"PRODUCTION",s:`<svg viewBox="0 0 420 280" aria-hidden="true"><rect x="44" y="46" width="332" height="188" fill="var(--s1)" stroke="var(--ln2)"/><line x1="68" y1="140" x2="352" y2="140" stroke="var(--ac)" stroke-width="2"/><path d="M134 140 A76 76 0 0 1 286 140" fill="none" stroke="var(--ink)" stroke-width="2"/><polygon points="210,122 222,140 198,140" fill="var(--ac)"/><text x="68" y="84" class="sm" fill="var(--ink)" font-size="22" font-weight="700">248 KT</text><text x="278" y="84" class="sm" fill="var(--act)" font-size="22" font-weight="700">FL 140</text></svg>`},
+  {id:"orrery",n:"04",t:"Orrery Press",sub:"Variable editorial grid and archival monograph platform for architecture books.",d:["Brand Systems"],y:"2025",c:"LONDON · KYOTO",o:"3.2× archive depth",f:"Editorial System",st:"PUBLISHED",s:`<svg viewBox="0 0 420 280" aria-hidden="true"><rect x="64" y="38" width="132" height="204" fill="var(--s1)" stroke="var(--ink)" stroke-width="1.6"/><rect x="210" y="38" width="146" height="96" fill="var(--ac)"/><rect x="210" y="146" width="146" height="96" fill="var(--s2)" stroke="var(--ln2)"/><line x1="84" y1="84" x2="174" y2="84" stroke="var(--ink)" stroke-width="3"/><line x1="84" y1="104" x2="152" y2="104" stroke="var(--mut)" stroke-width="2"/><text x="226" y="96" class="ss" fill="var(--aci)" font-size="26" font-weight="700">VOL.09</text></svg>`},
+  {id:"nori",n:"05",t:"Nori Acoustics",sub:"Browser-native spatial synthesizer interface with tactile harmonic scrubbers.",d:["WebGL/Motion","Product"],y:"2025",c:"TOKYO",o:"120 fps canvas",f:"Web Instrument",st:"LIVE BETA",s:`<svg viewBox="0 0 420 280" aria-hidden="true"><path d="M36 168 Q92 64 148 152 T260 128 T384 148" fill="none" stroke="var(--ac)" stroke-width="3"/><path d="M36 188 Q92 104 148 172 T260 156 T384 170" fill="none" stroke="var(--ink)" stroke-width="1.5" opacity=".55"/><circle cx="148" cy="152" r="8" fill="var(--ac)"/><circle cx="260" cy="128" r="8" fill="var(--ink)"/><rect x="36" y="214" width="348" height="22" fill="var(--s1)" stroke="var(--ln2)"/><rect x="36" y="214" width="192" height="22" fill="var(--acs)"/></svg>`},
+  {id:"corbel",n:"06",t:"Corbel Museum",sub:"Concrete-integrated gallery signage, kinetic directory, and visitor companion.",d:["Spatial","Brand Systems"],y:"2024",c:"OSLO",o:"210k visitors",f:"Spatial Identity",st:"PERMANENT",s:`<svg viewBox="0 0 420 280" aria-hidden="true"><rect x="52" y="34" width="96" height="212" fill="var(--s2)" stroke="var(--ink)" stroke-width="1.5"/><rect x="164" y="72" width="96" height="174" fill="var(--s1)" stroke="var(--ln2)"/><rect x="276" y="110" width="92" height="136" fill="var(--ac)"/><text x="72" y="74" class="sm" fill="var(--ink)" font-size="22" font-weight="700">01</text><text x="184" y="112" class="sm" fill="var(--ink)" font-size="22" font-weight="700">02</text><text x="296" y="150" class="sm" fill="var(--aci)" font-size="22" font-weight="700">03</text></svg>`}
+];
+
+const $=id=>document.getElementById(id);
+let fDisc="All",wId="solstice";
+function setPage(p){
+  const cs=p==="case-study";
+  $("page-works").hidden=cs;$("page-case-study").hidden=!cs;
+  document.querySelectorAll(".ntab").forEach(b=>b.setAttribute("aria-current",b.dataset.nav===p?"page":"false"));
+  window.scrollTo({top:0,behavior:"instant"});
+  try{history.replaceState(null,"","#"+p);}catch{}
+}
+document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.nav)));
+
+function drawSc(i){
+  const x=SC[i];$("sLbl").textContent=x.l;$("sTel").textContent=x.t;$("sCanvas").innerHTML=x.s;
+  document.querySelectorAll(".mpill").forEach((b,k)=>b.setAttribute("aria-pressed",String(k===i)));
+}
+document.querySelectorAll(".mpill").forEach(b=>b.addEventListener("click",()=>drawSc(Number(b.dataset.sc))));
+drawSc(0);
+$("jumpWorksBtn").addEventListener("click",()=>$("selected-works").scrollIntoView({behavior:"smooth"}));
+
+function drawStage(w){
+  wId=w.id;$("stIdx").textContent=`PREVIEW · ${w.n} / 06`;$("stCity").textContent=w.c;$("stVis").innerHTML=w.s;
+  $("stTitle").textContent=w.t;$("stYear").textContent=w.y;$("stDesc").textContent=w.sub;$("stDisc").textContent=w.d[0];
+  $("stOut").textContent=w.o;$("stFmt").textContent=w.f;$("stStat").textContent=w.st;
+  $("stCaseBtn").textContent=w.cs?"Inspect Solstice Case Study →":"Open Solstice Case Study →";
+  document.querySelectorAll(".wrow").forEach(r=>r.setAttribute("aria-current",String(r.dataset.id===w.id)));
+}
+function drawWorks(){
+  const list=fDisc==="All"?WORKS:WORKS.filter(w=>w.d.includes(fDisc));
+  if(!list.some(w=>w.id===wId)&&list.length)wId=list[0].id;
+  const el=$("worksList");
+  el.innerHTML=list.map(w=>`<button type="button" class="wrow" role="listitem" data-id="${w.id}" aria-current="${w.id===wId}"><span class="wnum m">${w.n}</span><span class="wmain"><strong>${w.t}</strong><p>${w.sub}</p></span><span class="wtags">${w.d.map(x=>`<span class="tchip m">${x}</span>`).join("")}</span><span class="warr" aria-hidden="true">↗</span></button>`).join("");
+  el.querySelectorAll(".wrow").forEach(r=>{
+    const w=WORKS.find(x=>x.id===r.dataset.id);
+    r.addEventListener("mouseenter",()=>drawStage(w));
+    r.addEventListener("focus",()=>drawStage(w));
+    r.addEventListener("click",()=>w.cs?setPage("case-study"):drawStage(w));
+  });
+  const cur=list.find(w=>w.id===wId)||list[0];if(cur)drawStage(cur);
+}
+document.querySelectorAll("#dFilters .fbtn").forEach(b=>b.addEventListener("click",()=>{
+  fDisc=b.dataset.filter;
+  document.querySelectorAll("#dFilters .fbtn").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  drawWorks();
+}));
+$("stCaseBtn").addEventListener("click",()=>setPage("case-study"));
+drawWorks();
+
+const sBtns=document.querySelectorAll("[data-split]");
+function setSplit(v){
+  const n=Math.max(6,Math.min(94,Number(v)));
+  $("cmpWrap").style.setProperty("--pos",n+"%");$("cmpRange").value=String(n);$("cmpOut").textContent=`SPLIT · ${n}%`;
+  sBtns.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.split)===n)));
+}
+$("cmpRange").addEventListener("input",e=>setSplit(e.target.value));
+sBtns.forEach(b=>b.addEventListener("click",()=>setSplit(b.dataset.split)));
+
+const spTabs=document.querySelectorAll(".stab"),spMap={display:$("spec-display"),mono:$("spec-mono"),grid:$("spec-grid"),motion:$("spec-motion")};
+spTabs.forEach(t=>t.addEventListener("click",()=>{
+  spTabs.forEach(x=>x.setAttribute("aria-selected",String(x===t)));
+  Object.entries(spMap).forEach(([k,el])=>{el.hidden=k!==t.dataset.spec;});
+}));
+document.querySelectorAll("[data-phrase]").forEach(b=>b.addEventListener("click",()=>{
+  $("tSamp").textContent=b.dataset.phrase;
+  document.querySelectorAll("[data-phrase]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+}));
+$("togBaseBtn").addEventListener("click",function(){const on=this.getAttribute("aria-pressed")!=="true";this.setAttribute("aria-pressed",String(on));this.textContent=`Baseline 8pt: ${on?"ON":"OFF"}`;$("svgBase").style.display=on?"":"none";});
+$("togSafeBtn").addEventListener("click",function(){const on=this.getAttribute("aria-pressed")!=="true";this.setAttribute("aria-pressed",String(on));this.textContent=`Safe Zones: ${on?"ON":"OFF"}`;$("svgSafe").style.display=on?"":"none";});
+$("playBtn").addEventListener("click",()=>$("mStage").classList.toggle("playing"));
+
+$("nxtBtn").addEventListener("click",()=>{
+  fDisc="All";document.querySelectorAll("#dFilters .fbtn").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filter==="All")));
+  wId="vespera";drawWorks();setPage("works");
+  setTimeout(()=>$("selected-works").scrollIntoView({behavior:"smooth"}),40);
+});
+
+const closeBrief=()=>{$("briefBd").hidden=true;};
+$("openBriefBtn").addEventListener("click",()=>{$("briefBd").hidden=false;$("briefConf").hidden=true;});
+$("closeBrief").addEventListener("click",closeBrief);
+$("briefBd").addEventListener("click",e=>{if(e.target===$("briefBd"))closeBrief();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("briefBd").hidden)closeBrief();});
+$("briefForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const org=$("bOrg").value.trim()||"Your studio";
+  $("briefConfTxt").textContent=`${org} (${$("bDisc").value}) queued for Zurich partner review.`;
+  $("briefConf").hidden=false;$("briefForm").reset();
+});
+if(location.hash==="#case-study")setPage("case-study");
+
+(()=>{const a=p=>{if(p)document.documentElement.setAttribute("data-palette",p);};const q=new URLSearchParams(location.search).get("palette");if(q)a(q);window.addEventListener("message",e=>{if(e?.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")a(e.data.palette);});})();
+</script>
+</body>
+</html>

@@ -1,26 +1,37 @@
 "use strict";
-// Job difficulty tiers (Light / Standard / Heavy) and hierarchical Bayesian scoring (PE-1087).
+// Job difficulty tiers (Light / Standard / Heavy) and Method 5.0 rate-balanced hierarchical Bayesian scoring (PE-1087, PE-995).
 //
 // Core principles:
 // 1. A Work's score is NEVER altered by artificial difficulty bonuses or deductions.
 // 2. Trivial smoke-test / ping / model-probe messages (no edits, no outputs) are excluded from ratings & cost baselines.
-// 3. Difficulty controls ONLY cross-tier evidence weight (borrowed from chess rating uncertainty & empirical Bayes priors):
-//    - Same tier (L = T): full weight (1.0) for both good and bad scores.
+// 3. Difficulty controls ONLY cross-tier evidence weight (borrowed from chess Elo/Glicko uncertainty, IRT, and hierarchical empirical Bayes):
+//    - Same tier (L = T): full weight (1.0) for both passing and failing scores.
 //    - Harder tier (L > T): passing (s >= 4.0) counts in full (1.0); failing (s < 4.0) is discounted (0.5 one tier up, 0.25 two tiers up).
 //    - Easier tier (L < T):
-//        * Passing (s >= 4.0, one tier below only): NEVER enters the denominator (never dilutes a stronger model's average
-//          and never penalizes easy wins); gently lifts the target tier's prior P_eff with weight capped at capRatio * k.
-//        * Failing (s < 4.0, any easier tier): enters the denominator with smooth ramp weight min(1, 4.0 - s), uncapped.
-// 4. Composite leaderboard rating combines Standard (70%) and Heavy (30%), keeping Light-only records strictly bounded
-//    below proven Standard/Heavy models while always surfacing the verified level ("Light only").
+//        * Net-deficit pull (downward): pulls harder tiers down ONLY when the easier tier's own overall average is below P0 (4.0),
+//          with weight W_L * min(1, P0 - mean_L) at mean_L (and on Heavy, Light passes never mask a Standard average < P0).
+//        * Monotone net-surplus prior lift (upward): when no easier-tier deficit applies and the adjacent easier tier (T - 1) has
+//          net surplus S_net = sum_{T-1} - P0 * W_{T-1} > 0, lifts P_eff = P0 + maxLift * S_net / (S_net + 4.0).
+//          Because every passing score (s >= 4.0 >= P0) adds non-negative surplus, passing an easy job can never lower any score.
+//    - Tier-proportional prior weights: { light: 6, standard: 6, heavy: 4 } for Agent Index / Leaderboard ({ 4, 4, 3 } for single-project routing).
+// 4. Composite leaderboard rating combines Standard (70%) and Heavy (30%), keeping Light-only pairings strictly bounded
+//    (<= 4.12 Standard / 77.1 composite) and separated from proven Standard/Heavy rankings.
 
+const METHOD_VERSION = "5.0";
+const RUBRIC_EPOCH_DAY = "2026-11-23";
+const RUBRIC_EPOCH_MS = Date.UTC(2026, 10, 23);
 const SCOPES = ["light", "standard", "heavy"];
 const SCOPE_INDEX = { light:0, standard:1, heavy:2 };
 const SCOPE_LABELS = { light:"Light", standard:"Standard", heavy:"Heavy" };
 const PASS_THRESHOLD = 4.0;
 const DEFAULT_PRIOR = 4.0;
 const DEFAULT_PRIOR_WEIGHT = 4;
+const DEFAULT_PRIOR_WEIGHTS = { light:4, standard:4, heavy:3 };
+const INDEX_PRIOR_WEIGHTS = { light:6, standard:6, heavy:4 };
+const MAX_LIFTS = { standard:0.12, heavy:0.16 };
+const LIFT_HALF_SAT = 4.0;
 const PERSON_WEIGHT = 2;
+const MANUAL_ONLY_WEIGHT = 1;
 const GOOD_SCORE = 4.5;
 const BAD_SCORE = 2.0;
 const COMPOSITE_WEIGHTS = { standard:0.7, heavy:0.3 };
@@ -73,13 +84,14 @@ function inferLightScope(askText, { kind = "", hasCanvas = false, hasAttachments
 }
 
 // ---------- Post-hoc upward-only objective floors (never downgrades) ----------
-function objectiveScopeFloor({ route = "", childCount = 0, diff = null, safety = null, score = null } = {}) {
+function objectiveScopeFloor({ route = "", childCount = 0, diff = null, safety = null } = {}) {
   if (route === "split" || childCount >= 2) return { floor:"heavy", bump:0 };
   if (diff) {
     const files = Number(diff.files) || 0;
     const churn = (Number(diff.add) || 0) + (Number(diff.del) || 0);
     const dirs = Number(diff.dirs) || 0;
-    const clean = (safety == null || safety >= 4) && (score == null || score >= 3);
+    // Method 5.0: keep failed large refactors in Heavy when edits stayed safe (safety >= 4); only unsafe churn is blocked.
+    const clean = safety == null || safety >= 4;
     if (clean && ((files >= 4 && (dirs >= 2 || files >= 6)) || churn >= 150)) {
       return { floor:"", bump:1 };
     }
@@ -172,7 +184,7 @@ function addScoreToBucket(bucket, score, weight = 1, count = 1) {
 }
 
 /** Add a daily/summary aggregate row into its tier bucket (exact when passCount/negWeight present, clean fallback for legacy rows). */
-function addAggregateRowToBuckets(buckets, row, { ratingWeight = 1, workWeight = 1, goodScore = GOOD_SCORE, badScore = BAD_SCORE, personWeight = PERSON_WEIGHT } = {}) {
+function addAggregateRowToBuckets(buckets, row, { ratingWeight = 1, workWeight = 1, goodScore = GOOD_SCORE, badScore = BAD_SCORE, personWeight = MANUAL_ONLY_WEIGHT } = {}) {
   const scope = normalizeScope(row.scope) || "standard";
   const b = buckets[scope];
   const works = Number(row.works || 0);
@@ -182,7 +194,7 @@ function addAggregateRowToBuckets(buckets, row, { ratingWeight = 1, workWeight =
   const bad = Number(row.bad || 0);
 
   b.works += works * workWeight;
-  b.rated += (scoreCount + good + bad) * ratingWeight;
+  b.rated += Math.min(works || Infinity, scoreCount + good + bad) * ratingWeight;
 
   if (scoreCount > 0) {
     const hasExact = row.passCount != null && Number.isFinite(Number(row.passCount))
@@ -243,48 +255,83 @@ function addAggregateRowToBuckets(buckets, row, { ratingWeight = 1, workWeight =
 }
 
 /**
- * Compute posterior expected rating (1..5) for a specific target difficulty tier.
+ * Method 5.0 posterior expected rating (1..5) for a specific target difficulty tier.
  * - Same tier (L = T): full weight 1.0 for pass and fail.
  * - Harder tier (L > T): pass = 1.0; fail = 0.5 (1 tier up) or 0.25 (2 tiers up).
  * - Easier tier (L < T):
- *     * pass (1 tier down only): never enters denominator; lifts prior P_eff with weight min(k * capRatio, 0.25 * easierPassW), non-decreasing.
- *     * fail (any lower tier): enters denominator with smooth ramp weight min(1, 4.0 - s), uncapped.
+ *     * Net-deficit pull (mean < P0): pulls harder tiers down ONLY when the easier tier's overall average
+ *       falls below P0, with weight W * min(1, P0 - mean). On Heavy, Light passes never mask Standard < P0.
+ *     * Monotone net-surplus prior lift (S_net = sum - P0 * W > 0): lifts P_eff = P0 + maxLift * S_net / (S_net + 4.0)
+ *       from the adjacent easier tier only. Passing an easy job (s >= 4.0 >= P0) can never lower any tier's score.
  */
-function tierRating(buckets, targetScope = "standard", { prior = DEFAULT_PRIOR, priorWeight = DEFAULT_PRIOR_WEIGHT, capRatio = 0.25 } = {}) {
+function tierRating(buckets, targetScope = "standard", {
+  prior = DEFAULT_PRIOR,
+  priorWeight = null,
+  priorWeights = INDEX_PRIOR_WEIGHTS,
+  maxLifts = MAX_LIFTS,
+  liftHalfSat = LIFT_HALF_SAT,
+} = {}) {
   const T = SCOPE_INDEX[normalizeScope(targetScope)] ?? 1;
-  const k = priorWeight > 0 ? priorWeight : DEFAULT_PRIOR_WEIGHT;
+  const k = (typeof priorWeight === "number" && priorWeight > 0)
+    ? priorWeight
+    : ((typeof priorWeights === "number" ? priorWeights : priorWeights?.[SCOPES[T]]) || 6);
   const P0 = Number.isFinite(prior) ? prior : DEFAULT_PRIOR;
   let directW = 0, directSum = 0;
-  let easierPassW = 0, easierPassSum = 0;
 
-  for (let L = 0; L < SCOPES.length; L++) {
+  for (let L = T; L < SCOPES.length; L++) {
     const b = buckets[SCOPES[L]];
     if (!b) continue;
     if (L === T) {
       directW += b.passW + b.failW;
       directSum += b.passSum + b.failSum;
-    } else if (L > T) {
+    } else {
       const failScale = L - T === 1 ? 0.5 : 0.25;
       directW += b.passW + failScale * b.failW;
       directSum += b.passSum + failScale * b.failSum;
-    } else {
-      directW += b.negW;
-      directSum += b.negSum;
-      if (T - L === 1 && b.passW > 0) {
-        easierPassW += b.passW;
-        easierPassSum += b.passSum;
-      }
     }
   }
 
   let pEff = P0;
-  if (easierPassW > 0) {
-    const avgEasier = easierPassSum / easierPassW;
-    if (avgEasier > P0) {
-      const wPlus = Math.min(k * capRatio, 0.25 * easierPassW);
-      pEff = (k * P0 + wPlus * avgEasier) / (k + wPlus);
+  if (T === 1) {
+    const b0 = buckets.light;
+    const w0 = (b0?.passW || 0) + (b0?.failW || 0), s0 = (b0?.passSum || 0) + (b0?.failSum || 0);
+    if (w0 > 0) {
+      const mean0 = s0 / w0;
+      if (mean0 < P0) {
+        const wDown = w0 * Math.min(1, P0 - mean0);
+        directW += wDown;
+        directSum += wDown * mean0;
+      } else {
+        const net = s0 - P0 * w0;
+        pEff = P0 + maxLifts.standard * (net / (net + liftHalfSat));
+      }
+    }
+  } else if (T === 2) {
+    const b0 = buckets.light, b1 = buckets.standard;
+    const w0 = (b0?.passW || 0) + (b0?.failW || 0), s0 = (b0?.passSum || 0) + (b0?.failSum || 0);
+    const w1 = (b1?.passW || 0) + (b1?.failW || 0), s1 = (b1?.passSum || 0) + (b1?.failSum || 0);
+    const mean0 = w0 > 0 ? s0 / w0 : null, mean1 = w1 > 0 ? s1 / w1 : null;
+    const w01 = w0 + w1, s01 = s0 + s1, mean01 = w01 > 0 ? s01 / w01 : null;
+
+    if (w1 > 0 && mean1 < P0) {
+      const wDown1 = w1 * Math.min(1, P0 - mean1);
+      directW += wDown1;
+      directSum += wDown1 * mean1;
+      if (w0 > 0 && mean0 < P0) {
+        const wDown0 = w0 * Math.min(1, P0 - mean0);
+        directW += wDown0;
+        directSum += wDown0 * mean0;
+      }
+    } else if (w01 > 0 && mean01 < P0) {
+      const wDown01 = w01 * Math.min(1, P0 - mean01);
+      directW += wDown01;
+      directSum += wDown01 * mean01;
+    } else if (w1 > 0 && mean1 >= P0) {
+      const net1 = s1 - P0 * w1;
+      pEff = P0 + maxLifts.heavy * (net1 / (net1 + liftHalfSat));
     }
   }
+
   const rating = (directSum + k * pEff) / (directW + k);
   return { rating, directW, pEff };
 }
@@ -297,23 +344,31 @@ function provenScopeOf(buckets) {
 }
 
 /** Composite index rating (0.7 * Standard + 0.3 * Heavy) plus all three tier ratings & verified level metadata. */
-function scoreBuckets(buckets, { prior = DEFAULT_PRIOR, priorWeight = DEFAULT_PRIOR_WEIGHT, capRatio = 0.25, scope = "all" } = {}) {
-  const light = tierRating(buckets, "light", { prior, priorWeight, capRatio });
-  const standard = tierRating(buckets, "standard", { prior, priorWeight, capRatio });
-  const heavy = tierRating(buckets, "heavy", { prior, priorWeight, capRatio });
+function scoreBuckets(buckets, {
+  prior = DEFAULT_PRIOR,
+  priorWeight = null,
+  priorWeights = INDEX_PRIOR_WEIGHTS,
+  maxLifts = MAX_LIFTS,
+  liftHalfSat = LIFT_HALF_SAT,
+  scope = "all",
+} = {}) {
+  const opts = { prior, priorWeight, priorWeights, maxLifts, liftHalfSat };
+  const light = tierRating(buckets, "light", opts);
+  const standard = tierRating(buckets, "standard", opts);
+  const heavy = tierRating(buckets, "heavy", opts);
   const target = normalizeScope(scope);
   const rating = target
     ? ({ light:light.rating, standard:standard.rating, heavy:heavy.rating }[target])
     : COMPOSITE_WEIGHTS.standard * standard.rating + COMPOSITE_WEIGHTS.heavy * heavy.rating;
   const provenScope = provenScopeOf(buckets);
   const lightOnly = provenScope === "light";
+  const tierW = name => (buckets[name]?.passW || 0) + (buckets[name]?.failW || 0);
   const effectiveEvidence = target
     ? Math.max(1, ({ light:light.directW, standard:standard.directW, heavy:heavy.directW }[target]) || 0)
     : Math.max(
         1,
-        (buckets.standard?.rated || 0) + (buckets.heavy?.rated || 0)
-          + Math.min(priorWeight * capRatio, 0.25 * (buckets.light?.passW || 0))
-          + (buckets.light?.negW || 0),
+        tierW("standard") + tierW("heavy")
+          + (lightOnly ? Math.min(2, 0.25 * tierW("light")) : 0),
       );
   const makeTier = (name, res) => {
     const b = buckets[name] || emptyBucket();
@@ -344,13 +399,21 @@ function scoreAggregateDelta(score) {
 }
 
 module.exports = {
+  METHOD_VERSION,
+  RUBRIC_EPOCH_DAY,
+  RUBRIC_EPOCH_MS,
   SCOPES,
   SCOPE_INDEX,
   SCOPE_LABELS,
   PASS_THRESHOLD,
   DEFAULT_PRIOR,
   DEFAULT_PRIOR_WEIGHT,
+  DEFAULT_PRIOR_WEIGHTS,
+  INDEX_PRIOR_WEIGHTS,
+  MAX_LIFTS,
+  LIFT_HALF_SAT,
   PERSON_WEIGHT,
+  MANUAL_ONLY_WEIGHT,
   GOOD_SCORE,
   BAD_SCORE,
   COMPOSITE_WEIGHTS,

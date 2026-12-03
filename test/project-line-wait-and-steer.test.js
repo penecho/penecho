@@ -1500,6 +1500,34 @@ function loadLineUi() {
   return { c, document };
 }
 
+test("both Work reply cards have a button that dismisses only that Work's questions", async () => {
+  const { c, document } = loadLineUi();
+  const work = { id:"work-2", kind:"work", state:"wait", agent:"claude" };
+  const line = { id:"one", slug:"one", status:"waiting", waitingForReply:true, why:"Choose a folder", stations:[work] };
+  const project = { id:"p1", lines:[line] };
+  c.S.projects = [project];
+  c.S.state.p1 = project;
+  c.inlineSay = c.esc;
+  const actions = [];
+  let refreshes = 0;
+  c.act = async (target, verb, body) => { actions.push([target.id, verb, body.step]); };
+  c.refreshAfterChange = () => { refreshes++; };
+
+  const view = document.getElementById("view");
+  for (const questions of [[{ id:"q1", text:"Which folder?", options:["A", "B"] }], []]) {
+    work.questions = line.questions = questions;
+    work.waitingReply = questions.length === 0;
+    view.innerHTML = c.topicChooserHTML(project, line, work, { inPanel:true });
+    const [button] = view.querySelectorAll('.q-card button[data-act="dismiss-q"]');
+    assert.ok(button);
+    assert.equal(button.getAttribute("aria-label"), "Dismiss");
+    await c.ACT["dismiss-q"](button);
+  }
+
+  assert.deepEqual(actions, [["one", "dismiss-questions", "work-2"], ["one", "dismiss-questions", "work-2"]]);
+  assert.equal(refreshes, 2);
+});
+
 test("Round 2: stale Markdown Yes cannot authorize Claude approval; colliding requestIds require stepId; partial multi-question + scalar rejects", async t => {
   const { service, project, cleanup } = makeService();
   t.after(cleanup);
@@ -2554,8 +2582,9 @@ test("Req 1 & Req 2 UI: composer always Send to AI/Save as note across all state
   document.querySelector(".cmp-input").value = "Follow-up idea";
   c.sendComposer(liveForm);
   await new Promise(r => setImmediate(r));
-  assert.equal(requests.length, 1);
-  assert.ok(requests[0].url.endsWith("/unsent"), "Line composer submission posts to /unsent");
+  const submitRequests = requests.filter(r => !r.url.includes("/activity"));
+  assert.equal(submitRequests.length, 1);
+  assert.ok(submitRequests[0].url.endsWith("/unsent"), "Line composer submission posts to /unsent");
 
   // Req 2: Unsent Ask card defaults to Steer when same live agent/preset, switches to 'next' when changing agent OR preset, and 'next' for non-live runner
   c.presetById = id => presets.find(x => x.id === id) || null;
@@ -3183,7 +3212,7 @@ test("PE-887 R2 P2-4: Panorama answerButton and rowActions rank local Work optio
     currentStation:l => l.stations[0] || {}, endStoppedButton:() => "", todoMark:() => "",
     lineWorking:() => false, toReview:() => false, nextToReview:() => false, canMarkReviewed:() => false,
     canMerge:() => false, lineById:() => null, mergeTarget:() => ({ name:"main" }), unsentSendHTML:() => "",
-    canStop:() => false, lineContinue:() => "", lineNeedsYou:() => true, isTodo:() => false, lineReviewed:() => false,
+    canStop:() => false, lineContinue:() => "", workRunning:() => false, lineNeedsYou:() => true, isTodo:() => false, lineReviewed:() => false,
     lineStopButton:() => "",
   });
   // Load answerAct from line.js + panorama.js

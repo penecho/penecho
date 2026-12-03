@@ -79,7 +79,7 @@ function orchGuideHTML() {
     <button type="button" class="icon-btn orch-guide-x" data-act="orch-guide-dismiss" aria-label="Hide why to use it" title="Hide">${ic('x', 16)}</button></section>`;
 }
 function orchStartersHTML() {
-  return `<div class="orch-starters" id="orchStarters" ${orchGuideVisible() ? '' : 'hidden'}>${ORCH_STARTERS.map((x, i) =>
+  return `<div class="orch-starters" id="orchStarters" ${orchGuideVisible() ? '' : 'hidden'}>${ORCH_STARTERS.map((x, i) => HOSTED && x.make === 'slides' ? '' :
     `<button type="button" class="orch-starter" data-act="orch-starter" data-i="${i}">${x.make ? ic('slides', 14) : ic('spark', 14)}${esc(x.label)}</button>`).join('')}</div>`;
 }
 function orchHowModelsLinkHTML() {
@@ -93,7 +93,7 @@ function orchHowModelsHTML() {
       <button type="button" class="icon-btn orch-how-x" data-cancel aria-label="Close" title="Close">${ic('x', 16)}</button>
     </div>
     <div class="orch-how-body">
-      <p>You or <strong>PenEcho Auto</strong> pick the coordinator. It does the job or hands parts to presets with <strong>Allow orchestrator assignments</strong>. Only presets in <strong>Settings → Agents</strong> are used: save a model at several efforts to find the best fit.</p>
+      <p>You or <strong>PenEcho Auto</strong> pick the coordinator. PenEcho Auto, auto-review, and sub-agents use presets with <strong>Auto-assign</strong> on. Only presets in <strong>Settings → Agents</strong> are used: save a model at several efforts to find the best fit.</p>
       <h3>PenEcho Auto</h3>
       <ul>
         <li><strong>Kind of job:</strong> read from your words by keywords, with no model call: code, chat, design, research or docs.</li>
@@ -122,6 +122,7 @@ function orchHowModelsHTML() {
   </div>`;
 }
 function orchHowModelsOpen(el) {
+  if (ORCHSET.open) orchCloseSettings();
   const existing = $('#orchHowModelsDialog');
   if (existing) { if (!existing.open) existing.showModal(); return; }
   const dialog = document.createElement('dialog');
@@ -146,18 +147,18 @@ function orchestratorHTML(p) {
   ORCHSET.open = false;
   const agentsShown = !HOSTED && orchAgentsShown();
   const agentsToggle = HOSTED ? '' : `<button type="button" class="btn sm ghost-b orch-agents-toggle" data-act="orch-agents-toggle" aria-controls="orchAgentsPanel" aria-expanded="${agentsShown}" title="${agentsShown ? 'Hide the agents panel' : 'Show the agents panel'}">${ic('panel', 15)}<span>Agents</span></button>`;
-  return `<div class="page orch-page${agentsShown ? '' : ' agents-hidden'}">
-    <div class="orch-top"><h1>Orchestrator</h1><div class="orch-top-actions">${agentsToggle}<button type="button" class="btn sm ghost-b" data-act="orch-guide-show" aria-controls="orchGuide" ${orchGuideVisible() ? 'hidden' : ''}>Why use it</button>${!HOSTED && !p.myCanvases ? '<button type="button" class="btn sm ghost-b" data-act="go-view" data-view="stats" data-focus-id="statsRecord">Agent record &amp; prices</button>' : ''}</div></div>
+  return `<div class="orch-host" id="orchHost"><div class="orch-scroll" id="orchScroll"><div class="page orch-page${agentsShown ? '' : ' agents-hidden'}">
+    <div class="orch-top"><h1>Orchestrator</h1><div class="orch-top-actions">${agentsToggle}<button type="button" class="btn sm ghost-b" data-act="orch-guide-show" aria-controls="orchGuide" ${orchGuideVisible() ? 'hidden' : ''}>Why use it</button>${(typeof statsAvailable === 'function' ? statsAvailable(p) : !HOSTED) ? '<button type="button" class="btn sm ghost-b" data-act="go-view" data-view="stats" data-focus-id="statsRecord">Agent record &amp; prices</button>' : ''}</div></div>
     <div class="orch-layout">
       <div class="orch-main">
         <div class="orch-start">${orchGuideHTML()}
-        <div class="orch-box-wrap"><div id="orchBox">${orchBoxHTML()}</div>${HOSTED ? '' : `<div class="orch-set-anchor"><div class="orch-set-panel" id="orchSetPanel" role="dialog" aria-label="Orchestrator settings" hidden></div></div><div class="orch-under"><div id="orchHint" aria-live="polite">${orchHintHTML()}</div>${orchHowModelsLinkHTML()}</div>`}</div>${HOSTED ? '' : orchStartersHTML()}</div>
+        <div class="orch-box-wrap"><div id="orchBox">${orchBoxHTML(p)}</div>${HOSTED ? '' : `<div class="orch-set-anchor"><div class="orch-set-panel" id="orchSetPanel" role="dialog" aria-label="Orchestrator settings" hidden></div></div><div class="orch-under"><div id="orchHint" aria-live="polite">${orchHintHTML()}</div>${orchHowModelsLinkHTML()}</div>`}</div>${HOSTED ? '' : orchStartersHTML()}</div>
         <div id="orchSessions">${orchSessionsHTML(p)}</div>
         <div id="orchTools">${orchToolsHTML()}</div>
       </div>
       ${HOSTED ? '' : `<aside class="orch-side" id="orchAgentsPanel" aria-labelledby="orchAgentsTitle"${agentsShown ? '' : ' hidden'}><div id="orchAgents">${orchAgentsHTML(p)}</div></aside>`}
     </div>
-  </div>`;
+  </div></div><section class="lp-browser" id="lpBrowser" hidden aria-label="Embedded browser"></section></div>`;
 }
 
 // ---------- The box: the job, the agent that orchestrates ----------
@@ -263,19 +264,62 @@ function orchPaintFiles() {
 function orchAddFiles(list) {
   return addFiles(orchBoxKey(), list);
 }
+function orchAgentRunnerName(preset) {
+  const agents = typeof S !== 'undefined' && Array.isArray(S?.agents) ? S.agents : [];
+  const runner = agents.find(a => a && a.id === preset.agent);
+  const raw = String((runner && runner.name) || preset.pickerName || preset.name || preset.id || '').trim();
+  const cut = raw.indexOf(' · ');
+  return cut > 0 ? raw.slice(0, cut).trim() : raw;
+}
+// "claude-opus-5-5" is opus 5.5; everything else keeps the name its provider gave it, minus any provider prefix.
+function orchAgentModelName(preset) {
+  const raw = String(preset.effectiveModel || preset.model || '').trim();
+  if (!raw) return '';
+  const short = raw.split('/').pop().trim();
+  const claude = short.match(/^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d+))?(?:-\d{8})?(?:\[[^\]]*\])?$/i);
+  return claude ? `${claude[1].toLowerCase()} ${claude[2]}${claude[3] ? `.${claude[3]}` : ''}` : short;
+}
+const orchAgentEffort = preset => String(preset.effectiveEffort || preset.effort || '').trim();
+// Agent · model · effort. No provider prefix, no word "effort", and never the alias and its concrete model together.
+function orchAgentParts(preset) {
+  if (preset.id === ORCH_AUTO.id) return [preset.name || 'PenEcho Auto'];
+  return [orchAgentRunnerName(preset), orchAgentModelName(preset), orchAgentEffort(preset)].filter(Boolean);
+}
 function orchAgentDetails(preset) {
-  if (preset.id === ORCH_AUTO.id) return 'Model and effort chosen automatically';
-  const model = preset.effectiveModel || preset.model || 'Runner default model';
-  const level = preset.effectiveEffort || preset.effort;
-  const effort = level ? `${level} effort${preset.effortUnsupported ? ' (not supported by this model)' : ''}` : 'Runner default effort';
-  const accessNote = preset.pickerName && (preset.access === 'full' && preset.agent !== 'dsh' && preset.agent !== 'codex' ? 'full access' : preset.access === 'folders' && preset.agent === 'dsh' ? 'project folders' : preset.access === 'reviewed' && preset.agent === 'codex' ? 'reviewed' : '');
-  return [model, effort, accessNote].filter(Boolean).join(' · ');
+  return preset.id === ORCH_AUTO.id ? 'Model and effort chosen automatically' : orchAgentParts(preset).slice(1).join(' · ');
 }
 function orchAgentLabel(preset) {
-  return `${preset.pickerName || preset.name} · ${orchAgentDetails(preset)}`;
+  return orchAgentParts(preset).join(' · ');
+}
+function orchAgentAccess(preset) {
+  return preset.pickerName && (preset.access === 'full' && preset.agent !== 'dsh' && preset.agent !== 'codex' ? 'full access' : preset.access === 'folders' && preset.agent === 'dsh' ? 'project folders' : preset.access === 'reviewed' && preset.agent === 'codex' ? 'reviewed' : '');
+}
+// The full words stay in the tooltip, out of the short label.
+function orchAgentTitle(preset) {
+  return preset.id === ORCH_AUTO.id
+    ? `${orchAgentLabel(preset)} · ${orchAgentDetails(preset)}`
+    : [orchAgentLabel(preset), orchAgentAccess(preset)].filter(Boolean).join(' · ');
+}
+// Whole parts leave the label from its end (effort, then model); a name is never cut inside a word with an ellipsis.
+function orchFitAgent(root = document) {
+  if (!root) return;
+  const names = [...(root.matches?.('.orch-agent-name') ? [root] : []), ...(root.querySelectorAll?.('.orch-agent-name') || [])];
+  for (const el of names) {
+    let parts = null;
+    try { parts = JSON.parse(el.dataset.parts || ''); } catch { /* An older label has no parts. */ }
+    if (!Array.isArray(parts) || !parts.length || !el.getClientRects?.().length || typeof document.createRange !== 'function') continue;
+    const range = document.createRange(), fits = text => {
+      el.textContent = text;
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().width <= el.getBoundingClientRect().width + .5;
+    };
+    let shown = parts.length;
+    while (shown > 1 && !fits(parts.slice(0, shown).join(' · '))) shown--;
+    if (shown === 1 && !fits(parts[0])) el.textContent = '';
+  }
 }
 function orchAgentInnerHTML(chosen, label = orchAgentLabel(chosen)) {
-  return `${chosen.id === ORCH_AUTO.id ? `<span class="orch-auto-av" aria-hidden="true">${ic('spark', 13)}</span>` : av(chosen.agent, 22)}<span class="orch-agent-name">${esc(label)}</span>${ic('down', 14)}`;
+  return `${chosen.id === ORCH_AUTO.id ? `<span class="orch-auto-av" aria-hidden="true">${ic('spark', 13)}</span>` : av(chosen.agent, 22)}<span class="orch-agent-name" data-parts="${esc(JSON.stringify(orchAgentParts(chosen)))}">${esc(label)}</span>${ic('down', 14)}`;
 }
 function orchPaintAgent() {
   const picker = $('#orchAgent'), chosen = orchChosen();
@@ -283,11 +327,12 @@ function orchPaintAgent() {
   const label = orchAgentLabel(chosen);
   picker.dataset.orchPreset = chosen.id;
   picker.setAttribute('aria-label', `Agent that orchestrates: ${label}`);
-  picker.setAttribute('title', label);
+  picker.setAttribute('title', orchAgentTitle(chosen));
   picker.innerHTML = orchAgentInnerHTML(chosen, label);
   const box = $('#orchBox'); if (box) delete box.dataset.h;
   const form = picker.closest?.('.composer'), bar = form && $('.cmp-bar', form);
   if (bar) { delete bar.dataset.fit; if (typeof fitBar === 'function') fitBar(form); }
+  orchFitAgent(picker);
   return true;
 }
 function orchRefreshBox() {
@@ -302,17 +347,28 @@ function orchRefreshBox() {
     $('#orchGoal', box)?.focus({ preventScroll:true });
   }
 }
+// Choosing an agent puts the caret back where the words are, ready for the next keystroke.
+// The picker can sit in the Orchestrator box or in a host composer such as Quick Start, so follow its form to that form's input.
+function orchFocusComposer(anchor) {
+  const form = anchor?.closest?.('.composer');
+  const input = (form?.isConnected && $('.cmp-input', form)) || $('#qsRoot .qs-input') || $('#orchGoal');
+  if (!input) { $('#orchAgent')?.focus({ preventScroll:true }); return; }
+  if (typeof focusComposerInput === 'function') focusComposerInput(input, { preventScroll:true });
+  else input.focus({ preventScroll:true });
+}
 function orchAgentMenu(anchor) {
   if (anchor.getAttribute('aria-expanded') === 'true') { closeMenu(); return; }
   const chosen = orchChosen();
   const presets = orchPresets().sort((left, right) => left.name.localeCompare(right.name, undefined, { sensitivity:'base', numeric:true }) || left.name.localeCompare(right.name));
-  if (orchSettings()) presets.unshift(ORCH_AUTO);
+  if (orchCanAuto()) presets.unshift(ORCH_AUTO);
   const items = presets.map(preset => {
     const checked = preset.id === chosen?.id, auto = preset.id === ORCH_AUTO.id;
-    return { label:orchAgentLabel(preset), checked, on:checked, ...(auto ? { icon:'spark' } : { av:preset.agent }), fn:() => {
+    const title = orchAgentTitle(preset), details = orchAgentDetails(preset);
+    return { label:auto ? (preset.name || 'PenEcho Auto') : orchAgentRunnerName(preset), ...(details ? { note:details } : {}), checked, on:checked, ...(title ? { title } : {}), ...(auto ? { icon:'spark' } : { av:preset.agent }), fn:() => {
       try { localStorage.setItem(ORCH_AGENT, preset.id); } catch { /* Only a convenience. */ }
       if (!orchPaintAgent()) orchPaint('orchBox', orchBoxHTML(), true);
-      $('#orchAgent')?.focus({ preventScroll:true });
+      if (S.quickStart && typeof refreshQuickStart === 'function') refreshQuickStart();
+      orchFocusComposer(anchor);
     } };
   });
   if (!HOSTED) items.push({ sep:true }, { label:'Manage agents…', icon:'gear', fn:() => ACT['open-agents']() });
@@ -329,12 +385,13 @@ ACT['orch-submit-pick'] = el => {
     { label:'Add for later', icon:'plus', key:modKey, fn:() => orchSubmit(true) },
   ], { align:'right' });
 };
-function orchBoxHTML() {
+function orchBoxHTML(p = typeof project === 'function' ? project() : null) {
   const all = orchPresets(), chosen = orchChosen();
   if (!all.length) return `<div class="orch-box orch-none"><p>${HOSTED ? 'The orchestrator runs on your computer. Open PenEcho there to start a job from here.' : 'To choose an orchestrator, turn on “Show in agent pickers” for a preset that can run here.'}</p>${HOSTED ? '' : '<button type="button" class="btn sm" data-act="open-agents">Manage agents</button>'}</div>`;
   const label = orchAgentLabel(chosen);
   const key = orchBoxKey();
   const laterTitle = `Start (Enter) or Add for later (${typeof MAC_KEYS !== 'undefined' && MAC_KEYS ? 'Command' : 'Ctrl'}+Enter)`;
+  const browserSlot = `<span class="orch-browser-slot" id="orchBrowserSlot">${typeof orchestratorBrowserHeadHTML === 'function' ? orchestratorBrowserHeadHTML(p) : ''}</span>`;
   return `<form class="orch-box composer" data-comp="${key}" data-on="orchestrator" data-preview="1" autocomplete="off">
     <div class="cmp-make" id="make-${key}" hidden></div>
     <div class="orch-files" id="orchFiles" ${ORCH.draft.files.length ? '' : 'hidden'}>${orchFilesHTML()}</div>
@@ -344,6 +401,7 @@ function orchBoxHTML() {
     <div class="cmp-bar orch-bar">
       <span class="orch-gear-slot" id="orchGearSlot">${orchGearHTML()}</span>
       <button type="button" class="icon-btn cmp-plus" data-act="orch-attach" aria-haspopup="menu" aria-expanded="false" aria-label="Add" title="Add">${ic('plus', 19)}</button>
+      ${browserSlot}
       <div class="cmp-chips" id="chips-${key}" role="group" aria-label="What to make"></div>
       <div class="cmp-path"></div>
       <button type="button" id="orchAgent" class="orch-picker" data-act="orch-agent" data-orch-preset="${esc(chosen.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="Agent that orchestrates: ${esc(label)}" title="${esc(label)}">${orchAgentInnerHTML(chosen, label)}</button>
@@ -358,8 +416,9 @@ function orchStart(goal = ORCH.draft.text, save = false) {
   const words = String(goal || '').trim() || (make && draft.files.length ? `Create ${makeWords(make)} from the attached material.` : '');
   if (!p || !chosen) return;
   if (!words) { $('#orchGoal')?.focus(); return; }
+  const attachBrowser = typeof window.isOrchestratorBrowserAttached === 'function' && window.isOrchestratorBrowserAttached(p);
   const job = { id:orchRequestId(), project:p.id, at:orchNextAt(), goal:words, preset:chosen.id, agent:chosen.agent || '', ...(chosen.computer ? { computer:chosen.computer } : {}),
-    ...(make ? { make } : {}), save:Boolean(save), title:guessTitle(words, draft.files), files:[...draft.files], state:'sending' };
+    ...(make ? { make } : {}), ...(attachBrowser ? { attachBrowser:true } : {}), save:Boolean(save), title:guessTitle(words, draft.files), files:[...draft.files], state:'sending' };
   // Kept before the box is emptied, and the box's own draft after: at no moment is the job in neither.
   job.stored = orchStore(job);
   ORCH_JOBS.push(job);
@@ -405,8 +464,8 @@ const orchIsStored = job => orchStored().some(x => x.id === job.id);
 function orchStore(job, keep = true) {
   try {
     if (!keep) { localStorage.removeItem(ORCH_OUTBOX + job.id); return false; }
-    const { id, project:projectId, at, goal, preset, agent, computer, make, save, title, state, error } = job;
-    localStorage.setItem(ORCH_OUTBOX + id, JSON.stringify({ id, project:projectId, at, goal, preset, agent, computer, make, save, title, state, error, files:job.files.map(({ blob, url, ...file }) => file) }));
+    const { id, project:projectId, at, goal, preset, agent, computer, make, attachBrowser, save, title, state, error } = job;
+    localStorage.setItem(ORCH_OUTBOX + id, JSON.stringify({ id, project:projectId, at, goal, preset, agent, computer, make, ...(attachBrowser ? { attachBrowser:true } : {}), save, title, state, error, files:job.files.map(({ blob, url, ...file }) => file) }));
   } catch { return false; }
   return orchIsStored(job);
 }
@@ -454,15 +513,21 @@ async function orchDeliver(job) {
       const { path, name, type } = file.uploaded;
       attachments.push({ path, name, type });
     }
-    r = await api(`${pathFor(p.id)}/orchestrator${job.save ? '/save' : ''}`, { method:'POST', body:{ goal:job.goal, preset:job.preset, ...(job.computer ? { computer:job.computer } : {}), requestId:job.id, ...(job.make ? { make:job.make } : {}), ...(attachments.length ? { attachments } : {}) } });
+    r = await api(`${pathFor(p.id)}/orchestrator${job.save ? '/save' : ''}`, { method:'POST', body:{ goal:job.goal, preset:job.preset, ...(job.computer ? { computer:job.computer } : {}), requestId:job.id, ...(job.make ? { make:job.make } : {}), ...(job.attachBrowser ? { attachBrowser:true } : {}), ...(attachments.length ? { attachments } : {}) } });
     if (!r?.line) throw orchCutOff();
   } catch (error) { return orchNotSent(job, error); }
   orchArrived(job, r.line);
+  if (r.browserAttached) window.onOrchestratorBrowserTransferred?.(p.id, r.line);
   orchPaintJobs(job);
   await orchReload(job);
   // PenEcho Auto says at once what it took the job to be and whom it started.
   const auto = r.auto?.agent ? ` · ${ORCH_KIND[r.auto.kind] ? `${ORCH_KIND[r.auto.kind]} job → ` : ''}${r.auto.agent}` : '';
-  toast(job.save ? 'Task added for later' : HOSTED ? 'Sent to your computer' : `Orchestrator started${auto}`, { label:'Open', fn:() => switchProject(p.id, { route:{ view:'line', line:r.line } }) });
+  const withBrowser = Boolean(r.browserAttached);
+  const missingBrowser = Boolean(job.attachBrowser && !withBrowser);
+  const msg = missingBrowser
+    ? (job.save ? 'Task added for later, but the browser could not be attached.' : `Orchestrator started, but the browser could not be attached.${auto}`)
+    : (job.save ? (withBrowser ? 'Task added for later with browser' : 'Task added for later') : HOSTED ? 'Sent to your computer' : `Orchestrator started${withBrowser ? ' with browser' : ''}${auto}`);
+  toast(msg, { label:'Open', fn:() => switchProject(p.id, { route:{ view:'line', line:r.line } }) });
 }
 function orchArrived(job, line) {
   Object.assign(job, { line, state:'sent', sentAt:Date.now() });
@@ -493,7 +558,15 @@ async function orchNotSent(job, error) {
   if (job.stored) orchStore(job);
   orchPaintJobs(job);
   await orchReload(job);   // Its Line may be there already: the list shows that instead.
-  if (ORCH_JOBS.includes(job) || error.code !== 'CONFLICT') toast(job.error, S.route.view === 'orchestrator' && project()?.id === job.project ? undefined : { label:'Open', fn:() => switchProject(job.project, { route:{ view:'orchestrator' } }) });
+  if (ORCH_JOBS.includes(job) || error.code !== 'CONFLICT') {
+    const onOrch = S.route.view === 'orchestrator' && project()?.id === job.project;
+    const action = !onOrch
+      ? { label:'Open', fn:() => switchProject(job.project, { route:{ view:'orchestrator' } }) }
+      : job.attachBrowser
+        ? { label:'Retry', fn:() => orchSend(job) }
+        : undefined;
+    toast(job.error, action);
+  }
 }
 // The server's list holds a job by its Line or its request id: from then on the list shows it.
 function orchSettle(projectId, sessions = []) {
@@ -502,6 +575,7 @@ function orchSettle(projectId, sessions = []) {
     if (x) {
       orchFresh.set(x.line, job.at);
       if (job.state === 'sending' || job.state === 'waiting') continue;
+      if (job.state === 'failed' && job.attachBrowser && !x.browserAttached) continue;
       if (job.state === 'failed') orchArrived(job, x.line);
       orchDropJob(job);
     } else if (job.state === 'sent' && Date.now() - job.sentAt > 60000 && !lineById(project(projectId), job.line)) orchDropJob(job);
@@ -590,8 +664,14 @@ ACT['orch-job-discard'] = el => {
 // An older server has no settings route: then the gear, the hints, PenEcho Auto and the sync line are simply not drawn.
 const ORCHSET = { project:'', data:null, loading:null, missing:false, open:false, openAfterLoad:false, syncing:'', from:'', said:'', error:'' };
 const ORCH_AUTO = { id:'auto', name:'PenEcho Auto', auto:true };
-const orchSettings = (p = typeof project === 'function' ? project() : null) => (p && !HOSTED && ORCHSET.project === p.id ? ORCHSET.data : null);
-async function loadOrchSettings(p = project(), force = false) {
+// #start has its own selected project, which need not be the one open behind it.
+function orchSettingsProject() {
+  return S.quickStart && typeof qsSelectedProject === 'function'
+    ? qsSelectedProject()
+    : (typeof project === 'function' ? project() : null);
+}
+const orchSettings = (p = orchSettingsProject()) => (p && !HOSTED && ORCHSET.project === p.id ? ORCHSET.data : null);
+async function loadOrchSettings(p = orchSettingsProject(), force = false) {
   if (!p || HOSTED) return null;
   if (ORCHSET.project !== p.id) Object.assign(ORCHSET, { project:p.id, data:null, loading:null, missing:false, open:false, syncing:'', from:'', said:'', error:'' });
   if (ORCHSET.loading) return ORCHSET.loading;
@@ -605,12 +685,17 @@ async function loadOrchSettings(p = project(), force = false) {
   return orchSettings(p);
 }
 // PenEcho Auto is one more entry in the agent list, never the first choice: only when you picked it last time.
+const orchAutoPresets = () => {
+  const all = (S.presets?.presets || []).filter(x => x.available), hasSaved = all.some(x => !x.auto);
+  return all.filter(x => x.showInPicker !== false && (!hasSaved || (!x.auto && x.allowDelegation !== false)));
+};
+const orchCanAuto = () => Boolean(orchSettings(orchSettingsProject())) && (!Array.isArray(S.presets?.presets) || orchAutoPresets().length > 0);
 function orchChosen() {
   let kept = ''; try { kept = localStorage.getItem(ORCH_AGENT) || ''; } catch { /* Only a convenience. */ }
-  return kept === ORCH_AUTO.id && orchSettings() ? ORCH_AUTO : orchPreset();
+  return kept === ORCH_AUTO.id && orchCanAuto() ? ORCH_AUTO : orchPreset();
 }
 function orchGearHTML() {
-  const set = orchSettings();
+  const set = orchSettings(orchSettingsProject());
   if (!set) return '';
   const fresh = set.seen === false;
   return `<button type="button" class="icon-btn orch-gear" data-act="orch-settings" aria-haspopup="dialog" aria-controls="orchSetPanel" aria-expanded="${ORCHSET.open}" aria-label="Orchestrator settings" title="Settings">${ic('gear', 18)}${fresh ? '<i class="orch-gear-dot" aria-hidden="true"></i>' : ''}</button>`;
@@ -629,7 +714,7 @@ function orchSyncSaid(r) {
 const orchSyncButton = (label, cls = 'btn sm') => `<button type="button" class="${cls}" data-act="orch-sync" ${ORCHSET.syncing ? 'disabled' : ''}>${label}</button>`;
 // The third row of the panel: when it last synced, and Sync.
 function orchSyncStateHTML() {
-  const set = orchSettings();
+  const set = orchSettings(orchSettingsProject());
   if (!set) return '';
   if (ORCHSET.syncing === 'panel') return '<span class="orch-set-state"><i class="spin" aria-hidden="true"></i>Syncing…</span>';
   const said = ORCHSET.error && ORCHSET.syncing === '' && ORCHSET.from === 'panel' ? `<span class="orch-set-state is-error" role="alert">${esc(ORCHSET.error)}</span>`
@@ -637,7 +722,7 @@ function orchSyncStateHTML() {
   return `${said}${orchSyncButton(set.sync?.at ? 'Sync again' : 'Sync')}`;
 }
 function orchSetPanelHTML() {
-  const set = orchSettings();
+  const set = orchSettings(orchSettingsProject());
   if (!set) return '';
   const reviewers = Array.isArray(set.reviewers) ? set.reviewers.filter(r => r && r.id) : [];
   const presets = Array.isArray(S?.presets?.presets) ? S.presets.presets : [];
@@ -656,13 +741,19 @@ function orchSetPanelHTML() {
   };
   // Each row says what it does, in one line under its name.
   const row = (name, what, control, forId = '') => `<div class="orch-set-row"><div class="orch-set-what">${forId ? `<label for="${forId}">${name}</label>` : `<span>${name}</span>`}<small>${what}</small></div>${control}</div>`;
-  return `${row('Review first jobs', 'When an Orchestrator Line’s first job finishes, another agent checks it against your Ask and rates it out of 5.', `<input type="checkbox" role="switch" class="orch-switch" id="orchSetReview" ${set.review ? 'checked' : ''}>`, 'orchSetReview')}
+  const head = S.quickStart
+    ? `<div class="orch-set-head">${ic('orchestrate', 14)}<span>Orchestrator settings</span></div>`
+    : '';
+  const foot = S.quickStart
+    ? `<div class="orch-set-foot"><span>Runs directly or splits into sub-lines</span><button type="button" class="qs-how-link" data-act="orch-how-models" aria-haspopup="dialog">How it works</button></div>`
+    : '';
+  return `${head}${row('Review first jobs', 'When an Orchestrator Line’s first job finishes, another agent checks it against your Ask and rates it out of 5.', `<input type="checkbox" role="switch" class="orch-switch" id="orchSetReview" ${set.review ? 'checked' : ''}>`, 'orchSetReview')}
     ${row('Reviewer', 'Who checks. Auto picks your best-rated coding agent that did not do the job.', `<select id="orchSetReviewer" class="orch-set-select"><option value="auto">Auto</option>${reviewers.map(r => `<option value="${esc(r.id)}" ${r.id === set.reviewer ? 'selected' : ''}>${esc(reviewerOptionLabel(r))}</option>`).join('')}</select>`, 'orchSetReviewer')}
-    ${row('Prices and ratings', 'Model prices and starting ratings from penecho.ai. Your own ratings stay, and count more with every job.', `<span class="orch-set-sync" id="orchSetSync">${orchSyncStateHTML()}</span>`)}`;
+    ${row('Prices and ratings', 'Model prices and starting ratings from penecho.ai. Your own ratings stay, and count more with every job.', `<span class="orch-set-sync" id="orchSetSync">${orchSyncStateHTML()}</span>`)}${foot}`;
 }
 // Under the box, at most one quiet line, never in the way of Start: no agent first, then no prices, then the first-use line.
 function orchHintHTML() {
-  const set = orchSettings();
+  const set = orchSettings(orchSettingsProject());
   if (!set) return '';
   const line = (inner, extra = '') => `<p class="orch-hint${extra}">${inner}</p>`;
   if (ORCHSET.syncing === 'hint') return line('<i class="spin" aria-hidden="true"></i>Getting prices and ratings…');
@@ -674,23 +765,31 @@ function orchHintHTML() {
   return '';
 }
 function orchPaintSettings() {
+  const activeProj = orchSettingsProject();
+  if (S.quickStart) {
+    orchPaint('orchSetSync', orchSyncStateHTML);
+    if (typeof refreshQuickStart === 'function') refreshQuickStart();
+    const gear = $('#orchGearSlot [data-act="orch-settings"]');
+    if (gear) gear.setAttribute('aria-expanded', String(ORCHSET.open));
+    return;
+  }
   orchPaint('orchGearSlot', orchGearHTML);
   orchPaint('orchHint', orchHintHTML);
   orchPaint('orchSetSync', orchSyncStateHTML);
   const gear = $('#orchGearSlot [data-act="orch-settings"]'); if (gear) gear.setAttribute('aria-expanded', String(ORCHSET.open));
-  if (orchSettings() && $('#orchAgent[data-orch-preset]:not([data-orch-preset="auto"])') && orchChosen()?.id === ORCH_AUTO.id) {
+  if (orchSettings(activeProj) && $('#orchAgent[data-orch-preset]:not([data-orch-preset="auto"])') && orchChosen()?.id === ORCH_AUTO.id) {
     if (typeof orchPaintAgent === 'function') orchPaintAgent();
     else orchPaint('orchBox', orchBoxHTML(), true);
   }
   // Opened from a Work panel's "Orchestrator settings…" menu item: pop the settings panel once the Orchestrator view is ready.
-  if (ORCHSET.openAfterLoad && orchSettings() && $('#orchSetPanel') && !ORCHSET.open) {
+  if (ORCHSET.openAfterLoad && orchSettings(activeProj) && $('#orchSetPanel') && !ORCHSET.open) {
     ORCHSET.openAfterLoad = false;
     ACT['orch-settings']();
   }
   if (S.route.view === 'line' && typeof refreshLine === 'function') refreshLine();
 }
 async function orchSaveSettings(body, quiet = false) {
-  const p = project(), set = orchSettings(p);
+  const p = orchSettingsProject(), set = orchSettings(p);
   if (!set) return;
   Object.assign(set, body);
   try {
@@ -704,7 +803,7 @@ async function orchSaveSettings(body, quiet = false) {
   orchPaintSettings();
 }
 async function orchSync(from) {
-  const p = project();
+  const p = orchSettingsProject();
   if (!p || ORCHSET.syncing || !orchSettings(p)) return;
   Object.assign(ORCHSET, { syncing:from, from, said:'', error:'' });
   orchPaintSettings();
@@ -729,12 +828,13 @@ function orchCloseSettings(focusGear = false) {
   if (gear) { gear.setAttribute('aria-expanded', 'false'); if (focusGear) gear.focus(); }
 }
 ACT['orch-settings'] = () => {
-  const panel = $('#orchSetPanel'), set = orchSettings();
+  const panel = $('#orchSetPanel'), set = orchSettings(orchSettingsProject());
   if (!panel || !set) return;
   if (ORCHSET.open) { orchCloseSettings(true); return; }
   ORCHSET.open = true;
   if (ORCHSET.from === 'panel') Object.assign(ORCHSET, { from:'', said:'', error:'' });
   panel.innerHTML = panel.dataset.h = orchSetPanelHTML();
+  if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(panel);
   panel.hidden = false;
   // Opening it once is enough: the dot and the first-use line go.
   if (set.seen === false) { set.seen = true; orchSaveSettings({ seen:true }, true); }
@@ -752,6 +852,9 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('keydown', e => {
   if (ORCHSET.open && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); orchCloseSettings(true); }
 });
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('resize', () => orchFitAgent(document));
+}
 // The Sessions list shows the reviewer's verdict/score quietly beside the state.
 function orchReviewScoreHTML(x) {
   const words = typeof reviewScoreWords === 'function' ? reviewScoreWords(x.reviewScore, x.reviewVerdict) : '';
@@ -767,6 +870,8 @@ function orchIsUnsent(x, l) {
 function orchStateKey(x, l) {
   if (x.archived || x.status === 'closed' || l?.archived || l?.closed) return 'archived';
   if (orchIsUnsent(x, l)) return 'backlog';
+  // A sub-Line with one Work waiting on you while another runs shows working (shownState); a run held on its only question still waits.
+  if (l && LINE_STATUS.workRunning(l)) return 'working';
   if (x.questions?.length || x.status === 'waiting') return 'wait';
   if (x.running) return 'working';
   if (l) return shownState(l);

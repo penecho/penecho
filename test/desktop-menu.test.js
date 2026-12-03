@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
-const { CANVAS_COMMANDS, PROJECT_COMMANDS, menuCommandAllowed, createMenuTemplate, normalizeMenuState, canvasOwnsShortcut, acceleratorFor } = require("../desktop/menu.js");
+const { CANVAS_COMMANDS, PROJECT_COMMANDS, menuCommandAllowed, createMenuTemplate, normalizeMenuState, canvasOwnsShortcut, acceleratorFor, otherDisplaysForMenu, boundsForDisplayMove } = require("../desktop/menu.js");
 
 test("Canvas menus keep document actions and send Settings to the Projects page on both platforms", () => {
   for (const platform of ["darwin", "win32"]) for (const language of ["en", "zh"]) {
@@ -119,4 +119,135 @@ test("Undo menu preserves text undo and otherwise uses Canvas history", () => {
   context.keyboardShortcutBlockingSurfaceOpen = () => true;
   assert.equal(context.performDesktopMenuCommand("undo"), false);
   assert.deepEqual(calls, ["native:undo", "canvas:undo"]);
+});
+
+test("Window menu registers macOS windowMenu role and offers Move to display on multi-screen non-macOS setups", () => {
+  const displays = [
+    { id:1, label:"Built-in Retina Display" },
+    { id:3, label:"MateView" },
+  ];
+  const state = normalizeMenuState({
+    page:"projects",
+    enabled:{ "open-archived":true },
+    current:"p1",
+    projects:[{ id:"p1", name:"PenEcho" }, { id:"p2", name:"KLines" }],
+  });
+
+  // macOS: uses role:"windowMenu" so AppKit injects native Move to <Display> and tiling without duplicates.
+  for (const language of ["en", "zh"]) {
+    const menu = createMenuTemplate({
+      platform:"darwin", language, state, canvasFocused:true,
+      dispatch(){}, edit(){}, checkUpdates(){}, openHelp(){}, openLan(){},
+      displays, currentDisplayId:1,
+    });
+    const winMenu = menu.find(item => item.role === "windowMenu");
+    assert(winMenu, `macOS Window menu must set role:windowMenu (${language})`);
+    assert.equal(winMenu.label, language === "zh" ? "窗口" : "Window");
+    assert(winMenu.submenu.some(item => item.role === "minimize"));
+    assert(winMenu.submenu.some(item => item.role === "zoom"));
+    assert(winMenu.submenu.some(item => item.role === "front"));
+    assert(winMenu.submenu.some(item => item.id === "project:p1"));
+    assert(winMenu.submenu.some(item => item.id === "open-archived"));
+    assert(!winMenu.submenu.some(item => item.id?.startsWith("move-to-display:")), "macOS relies on native NSApp.windowsMenu display items");
+  }
+
+  // Non-macOS: single display shows no move items; multiple displays list every other display.
+  for (const language of ["en", "zh"]) {
+    const single = createMenuTemplate({
+      platform:"win32", language, state, canvasFocused:true,
+      dispatch(){}, edit(){}, checkUpdates(){}, openHelp(){}, openLan(){},
+      displays:[displays[0]], currentDisplayId:1,
+    });
+    const singleWin = single.find(item => item.role === "windowMenu");
+    assert(!singleWin.submenu.some(item => item.id?.startsWith("move-to-display:")));
+
+    const moved = [];
+    const multi = createMenuTemplate({
+      platform:"win32", language, state, canvasFocused:true,
+      dispatch(){}, edit(){}, checkUpdates(){}, openHelp(){}, openLan(){},
+      displays:[{ id:1, label:"Primary" }, { id:2, label:"MateView" }, { id:3, label:"" }],
+      currentDisplayId:1,
+      moveToDisplay:id => moved.push(id),
+    });
+    const multiWin = multi.find(item => item.role === "windowMenu");
+    const moveItems = multiWin.submenu.filter(item => item.id?.startsWith("move-to-display:"));
+    assert.deepEqual(moveItems.map(item => item.label), language === "zh"
+      ? ["移到 MateView", "移到 显示器 3"]
+      : ["Move to MateView", "Move to Display 3"]);
+    moveItems[0].click();
+    assert.deepEqual(moved, [2]);
+  }
+
+  // Duplicate display labels are disambiguated.
+  assert.deepEqual(
+    otherDisplaysForMenu([{ id:10, label:"DELL" }, { id:20, label:"DELL" }, { id:30, label:"DELL" }], 10, "en"),
+    [{ id:20, name:"DELL (2)" }, { id:30, name:"DELL (3)" }],
+  );
+  assert.deepEqual(otherDisplaysForMenu([{ id:10, label:"Only" }], 10, "en"), []);
+});
+
+test("boundsForDisplayMove preserves relative placement and clamps oversized windows to target workArea", () => {
+  // Moving from built-in laptop screen up to MateView (negative y) preserves relative offset.
+  const toMateView = boundsForDisplayMove(
+    { x:240, y:140, width:1440, height:920 },
+    { x:0, y:38, width:1920, height:1142 },
+    { x:47, y:-1677, width:2560, height:1677 },
+  );
+  assert.equal(toMateView.width, 1440);
+  assert.equal(toMateView.height, 920);
+  assert(toMateView.x >= 47 && toMateView.x + toMateView.width <= 47 + 2560);
+  assert(toMateView.y >= -1677 && toMateView.y + toMateView.height <= 0);
+
+  // Moving a large window onto a smaller screen clamps width and height to fit cleanly.
+  const toSmaller = boundsForDisplayMove(
+    { x:100, y:100, width:2200, height:1400 },
+    { x:0, y:0, width:2560, height:1600 },
+    { x:2560, y:0, width:1440, height:900 },
+  );
+  assert.deepEqual(toSmaller, { x:2560, y:0, width:1440, height:900 });
+
+  // Missing source workArea centers the window on the target screen.
+  const centered = boundsForDisplayMove(
+    { x:0, y:0, width:1000, height:600 },
+    null,
+    { x:100, y:50, width:2000, height:1000 },
+  );
+  assert.deepEqual(centered, { x:600, y:250, width:1000, height:600 });
+});
+
+test("desktop main process moves window to target display and refreshes menu", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../desktop/main.js"), "utf8");
+  const fnSource = source.slice(source.indexOf("function moveWindowToDisplay("), source.indexOf("function installMenu()"));
+  const calls = [];
+  let bounds = { x:100, y:100, width:1200, height:800 }, maximized = true, fullScreen = false;
+  const win = {
+    isDestroyed:() => false,
+    getBounds:() => ({ ...bounds }),
+    setBounds:next => { bounds = { ...next }; calls.push(["setBounds", next]); },
+    isMaximized:() => maximized,
+    unmaximize:() => { maximized = false; calls.push(["unmaximize"]); },
+    maximize:() => { maximized = true; calls.push(["maximize"]); },
+    isFullScreen:() => fullScreen,
+    setFullScreen:v => { fullScreen = v; calls.push(["setFullScreen", v]); },
+  };
+  const displays = [
+    { id:1, label:"Built-in", workArea:{ x:0, y:0, width:1920, height:1080 } },
+    { id:2, label:"MateView", workArea:{ x:1920, y:0, width:2560, height:1440 } },
+  ];
+  const ctx = vm.createContext({
+    BrowserWindow:{ getFocusedWindow:() => win },
+    mainWindow:win,
+    screen:{
+      getAllDisplays:() => displays,
+      getDisplayMatching:b => (b.x >= 1920 ? displays[1] : displays[0]),
+    },
+    boundsForDisplayMove,
+    installMenu:() => calls.push(["installMenu"]),
+  });
+  vm.runInContext(fnSource, ctx);
+  ctx.moveWindowToDisplay(1);
+  assert.deepEqual(calls, [], "no-op when already on the target display");
+  ctx.moveWindowToDisplay(2);
+  assert.deepEqual(calls.map(c => c[0]), ["unmaximize", "setBounds", "maximize", "installMenu"]);
+  assert(bounds.x >= 1920 && bounds.x + bounds.width <= 1920 + 2560);
 });

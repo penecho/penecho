@@ -1,0 +1,425 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="botanical-sage">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdant Commons Foundation — Annual Impact Report 2026</title>
+<style>
+:root, html[data-palette="botanical-sage"] {
+  --bg: #F7F9F6; --surface: #EBF1E9; --ink: #17251D; --accent: #246B47; --accent-ink: #1F5E3E;
+  --muted: #44564B; --faint: #5C6D63; --on-accent: #FFFFFF; --alt: #A86B12; --warn: #B42318; color-scheme: light;
+}
+html[data-palette="terracotta-earth"] {
+  --bg: #FAF6F1; --surface: #F1E8DD; --ink: #251C16; --accent: #B8502D; --accent-ink: #983F20;
+  --muted: #5C4D42; --faint: #74635A; --on-accent: #FFFFFF; --alt: #3F6B5A; --warn: #9F1239; color-scheme: light;
+}
+html[data-palette="ocean-steward"] {
+  --bg: #F5F9FB; --surface: #E7F1F6; --ink: #112530; --accent: #0E7490; --accent-ink: #0B6178;
+  --muted: #3F5662; --faint: #566D7B; --on-accent: #FFFFFF; --alt: #B45309; --warn: #B42318; color-scheme: light;
+}
+html[data-palette="forest-night"] {
+  --bg: #0F1713; --surface: #18241E; --ink: #EEF4F0; --accent: #52C48A; --accent-ink: #6BD39D;
+  --muted: #AABCB2; --faint: #8A9D92; --on-accent: #0F1713; --alt: #E6B85C; --warn: #F28B82; color-scheme: dark;
+}
+html {
+  --line: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line-2: color-mix(in srgb, var(--ink) 24%, transparent);
+  --soft: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  --mid: color-mix(in srgb, var(--accent) 38%, var(--bg));
+  --total: color-mix(in srgb, var(--ink) 62%, var(--bg));
+  --warn-soft: color-mix(in srgb, var(--warn) 13%, var(--bg));
+  --backdrop: color-mix(in srgb, var(--ink) 9%, var(--bg));
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Iowan Old Style", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--backdrop); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; transition: background-color .3s; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p, blockquote, figure, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+
+/* stage */
+.stage { position: fixed; inset: 0 0 72px 0; }
+.stage-scale { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform: translate(-50%, -50%); transform-origin: 50% 50%; }
+.stage-scale.ready { transition: transform .22s ease; }
+.is-embed .stage, .is-thumb .stage { inset: 0; }
+.is-embed .deck, .is-thumb .deck { display: none; }
+.slide { width: 1280px; height: 720px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 18px 48px -18px rgba(0,0,0,.28); transition: background-color .3s, color .3s; }
+.is-thumb .slide { border-radius: 0; box-shadow: none; }
+html.is-thumb body { background: var(--bg); }
+.js .slide:not(.is-active) { display: none; }
+.js .slide.is-active { animation: in .32s ease both; }
+@keyframes in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .js .slide.is-active { animation: none; } .stage-scale.ready { transition: none; } }
+
+/* deck bar */
+.deck { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 24px -12px rgba(0,0,0,.3); font: 600 13px var(--sans); }
+.deck button { min-width: 32px; height: 32px; border-radius: 999px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.deck button:hover { background: var(--surface); color: var(--ink); }
+.deck [data-go][aria-current="true"] { background: var(--accent); color: var(--on-accent); }
+.deck svg { width: 16px; height: 16px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.deck .sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
+.deck .pal { min-width: 22px; width: 22px; height: 22px; margin: 0 2px; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.deck .pal[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* shared */
+.kick { position: absolute; left: 72px; right: 72px; top: 40px; display: flex; justify-content: space-between; align-items: center; font: 600 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.kick .org { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+.kick .org svg { width: 18px; height: 18px; }
+.kick b { color: var(--accent-ink); font-weight: 700; }
+.title { position: absolute; left: 72px; right: 200px; top: 70px; font: 400 32px/1.2 var(--serif); letter-spacing: -.012em; text-wrap: balance; }
+.body { position: absolute; left: 72px; right: 72px; top: 178px; bottom: 78px; }
+.foot { position: absolute; left: 72px; right: 72px; bottom: 28px; display: flex; justify-content: space-between; font: 11px/1.3 var(--sans); color: var(--faint); }
+.foot b { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cap { font: 600 11px/1.2 var(--sans); letter-spacing: .13em; text-transform: uppercase; color: var(--faint); }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.leaf { fill: var(--accent); }
+svg text { font-family: var(--sans); }
+.chk { display: inline-flex; align-items: center; gap: 6px; font: 600 11.5px/1 var(--sans); color: var(--accent-ink); }
+.chk svg { width: 14px; height: 14px; fill: var(--accent); }
+
+/* 1 cover */
+.s1-art { position: absolute; right: 0; top: 0; width: 720px; height: 720px; }
+.s1-art .c { fill: none; stroke: var(--accent); stroke-opacity: .32; stroke-width: 1; }
+.s1-art .c.m { stroke-opacity: .62; stroke-width: 1.5; }
+.s1-art .pin { fill: var(--accent); }
+.s1-art .pin-r { fill: none; stroke: var(--accent); stroke-width: 1.2; }
+.s1-art text { font-size: 11px; fill: var(--muted); letter-spacing: .06em; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.s1-art .fade { fill: url(#fade); }
+.s1-main { position: absolute; left: 72px; top: 56px; width: 600px; }
+.brand { display: flex; align-items: center; gap: 12px; font: 600 14px var(--sans); letter-spacing: .02em; }
+.brand svg { width: 30px; height: 30px; }
+.s1 .cap { margin-top: 76px; color: var(--accent-ink); }
+.s1 h1 { margin-top: 18px; font: 400 66px/1.02 var(--serif); letter-spacing: -.025em; }
+.s1 h1 span { color: var(--accent-ink); font-style: italic; }
+.s1 .sub { margin-top: 24px; max-width: 470px; font-size: 18px; line-height: 1.5; color: var(--muted); }
+.s1-figs { position: absolute; left: 72px; bottom: 56px; width: 760px; display: grid; grid-template-columns: repeat(3, 1fr); background: color-mix(in srgb, var(--surface) 92%, transparent); border-radius: 14px; padding: 22px 0; }
+.s1-figs div { padding: 0 26px; border-left: 1px solid var(--line); }
+.s1-figs div:first-child { border-left: 0; }
+.s1-figs strong { display: block; font: 400 40px/1 var(--serif); letter-spacing: -.02em; }
+.s1-figs span { display: block; margin: 8px 0 12px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.s1-figs .chk { display: inline-flex; margin: 0; color: var(--accent-ink); font-size: 11.5px; }
+
+/* 2 rings + bars */
+.s2-rings { position: absolute; left: 0; top: 0; bottom: 0; width: 640px; display: grid; grid-template-columns: 340px 1fr; gap: 36px; align-items: center; }
+.rings { width: 340px; height: 340px; display: block; }
+.rings .tk { fill: none; stroke: var(--line); stroke-width: 22; }
+.rings .rg { fill: none; stroke-width: 22; stroke-linecap: round; }
+.rings .big { font: 400 54px var(--serif); fill: var(--ink); }
+.rings .sm { font-size: 12px; fill: var(--muted); }
+.lgd li { padding: 14px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 12px 1fr; column-gap: 12px; }
+.lgd li:first-child { border-top: 0; }
+.lgd i { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; }
+.lgd b { font-size: 14px; font-weight: 650; }
+.lgd strong { display: block; font: 400 32px/1.1 var(--serif); margin: 4px 0 2px; }
+.lgd span { display: block; font-size: 12.5px; color: var(--muted); }
+.s2-bars { position: absolute; right: 0; top: 0; bottom: 0; width: 460px; background: var(--surface); border-radius: 14px; padding: 22px 24px 10px; }
+.s2-bars h3 { font: 650 15px/1.3 var(--sans); }
+.s2-bars .k { display: flex; gap: 18px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.s2-bars .k i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.s2-bars svg { display: block; width: 412px; height: 340px; margin-top: 10px; overflow: visible; }
+.gr line { stroke: var(--line); }
+.gr text { font-size: 11px; fill: var(--faint); text-anchor: end; }
+.xb text { font-size: 11.5px; fill: var(--muted); text-anchor: middle; }
+.vb text { font-size: 12px; font-weight: 700; fill: var(--accent-ink); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.b25 { fill: var(--mid); }
+.b26 { fill: var(--accent); }
+
+/* 3 narrative */
+.s3-l { position: absolute; left: 72px; top: 92px; width: 456px; }
+.s3-l h2 { margin-top: 16px; font: 400 34px/1.18 var(--serif); letter-spacing: -.015em; }
+.s3-l h2 em { color: var(--accent-ink); }
+.s3-l > p { margin-top: 20px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.pq { margin-top: 30px; padding: 4px 0 4px 22px; border-left: 3px solid var(--accent); }
+.pq p { font: italic 400 20px/1.4 var(--serif); }
+.pq cite { display: block; margin-top: 12px; font: 12.5px/1.4 var(--sans); font-style: normal; color: var(--muted); }
+.pq cite b { color: var(--ink); font-weight: 650; }
+.hl { position: absolute; left: 592px; right: 72px; top: 92px; bottom: 116px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0 36px; }
+.hl article { border-top: 1px solid var(--line-2); padding-top: 16px; }
+.hl article:nth-child(n+3) { padding-top: 20px; }
+.hl .n { display: flex; justify-content: space-between; align-items: baseline; }
+.hl .n span:first-child { font: 400 15px var(--serif); color: var(--accent-ink); }
+.hl h3 { margin-top: 10px; font: 400 21px/1.25 var(--serif); }
+.hl p { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.hl .m { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.hl .m b { font: 400 24px/1 var(--serif); color: var(--ink); margin-right: 6px; }
+.hl .short .n span:first-child, .hl .short .m b { color: var(--warn); }
+
+/* 4 area + cards */
+.s4-chart { position: absolute; left: 0; top: 0; bottom: 0; width: 700px; }
+.s4-chart .k { display: flex; gap: 20px; font-size: 12px; color: var(--muted); height: 18px; }
+.s4-chart .k i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.s4-chart .k i.d { height: 0; width: 18px; border-top: 2px dashed var(--ink); border-radius: 0; vertical-align: 3px; }
+.s4-chart svg { display: block; width: 700px; height: 412px; margin-top: 12px; overflow: visible; }
+.a-lo { fill: var(--accent); }
+.a-hi { fill: var(--mid); }
+.a-top { fill: none; stroke: var(--accent); stroke-width: 2; }
+.a-path { stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 6 5; fill: none; }
+.a-proj { fill: var(--line); opacity: .45; }
+.a-now { stroke: var(--line-2); stroke-dasharray: 2 3; }
+.a-dot { fill: var(--bg); stroke: var(--accent); stroke-width: 2.5; }
+.a-tg { fill: var(--ink); }
+.ann { font-size: 12px; fill: var(--muted); }
+.ann.b { font: 400 22px var(--serif); fill: var(--ink); }
+.ann.s { font-size: 11px; fill: var(--faint); letter-spacing: .06em; }
+.cards { position: absolute; right: 0; top: 0; bottom: 0; width: 396px; display: grid; grid-template-rows: repeat(3, 1fr); gap: 14px; }
+.card { background: var(--surface); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; }
+.card .cap { color: var(--muted); }
+.card h3 { margin-top: 8px; font: 400 18.5px/1.25 var(--serif); }
+.card p { margin-top: 5px; font-size: 13px; color: var(--muted); }
+.card .chk { margin-top: auto; }
+
+/* 5 ledger */
+.ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums lining-nums; }
+.ledger th { text-align: left; font: 600 10.5px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); padding: 0 12px 10px 0; border-bottom: 1px solid var(--line-2); }
+.ledger td { padding: 0 12px 0 0; height: 55px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
+.ledger td.c b { display: block; font-weight: 650; font-size: 14px; line-height: 1.25; }
+.ledger td.c span { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+.ledger td.t { color: var(--muted); }
+.ledger td.r { font: 400 19px var(--serif); }
+.pg { display: flex; align-items: center; gap: 12px; }
+.pg .tr { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
+.pg .tr i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
+.pg .tr u { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--ink); border-radius: 1px; }
+.pg em { font-style: normal; font-weight: 700; font-size: 13px; width: 38px; text-align: right; }
+.risk .pg .tr i { background: var(--warn); }
+.pill { display: inline-block; padding: 5px 11px; border-radius: 999px; font: 700 11.5px/1 var(--sans); white-space: nowrap; }
+.p-a { background: var(--accent); color: var(--on-accent); }
+.p-o { background: var(--soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.p-r { background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent); }
+.self { font-size: 12px; color: var(--muted); }
+.lk { margin-top: 14px; display: flex; gap: 22px; font-size: 12px; color: var(--muted); align-items: center; }
+.lk i { display: inline-block; width: 22px; height: 8px; border-radius: 4px; background: var(--accent); margin-right: 7px; vertical-align: 0; }
+.lk u { display: inline-block; width: 2px; height: 14px; background: var(--ink); margin-right: 7px; vertical-align: -2px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="leaf" viewBox="0 0 32 32"><path d="M27 5C14 5 5 11 5 21c0 3 1 5 2 6 1-6 6-12 13-15-6 4-10 9-11 15 2 1 4 1 6 1 9 0 12-9 12-23Z"/></symbol>
+  <symbol id="tick" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" style="fill:none;stroke:var(--on-accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/></symbol>
+</svg>
+<div class="stage"><div class="stage-scale" id="scale">
+
+<section class="slide s1 is-active" data-slide="1" data-slide-title="Annual Impact Report 2026">
+  <svg class="s1-art" viewBox="0 0 720 720" aria-hidden="true">
+    <defs><linearGradient id="fade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--bg)"/><stop offset="1" style="stop-color:var(--bg);stop-opacity:0"/></linearGradient></defs>
+    <g>
+<path class="c m" d="M450 320C450 322 450 326 449 328C448 330 445 332 442 334C440 335 437 336 435 337C432 338 430 339 428 340C425 340 422 341 420 341C418 341 415 340 413 339C410 339 408 338 406 337C403 336 401 335 399 333C397 331 396 329 395 327C394 325 394 322 394 320C394 318 394 315 395 313C395 311 395 308 397 306C398 303 400 301 403 300C405 299 409 299 412 299C415 299 417 299 420 300C423 300 425 301 427 302C429 302 431 303 433 304C435 305 437 307 439 308C441 310 443 311 445 313C447 315 449 318 450 320Z"/>
+<path class="c" d="M494 320C496 326 495 334 491 340C488 345 480 350 475 354C469 357 462 360 456 362C450 364 444 366 438 368C432 369 426 369 420 369C414 369 408 367 402 366C396 365 390 364 384 362C378 360 371 357 366 353C361 349 358 343 356 338C354 332 355 326 356 320C356 314 357 309 358 303C359 297 360 290 364 285C367 280 373 275 379 273C386 270 394 269 400 269C407 269 414 270 420 270C426 271 432 272 438 274C443 275 448 278 453 281C458 284 462 288 467 291C472 295 478 298 482 303C487 308 493 314 494 320Z"/>
+<path class="c" d="M539 320C541 330 538 342 532 351C527 360 515 367 506 373C497 379 487 383 477 387C468 390 458 393 449 395C439 396 429 395 420 395C411 394 402 393 392 392C383 391 371 392 361 389C351 386 338 382 330 375C323 369 318 358 315 349C313 340 315 329 316 320C317 311 318 302 321 293C324 284 327 274 333 266C339 259 349 252 358 248C368 244 380 243 390 241C400 240 410 239 420 239C430 240 440 241 449 244C458 247 466 252 474 257C481 262 487 268 495 274C503 280 513 285 520 292C528 300 537 310 539 320Z"/>
+<path class="c m" d="M582 320C584 333 578 349 571 361C563 374 549 384 537 392C525 401 512 407 499 412C486 417 472 420 459 421C446 422 433 420 420 419C407 419 396 418 382 418C369 418 352 420 337 417C322 413 304 407 293 398C283 388 277 373 274 360C271 347 274 333 275 320C277 307 279 294 284 283C289 271 295 258 305 249C314 240 328 233 340 227C353 221 366 218 380 215C393 211 406 207 420 207C434 207 449 208 461 212C474 216 485 225 495 232C506 239 515 247 525 255C536 263 550 271 560 282C569 292 580 307 582 320Z"/>
+<path class="c" d="M621 320C622 337 614 356 605 371C597 386 582 400 568 411C554 422 538 432 521 438C505 444 486 447 469 448C452 449 436 444 420 444C404 443 390 445 372 445C354 445 331 450 312 446C293 442 270 433 257 421C243 408 236 389 232 372C228 355 230 337 233 320C235 303 239 287 247 272C254 258 266 244 279 233C292 222 309 215 324 208C339 201 354 195 370 189C386 183 403 175 420 173C437 171 458 173 474 178C491 184 505 196 519 205C532 215 544 224 558 235C571 246 589 256 600 271C610 285 620 303 621 320Z"/>
+<path class="c" d="M657 320C656 340 646 361 637 380C627 398 613 415 597 429C582 443 564 457 544 465C524 472 500 474 479 475C459 476 440 470 420 470C400 470 383 474 361 474C339 475 310 481 287 475C264 470 237 458 221 443C205 427 196 404 190 383C185 363 186 340 189 320C192 300 199 279 210 262C221 245 239 231 256 219C272 207 292 201 310 191C327 182 341 172 360 163C378 154 399 142 420 138C441 135 467 137 488 144C508 150 526 164 544 176C561 188 577 200 593 213C609 227 629 242 639 260C650 277 657 300 657 320Z"/>
+<path class="c m" d="M687 320C685 343 674 366 664 387C654 408 643 430 626 447C610 464 589 482 567 491C544 500 515 501 490 503C466 504 444 499 420 499C396 500 375 506 348 507C322 508 289 512 262 505C235 497 206 482 187 463C169 445 157 418 150 394C143 370 141 344 144 320C148 296 159 271 174 252C189 233 214 219 234 206C255 193 276 186 296 175C315 163 329 148 350 136C370 124 395 108 420 103C445 98 476 101 501 108C526 115 549 131 571 144C592 158 613 173 631 190C649 207 669 227 678 249C687 271 690 297 687 320Z"/>
+<path class="c" d="M713 320C709 346 699 370 689 394C679 418 671 444 654 464C638 485 615 506 589 517C564 529 530 530 501 532C473 535 448 531 420 533C392 534 365 542 335 542C304 542 267 543 237 533C207 523 178 503 157 482C136 461 121 432 111 405C102 378 96 347 100 320C105 293 120 264 139 243C158 221 190 207 214 193C237 179 260 171 281 157C301 143 316 123 339 108C362 94 391 74 420 68C449 62 485 65 515 73C545 80 573 95 599 111C626 126 652 144 672 165C691 186 708 213 715 239C722 265 718 294 713 320Z"/>
+<path class="c" d="M736 320C730 349 721 374 712 400C703 427 698 457 681 481C664 504 639 528 611 542C583 556 545 559 514 564C482 569 452 569 420 572C388 575 354 583 320 581C286 579 246 574 214 561C182 547 153 523 129 499C106 475 86 445 75 415C63 385 53 350 58 320C63 290 83 257 106 233C128 210 166 196 192 180C219 164 241 154 264 138C286 121 302 96 328 79C354 62 387 42 420 35C453 28 493 30 528 37C563 44 599 58 630 75C661 92 693 114 713 139C733 165 746 199 750 229C754 259 742 291 736 320Z"/>
+<path class="c" d="M665 690C664 692 663 694 662 696C660 698 659 699 657 701C656 702 655 704 653 705C651 707 649 708 647 709C645 710 642 710 640 709C638 709 635 708 633 708C631 707 629 707 626 706C624 705 621 704 619 703C618 701 616 699 615 697C614 695 614 692 614 690C615 688 615 685 616 683C617 681 619 679 621 678C623 677 626 676 628 676C630 675 632 675 634 675C636 674 638 673 640 672C642 671 645 670 648 670C650 670 653 671 655 672C658 673 660 675 661 677C663 679 664 681 665 683C665 685 665 688 665 690Z"/>
+<path class="c" d="M702 690C700 695 695 700 691 704C688 708 684 711 681 715C678 719 676 724 672 728C668 731 664 736 658 738C653 740 646 740 640 740C634 739 628 738 622 737C616 735 610 734 604 732C599 729 593 726 589 722C585 717 582 712 580 706C579 701 578 695 578 690C578 685 578 679 581 674C583 669 587 664 592 661C597 657 604 656 610 655C615 653 620 653 625 651C630 649 634 646 640 644C646 642 653 640 659 640C666 640 673 642 678 645C684 648 689 652 694 657C698 662 701 667 703 673C704 678 704 685 702 690Z"/>
+<path class="c" d="M737 690C734 698 725 705 719 712C714 718 709 723 704 729C699 736 697 744 691 750C685 756 678 763 669 766C661 770 650 771 640 771C630 771 620 770 610 768C600 766 589 764 581 759C572 755 564 748 558 740C553 733 551 724 548 715C546 707 544 698 544 690C544 682 543 672 546 664C550 656 557 649 564 643C572 638 583 636 591 633C600 630 607 629 615 626C623 622 631 617 640 615C649 612 660 610 671 610C681 611 692 614 701 619C710 623 720 630 726 637C733 644 740 653 742 662C743 671 741 682 737 690Z"/>
+<path class="c" d="M772 690C766 701 754 710 746 719C739 728 733 735 727 744C721 753 718 763 710 772C702 780 692 789 680 794C668 799 654 802 640 803C626 805 611 805 597 803C583 800 567 796 556 788C544 781 535 769 529 758C523 747 522 735 519 723C516 712 513 701 512 690C511 679 510 666 514 655C518 645 528 634 537 627C547 619 561 616 572 611C583 606 593 602 604 597C616 593 627 586 640 583C653 580 668 579 682 581C696 583 710 587 723 593C736 599 750 607 759 617C769 626 778 639 780 651C782 664 777 679 772 690Z"/>
+    </g>
+    <rect class="fade" x="0" y="0" width="200" height="720"/>
+    <circle class="pin-r" cx="420" cy="320" r="11"/><circle class="pin" cx="420" cy="320" r="4"/>
+    <text x="440" y="316">HIGHLAND WATERSHED</text>
+    <text x="440" y="332">2,140 m · 14 springs</text>
+  </svg>
+  <div class="s1-main">
+    <div class="brand"><svg class="leaf" aria-hidden="true"><use href="#leaf"/></svg>Verdant Commons Foundation</div>
+    <p class="cap">Land · Water · Livelihoods</p>
+    <h1>Annual Impact<br>Report <span>2026</span></h1>
+    <p class="sub">What four regions restored this year, what it changed for the people who live there, and what we are still working to get right.</p>
+  </div>
+  <div class="s1-figs num">
+    <div><strong>41,200 ha</strong><span>Degraded land under active restoration</span><span class="chk"><svg><use href="#tick"/></svg>Verified</span></div>
+    <div><strong>1.84M</strong><span>Trees established, 82% survival at 12 months</span><span class="chk"><svg><use href="#tick"/></svg>Verified</span></div>
+    <div><strong>126,000</strong><span>People with safer, year-round water access</span><span class="chk"><svg><use href="#tick"/></svg>Verified</span></div>
+  </div>
+</section>
+
+<section class="slide s2" data-slide="2" data-slide-title="Progress at a glance">
+  <div class="kick"><span class="org"><svg class="leaf"><use href="#leaf"/></svg>Verdant Commons Foundation</span><span><b>01</b> · Progress</span></div>
+  <h2 class="title">Every 2026 goal reached at least 70% of target, led by water access</h2>
+  <div class="body">
+    <div class="s2-rings">
+      <svg class="rings" viewBox="0 0 340 340" role="img" aria-label="Progress to 2026 targets: land 86 percent, water 94 percent, livelihoods 71 percent">
+        <circle class="tk" cx="170" cy="170" r="150"/><circle class="tk" cx="170" cy="170" r="116"/><circle class="tk" cx="170" cy="170" r="82"/>
+        <g transform="rotate(-90 170 170)">
+          <circle class="rg" cx="170" cy="170" r="150" pathLength="100" stroke-dasharray="86 100" style="stroke:var(--accent)"/>
+          <circle class="rg" cx="170" cy="170" r="116" pathLength="100" stroke-dasharray="94 100" style="stroke:var(--alt)"/>
+          <circle class="rg" cx="170" cy="170" r="82" pathLength="100" stroke-dasharray="71 100" style="stroke:var(--total)"/>
+        </g>
+        <text class="big" x="170" y="180" text-anchor="middle">84%</text>
+        <text class="sm" x="170" y="204" text-anchor="middle">average of targets</text>
+      </svg>
+      <ul class="lgd num">
+        <li><i style="background:var(--accent)"></i><div><b>Land restored</b><strong>86%</strong><span>41,200 of 48,000 ha</span></div></li>
+        <li><i style="background:var(--alt)"></i><div><b>Water access</b><strong>94%</strong><span>126,000 of 134,000 people</span></div></li>
+        <li><i style="background:var(--total)"></i><div><b>Livelihoods</b><strong>71%</strong><span>9,800 of 13,800 households</span></div></li>
+      </ul>
+    </div>
+    <div class="s2-bars">
+      <h3>Hectares restored by region</h3>
+      <div class="k"><span><i class="b25" style="background:var(--mid)"></i>2025</span><span><i style="background:var(--accent)"></i>2026</span></div>
+      <svg viewBox="0 0 412 340" role="img" aria-label="Hectares restored by region in 2025 and 2026">
+        <g class="gr"><line x1="40" y1="300" x2="412" y2="300"/><line x1="40" y1="232" x2="412" y2="232"/><line x1="40" y1="164" x2="412" y2="164"/><line x1="40" y1="96" x2="412" y2="96"/><line x1="40" y1="28" x2="412" y2="28"/>
+          <text x="32" y="304">0</text><text x="32" y="236">4k</text><text x="32" y="168">8k</text><text x="32" y="100">12k</text><text x="32" y="32">16k</text></g>
+        <rect class="b25" x="56" y="133.4" width="34" height="166.6" rx="2"/><rect class="b26" x="94" y="51.8" width="34" height="248.2" rx="2"/>
+        <rect class="b25" x="149" y="177.6" width="34" height="122.4" rx="2"/><rect class="b26" x="187" y="97.7" width="34" height="202.3" rx="2"/>
+        <rect class="b25" x="242" y="213.3" width="34" height="86.7" rx="2"/><rect class="b26" x="280" y="157.2" width="34" height="142.8" rx="2"/>
+        <rect class="b25" x="335" y="226.9" width="34" height="73.1" rx="2"/><rect class="b26" x="373" y="192.9" width="34" height="107.1" rx="2"/>
+        <g class="vb"><text x="111" y="44">14.6k</text><text x="204" y="90">11.9k</text><text x="297" y="149">8.4k</text><text x="390" y="185">6.3k</text></g>
+        <g class="xb"><text x="92" y="320">Highland</text><text x="92" y="335">Watershed</text><text x="185" y="320">Dryland</text><text x="185" y="335">Savanna</text><text x="278" y="320">River</text><text x="278" y="335">Delta</text><text x="371" y="320">Coastal</text><text x="371" y="335">Mangroves</text></g>
+      </svg>
+    </div>
+  </div>
+  <div class="foot"><span>Progress against 2026 annual targets. Regional figures sum to 41,200 ha. Assured by Larchmont Assurance Partners.</span><b>02</b></div>
+</section>
+
+<section class="slide s3" data-slide="3" data-slide-title="The year in review">
+  <div class="kick"><span class="org"><svg class="leaf"><use href="#leaf"/></svg>Verdant Commons Foundation</span><span><b>02</b> · The year in review</span></div>
+  <div class="s3-l">
+    <p class="cap">Mission synthesis</p>
+    <h2>We measured what changed on the ground — <em>and published what fell short.</em></h2>
+    <p>In 2026 our partners restored more land than in any previous year, and for the first time restoration paid a steady income to the households doing the work. Every figure in this report was checked in the field by an independent team.</p>
+    <blockquote class="pq"><p>“The springs came back first. Then the children came back to school.”</p><cite><b>Amara Nyokabi</b> · Water committee chair, Highland Watershed</cite></blockquote>
+  </div>
+  <div class="hl">
+    <article><div class="n"><span>01</span><span class="cap">Land</span></div><h3>Restoration that survives the dry season</h3><p>Native seed banks and community nurseries replaced bought-in saplings across all four regions.</p><p class="m num"><b>82%</b>sapling survival, up from 64%</p></article>
+    <article><div class="n"><span>02</span><span class="cap">Water</span></div><h3>Springs and wells run by the community</h3><p>Each water point has an elected committee, a repair fund and a trained caretaker.</p><p class="m num"><b>214</b>water points, 97% working at audit</p></article>
+    <article><div class="n"><span>03</span><span class="cap">Livelihoods</span></div><h3>Income that grows with the canopy</h3><p>Agroforestry plots pair fruit and timber trees with staple crops on the same land.</p><p class="m num"><b>+31%</b>median household income</p></article>
+    <article class="short"><div class="n"><span>04</span><span class="cap">Accountability</span></div><h3>Where we fell short</h3><p>Two storms cut coastal mangrove survival. A revised planting calendar starts in March 2027.</p><p class="m num"><b>58%</b>of the mangrove target reached</p></article>
+  </div>
+  <div class="foot"><span>Verdant Commons Foundation · Annual Impact Report 2026</span><b>03</b></div>
+</section>
+
+<section class="slide s4" data-slide="4" data-slide-title="Footprint and field milestones">
+  <div class="kick"><span class="org"><svg class="leaf"><use href="#leaf"/></svg>Verdant Commons Foundation</span><span><b>03</b> · Climate and field results</span></div>
+  <h2 class="title">Our own footprint is down 47% since 2019, ahead of the 2030 pathway</h2>
+  <div class="body">
+    <div class="s4-chart">
+      <div class="k"><span><i style="background:var(--accent)"></i>Scope 1–2</span><span><i style="background:var(--mid)"></i>Scope 3</span><span><i class="d"></i>Pathway to −60% by 2030</span></div>
+      <svg viewBox="0 0 700 412" role="img" aria-label="Emissions in tonnes CO2e falling from 12,400 in 2019 to 6,570 in 2026">
+        <g class="gr"><line x1="40" y1="350" x2="690" y2="350"/><line x1="40" y1="255.7" x2="690" y2="255.7"/><line x1="40" y1="161.4" x2="690" y2="161.4"/><line x1="40" y1="67.1" x2="690" y2="67.1"/>
+          <text x="32" y="354">0</text><text x="32" y="259.7">4k</text><text x="32" y="165.4">8k</text><text x="32" y="71.1">12k</text></g>
+        <rect class="a-proj" x="448" y="20" width="242" height="330"/>
+        <path class="a-hi" d="M56 57.7L112 88.4L168 107.2L224 133.1L280 152L336 170.9L392 185L448 195.1L448 309.9L392 305.2L336 298.1L280 291.1L224 284L168 274.6L112 267.5L56 260.4Z"/>
+        <path class="a-lo" d="M56 260.4L112 267.5L168 274.6L224 284L280 291.1L336 298.1L392 305.2L448 309.9L448 350L56 350Z"/>
+        <path class="a-top" d="M56 57.7L112 88.4L168 107.2L224 133.1L280 152L336 170.9L392 185L448 195.1"/>
+        <path class="a-path" d="M56 57.7L672 233.1"/>
+        <line class="a-now" x1="448" y1="20" x2="448" y2="350"/>
+        <circle class="a-dot" cx="56" cy="57.7" r="4.5"/><circle class="a-dot" cx="448" cy="195.1" r="5.5"/>
+        <rect class="a-tg" x="666" y="227.1" width="12" height="12" transform="rotate(45 672 233.1)"/>
+        <text class="ann s" x="456" y="36">OUTLOOK</text>
+        <text class="ann" x="66" y="48">12,400 t</text>
+        <text class="ann b" x="462" y="216">−47%</text>
+        <text class="ann" x="462" y="234">6,570 t in 2026</text>
+        <text class="ann" x="672" y="262" text-anchor="end">4,960 t target</text>
+        <g class="xb"><text x="56" y="372">2019</text><text x="112" y="372">2020</text><text x="168" y="372">2021</text><text x="224" y="372">2022</text><text x="280" y="372">2023</text><text x="336" y="372">2024</text><text x="392" y="372">2025</text><text x="448" y="372" font-weight="700" style="fill:var(--ink)">2026</text><text x="504" y="372">2027</text><text x="560" y="372">2028</text><text x="616" y="372">2029</text><text x="672" y="372">2030</text></g>
+        <text class="ann s" x="40" y="400">TONNES CO₂e PER YEAR · OPERATIONS AND SUPPLY CHAIN</text>
+      </svg>
+    </div>
+    <div class="cards">
+      <div class="card"><p class="cap">Mar 2026 · Highland Watershed</p><h3>120 springs protected and run by their communities</h3><p>97% still flowing at the dry-season audit.</p><span class="chk"><svg><use href="#tick"/></svg>Verified · Larchmont Assurance Partners</span></div>
+      <div class="card"><p class="cap">Jul 2026 · Dryland Savanna</p><h3>11,900 ha under assisted natural regeneration</h3><p>Tree canopy up 18% on the 2024 baseline.</p><span class="chk"><svg><use href="#tick"/></svg>Verified · Satellite canopy review</span></div>
+      <div class="card"><p class="cap">Oct 2026 · River Delta</p><h3>2,400 households paid for restoration work</h3><p>Median household income up 31% on 2025.</p><span class="chk"><svg><use href="#tick"/></svg>Verified · Household survey, n = 1,150</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Emissions restated to the 2019 base year. Outlook shaded; pathway is a straight line to the 2030 target.</span><b>04</b></div>
+</section>
+
+<section class="slide s5" data-slide="5" data-slide-title="2026–2030 commitments ledger">
+  <div class="kick"><span class="org"><svg class="leaf"><use href="#leaf"/></svg>Verdant Commons Foundation</span><span><b>04</b> · Commitments</span></div>
+  <h2 class="title">Six of seven 2030 commitments are on track or ahead; mangrove replanting is at risk</h2>
+  <div class="body">
+    <table class="ledger">
+      <colgroup><col style="width:308px"><col style="width:132px"><col style="width:126px"><col><col style="width:116px"><col style="width:124px"></colgroup>
+      <thead><tr><th>Commitment</th><th>2030 target</th><th>2026 result</th><th>Progress to target</th><th>Status</th><th>Assurance</th></tr></thead>
+      <tbody>
+        <tr><td class="c"><b>Restore degraded land</b><span>Active restoration, four regions</span></td><td class="t">100,000 ha</td><td class="r">41,200 ha</td><td><div class="pg"><span class="tr"><i style="width:41%"></i><u style="left:40%"></u></span><em>41%</em></div></td><td><span class="pill p-o">On track</span></td><td><span class="chk"><svg><use href="#tick"/></svg>Assured</span></td></tr>
+        <tr><td class="c"><b>Establish native trees</b><span>Counted at 12 months, &gt; 80% survival</span></td><td class="t">5.0M</td><td class="r">1.84M</td><td><div class="pg"><span class="tr"><i style="width:37%"></i><u style="left:36%"></u></span><em>37%</em></div></td><td><span class="pill p-o">On track</span></td><td><span class="chk"><svg><use href="#tick"/></svg>Assured</span></td></tr>
+        <tr><td class="c"><b>Safe, year-round water</b><span>People served by working water points</span></td><td class="t">250,000</td><td class="r">126,000</td><td><div class="pg"><span class="tr"><i style="width:50%"></i><u style="left:44%"></u></span><em>50%</em></div></td><td><span class="pill p-a">Ahead</span></td><td><span class="chk"><svg><use href="#tick"/></svg>Assured</span></td></tr>
+        <tr><td class="c"><b>Restoration income</b><span>Households earning from the land</span></td><td class="t">25,000</td><td class="r">9,800</td><td><div class="pg"><span class="tr"><i style="width:39%"></i><u style="left:40%"></u></span><em>39%</em></div></td><td><span class="pill p-o">On track</span></td><td><span class="self">Self-reported</span></td></tr>
+        <tr><td class="c"><b>Cut our own emissions</b><span>Against the 2019 base year</span></td><td class="t">−60%</td><td class="r">−47%</td><td><div class="pg"><span class="tr"><i style="width:78%"></i><u style="left:72%"></u></span><em>78%</em></div></td><td><span class="pill p-a">Ahead</span></td><td><span class="chk"><svg><use href="#tick"/></svg>Assured</span></td></tr>
+        <tr class="risk"><td class="c"><b>Replant coastal mangroves</b><span>Storm losses in Q3; new calendar</span></td><td class="t">1,200 ha</td><td class="r">310 ha</td><td><div class="pg"><span class="tr"><i style="width:26%"></i><u style="left:45%"></u></span><em>26%</em></div></td><td><span class="pill p-r">At risk</span></td><td><span class="chk"><svg><use href="#tick"/></svg>Assured</span></td></tr>
+        <tr><td class="c"><b>Fund locally led groups</b><span>Share of grants paid directly</span></td><td class="t">50%</td><td class="r">38%</td><td><div class="pg"><span class="tr"><i style="width:76%"></i><u style="left:75%"></u></span><em>76%</em></div></td><td><span class="pill p-o">On track</span></td><td><span class="self">Self-reported</span></td></tr>
+      </tbody>
+    </table>
+    <div class="lk"><span><i></i>Progress to 2030 target</span><span><u></u>Where we planned to be in 2026</span></div>
+  </div>
+  <div class="foot"><span>Status compares 2026 results with the planned 2026 milestone. Assured lines reviewed by Larchmont Assurance Partners.</span><b>05</b></div>
+</section>
+
+</div></div>
+
+<nav class="deck" aria-label="Deck controls">
+  <button type="button" data-step="-1" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button type="button" data-go="1">1</button><button type="button" data-go="2">2</button><button type="button" data-go="3">3</button><button type="button" data-go="4">4</button><button type="button" data-go="5">5</button>
+  <button type="button" data-step="1" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <span class="sep"></span>
+  <button type="button" class="pal" data-pal="botanical-sage" aria-label="Botanical Sage" style="--a:#F7F9F6;--b:#246B47"></button>
+  <button type="button" class="pal" data-pal="terracotta-earth" aria-label="Terracotta Earth" style="--a:#FAF6F1;--b:#B8502D"></button>
+  <button type="button" class="pal" data-pal="ocean-steward" aria-label="Ocean Steward" style="--a:#F5F9FB;--b:#0E7490"></button>
+  <button type="button" class="pal" data-pal="forest-night" aria-label="Forest Night" style="--a:#0F1713;--b:#52C48A"></button>
+</nav>
+
+<script>
+(() => {
+  const root = document.documentElement, q = new URLSearchParams(location.search);
+  const PALETTES = ['botanical-sage', 'terracotta-earth', 'ocean-steward', 'forest-night'];
+  const slides = [...document.querySelectorAll('.slide')], total = slides.length;
+  const scale = document.getElementById('scale');
+  const thumb = q.get('thumb') === '1', embed = !thumb && q.get('embed') === '1';
+  root.classList.add('js');
+  if (thumb) root.classList.add('is-thumb'); else if (embed) root.classList.add('is-embed');
+  let cur = 1;
+  const post = () => {
+    try { window.parent?.postMessage({ type: 'penecho-slide-state', slide: cur, total, title: slides[cur - 1].dataset.slideTitle, palette: root.dataset.palette }, '*'); } catch {}
+  };
+  const sync = () => {
+    document.querySelectorAll('.deck [data-go]').forEach(b => b.setAttribute('aria-current', +b.dataset.go === cur));
+    document.querySelectorAll('.deck [data-pal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === root.dataset.palette));
+  };
+  function setPalette(p, quiet) {
+    if (!PALETTES.includes(p)) return;
+    root.dataset.palette = p; sync(); if (!quiet) post();
+  }
+  function go(n, quiet) {
+    n = Math.round(Number(n));
+    if (!Number.isFinite(n)) return;
+    cur = Math.max(1, Math.min(total, n));
+    slides.forEach((s, i) => s.classList.toggle('is-active', i === cur - 1));
+    sync(); if (!quiet) post();
+  }
+  function fit() {
+    const pad = thumb ? 0 : embed ? 20 : 32, bar = thumb || embed ? 0 : 72;
+    const s = Math.max(0.05, Math.min((innerWidth - pad * 2) / 1280, (innerHeight - bar - pad * 2) / 720));
+    scale.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  document.querySelectorAll('.deck [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll('.deck [data-step]').forEach(b => b.onclick = () => go(cur + Number(b.dataset.step)));
+  document.querySelectorAll('.deck [data-pal]').forEach(b => b.onclick = () => setPalette(b.dataset.pal));
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  });
+  addEventListener('message', e => {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if ((d.type === 'penecho-slide-palette' || d.type === 'penecho-ui-palette') && typeof d.palette === 'string') setPalette(d.palette);
+    else if (d.type === 'penecho-slide-go') go(d.slide);
+    else if (d.type === 'penecho-slide-step') go(cur + (Number(d.delta) || 0));
+  });
+  addEventListener('resize', fit);
+  setPalette(q.get('palette') || root.dataset.palette, true);
+  go(q.get('slide') || 1, true);
+  fit();
+  requestAnimationFrame(() => scale.classList.add('ready'));
+  post();
+})();
+</script>
+</body>
+</html>

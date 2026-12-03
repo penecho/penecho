@@ -500,3 +500,74 @@ test("the service reads a running Claude Work's transcript in steps, including a
   await self.settleClaudeOutput({}, "line", run, true);
   assert.equal(T.summary(e).outputTokens,784,"a line half written at one look is read whole at the next");
 });
+test("ACP prompt usage records turn totals without faking per-request rows, double-counting Antigravity thoughts, or feeding compareCost",()=>{
+  const {e,a}=fixture({agent:"antigravity",baseline:{...base(250000),agent:"antigravity",model:"gemini-4-neon"}});
+  // Real Antigravity ACP shape: inputTokens + cachedReadTokens + outputTokens === totalTokens (outputTokens already includes thoughtTokens).
+  T.observe(e,a,{type:"acp_prompt_usage",id:"acp:s1:3",agent:"antigravity",model:"gemini-4-neon",usage:{inputTokens:113609,cachedReadTokens:901079,cachedWriteTokens:0,outputTokens:11816,thoughtTokens:6527,totalTokens:1026504}},{at:100});
+  T.observe(e,a,{type:"acp_prompt_usage",id:"acp:s1:3",agent:"antigravity",model:"gemini-4-neon",usage:{inputTokens:113609,cachedReadTokens:901079,cachedWriteTokens:0,outputTokens:11816,thoughtTokens:6527,totalTokens:1026504}},{at:101});
+  T.finish(e,a,105);
+  const s=T.summary(e);
+  assert.equal(s.inputTokens,1014688);assert.equal(s.cacheReadInputTokens,901079);assert.equal(s.outputTokens,11816,"thoughtTokens are not double-counted");
+  assert.equal(s.requests,0,"turn aggregate is never recorded as a single model request");
+  assert.equal(s.lastRequest,null,"aggregate total is never exposed to autoMode or future baselines");
+  assert.equal(s.startup.status,"unavailable");assert.equal(s.startup.cost,undefined);
+  assert.equal(T.hasUsage(e),false);
+  // OpenCode ACP reports thoughtTokens apart from outputTokens (input + cachedRead + output + thought === totalTokens).
+  const oc=fixture({agent:"opencode",baseline:null});
+  T.observe(oc.e,oc.a,{type:"acp_prompt_usage",id:"acp:oc1:2",agent:"opencode",model:"deepseek-v4-pro",usage:{inputTokens:500,cachedReadTokens:100,outputTokens:25,thoughtTokens:5,totalTokens:630}},{at:50});
+  const ocs=T.summary(oc.e);
+  assert.equal(ocs.inputTokens,600);assert.equal(ocs.outputTokens,30,"disjoint thoughtTokens are added to output");
+  assert.equal(ocs.requests,0);assert.equal(ocs.lastRequest,null);
+});
+test("legacy saved ACP aggregate records are never compared or used as baselines, and upgrade cleanly from Antigravity transcripts",()=>{
+  const B=require("../src/server/project-lines/token-backfill.js");
+  const t1=Date.parse("2026-11-27T14:07:23.000Z"), t1End=Date.parse("2026-11-27T14:15:50.000Z");
+  const t2=Date.parse("2026-11-27T15:37:30.000Z"), t2End=Date.parse("2026-11-27T15:54:40.000Z");
+  const legacyWork1={schemaVersion:1,comparisonVersion:"previous-input-v1",readsVersion:3,workId:"p/l/work-1",taskId:"t1",taskMode:"new",continuedFromWork:"",manifest:"",createdAt:t1,
+    attempts:[{id:"a1",agent:"antigravity",config:"c",sessionId:"",resumed:false,startedAt:t1,model:"gemini-4-neon",
+      requests:[{id:"acp:conv-1:4",model:"gemini-4-neon",at:t1End,inputTokens:300000,outputTokens:5000,cacheReadInputTokens:250000,cacheWriteInputTokens:0}],
+      events:[{at:t1End,inputTokens:300000,outputTokens:5000,cacheReadInputTokens:250000,cacheWriteInputTokens:0}],
+      reads:[{q:0,k:[T.readKeyOfFile("/repo/a.js")],c:0}],totals:{inputTokens:300000,outputTokens:5000,cacheReadInputTokens:250000,cacheWriteInputTokens:0},source:"antigravity prompt usage",complete:false,endedAt:t1End}],
+    startup:{status:"unavailable",reason:"No earlier conversation",baseline:null,first:{requestId:"acp:conv-1:4",input:300000,model:"gemini-4-neon",agent:"antigravity",at:t1End},difference:null}};
+  const legacyWork2={schemaVersion:1,comparisonVersion:"previous-input-v1",readsVersion:3,workId:"p/l/work-2",taskId:"t2",taskMode:"new",continuedFromWork:"",manifest:"",createdAt:t2,
+    attempts:[{id:"a2",agent:"antigravity",config:"c",sessionId:"",resumed:false,startedAt:t2,model:"gemini-4-neon",
+      requests:[{id:"acp:conv-2:4",model:"gemini-4-neon",at:t2End,inputTokens:900000,outputTokens:9000,cacheReadInputTokens:800000,cacheWriteInputTokens:0}],
+      events:[{at:t2End,inputTokens:900000,outputTokens:9000,cacheReadInputTokens:800000,cacheWriteInputTokens:0}],
+      reads:[{q:0,k:[T.readKeyOfFile("/repo/a.js")],c:0}],totals:{inputTokens:900000,outputTokens:9000,cacheReadInputTokens:800000,cacheWriteInputTokens:0},source:"antigravity prompt usage",complete:false,endedAt:t2End}],
+    startup:{status:"compared",reason:"",baseline:{requestId:"acp:conv-1:4",input:300000,model:"gemini-4-neon",agent:"antigravity",at:t1End},first:{requestId:"acp:conv-2:4",input:900000,model:"gemini-4-neon",agent:"antigravity",at:t2End},difference:-600000}};
+  // Before backfill: totals stay intact, but bogus aggregate comparison and lastRequest are refused.
+  const s1Old=T.summary(legacyWork1), s2Old=T.summary(legacyWork2);
+  assert.equal(s1Old.inputTokens,300000);assert.equal(s1Old.lastRequest,null);assert.equal(s1Old.requests,0);
+  assert.equal(s2Old.inputTokens,900000);assert.equal(s2Old.startup.status,"unavailable");assert.equal(s2Old.startup.cost,undefined);
+  assert.equal(T.withBaseline(s2Old,s1Old.lastRequest).startup.status,"unavailable");
+  // Backfill from real Antigravity transcripts upgrades both Works to per-step requests + aligned reads.
+  const transcripts={
+    "conv-1":[
+      JSON.stringify({step_index:1,type:"PLANNER_RESPONSE",status:"DONE",created_at:"2026-11-27T14:07:30Z",model:"gemini-4-neon-xhigh",input_tokens:50000,cache_read_tokens:0,output_tokens:500,tool_calls:[{name:"read_file",args:{Path:'"/repo/a.js"'}}]}),
+      JSON.stringify({step_index:2,type:"GENERIC",status:"DONE",created_at:"2026-11-27T14:07:31Z",content:"a".repeat(2200)}),
+      JSON.stringify({step_index:3,type:"PLANNER_RESPONSE",status:"DONE",created_at:"2026-11-27T14:15:48Z",model:"gemini-4-neon-xhigh",input_tokens:10000,cache_read_tokens:240000,output_tokens:1500}),
+    ].join("\n"),
+    "conv-2":[
+      // Earlier step outside Work 2's time window must be ignored.
+      JSON.stringify({step_index:0,type:"PLANNER_RESPONSE",status:"DONE",created_at:"2026-11-27T14:00:00Z",model:"gemini-4-neon-xhigh",input_tokens:999999,cache_read_tokens:0,output_tokens:1}),
+      JSON.stringify({step_index:1,type:"PLANNER_RESPONSE",status:"DONE",created_at:"2026-11-27T15:37:40Z",model:"gemini-4-neon-xhigh",input_tokens:15000,cache_read_tokens:0,output_tokens:600,tool_calls:[{name:"read_file",args:{Path:'"/repo/a.js"'}}]}),
+      JSON.stringify({step_index:2,type:"GENERIC",status:"DONE",created_at:"2026-11-27T15:37:41Z",content:"a".repeat(2200)}),
+      JSON.stringify({step_index:3,type:"PLANNER_RESPONSE",status:"DONE",created_at:"2026-11-27T15:45:00Z",model:"gemini-4-neon-xhigh",input_tokens:10000,cache_read_tokens:15000,output_tokens:700}),
+      JSON.stringify({step_index:4,type:"PLANNER_RESPONSE",status:"DONE",created_at:"2026-11-27T15:54:20Z",model:"gemini-4-neon-xhigh",input_tokens:5000,cache_read_tokens:25000,output_tokens:900}),
+    ].join("\n"),
+  };
+  const up1=B.withAntigravityTranscript(legacyWork1,id=>transcripts[id],{cwd:"/repo"});
+  const up2=B.withAntigravityTranscript(legacyWork2,id=>transcripts[id],{cwd:"/repo"});
+  assert.ok(up1 && up2);
+  assert.equal(up1.attempts[0].sessionId,"conv-1");assert.equal(up1.attempts[0].requests.length,2);
+  assert.equal(up1.attempts[0].requests[0].model,"gemini-4-neon","tier suffix stripped to match saved prices");
+  assert.equal(up1.attempts[0].reads[0].c,2200);
+  const s1New=T.summary(up1,{events:false}), s2New=T.withBaseline(T.summary(up2,{events:false}),s1New.lastRequest,{keys:T.readKeysOf(s1New)});
+  assert.equal(s1New.lastRequest.input,250000);
+  assert.equal(s2New.startup.status,"compared");
+  assert.equal(s2New.startup.first.input,15000);
+  assert.equal(s2New.startup.cost.idleMinutes,82);
+  assert.equal(s2New.startup.cost.rereadTokens,1000,"real read size from transcript counted as re-read");
+  assert.ok(s2New.startup.cost.costPercent>0,"fresh start genuinely saved cost over resuming 250k context");
+  assert.equal(B.withAntigravityTranscript(up1,id=>transcripts[id]),null,"already upgraded evidence is not rewritten");
+});

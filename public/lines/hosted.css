@@ -1,16 +1,19 @@
 /* These pages on penecho.ai, in a frame of the dashboard there, to the right of its rail. See hosted.js: what is not drawn there is listed in that file, not here. */
 html.is-hosted, html.is-hosted body { background: var(--bg); }
-/* The bar starts with the project's pages: the dashboard's rail has the projects. */
-html.is-hosted .projbar { padding-left: var(--pad-r); }
+/* Align the hosted project bar with the dashboard header and local projbar (16px left padding). */
+html.is-hosted .projbar { padding-left: calc(var(--pad-l) - 4px); }
 /* Cloud project rows have no pin. Only the New line button needs an action slot. */
 @media (min-width: 1101px) {
-  html.is-hosted .rail-project .rail-row { padding-right: 8px; }
-  html.is-hosted:not(.is-read) .rail-project .rail-row:has(+ .rail-add) { padding-right: 28px; }
-  html.is-hosted .rail-project .rail-add { right: 5px; opacity: 1; }
+  html.is-hosted .rail-project:not(.rail-shared) > .rail-item.has-fold { padding-right: 4px; }
+  html.is-hosted:not(.is-read) .rail-project:not(.rail-shared) > .rail-item.has-fold:has(.rail-add) { padding-right: 26px; }
+  html.is-hosted:not(.is-read) .rail-project:not(.rail-shared) > .rail-item.has-fold:has(.rail-add):has(.rail-cloud) { padding-right: 48px; }
+  html.is-hosted:not(.is-read) .rail-project:not(.rail-shared) > .rail-item.has-fold:has(.rail-add) .rail-cloud { right: 26px; }
+  html.is-hosted .rail-project:not(.rail-shared) > .rail-item.has-fold:is(:hover, :focus-within) .rail-cloud { opacity: .72; pointer-events: auto; }
+  html.is-hosted .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-add { right: 4px; opacity: 1; }
   /* Shared with you: the ⋯ shows on hover, like the app's own row actions. */
   html.is-hosted .rail-shared .rail-row { padding-right: 28px; }
   html.is-hosted .rail-shared .rail-add { opacity: 0; }
-  html.is-hosted .rail-shared .rail-item:hover .rail-add, html.is-hosted .rail-shared .rail-add:focus-visible { opacity: 1; }
+  html.is-hosted .rail-shared .rail-item:is(:hover, :focus-within) .rail-add, html.is-hosted .rail-shared .rail-add:focus-visible { opacity: 1; }
 }
 /* An empty project starts with the box and Canvas card: Sync from code is for a computer. */
 html.is-hosted .start-two { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -87,4 +90,51 @@ html.is-hosted .mcp-handoff-step a:hover { text-decoration: underline; }
 @media (max-width: 720px) {
   html.is-hosted .mcp-handoff-steps { grid-template-columns: minmax(0, 1fr); }
   html.is-hosted .mcp-handoff-head-right { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+/* Download local app encouragement card above the sidebar account footer on penecho.ai. */
+html.is-hosted .rail-app-wrap { position: relative; flex: none; margin: 6px 2px 2px; }
+html.is-hosted .rail-app-wrap[hidden] { display: none !important; }
+html.is-hosted .rail-app-card {
+  display: flex; align-items: flex-start; gap: 9px; flex: none;
+  padding: 9px 10px;
+  border: 1px solid rgba(37, 99, 235, .22); border-radius: 10px;
+  background: linear-gradient(180deg, #f5f9ff 0%, #eff6ff 100%);
+  color: var(--ink, #0f172a); text-decoration: none;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+html.is-hosted .rail-app-card:hover {
+  border-color: rgba(37, 99, 235, .4); background: #e8f1ff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, .08);
+}
+html.is-hosted .rail-app-card:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
+html.is-hosted .rail-app-icon {
+  display: inline-grid; place-items: center; flex: none;
+  width: 26px; height: 26px; margin-top: 1px; border-radius: 7px;
+  background: var(--accent, #2563eb); color: #fff;
+}
+html.is-hosted .rail-app-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+html.is-hosted .rail-app-title { padding-right: 18px; font-size: 13px; font-weight: 650; line-height: 1.25; color: var(--ink, #0f172a); }
+html.is-hosted .rail-app-copy { font-size: 11.5px; line-height: 1.35; color: var(--ink2, #475569); }
+html.is-hosted .rail-app-dismiss {
+  position: absolute; top: 6px; right: 6px; z-index: 1;
+  display: inline-grid; place-items: center; width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0;
+  border: 0; border-radius: 5px; background: transparent;
+  color: var(--ink3, #64748b); opacity: .68; cursor: pointer;
+  transition: opacity .15s, background .15s, color .15s;
+}
+html.is-hosted .rail-app-wrap:hover .rail-app-dismiss,
+html.is-hosted .rail-app-dismiss:focus-visible { opacity: 1; }
+html.is-hosted .rail-app-dismiss:hover { background: rgba(37, 99, 235, .12); color: var(--ink, #0f172a); opacity: 1; }
+html.is-hosted .rail-app-dismiss:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
+@media (max-width: 1100px) {
+  html.is-hosted .rail-app-wrap { margin: 6px auto 2px; }
+  html.is-hosted .rail-app-card { justify-content: center; padding: 6px; border-radius: 8px; }
+  html.is-hosted .rail-app-icon { margin-top: 0; }
+  html.is-hosted .rail-app-body { display: none; }
+  html.is-hosted .rail-app-dismiss {
+    top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 999px;
+    background: var(--paper, #fff); border: 1px solid rgba(37, 99, 235, .24);
+  }
+  html.is-hosted .rail-app-dismiss svg { width: 10px; height: 10px; }
 }

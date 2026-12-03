@@ -1,0 +1,654 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="sand-espresso">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Velmora — Objects for ritual</title>
+  <style>
+    :root {
+      --canvas: #F5F2EC;
+      --surface: #EBE6DC;
+      --ink: #1C1B19;
+      --taupe: #6E6961;
+      --line: #D8D2C7;
+      --paper: #F9F7F2;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --radius: 2px;
+      --border: 1px solid var(--line);
+      --ease: cubic-bezier(.22, 1, .36, 1);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--sans); font-size: 14px; -webkit-font-smoothing: antialiased; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button { cursor: pointer; }
+    button, summary { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    button:disabled { cursor: default; opacity: .45; }
+    [hidden] { display: none !important; }
+    .svg-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .micro { font-size: 10px; line-height: 1.4; letter-spacing: .19em; text-transform: uppercase; font-weight: 500; }
+    .muted { color: var(--taupe); }
+
+    .site-header { position: relative; z-index: 20; border-bottom: var(--border); background: rgba(245,242,236,.96); }
+    .nav-inner { max-width: 1440px; height: 86px; margin: 0 auto; padding: 0 48px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+    .wordmark { justify-self: start; border: 0; background: none; padding: 4px 0; text-align: left; font-size: 19px; line-height: 1; letter-spacing: .28em; font-weight: 500; }
+    .wordmark small { display: block; margin-top: 8px; color: var(--taupe); font-size: 8px; letter-spacing: .19em; font-weight: 400; }
+    .primary-nav { display: flex; align-items: center; gap: 34px; }
+    .nav-link { position: relative; border: 0; background: none; padding: 12px 0; color: var(--taupe); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+    .nav-link::after { content: ""; position: absolute; left: 0; right: 100%; bottom: 5px; height: 1px; background: var(--ink); transition: right .3s var(--ease); }
+    .nav-link:hover, .nav-link[aria-current="page"] { color: var(--ink); }
+    .nav-link[aria-current="page"]::after { right: 0; }
+    .bag-button { justify-self: end; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 10px 0 10px 16px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+    .bag-count { display: grid; place-items: center; min-width: 24px; height: 24px; border: var(--border); border-radius: 50%; font-size: 10px; letter-spacing: 0; }
+
+    .collection-hero { border-bottom: var(--border); background: var(--surface); }
+    .hero-inner { max-width: 1440px; min-height: 526px; margin: 0 auto; padding: 0 48px; display: grid; grid-template-columns: .88fr 1.12fr; align-items: center; }
+    .hero-copy { position: relative; z-index: 2; padding: 54px 0 58px; }
+    .hero-copy .micro { margin: 0 0 26px; color: var(--taupe); }
+    h1 { max-width: 570px; margin: 0; font-family: var(--serif); font-size: clamp(54px, 5.1vw, 76px); line-height: .99; letter-spacing: -.045em; font-weight: 400; }
+    .hero-description { max-width: 355px; margin: 25px 0 0; color: var(--taupe); font-family: var(--serif); font-size: 18px; line-height: 1.55; }
+    .hero-actions { display: flex; align-items: center; gap: 28px; margin-top: 35px; }
+    .button-dark { min-height: 47px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: var(--canvas); padding: 0 23px; font-size: 10px; letter-spacing: .17em; text-transform: uppercase; transition: background .2s, color .2s; }
+    .button-dark:hover { background: transparent; color: var(--ink); }
+    .text-button { border: 0; border-bottom: 1px solid var(--ink); background: none; padding: 8px 0; font-size: 10px; letter-spacing: .15em; text-transform: uppercase; }
+    .hero-art { position: relative; align-self: stretch; min-width: 0; }
+    .hero-art > svg { display: block; width: 100%; height: 100%; min-height: 480px; }
+    .hero-note { position: absolute; right: 7px; bottom: 28px; display: flex; align-items: center; gap: 10px; color: var(--taupe); }
+    .hero-note::before { content: ""; width: 34px; height: 1px; background: var(--taupe); }
+
+    .collection-section { max-width: 1440px; margin: 0 auto; padding: 57px 48px 68px; }
+    .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+    .section-heading h2 { margin: 7px 0 0; font-family: var(--serif); font-size: 38px; line-height: 1.1; letter-spacing: -.025em; font-weight: 400; }
+    .section-heading > p { max-width: 280px; margin: 0 0 3px; color: var(--taupe); font-family: var(--serif); font-size: 15px; line-height: 1.5; text-align: right; }
+    .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 30px 0 24px; padding-bottom: 17px; border-bottom: var(--border); }
+    .filters { display: flex; gap: 26px; }
+    .filter-button { position: relative; border: 0; background: none; padding: 5px 0; color: var(--taupe); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+    .filter-button::after { content: ""; position: absolute; left: 0; right: 100%; bottom: -18px; height: 1px; background: var(--ink); transition: right .25s; }
+    .filter-button:hover, .filter-button[aria-pressed="true"] { color: var(--ink); }
+    .filter-button[aria-pressed="true"]::after { right: 0; }
+    .result-count { margin: 0; color: var(--taupe); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+    .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+    .product-card { min-width: 0; }
+    .product-visual { position: relative; overflow: hidden; aspect-ratio: .91; background: var(--surface); }
+    .product-visual::after { content: ""; position: absolute; inset: 13px; border: 1px solid rgba(255,255,255,.22); pointer-events: none; }
+    .product-svg { display: block; width: 100%; height: 100%; transition: transform .7s var(--ease); }
+    .product-card:hover .product-svg { transform: translateY(-5px) scale(1.025); }
+    .quick-view { position: absolute; z-index: 2; left: 50%; bottom: 23px; transform: translate(-50%, 8px); min-width: 128px; border: 1px solid rgba(28,27,25,.45); border-radius: var(--radius); background: rgba(245,242,236,.94); padding: 12px 16px; opacity: 0; font-size: 9px; letter-spacing: .17em; text-transform: uppercase; transition: opacity .25s, transform .25s, background .2s; }
+    .product-card:hover .quick-view, .quick-view:focus-visible { opacity: 1; transform: translate(-50%, 0); }
+    .quick-view:hover { background: var(--paper); }
+    .product-caption { display: block; width: 100%; border: 0; background: none; padding: 17px 0 0; text-align: left; }
+    .product-caption-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .product-name { font-family: var(--serif); font-size: 17px; line-height: 1.3; }
+    .product-price { font-size: 11px; white-space: nowrap; }
+    .product-type { display: block; margin-top: 6px; color: var(--taupe); font-size: 9px; letter-spacing: .15em; text-transform: uppercase; }
+
+    .object-layout { display: grid; grid-template-columns: 1fr 1fr; border-bottom: var(--border); }
+    .object-stage { position: relative; min-height: 714px; border-right: var(--border); background: var(--surface); overflow: hidden; }
+    .object-stage::before { content: ""; position: absolute; width: 390px; height: 390px; left: 50%; top: 49%; transform: translate(-50%,-50%); border: 1px solid rgba(28,27,25,.08); border-radius: 50%; }
+    .stage-top { position: absolute; z-index: 2; top: 32px; left: 38px; right: 38px; display: flex; justify-content: space-between; color: var(--taupe); }
+    .detail-product { position: absolute; width: min(64%, 450px); height: 76%; left: 50%; top: 50%; transform: translate(-50%,-48%) scale(var(--object-scale,1)); transform-origin: 50% 65%; transition: transform .5s var(--ease); overflow: visible; }
+    .stage-bottom { position: absolute; left: 38px; right: 38px; bottom: 30px; display: flex; align-items: center; justify-content: space-between; color: var(--taupe); }
+    .stage-bottom span:last-child { text-align: right; }
+    .object-info { padding: 45px clamp(38px, 5vw, 78px) 42px; }
+    .back-button { border: 0; background: none; padding: 3px 0; color: var(--taupe); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; }
+    .back-button::before { content: "←"; margin-right: 10px; font-size: 13px; }
+    .object-info > .micro { margin: 36px 0 13px; color: var(--taupe); }
+    .object-info h1 { font-size: clamp(40px, 3.6vw, 54px); line-height: 1.06; }
+    .detail-price { margin: 17px 0 0; font-size: 13px; }
+    .detail-description { max-width: 470px; margin: 23px 0 29px; color: var(--taupe); font-family: var(--serif); font-size: 16px; line-height: 1.6; }
+    .option-group { padding: 19px 0; border-top: var(--border); }
+    .option-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
+    .option-heading span { color: var(--taupe); font-size: 11px; }
+    .option-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .option-pill { min-height: 36px; border: var(--border); border-radius: 999px; background: transparent; padding: 0 16px; color: var(--taupe); font-size: 11px; transition: border-color .2s, color .2s, background .2s; }
+    .option-pill:hover { border-color: var(--taupe); color: var(--ink); }
+    .option-pill[aria-pressed="true"] { border-color: var(--ink); background: var(--paper); color: var(--ink); }
+    .finish-pill { display: inline-flex; align-items: center; gap: 9px; }
+    .finish-swatch { width: 12px; height: 12px; border: 1px solid rgba(28,27,25,.18); border-radius: 50%; background: var(--swatch); }
+    .add-button { width: 100%; margin-top: 8px; }
+    .delivery-note { margin: 12px 0 24px; color: var(--taupe); font-size: 10px; line-height: 1.5; text-align: center; letter-spacing: .04em; }
+    .provenance { border-top: var(--border); }
+    .provenance details { border-bottom: var(--border); }
+    .provenance summary { position: relative; padding: 17px 25px 17px 0; list-style: none; cursor: pointer; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+    .provenance summary::-webkit-details-marker { display: none; }
+    .provenance summary::after { content: "+"; position: absolute; right: 2px; top: 14px; color: var(--taupe); font-size: 17px; font-weight: 300; }
+    .provenance details[open] summary::after { content: "−"; }
+    .provenance details p { max-width: 450px; margin: -2px 0 18px; color: var(--taupe); font-family: var(--serif); font-size: 14px; line-height: 1.6; }
+    .service-notes { max-width: 1440px; margin: 0 auto; padding: 31px 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+    .service-note { display: flex; gap: 16px; align-items: flex-start; }
+    .service-note span { color: var(--taupe); font-family: var(--serif); font-size: 13px; line-height: 1.45; }
+    .service-note strong { display: block; margin-bottom: 4px; color: var(--ink); font-family: var(--sans); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; font-weight: 500; }
+
+    .site-footer { max-width: 1440px; margin: 0 auto; min-height: 102px; padding: 29px 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: var(--border); }
+    .footer-brand { font-size: 13px; letter-spacing: .26em; }
+    .site-footer p { margin: 0; color: var(--taupe); font-family: var(--serif); font-size: 13px; }
+    .site-footer .micro { color: var(--taupe); font-size: 8px; }
+
+    .bag-overlay { position: fixed; z-index: 80; inset: 0; border: 0; background: rgba(28,27,25,.32); opacity: 0; transition: opacity .35s; cursor: default; }
+    .bag-overlay.is-open { opacity: 1; }
+    .bag-drawer { position: fixed; z-index: 90; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); display: flex; flex-direction: column; background: var(--canvas); border-left: var(--border); transform: translateX(100%); transition: transform .4s var(--ease); }
+    .bag-drawer.is-open { transform: translateX(0); }
+    .bag-header { height: 85px; flex: 0 0 auto; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--border); }
+    .bag-header h2 { margin: 0; font-family: var(--serif); font-size: 25px; font-weight: 400; }
+    .drawer-close { width: 34px; height: 34px; border: var(--border); border-radius: 50%; background: transparent; font-size: 19px; font-weight: 300; line-height: 1; }
+    .bag-items { flex: 1 1 auto; overflow-y: auto; padding: 0 28px; }
+    .empty-bag { height: 100%; display: grid; place-content: center; justify-items: center; text-align: center; }
+    .empty-bag svg { width: 48px; margin-bottom: 20px; color: var(--taupe); }
+    .empty-bag h3 { margin: 0; font-family: var(--serif); font-size: 25px; font-weight: 400; }
+    .empty-bag p { margin: 10px 0 23px; color: var(--taupe); font-family: var(--serif); font-size: 14px; }
+    .bag-line { display: grid; grid-template-columns: 82px 1fr; gap: 17px; padding: 23px 0; border-bottom: var(--border); }
+    .bag-thumb { height: 100px; background: var(--surface); }
+    .bag-thumb svg { width: 100%; height: 100%; }
+    .bag-line-title { display: flex; justify-content: space-between; gap: 10px; font-family: var(--serif); font-size: 15px; }
+    .bag-line-price { font-family: var(--sans); font-size: 11px; white-space: nowrap; }
+    .bag-variant { margin: 7px 0 14px; color: var(--taupe); font-size: 9px; letter-spacing: .07em; }
+    .bag-line-actions { display: flex; align-items: center; justify-content: space-between; }
+    .quantity { display: inline-flex; align-items: center; border: var(--border); }
+    .quantity button { width: 28px; height: 27px; border: 0; background: none; }
+    .quantity span { min-width: 22px; text-align: center; font-size: 10px; }
+    .remove-line { border: 0; border-bottom: 1px solid var(--line); background: none; padding: 3px 0; color: var(--taupe); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+    .bag-footer { flex: 0 0 auto; padding: 23px 28px 27px; border-top: var(--border); }
+    .subtotal { display: flex; justify-content: space-between; font-family: var(--serif); font-size: 19px; }
+    .bag-footer p { margin: 10px 0 20px; color: var(--taupe); font-size: 10px; line-height: 1.5; }
+    .continue-button { width: 100%; }
+
+    .tone-amber { --vessel: #92552F; --vessel-dark: #58321F; --label: #E8DFCC; --cap: #242421; }
+    .tone-smoke { --vessel: #77746B; --vessel-dark: #474740; --label: #E9E4D9; --cap: #282824; }
+    .tone-clear { --vessel: #D8D5CA; --vessel-dark: #A8A397; --label: #F0ECE2; --cap: #3A3833; }
+    .tone-chalk { --vessel: #E5E0D4; --vessel-dark: #B9B1A2; --label: #F5F2EC; --cap: #4D4941; }
+    .tone-silt { --vessel: #B0A28E; --vessel-dark: #796C5B; --label: #E9E0D1; --cap: #413B33; }
+    .tone-umber { --vessel: #776557; --vessel-dark: #493C33; --label: #D9CDBC; --cap: #26231F; }
+    .tone-silver { --vessel: #C6C9C6; --vessel-dark: #898E8B; --label: #E8E9E5; --cap: #4B4D4A; }
+    .tone-graphite { --vessel: #50524F; --vessel-dark: #2C2E2C; --label: #B9BBB5; --cap: #20211F; }
+    .tone-sand { --vessel: #B5A793; --vessel-dark: #796D5E; --label: #E7DFD1; --cap: #3F3A34; }
+    .tone-stone { --vessel: #C2BAAB; --vessel-dark: #8B8274; --label: #ECE6DA; --cap: #3E3A33; }
+    .tone-charcoal { --vessel: #3B3B36; --vessel-dark: #20201D; --label: #C8C1B2; --cap: #1D1D1A; }
+
+    @media (max-width: 1050px) {
+      .nav-inner, .hero-inner, .collection-section, .service-notes, .site-footer { padding-left: 30px; padding-right: 30px; }
+      .hero-inner { grid-template-columns: 1fr 1fr; }
+      .product-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 30px 20px; }
+      .product-visual { aspect-ratio: 1.05; }
+      .object-info { padding-left: 36px; padding-right: 36px; }
+    }
+    @media (max-width: 780px) {
+      .nav-inner { height: 76px; padding: 0 20px; grid-template-columns: 1fr auto auto; gap: 20px; }
+      .wordmark { font-size: 16px; }
+      .wordmark small { display: none; }
+      .primary-nav { gap: 17px; }
+      .nav-link { font-size: 9px; }
+      .bag-button { padding-left: 0; font-size: 9px; gap: 7px; }
+      .hero-inner { min-height: 480px; padding: 0 22px; grid-template-columns: 1fr 1fr; }
+      .hero-copy { padding: 40px 0; }
+      h1 { font-size: 50px; }
+      .hero-description { font-size: 15px; }
+      .hero-actions { align-items: flex-start; flex-direction: column; gap: 12px; margin-top: 25px; }
+      .hero-art > svg { min-height: 420px; }
+      .hero-note { display: none; }
+      .collection-section { padding: 40px 22px 48px; }
+      .section-heading { align-items: flex-start; }
+      .section-heading > p { display: none; }
+      .filters { gap: 19px; }
+      .quick-view { opacity: 1; transform: translate(-50%,0); bottom: 16px; }
+      .object-layout { grid-template-columns: 1fr; }
+      .object-stage { min-height: 570px; border-right: 0; border-bottom: var(--border); }
+      .object-info { padding: 34px 28px 38px; }
+      .object-info > .micro { margin-top: 28px; }
+      .object-info h1 { font-size: 45px; }
+      .service-notes { padding: 26px 28px; grid-template-columns: 1fr; gap: 19px; }
+      .site-footer { padding: 26px 28px; flex-wrap: wrap; }
+      .site-footer > p { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  
+/* PenEcho UI Color Palettes (MIT) */
+html[data-palette="alabaster-olive"]{--canvas:#F6F5F0;--surface:#EAE8DF;--ink:#1B1E18;--taupe:#5F6559;--line:#D4D3C7;--paper:#FAF9F5}
+html[data-palette="alabaster-olive"] header,html[data-palette="alabaster-olive"] .drawer{background:rgba(246,245,240,.96)}
+html[data-palette="alabaster-olive"] .btn-primary,html[data-palette="alabaster-olive"] .cta-primary{background:#3A4A30;border-color:#3A4A30;color:#FAF9F5}
+html[data-palette="porcelain-burgundy"]{--canvas:#FAF6F4;--surface:#EFE8E4;--ink:#211618;--taupe:#6F5C60;--line:#DFD3CE;--paper:#FCF9F8}
+html[data-palette="porcelain-burgundy"] header,html[data-palette="porcelain-burgundy"] .drawer{background:rgba(250,246,244,.96)}
+html[data-palette="porcelain-burgundy"] .btn-primary,html[data-palette="porcelain-burgundy"] .cta-primary{background:#7A2838;border-color:#7A2838;color:#FAF6F4}
+html[data-palette="obsidian-champagne"]{--canvas:#131210;--surface:#1D1B18;--ink:#F3EEE6;--taupe:#ACA293;--line:#322E28;--paper:#181613}
+html[data-palette="obsidian-champagne"] header,html[data-palette="obsidian-champagne"] .drawer{background:rgba(19,18,16,.96)}
+html[data-palette="obsidian-champagne"] .btn-primary,html[data-palette="obsidian-champagne"] .cta-primary{background:#C8A97E;border-color:#C8A97E;color:#131210}
+</style>
+</head>
+<body>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <filter id="soft-shadow" x="-40%" y="-200%" width="180%" height="500%"><feGaussianBlur stdDeviation="10"/></filter>
+      <linearGradient id="glass-light" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+      <symbol id="product-oil" viewBox="0 0 320 420">
+        <ellipse cx="160" cy="369" rx="99" ry="12" fill="#1C1B19" opacity=".18" filter="url(#soft-shadow)"/>
+        <path d="M111 108h98l24 33v195c0 15-12 27-27 27h-92c-15 0-27-12-27-27V141z" fill="var(--vessel)"/>
+        <path d="M111 108h98l24 33v195c0 15-12 27-27 27h-92c-15 0-27-12-27-27V141z" fill="url(#glass-light)"/>
+        <path d="M111 108v-23h98v23" fill="var(--vessel-dark)"/>
+        <rect x="105" y="38" width="110" height="57" rx="5" fill="var(--cap)"/>
+        <g stroke="#F5F2EC" stroke-opacity=".13"><path d="M115 43v46M125 43v46M135 43v46M145 43v46M155 43v46M165 43v46M175 43v46M185 43v46M195 43v46M205 43v46"/></g>
+        <path d="M102 151v166" stroke="#fff" stroke-opacity=".27" stroke-width="5" stroke-linecap="round"/>
+        <rect x="105" y="184" width="110" height="112" fill="var(--label)"/>
+        <text x="160" y="209" text-anchor="middle" fill="#1C1B19" font-family="Arial, sans-serif" font-size="10" letter-spacing="3">VELMORA</text>
+        <line x1="127" y1="223" x2="193" y2="223" stroke="#1C1B19" stroke-opacity=".35"/>
+        <text x="160" y="247" text-anchor="middle" fill="#1C1B19" font-family="Georgia, serif" font-size="13">Bath Oil</text>
+        <text x="160" y="268" text-anchor="middle" fill="#1C1B19" font-family="Arial, sans-serif" font-size="7" letter-spacing="1.5">BOTANICAL No. 01</text>
+        <text x="160" y="283" text-anchor="middle" fill="#1C1B19" font-family="Arial, sans-serif" font-size="7">50 mL</text>
+      </symbol>
+      <symbol id="product-carafe" viewBox="0 0 320 420">
+        <ellipse cx="155" cy="371" rx="112" ry="12" fill="#1C1B19" opacity=".15" filter="url(#soft-shadow)"/>
+        <path d="M194 142c62 3 75 44 65 91-8 38-31 63-60 68" fill="none" stroke="var(--vessel-dark)" stroke-width="19"/>
+        <path d="M194 148c46 5 55 35 48 75-5 28-21 46-42 54" fill="none" stroke="var(--surface)" stroke-width="8" opacity=".55"/>
+        <path d="M121 60h77l-8 104c0 20 43 45 48 101 6 68-17 103-80 103s-91-34-83-103c6-55 50-82 50-101z" fill="var(--vessel)"/>
+        <path d="M121 60h77l-8 104c0 20 43 45 48 101 6 68-17 103-80 103s-91-34-83-103c6-55 50-82 50-101z" fill="url(#glass-light)" opacity=".55"/>
+        <ellipse cx="159" cy="60" rx="39" ry="9" fill="var(--vessel-dark)"/>
+        <ellipse cx="159" cy="59" rx="29" ry="5" fill="#1C1B19" opacity=".45"/>
+        <path d="M107 203c-21 48-24 112 10 137" fill="none" stroke="#fff" stroke-opacity=".27" stroke-width="5" stroke-linecap="round"/>
+        <text x="157" y="293" text-anchor="middle" fill="var(--cap)" font-family="Arial, sans-serif" font-size="9" letter-spacing="3">VELMORA</text>
+      </symbol>
+      <symbol id="product-case" viewBox="0 0 320 420">
+        <ellipse cx="160" cy="374" rx="110" ry="12" fill="#1C1B19" opacity=".17" filter="url(#soft-shadow)"/>
+        <path d="M133 75V51c0-8 6-14 14-14h28c8 0 14 6 14 14v24" fill="none" stroke="var(--cap)" stroke-width="8"/>
+        <rect x="60" y="75" width="200" height="283" rx="23" fill="var(--vessel)"/>
+        <rect x="60" y="75" width="200" height="283" rx="23" fill="url(#glass-light)" opacity=".65"/>
+        <g fill="none" stroke="var(--vessel-dark)" stroke-opacity=".62" stroke-width="3">
+          <path d="M82 91v249M101 84v265M120 81v271M140 79v275M160 79v275M180 79v275M200 81v271M219 84v265M238 91v249"/>
+        </g>
+        <rect x="60" y="111" width="200" height="5" fill="var(--vessel-dark)" opacity=".5"/>
+        <rect x="60" y="316" width="200" height="4" fill="var(--vessel-dark)" opacity=".45"/>
+        <rect x="146" y="119" width="28" height="12" rx="2" fill="var(--cap)"/>
+        <path d="M251 166v58" stroke="var(--cap)" stroke-width="7" stroke-linecap="round"/>
+        <g fill="var(--cap)"><rect x="78" y="352" width="20" height="19" rx="5"/><rect x="222" y="352" width="20" height="19" rx="5"/></g>
+      </symbol>
+      <symbol id="product-balm" viewBox="0 0 320 420">
+        <ellipse cx="160" cy="361" rx="105" ry="12" fill="#1C1B19" opacity=".17" filter="url(#soft-shadow)"/>
+        <path d="M70 171h180v154c0 24-19 43-43 43h-94c-24 0-43-19-43-43z" fill="var(--vessel)"/>
+        <path d="M70 171h180v154c0 24-19 43-43 43h-94c-24 0-43-19-43-43z" fill="url(#glass-light)"/>
+        <ellipse cx="160" cy="171" rx="90" ry="18" fill="var(--vessel-dark)"/>
+        <rect x="67" y="121" width="186" height="54" rx="8" fill="var(--cap)"/>
+        <ellipse cx="160" cy="122" rx="92" ry="14" fill="var(--cap)"/>
+        <g stroke="#F5F2EC" stroke-opacity=".12"><path d="M80 132v32M93 130v37M106 128v40M120 127v42M134 126v43M148 126v43M162 126v43M176 126v43M190 127v42M204 128v40M217 130v37M230 132v32M242 134v30"/></g>
+        <rect x="93" y="213" width="134" height="98" fill="var(--label)"/>
+        <text x="160" y="237" text-anchor="middle" fill="#1C1B19" font-family="Arial, sans-serif" font-size="10" letter-spacing="3">VELMORA</text>
+        <text x="160" y="265" text-anchor="middle" fill="#1C1B19" font-family="Georgia, serif" font-size="14">Hand Balm</text>
+        <text x="160" y="286" text-anchor="middle" fill="#1C1B19" font-family="Arial, sans-serif" font-size="7" letter-spacing="1.3">SABLE · No. 04</text>
+        <text x="160" y="300" text-anchor="middle" fill="#1C1B19" font-family="Arial, sans-serif" font-size="7">75 mL</text>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <div class="nav-inner">
+      <button class="wordmark" type="button" data-page="collection" aria-label="Velmora collection">VELMORA<small>OBJECTS FOR RITUAL</small></button>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <button class="nav-link" type="button" data-page="collection" aria-current="page">Collection</button>
+        <button class="nav-link" type="button" data-page="object">The object</button>
+      </nav>
+      <button class="bag-button" id="bag-open" type="button" aria-label="Open bag, 0 items">Bag <span class="bag-count" id="bag-count">0</span></button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="page" id="page-collection" aria-label="Collection">
+      <div class="collection-hero">
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <p class="micro">Edition 01 · The essential collection</p>
+            <h1>Objects,<br>considered.</h1>
+            <p class="hero-description">Daily rituals, distilled to their essential form. Made slowly, kept for years.</p>
+            <div class="hero-actions">
+              <button class="button-dark" id="explore-button" type="button">Explore the collection</button>
+              <button class="text-button" type="button" data-product="oil">Discover No. 01</button>
+            </div>
+          </div>
+          <div class="hero-art" aria-label="Amber bath oil, chalk carafe, and aluminum cabin case arranged in an architectural still life">
+            <svg viewBox="0 0 650 530" role="img" aria-hidden="true">
+              <path d="M129 464V242C129 128 221 36 335 36s206 92 206 206v222z" fill="#F5F2EC" opacity=".72"/>
+              <path d="M129 464V242C129 128 221 36 335 36s206 92 206 206v222" fill="none" stroke="#D8D2C7"/>
+              <line x1="72" y1="464" x2="586" y2="464" stroke="#CFC8BA"/>
+              <ellipse cx="341" cy="466" rx="221" ry="18" fill="#1C1B19" opacity=".1" filter="url(#soft-shadow)"/>
+              <g class="tone-chalk"><use href="#product-carafe" x="38" y="140" width="265" height="348"/></g>
+              <g class="tone-amber"><use href="#product-oil" x="217" y="60" width="245" height="390"/></g>
+              <g class="tone-silver"><use href="#product-case" x="417" y="199" width="185" height="286"/></g>
+              <path d="M92 464h493" stroke="#1C1B19" stroke-opacity=".09"/>
+            </svg>
+            <span class="hero-note micro">A study in daily use</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="collection-section" aria-labelledby="collection-title">
+        <div class="section-heading">
+          <div><span class="micro muted">Curated essentials</span><h2 id="collection-title">The collection</h2></div>
+          <p>Four enduring forms for bath, home, and elsewhere.</p>
+        </div>
+        <div class="filter-row">
+          <div class="filters" aria-label="Filter collection">
+            <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter-button" type="button" data-filter="bath" aria-pressed="false">Bath</button>
+            <button class="filter-button" type="button" data-filter="home" aria-pressed="false">Home</button>
+            <button class="filter-button" type="button" data-filter="travel" aria-pressed="false">Travel</button>
+          </div>
+          <p class="result-count" id="result-count" aria-live="polite">04 objects</p>
+        </div>
+        <div class="product-grid" id="collection-grid">
+          <article class="product-card" data-category="bath">
+            <div class="product-visual">
+              <svg class="product-svg tone-amber" viewBox="0 0 320 420" role="img" aria-label="Amber glass bath oil bottle"><use href="#product-oil"/></svg>
+              <button class="quick-view" type="button" data-product="oil">Quick view</button>
+            </div>
+            <button class="product-caption" type="button" data-product="oil"><span class="product-caption-top"><span class="product-name">Amber Bath Oil</span><span class="product-price">$86</span></span><span class="product-type">No. 01 · Botanical bath</span></button>
+          </article>
+          <article class="product-card" data-category="home">
+            <div class="product-visual">
+              <svg class="product-svg tone-chalk" viewBox="0 0 320 420" role="img" aria-label="Sculptural chalk ceramic carafe"><use href="#product-carafe"/></svg>
+              <button class="quick-view" type="button" data-product="carafe">Quick view</button>
+            </div>
+            <button class="product-caption" type="button" data-product="carafe"><span class="product-caption-top"><span class="product-name">Still Carafe</span><span class="product-price">$140</span></span><span class="product-type">No. 02 · Glazed stoneware</span></button>
+          </article>
+          <article class="product-card" data-category="travel">
+            <div class="product-visual">
+              <svg class="product-svg tone-silver" viewBox="0 0 320 420" role="img" aria-label="Ribbed silver aluminum cabin case"><use href="#product-case"/></svg>
+              <button class="quick-view" type="button" data-product="case">Quick view</button>
+            </div>
+            <button class="product-caption" type="button" data-product="case"><span class="product-caption-top"><span class="product-name">Voyage Cabin</span><span class="product-price">$690</span></span><span class="product-type">No. 03 · Anodized aluminum</span></button>
+          </article>
+          <article class="product-card" data-category="bath">
+            <div class="product-visual">
+              <svg class="product-svg tone-charcoal" viewBox="0 0 320 420" role="img" aria-label="Charcoal glass hand balm jar"><use href="#product-balm"/></svg>
+              <button class="quick-view" type="button" data-product="balm">Quick view</button>
+            </div>
+            <button class="product-caption" type="button" data-product="balm"><span class="product-caption-top"><span class="product-name">Sable Hand Balm</span><span class="product-price">$42</span></span><span class="product-type">No. 04 · Restorative care</span></button>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <section class="page" id="page-object" aria-label="Object detail" hidden>
+      <div class="object-layout">
+        <div class="object-stage">
+          <div class="stage-top micro"><span id="stage-edition">Velmora / No. 01</span><span>Studio view</span></div>
+          <svg class="detail-product tone-amber" id="detail-svg" viewBox="0 0 320 420" role="img" aria-label="Amber Bath Oil"><use id="detail-use" href="#product-oil"/></svg>
+          <div class="stage-bottom micro"><span id="stage-index">01 / 04</span><span id="stage-finish">Amber glass</span></div>
+        </div>
+        <div class="object-info">
+          <button class="back-button" type="button" data-page="collection">Back to collection</button>
+          <p class="micro" id="detail-category">No. 01 · Botanical bath</p>
+          <h1 id="detail-name">Amber Bath Oil</h1>
+          <p class="detail-price" id="detail-price">$86</p>
+          <p class="detail-description" id="detail-description">A silken blend of camellia, neroli, and warm cedar. A few drops turn an ordinary bath into a pause.</p>
+          <div class="option-group">
+            <div class="option-heading micro"><label id="size-label">Volume</label><span id="size-value">50 mL</span></div>
+            <div class="option-buttons" id="size-options" aria-labelledby="size-label"></div>
+          </div>
+          <div class="option-group">
+            <div class="option-heading micro"><label id="finish-label">Finish</label><span id="finish-value">Amber glass</span></div>
+            <div class="option-buttons" id="finish-options" aria-labelledby="finish-label"></div>
+          </div>
+          <button class="button-dark add-button" id="add-to-bag" type="button">Add to bag · $86</button>
+          <p class="delivery-note">Complimentary delivery over $150 · Considered 30-day returns</p>
+          <div class="provenance">
+            <details open><summary>Provenance</summary><p id="provenance-copy">Blended in small batches in Grasse, France. Our camellia oil is cold-pressed by a family-run mill in Kagoshima.</p></details>
+            <details><summary>Ritual</summary><p id="ritual-copy">Warm three drops between your palms, then smooth into damp skin. Use alone or add to still bath water.</p></details>
+            <details><summary>Materials & care</summary><p id="care-copy">Glass, aluminum, and a recyclable pump. Store away from direct sun and rinse the collar after use.</p></details>
+          </div>
+        </div>
+      </div>
+      <div class="service-notes">
+        <div class="service-note"><span class="micro">01</span><span><strong>Small-batch making</strong>Produced in measured runs, never held in excess.</span></div>
+        <div class="service-note"><span class="micro">02</span><span><strong>Lifetime object care</strong>Repairs and replacement parts, whenever possible.</span></div>
+        <div class="service-note"><span class="micro">03</span><span><strong>Quiet packaging</strong>Recycled paper, molded fiber, and nothing more.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-brand">VELMORA</span>
+    <p>Considered objects for everyday rituals.</p>
+    <span class="micro">Paris · Copenhagen · © 2026</span>
+  </footer>
+
+  <button class="bag-overlay" id="bag-overlay" type="button" aria-label="Close bag" hidden></button>
+  <aside class="bag-drawer" id="bag-drawer" role="dialog" aria-modal="true" aria-labelledby="bag-title" hidden>
+    <div class="bag-header"><h2 id="bag-title">Your bag <span id="bag-title-count">(0)</span></h2><button class="drawer-close" id="bag-close" type="button" aria-label="Close bag">×</button></div>
+    <div class="bag-items" id="bag-items"></div>
+    <div class="bag-footer" id="bag-footer" hidden>
+      <div class="subtotal"><span>Subtotal</span><span id="bag-subtotal">$0</span></div>
+      <p>Taxes calculated at checkout. Delivery is complimentary over $150.</p>
+      <button class="button-dark continue-button" id="continue-button" type="button">Continue collection</button>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      const products = {
+        oil: {
+          number: '01', name: 'Amber Bath Oil', category: 'Botanical bath', symbol: 'product-oil',
+          description: 'A silken blend of camellia, neroli, and warm cedar. A few drops turn an ordinary bath into a pause.',
+          sizes: [{ id: '50', label: '50 mL', price: 86, scale: .95 }, { id: '100', label: '100 mL', price: 128, scale: 1.04 }],
+          finishes: [{ id: 'amber', name: 'Amber glass', swatch: '#92552F' }, { id: 'smoke', name: 'Smoke glass', swatch: '#77746B' }, { id: 'clear', name: 'Flint glass', swatch: '#D8D5CA' }],
+          provenance: 'Blended in small batches in Grasse, France. Our camellia oil is cold-pressed by a family-run mill in Kagoshima.',
+          ritual: 'Warm three drops between your palms, then smooth into damp skin. Use alone or add to still bath water.',
+          care: 'Glass, aluminum, and a recyclable pump. Store away from direct sun and rinse the collar after use.'
+        },
+        carafe: {
+          number: '02', name: 'Still Carafe', category: 'Glazed stoneware', symbol: 'product-carafe',
+          description: 'A generous silhouette with a balanced pouring lip. Hand-finished stoneware keeps water cool and the table unhurried.',
+          sizes: [{ id: '750', label: '750 mL', price: 140, scale: .94 }, { id: '1200', label: '1.2 L', price: 180, scale: 1.04 }],
+          finishes: [{ id: 'chalk', name: 'Chalk', swatch: '#E5E0D4' }, { id: 'silt', name: 'Silt', swatch: '#B0A28E' }, { id: 'umber', name: 'Umber', swatch: '#776557' }],
+          provenance: 'Thrown and glazed in a fourth-generation studio outside Vallauris. Subtle shifts in tone belong to the making.',
+          ritual: 'Fill with cool water, morning infusions, or a single branch. The balanced handle pours without haste.',
+          care: 'High-fired stoneware. Hand wash with a soft cloth; avoid abrupt changes in temperature.'
+        },
+        case: {
+          number: '03', name: 'Voyage Cabin', category: 'Anodized aluminum', symbol: 'product-case',
+          description: 'Ribbed aluminum, quiet wheels, and a precisely balanced handle. A cabin companion designed to gather a beautiful patina.',
+          sizes: [{ id: 'cabin', label: 'Cabin · 36 L', price: 690, scale: .94 }, { id: 'checkin', label: 'Check-In · 68 L', price: 940, scale: 1.04 }],
+          finishes: [{ id: 'silver', name: 'Silver', swatch: '#C6C9C6' }, { id: 'graphite', name: 'Graphite', swatch: '#50524F' }, { id: 'sand', name: 'Dune', swatch: '#B5A793' }],
+          provenance: 'Formed, riveted, and assembled in a specialist workshop in Cologne. Each shell passes through 42 pairs of hands.',
+          ritual: 'Pack less. The two flex-dividers hold a considered wardrobe without compressing what matters.',
+          care: 'Anodized aluminum and vegetable-tanned leather. Marks are records of travel; structural repairs are yours for life.'
+        },
+        balm: {
+          number: '04', name: 'Sable Hand Balm', category: 'Restorative care', symbol: 'product-balm',
+          description: 'Shea, sea buckthorn, and vetiver in a dense, fast-melting balm. Made for hands that make things.',
+          sizes: [{ id: '75', label: '75 mL', price: 42, scale: .95 }, { id: '150', label: '150 mL', price: 64, scale: 1.04 }],
+          finishes: [{ id: 'charcoal', name: 'Charcoal glass', swatch: '#3B3B36' }, { id: 'stone', name: 'Stone glass', swatch: '#C2BAAB' }, { id: 'amber', name: 'Amber glass', swatch: '#92552F' }],
+          provenance: 'Whipped and poured in Grasse. Shea butter comes directly from a women-led cooperative in northern Ghana.',
+          ritual: 'Massage a pea-sized amount into clean hands, paying attention to knuckles and cuticles. Reapply after washing.',
+          care: 'Glass and aluminum. Keep the inner seal between uses and store below 25°C. Jar is widely recyclable.'
+        }
+      };
+      let currentPage = 'collection';
+      let currentProduct = 'oil';
+      let currentSize = '50';
+      let currentFinish = 'amber';
+      let bag = [];
+      let lastFocus = null;
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const money = value => `$${value.toLocaleString('en-US')}`;
+      const notify = () => window.parent.postMessage({ type: 'penecho-widget-updated' }, '*');
+
+      function showPage(page) {
+        currentPage = page;
+        $('#page-collection').hidden = page !== 'collection';
+        $('#page-object').hidden = page !== 'object';
+        $$('.nav-link').forEach(button => {
+          if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
+          else button.removeAttribute('aria-current');
+        });
+        document.title = page === 'collection' ? 'Velmora — Objects for ritual' : `${products[currentProduct].name} — Velmora`;
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        notify();
+      }
+
+      function selectProduct(id) {
+        const product = products[id];
+        if (!product) return;
+        currentProduct = id;
+        currentSize = product.sizes[0].id;
+        currentFinish = product.finishes[0].id;
+        renderDetail();
+        showPage('object');
+      }
+
+      function renderDetail() {
+        const product = products[currentProduct];
+        const size = product.sizes.find(item => item.id === currentSize);
+        const finish = product.finishes.find(item => item.id === currentFinish);
+        $('#stage-edition').textContent = `Velmora / No. ${product.number}`;
+        $('#stage-index').textContent = `${product.number} / 04`;
+        $('#stage-finish').textContent = finish.name;
+        $('#detail-category').textContent = `No. ${product.number} · ${product.category}`;
+        $('#detail-name').textContent = product.name;
+        $('#detail-price').textContent = money(size.price);
+        $('#detail-description').textContent = product.description;
+        $('#provenance-copy').textContent = product.provenance;
+        $('#ritual-copy').textContent = product.ritual;
+        $('#care-copy').textContent = product.care;
+        $('#size-value').textContent = size.label;
+        $('#finish-value').textContent = finish.name;
+        $('#add-to-bag').textContent = `Add to bag · ${money(size.price)}`;
+        $('#detail-svg').setAttribute('aria-label', `${product.name} in ${finish.name}`);
+        $('#detail-svg').setAttribute('class', `detail-product tone-${finish.id}`);
+        $('#detail-svg').style.setProperty('--object-scale', size.scale);
+        $('#detail-use').setAttribute('href', `#${product.symbol}`);
+        $('#size-options').innerHTML = product.sizes.map(item => `<button class="option-pill" type="button" data-size="${item.id}" aria-pressed="${item.id === currentSize}">${item.label}</button>`).join('');
+        $('#finish-options').innerHTML = product.finishes.map(item => `<button class="option-pill finish-pill" type="button" data-finish="${item.id}" aria-pressed="${item.id === currentFinish}"><span class="finish-swatch" style="--swatch:${item.swatch}"></span>${item.name}</button>`).join('');
+        if (currentPage === 'object') document.title = `${product.name} — Velmora`;
+        notify();
+      }
+
+      function openBag() {
+        lastFocus = document.activeElement;
+        renderBag();
+        $('#bag-overlay').hidden = false;
+        $('#bag-drawer').hidden = false;
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => {
+          $('#bag-overlay').classList.add('is-open');
+          $('#bag-drawer').classList.add('is-open');
+          $('#bag-close').focus();
+        });
+      }
+
+      function closeBag(restoreFocus = true) {
+        $('#bag-overlay').classList.remove('is-open');
+        $('#bag-drawer').classList.remove('is-open');
+        document.body.style.overflow = '';
+        window.setTimeout(() => {
+          $('#bag-overlay').hidden = true;
+          $('#bag-drawer').hidden = true;
+          if (restoreFocus && lastFocus) lastFocus.focus();
+        }, 360);
+        notify();
+      }
+
+      function addToBag() {
+        const key = `${currentProduct}-${currentSize}-${currentFinish}`;
+        const existing = bag.find(item => item.key === key);
+        if (existing) existing.quantity += 1;
+        else bag.push({ key, product: currentProduct, size: currentSize, finish: currentFinish, quantity: 1 });
+        renderBag();
+        openBag();
+      }
+
+      function renderBag() {
+        const count = bag.reduce((sum, item) => sum + item.quantity, 0);
+        const subtotal = bag.reduce((sum, item) => {
+          const product = products[item.product];
+          return sum + product.sizes.find(size => size.id === item.size).price * item.quantity;
+        }, 0);
+        $('#bag-count').textContent = count;
+        $('#bag-title-count').textContent = `(${count})`;
+        $('#bag-open').setAttribute('aria-label', `Open bag, ${count} item${count === 1 ? '' : 's'}`);
+        $('#bag-footer').hidden = count === 0;
+        $('#bag-subtotal').textContent = money(subtotal);
+        if (!count) {
+          $('#bag-items').innerHTML = '<div class="empty-bag"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M12 16h24l-2 25H14zM18 17V11a6 6 0 0 1 12 0v6"/></svg><h3>Your bag is quiet.</h3><p>Consider something made to last.</p><button class="text-button" id="empty-continue" type="button">Explore the collection</button></div>';
+          $('#empty-continue').addEventListener('click', () => { closeBag(false); showPage('collection'); });
+          return;
+        }
+        $('#bag-items').innerHTML = bag.map(item => {
+          const product = products[item.product];
+          const size = product.sizes.find(value => value.id === item.size);
+          const finish = product.finishes.find(value => value.id === item.finish);
+          return `<article class="bag-line"><div class="bag-thumb"><svg class="tone-${finish.id}" viewBox="0 0 320 420" aria-hidden="true"><use href="#${product.symbol}"/></svg></div><div><div class="bag-line-title"><span>${product.name}</span><span class="bag-line-price">${money(size.price * item.quantity)}</span></div><p class="bag-variant">${size.label} · ${finish.name}</p><div class="bag-line-actions"><div class="quantity" aria-label="Quantity for ${product.name}"><button type="button" data-bag-action="minus" data-key="${item.key}" aria-label="Decrease quantity">−</button><span>${item.quantity}</span><button type="button" data-bag-action="plus" data-key="${item.key}" aria-label="Increase quantity">+</button></div><button class="remove-line" type="button" data-bag-action="remove" data-key="${item.key}">Remove</button></div></div></article>`;
+        }).join('');
+      }
+
+      $$('[data-page]').forEach(button => button.addEventListener('click', () => showPage(button.dataset.page)));
+      $$('[data-product]').forEach(button => button.addEventListener('click', () => selectProduct(button.dataset.product)));
+      $$('[data-filter]').forEach(button => button.addEventListener('click', () => {
+        const filter = button.dataset.filter;
+        $$('[data-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        let count = 0;
+        $$('.product-card').forEach(card => {
+          card.hidden = filter !== 'all' && card.dataset.category !== filter;
+          if (!card.hidden) count += 1;
+        });
+        $('#result-count').textContent = `${String(count).padStart(2, '0')} object${count === 1 ? '' : 's'}`;
+        notify();
+      }));
+      $('#explore-button').addEventListener('click', () => $('#collection-grid').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      $('#size-options').addEventListener('click', event => {
+        const button = event.target.closest('[data-size]');
+        if (button) { currentSize = button.dataset.size; renderDetail(); }
+      });
+      $('#finish-options').addEventListener('click', event => {
+        const button = event.target.closest('[data-finish]');
+        if (button) { currentFinish = button.dataset.finish; renderDetail(); }
+      });
+      $('#add-to-bag').addEventListener('click', addToBag);
+      $('#bag-open').addEventListener('click', openBag);
+      $('#bag-close').addEventListener('click', () => closeBag());
+      $('#bag-overlay').addEventListener('click', () => closeBag());
+      $('#continue-button').addEventListener('click', () => { closeBag(false); showPage('collection'); });
+      $('#bag-items').addEventListener('click', event => {
+        const button = event.target.closest('[data-bag-action]');
+        if (!button) return;
+        const index = bag.findIndex(item => item.key === button.dataset.key);
+        if (index < 0) return;
+        if (button.dataset.bagAction === 'plus') bag[index].quantity += 1;
+        if (button.dataset.bagAction === 'minus') {
+          bag[index].quantity -= 1;
+          if (bag[index].quantity <= 0) bag.splice(index, 1);
+        }
+        if (button.dataset.bagAction === 'remove') bag.splice(index, 1);
+        renderBag();
+        notify();
+      });
+      document.addEventListener('keydown', event => {
+        if ($('#bag-drawer').hidden) return;
+        if (event.key === 'Escape') { event.preventDefault(); closeBag(); }
+        if (event.key === 'Tab') {
+          const focusable = $$('button:not([disabled])', $('#bag-drawer')).filter(item => item.offsetParent !== null);
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      });
+      renderDetail();
+      renderBag();
+      notify();
+    })();
+  
+;(() => {
+  const apply = p => { if (p) document.documentElement.setAttribute("data-palette", p); };
+  const q = new URLSearchParams(location.search).get("palette");
+  if (q) apply(q);
+  window.addEventListener("message", e => {
+    if (e?.data?.type === "penecho-ui-palette" && typeof e.data.palette === "string") apply(e.data.palette);
+  });
+})();
+</script>
+</body>
+</html>

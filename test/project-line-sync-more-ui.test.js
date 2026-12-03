@@ -50,11 +50,70 @@ function makeUiHarness() {
     hostedDeleteRow: () => "",
   });
   vm.runInContext(
-    `${syncDefs}\n${extractFn(pagesSrc, "settingsHTML")}\n${extractFn(panoSrc, "syncOn")}\nglobalThis.ui = { syncOn, syncButton, settingsHTML, SYNC_WHY, SYNC_MORE_WHY };`,
+    `${syncDefs}\n${extractFn(pagesSrc, "settingsHTML")}\n${extractFn(panoSrc, "syncOn")}\nglobalThis.ui = { syncOn, syncButton, settingsHTML, SYNC_WHY, SYNC_MORE_WHY, SYNC_FOLDER_WHY, SYNC_EACH_WHY, SYNC_EACH_MORE_WHY };`,
     ctx
   );
   return { ctx, ui: ctx.ui };
 }
+
+test("A code folder's tab syncs that folder alone; the whole project's button names none", () => {
+  const { ui } = makeUiHarness();
+  const folder = parseHTML(ui.syncOn({ code: true, synced: true, folder: "/code/xuanan" })).document.querySelector("button");
+  assert.equal(folder.dataset.act, "sync-recent");
+  assert.equal(folder.dataset.folder, "/code/xuanan");
+  assert.equal(folder.getAttribute("title"), ui.SYNC_FOLDER_WHY);
+  const whole = parseHTML(ui.syncOn({ code: true, synced: false })).document.querySelector("button");
+  assert.equal(whole.dataset.folder, undefined);
+});
+
+test("Clicking Sync sends the folder of the tab it is in, and nothing from the whole project's buttons", async () => {
+  const pagesSrc = read("public/lines/pages.js");
+  const start = pagesSrc.indexOf("ACT['sync-recent'] = async el =>"), end = pagesSrc.indexOf("// A new project made with a code folder", start);
+  assert.ok(start > 0 && end > start, "the sync-recent handler");
+  const calls = [], toasts = [];
+  const ctx = vm.createContext({
+    ACT: {}, S: { syncing: false }, render() {}, poll() {}, setInterval: () => 1, clearInterval() {},
+    project: () => ({ id: "p1" }), pathFor: id => `/projects/${id}`, toast: m => toasts.push(m),
+    api: async (url, options) => { calls.push({ url, body: options.body }); return { added: 0 }; },
+    loadState: async () => {}, loadProjects: async () => {},
+  });
+  vm.runInContext(pagesSrc.slice(start, end), ctx);
+  await ctx.ACT["sync-recent"]({ dataset: { folder: "/code/xuanan" } });
+  await ctx.ACT["sync-recent"]({ dataset: {} });
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ url: "/projects/p1/sync", body: { folder: "/code/xuanan" } }, { url: "/projects/p1/sync", body: { folder: "" } }]);
+  assert.deepEqual([...toasts], ["No other conversations in this folder.", "No other conversations in these folders."]);
+});
+
+test("A sync asked for while one runs waits its turn for the same folder, not the whole project", async () => {
+  const pagesSrc = read("public/lines/pages.js");
+  const start = pagesSrc.indexOf("ACT['sync-recent'] = async el =>"), end = pagesSrc.indexOf("// A new project made with a code folder", start);
+  const calls = [];
+  let release;
+  const ctx = vm.createContext({
+    ACT: {}, S: { syncing: false }, render() {}, poll() {}, setInterval: () => 1, clearInterval() {},
+    project: () => ({ id: "p1" }), pathFor: id => `/projects/${id}`, toast() {},
+    api: async (url, options) => { calls.push(options.body.folder); if (calls.length === 1) await new Promise(resolve => { release = resolve; }); return { added: 0 }; },
+    loadState: async () => {}, loadProjects: async () => {},
+  });
+  vm.runInContext(pagesSrc.slice(start, end), ctx);
+  const first = ctx.ACT["sync-recent"]({ dataset: { folder: "/code/xuanan" } });
+  await ctx.ACT["sync-recent"]({ dataset: { folder: "/code/penecho_cloud" } });
+  assert.deepEqual([...calls], ["/code/xuanan"], "nothing is sent while one runs");
+  release();
+  await first;
+  for (let i = 0; i < 20 && calls.length < 2; i++) await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual([...calls], ["/code/xuanan", "/code/penecho_cloud"]);
+});
+
+test("With several code folders the whole project's sync says it takes 50 from each", () => {
+  const { ui } = makeUiHarness();
+  const base = { id: "p1", name: "PenEcho", projectMemory: true, projectTopics: true, archived: false, canvasSkill: false, memorySkill: true };
+  const row = project => parseHTML(ui.settingsHTML(project)).document.querySelector('section.set-row[aria-label="Recent conversations"] p').textContent;
+  assert.equal(row({ ...base, folders: [{ path: "/a" }, { path: "/b" }] }), ui.SYNC_EACH_WHY);
+  assert.equal(row({ ...base, synced: true, folders: [{ path: "/a" }, { path: "/b" }] }), ui.SYNC_EACH_MORE_WHY);
+  assert.equal(row({ ...base, folders: [{ path: "/a" }] }), ui.SYNC_WHY);
+  assert.equal(row({ ...base, synced: true }), ui.SYNC_MORE_WHY);
+});
 
 test("Home syncOn button switches to Sync more with updated tooltip once synced", () => {
   const { ctx, ui } = makeUiHarness();

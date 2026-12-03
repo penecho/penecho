@@ -51,7 +51,7 @@ test("page cards keep their name, Page badge and fallback, using versioned proje
   const h = harness();
   const render = item => { h.context.item = { key:item.path, by:"you", mtime:12.7, ...item }; return h.run("flCardHTML(project(), item)"); };
   const page = render({ path:"files/line/prototype & one.html", kind:"page", title:"Prototype & one" });
-  assert.match(page, /data-page-url="\/api\/lines\/projects\/p\/file\?path=files%2Fline%2Fprototype%20%26%20one.html&amp;v=13"/);
+  assert.match(page, /data-page-url="\/api\/lines\/projects\/p\/page\/files\/line\/prototype%20%26%20one\.html\?v=13"/);
   assert.match(page, /aria-hidden="true" inert/);
   assert.match(page, /<span class="fl-mark">/);
   assert.match(page, /Prototype &amp; one/);
@@ -91,7 +91,7 @@ test("resizing scales the whole desktop page and covers the thumbnail at narrow 
   const h = harness(); h.mount(); h.intersect(h.elements[0], true);
   const el = h.elements[0], frame = el.frame;
   assert.equal(frame.style.transform, "scale(0.2)");
-  assert.equal(frame.style.height, "800px");
+  assert.equal(frame.style.height, "720px");
   el.clientWidth = 200; el.clientHeight = 128;
   h.observers.resize.callback([{ target:el }]);
   assert.equal(frame.style.transform, "scale(0.15625)");

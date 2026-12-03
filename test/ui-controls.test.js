@@ -512,9 +512,10 @@ test("Select exposes one focused object toolbar, drags from its surface, and exp
     assert.match(app, new RegExp(`${key}:`));
     assert.match(zh, new RegExp(`${key}:`));
   }
-  assert.match(autoControl, /disabled = state\.mode === "hand" && state\.auto/);
-  assert.match(autoControl, /button\.disabled = disabled/);
-  assert.match(autoControl, /button\.setAttribute\("aria-disabled", String\(disabled\)\)/);
+  assert.match(autoControl, /pausedInHand = state\.mode === "hand" && state\.auto/);
+  assert.match(autoControl, /button\.disabled = false/);
+  assert.match(autoControl, /button\.setAttribute\("aria-disabled", "false"\)/);
+  assert.match(autoControl, /button\.dataset\.paused = pausedInHand \? "hand" : "false"/);
   assert.match(handStatusHint, /state\.mode !== "hand" \|\| state\.busy/);
   assert.match(handStatusHint, /statusHintRotation\.get\(action\)[\s\S]*?% candidates\.length/);
   assert.match(handStatusHint, /setStatusKey\(candidates\[index\]\)/);
@@ -1108,7 +1109,7 @@ test("canvas navigation lock freezes only the outer view and leaves locked widge
   assert.doesNotMatch(toggle, /localStorage|save\(/);
 });
 
-test("canvas view mode exposes quiet share, download, and exit controls while preserving pan and zoom", () => {
+test("canvas view mode exposes move, select, download, and exit controls while preserving pan and zoom", () => {
   const html = read("public/index.html"),
     app = read("public/app.js"),
     css = read("public/style.css"),
@@ -1125,7 +1126,11 @@ test("canvas view mode exposes quiet share, download, and exit controls while pr
   assert.doesNotMatch(viewTools, /id="canvasViewBtn"/);
   assert.ok(viewTools.indexOf('id="fullscreenBtn"') < viewTools.indexOf('id="gridToggle"'));
   assert.match(html, /id="canvasViewBtn"[^>]*aria-pressed="false"[^>]*data-i18n-aria="enterCanvasViewMode"[\s\S]*?<circle cx="12" cy="12" r="2\.8"/);
-  assert.match(html, /id="canvasViewActions"[^>]*role="toolbar"[^>]*hidden[\s\S]*?id="canvasViewShareBtn"[\s\S]*?id="canvasViewDownloadBtn"[\s\S]*?id="canvasViewCloseBtn"/);
+  const viewActions = html.match(/<div id="canvasViewActions"[^>]*role="toolbar"[^>]*hidden[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(viewActions);
+  assert.deepEqual([...viewActions[1].matchAll(/<button id="([^"]+)"/g)].map(([, id]) => id), [
+    "canvasViewHand", "canvasViewSelect", "canvasViewDownloadBtn", "canvasViewCloseBtn",
+  ]);
   for (const key of ["enterCanvasViewMode", "exitCanvasViewMode", "canvasViewModeActions"]) {
     assert.match(app, new RegExp(`${key}:`));
     assert.match(zh, new RegExp(`${key}:`));
@@ -1141,7 +1146,6 @@ test("canvas view mode exposes quiet share, download, and exit controls while pr
   assert.match(pointerMove, /if \(state\.viewMode\)[\s\S]*?updateTouchGesture\(\)[\s\S]*?moveCanvas\(/);
   assert.match(pointerEnd, /if \(state\.viewMode\)[\s\S]*?state\.touchGesture = null[\s\S]*?setCanvasCursor\("grab"\)/);
   assert.match(renderInteraction, /if \(state\.viewMode\)[\s\S]*?drawSelectionContent\(state\.selection[\s\S]*?drawPending\(state\.pending, interactionCtx, \{ chrome:false \}\)[\s\S]*?return/);
-  assert.match(app, /canvasViewShareButton\.onclick = \(\) => document\.querySelector\("#shareCanvasBtn"\)\?\.click\(\)/);
   assert.match(app, /canvasViewDownloadButton\.onclick = exportCanvasPng/);
   assert.match(css, /\.canvas-view-actions, \.canvas-navigation-actions\s*\{[^}]*z-index:\s*60/);
   assert.match(css, /\.canvas-view-actions button\[aria-pressed="true"\]/);
@@ -1149,6 +1153,60 @@ test("canvas view mode exposes quiet share, download, and exit controls while pr
   assert.match(css, /body\.canvas-view-mode \.canvas-frame::before,\s*body\.canvas-view-mode \.canvas-frame::after,\s*body\.canvas-view-mode \.frame-corner\s*\{\s*display:\s*none/);
   assert.match(css, /#viewport\.view-mode \.canvas-navigation-lock,[\s\S]*?body\.canvas-view-mode \.page-hint-slot\s*\{\s*display:\s*none !important/);
   assert.match(css, /#viewport\.view-mode:not\(\.widget-selection-enabled\) \.canvas-widget-frame\s*\{\s*pointer-events:\s*none/);
+});
+
+test("Canvas View closes the Lines panel without unloading it and blocks reopening until Exit", () => {
+  const app = read("public/app.js"), bodyClasses = new Set(), buttonAttributes = new Map(), focusTargets = [];
+  const classList = { toggle:(name, enabled) => enabled ? bodyClasses.add(name) : bodyClasses.delete(name) };
+  const state = { viewMode:false, pointers:new Set(), canvasAgentNavigationPointerIds:new Set(), touches:new Set() };
+  const frame = { src:"/projects.html?embed=panel", getAttribute:() => frame.src };
+  const panel = { element:{ hidden:false }, frame, button:{ setAttribute:(key, value) => buttonAttributes.set(key, value) }, open:true };
+  const canvasViewActions = { hidden:true };
+  const canvasViewButton = { setAttribute:() => {}, focus:() => focusTargets.push("entry") };
+  const canvasViewCloseButton = { focus:() => focusTargets.push("exit") };
+  const noop = () => {};
+  let reframes = 0;
+  bodyClasses.add("project-lines-panel-open");
+  const context = vm.createContext({
+    state, projectLinesPanel:panel, document:{ body:{ classList } }, window:{},
+    view:{ classList:{ toggle:noop }, querySelectorAll:() => [] }, canvasViewActions,
+    canvasViewButton, canvasViewCloseButton,
+    requestAnimationFrame:callback => callback(),
+    projectLinesPanelAddress:() => { assert.fail("the existing panel frame must not be reloaded"); },
+    keepCanvasContentsClearOfPanel:() => { reframes++; },
+    finishDrawing:noop, setWidgetInteraction:noop, setSpacePan:noop, cancelAreaEraseGesture:noop,
+    hideEraserToolMenu:noop, setCanvasCursor:noop, resetCanvasCursor:noop, syncCanvasNavigation:noop,
+    requestInteractionLayerRender:noop, fit:noop,
+  });
+  const bindings = app.match(/^  canvasView(?:Button|CloseButton)\.onclick = .*;$/gm);
+  assert.equal(bindings?.length, 2);
+  vm.runInContext([functionSource(app, "projectLinesPanelShow"), functionSource(app, "setCanvasViewMode"), ...bindings].join("\n"), context);
+  const assertPanel = open => {
+    assert.equal(panel.open, open);
+    assert.equal(panel.element.hidden, !open);
+    assert.equal(bodyClasses.has("project-lines-panel-open"), open);
+    assert.equal(buttonAttributes.get("aria-expanded"), String(open));
+    assert.equal(panel.frame, frame);
+    assert.equal(frame.src, "/projects.html?embed=panel");
+  };
+  canvasViewButton.onclick();
+  assertPanel(false);
+  assert.equal(canvasViewActions.hidden, false);
+  assert.deepEqual(focusTargets, ["exit"]);
+  context.projectLinesPanelShow(true);
+  assertPanel(false);
+  assert.equal(reframes, 0);
+  canvasViewCloseButton.onclick();
+  assertPanel(false);
+  assert.equal(canvasViewActions.hidden, true);
+  assert.deepEqual(focusTargets, ["exit", "entry"]);
+  context.projectLinesPanelShow(true);
+  assertPanel(true);
+  assert.equal(reframes, 1);
+  canvasViewButton.onclick();
+  assert.equal(state.viewMode, true);
+  canvasViewButton.onclick();
+  assert.equal(state.viewMode, false);
 });
 
 test("declarative scenes and widgets render below the dedicated ink and interaction layers", () => {
@@ -1494,6 +1552,7 @@ test("new canvases open at 50% without overriding restored views", () => {
       interactionLayer,
       state,
       scheduleLiveInkLayerWarmup:() => {},
+      syncCompanionDiagramViewport:() => false,
       updateCoordinates:() => {},
       requestRender:() => {},
     });
@@ -1801,6 +1860,7 @@ test("live widgets use native canvas chrome, state-aware iframe gestures, and th
       document:{body:{classList:{contains:() => false}}},
       updateWidgetRenderVisibility() {},
       sendWidgetHostState() {},
+      companionResponsiveDiagramFrame:() => null,
     }),
     pointerDown = app.slice(app.indexOf('function handleCanvasPointerDown('), app.indexOf('screen.addEventListener("pointermove"')),
     pointerMove = app.slice(app.indexOf('screen.addEventListener("pointermove"'), app.indexOf("function end(e)")),
@@ -2621,6 +2681,7 @@ test("selected Widget chrome uses one top toolbar and follows Studio glass token
     }),
     sendWidgetHostState = vm.runInNewContext(`(${functionSource(app, "sendWidgetHostState")})`, {
       canvasWidgetInteractive:()=>false, canvasWidgetSelectionEnabled:()=>true,
+      companionResponsiveDiagramFrame:()=>null,
       state:{mode:"select",scale:1,widgetEdit:{id:"widget-1"},selectedWidgetId:"widget-1",navigationLocked:false},
     });
   sendWidgetHostState({
@@ -2970,7 +3031,7 @@ test("canvas history clearly separates device, server, and private cross-device 
   assert.match(unsavedGuard, /state\.currentSnapshotId && state\.currentCanvasSuggestedName/);
   assert.match(unsavedGuard, /state\.currentSnapshotId \|\| hasContent/);
   assert.doesNotMatch(unsavedGuard, /state\.dirty/);
-  assert.match(transitionGuard, /transition\?\.type !== "close" \|\| !canvasHasUnsavedChanges\(\)[\s\S]*?performCanvasTransition\(transition\)[\s\S]*?pendingCanvasTransition = transition[\s\S]*?showModal/);
+  assert.match(transitionGuard, /const inactiveClose = [\s\S]*?const unsaved = [\s\S]*?canvasDocumentHasUnsavedChanges\(canvasDocuments\.records\.get\(transition\.documentId\)\)[\s\S]*?transition\?\.type !== "close" \|\| !unsaved[\s\S]*?return performCanvasTransition\(transition\)[\s\S]*?pendingCanvasTransition = transition[\s\S]*?showModal/);
   assert.match(functionSource(app, "openNewCanvasDialog"), /requestCanvasTransition\(\{ type:"new" \}\)/);
   assert.match(functionSource(app, "requestLoadSnapshot"), /requestCanvasTransition\(\{ type:"load", id, location \}\)/);
   assert.match(functionSource(app, "performCanvasTransition"), /transition\?\.type === "load"[\s\S]*?loadSnapshot\(transition\.id, transition\.location\)[\s\S]*?startBlankCanvas\(\)/);
@@ -3368,7 +3429,8 @@ test("Studio navigator reserves canvas space and keeps the existing Agent runtim
   const html=read("public/index.html"),css=read("public/studio-shell.css"),agent=read("src/client/app/canvas-agent-runtime.js");
   assert.match(css,/\.canvas-frame > #viewport \{[^}]*margin-left: 0/);
   assert.match(css,/#studioNavigator \{[^}]*box-shadow: none/);
-  assert.match(html,/id="aiToolsSection"[\s\S]*?data-color-control="ai"[\s\S]*?class="mode-tools"/);
+  assert.doesNotMatch(html,/id="aiToolsSection"[\s\S]*?data-color-control="ai"[\s\S]*?class="mode-tools"/);
+  assert.match(html,/id="settingsPageCanvas"[\s\S]*?id="settingsAiColor"[^>]*role="radiogroup"/);
   assert.match(html,/id="penToolProperties"[\s\S]*?id="penSize"[\s\S]*?data-color-control="ink"/);
 });
 
@@ -3441,9 +3503,7 @@ test("Studio title bar exposes document identity, explicit save state, and a bla
   assert.match(updateDocument, /currentCanvasDisplayName\(\) \|\| t\("canvasUntitledName"\)/);
   assert.match(updateDocument, /canvasHasUnsavedChanges\(\) \|\| Boolean\(state\.currentCanvasSuggestedName\)/);
   assert.match(updateDocument, /snapshotSaveInProgress \? "saving" : !saved \? "unsaved" : edited \? "edited" : "saved"/);
-  assert.match(updateDocument, /canvasWelcome\.hidden = !active \|\| state\.viewMode \|\| \(studioCanvasHasContent\(\) && !coverKept\)/);
-  // Opening PenEcho shows PenEcho Lines first, over a Canvas kept from last time; once put away, content hides the welcome.
-  assert.match(updateDocument, /coverKept = studioCanvasHasContent\(\) && Boolean\(window\.projectLinesWelcomeOpen\)[\s\S]*?classList\.toggle\("pls-kept", !canvasWelcome\.hidden && coverKept\)/);
+  assert.match(updateDocument, /canvasWelcome\.hidden = !active \|\| state\.viewMode \|\| studioCanvasHasContent\(\)/);
   assert.match(css, /\.canvas-document-name-editor\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 28px/);
   assert.match(css, /\.canvas-document-name-confirm\s*\{[^}]*grid-area:\s*1 \/ 2[^}]*margin:\s*0/);
   assert.match(functionSource(navigator, "beginCanvasDocumentRename"), /canvasDocumentName\.hidden = true[\s\S]*?canvasDocumentNameEditor\.hidden = false[\s\S]*?canvasDocumentNameInput\.hidden = false[\s\S]*?select\(\)/);
@@ -3547,8 +3607,10 @@ test("PNG export crops to all ink with one tile of padding at 1.5x browser-local
 test("Auto AI exposes a persisted zero-to-ten-second delay control", () => {
   const html = read("public/index.html"), app = read("public/app.js"), css = read("public/style.css");
   assert.match(html, /id="auto"[^>]*aria-pressed="false"/);
-  assert.match(html, /id="autoLabel">Manual AI<\/span>/);
-  assert.match(html, /id="settingsAutoToggle"[^>]*aria-checked="false"/);
+  assert.doesNotMatch(html, /id="manualAi"/);
+  assert.match(html, /id="autoLabel">Auto<\/span>/);
+  assert.match(html, /<button id="autoDelayBadge"[^>]*hidden/);
+  assert.match(html, /id="settingsAutoToggle"[^>]*aria-checked="true"/);
   assert.match(html, /id="autoDelayRange"[^>]*min="0"[^>]*max="10"[^>]*step="0\.1"[^>]*value="5"/);
   assert.match(app, /DEFAULT_AUTO_DELAY = 5000/);
   assert.match(app, /autoEnabled:\s*"Auto \(\{delay\}s\)"/);
@@ -3586,16 +3648,17 @@ test("Auto AI waits for unsettled toolboxes while manual actions remain availabl
 
 test("toolbar exposes reasoning presets and an editable provider-native value before the drawing tools", () => {
   const html = read("public/index.html"), app = read("public/app.js"), css = read("public/style.css"), zh = read("public/locales/zh.js");
-  const section = html.indexOf('id="aiToolsSection"'), auto = html.indexOf('id="autoControl"'), effort = html.indexOf('id="effortControl"'), font = html.indexOf('id="aiFont"'), pen = html.indexOf('data-mode="pen"'), fullscreen = html.indexOf('id="fullscreenBtn"'), grid = html.indexOf('id="gridToggle"');
-  assert.ok(section < auto && auto < effort && effort < pen && pen < font);
+  const section = html.indexOf('id="aiToolsSection"'), cluster = html.indexOf('id="aiSettingsCluster"'), model = html.indexOf('id="aiModelControl"'), effort = html.indexOf('id="effortControl"'), auto = html.indexOf('id="autoControl"'), font = html.indexOf('id="aiFont"'), pen = html.indexOf('data-mode="pen"'), fullscreen = html.indexOf('id="fullscreenBtn"'), grid = html.indexOf('id="gridToggle"');
+  assert.ok(section < cluster && cluster < model && model < effort && effort < auto && auto < pen && pen < font);
   assert.ok(pen < fullscreen && fullscreen < grid);
-  assert.match(html, /id="aiToolsSection"[^>]*data-i18n-aria="aiTools"[\s\S]*?id="aiToolbarRun"[^>]*data-shell-forward="#aiOrb"[^>]*>Run AI<\/button>/);
+  assert.match(html, /id="aiToolsSection"[^>]*data-i18n-aria="aiTools"[\s\S]*?id="aiToolbarRun"[^>]*data-shell-forward="#aiOrb"[\s\S]*?id="aiToolbarRunLabel">Run AI<\/span>/);
   assert.match(html, /class="settings-row"[\s\S]*?data-i18n="aiFont"[\s\S]*?id="aiFont"/);
   assert.match(css, /\.ai-tools-section\s*\{/);
   assert.match(css, /\.view-tools\s*\{/);
   assert.match(html, /id="aiEffortButton"[^>]*aria-haspopup="listbox"/);
   const effortButton = html.match(/<button id="aiEffortButton"[\s\S]*?<\/button>/)?.[0] || "";
-  assert.match(effortButton, />\s*<span id="aiEffortLabel">/);
+  assert.match(effortButton, /id="effortBars"[^>]*data-level="medium"/);
+  assert.match(effortButton, /id="aiEffortLabel"/);
   assert.equal((effortButton.match(/<svg/g) || []).length, 1);
   assert.match(html, /id="effortPopover"[^>]*hidden/);
   assert.equal((html.match(/class="effort-option"/g) || []).length, 6);
@@ -3633,10 +3696,11 @@ test("toolbar exposes reasoning presets and an editable provider-native value be
   assert.match(css, /body\[data-theme="studio"\] \.effort-option\.active\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--studio-accent\) 10%, var\(--studio-panel\)\)/);
   assert.match(css, /@supports not \(\(-webkit-backdrop-filter:[\s\S]*?\.effort-popover,[\s\S]*?background:\s*var\(--panel-raised\)/);
   assert.doesNotMatch(css, /effort-slider-shell|effort-thumb|effort-dots/);
-  for (const [type, popover] of [["ink", "inkColorPopover"], ["ai", "aiColorPopover"]]) {
+  for (const [type, popover] of [["ink", "inkColorPopover"]]) {
     assert.match(html, new RegExp(`data-color-control="${type}"[\\s\\S]*?aria-haspopup="dialog"[^>]*aria-controls="${popover}"[\\s\\S]*?id="${popover}"[^>]*role="dialog"[^>]*hidden`));
     assert.match(app, new RegExp(`positionToolbarPopover\\('\\[data-color-control="${type}"\\]', "#${popover}", \\{ align:"center", gap:6 \\}\\)`));
   }
+  assert.doesNotMatch(html, /aiColorPopover/);
   assert.match(functionSource(app, "colorOrbitFor"), /getAttribute\("aria-controls"\)[\s\S]*?document\.getElementById\(id\)/);
   assert.match(html, /class="color-preset-wheel"/);
   assert.match(css, /\.color-orbit\[hidden\]\s*\{\s*display:\s*none/);
@@ -3647,42 +3711,43 @@ test("toolbar exposes reasoning presets and an editable provider-native value be
   }
 });
 
-test("custom ink and AI colors preserve presets and selection behavior", () => {
-  const html = read("public/index.html"), app = read("public/app.js");
-  for (const type of ["ink", "ai"]) {
-    assert.equal((html.match(new RegExp(`data-${type}-color=`, "g")) || []).length, 8);
-    assert.match(html, new RegExp(`type="text" data-custom-color="${type}"[^>]*aria-label="HEX"`));
-    const swatches = ["#1f2937", "#2563eb"].map((color) => ({
-      dataset: { inkColor: color, aiColor: color },
-      classList: { toggle(name, value) { this[name] = value; } },
-      setAttribute(name, value) { this[name] = value; },
-    }));
-    const selected = [], previews = [], style = {}, classes = new Set();
-    const context = {
-      type, state: { inkColor: "#1f2937", aiColor: "#2563eb", textEditors: new Map([["mixed", { mixedMode: true }]]) },
-      COLOR_CLASS: { "#1f2937": "color-black", "#2563eb": "color-blue" },
-      trigger: { classList: { remove(...names) { names.forEach((name) => classes.delete(name)); }, add(name) { assert.ok(name); classes.add(name); } }, style: { setProperty(name, value) { style[name] = value; } } },
-      runtimeElementStyle:()=>({setProperty(name,value){style[name]=value}}),
-      customInput: { value: "" }, orbit: { querySelectorAll() { return swatches; } },
-      applySelectionColor(color) { selected.push(color); }, positionTextEditors() {},
-      scheduleTextEditorPreview(editor) { previews.push(editor); },
-    };
-    const selectColor = vm.runInNewContext(`(${functionSource(app, "selectColor")})`, context);
-    selectColor("#AA12EF");
-    assert.equal(context.state[`${type}Color`], "#aa12ef");
-    assert.equal(context.state[type === "ink" ? "aiColor" : "inkColor"], type === "ink" ? "#2563eb" : "#1f2937");
-    assert.equal(context.customInput.value, "#aa12ef");
-    assert.equal(style["--selected-color"], "#aa12ef");
-    assert.ok(swatches.every((swatch) => swatch["aria-pressed"] === "false"));
-    assert.equal(selected.length, type === "ink" ? 1 : 0);
-    assert.equal(previews.length, type === "ink" ? 1 : 0);
-    selectColor("#2563eb");
-    assert.equal(swatches[1]["aria-pressed"], "true");
-    assert.ok(classes.has("color-blue"));
-    selectColor("invalid");
-    assert.equal(context.state[`${type}Color`], "#2563eb");
-    assert.equal(selected.length, type === "ink" ? 2 : 0);
-  }
+test("ink color keeps its picker and AI color lives in Canvas settings", () => {
+  const html = read("public/index.html"), app = read("public/app.js"), zh = read("public/locales/zh.js");
+  assert.equal((html.match(/data-ink-color=/g) || []).length, 8);
+  assert.match(html, /type="text" data-custom-color="ink"[^>]*aria-label="HEX"/);
+  assert.equal((html.match(/data-ai-color=/g) || []).length, 8);
+  assert.match(html, /id="settingsAiColor"[^>]*role="radiogroup"/);
+  assert.match(html, /id="settingsAiColorCustom"[^>]*type="color"[^>]*data-ai-color-custom/);
+  const swatches = ["#1f2937", "#2563eb"].map((color) => ({
+    dataset: { inkColor: color },
+    classList: { toggle(name, value) { this[name] = value; } },
+    setAttribute(name, value) { this[name] = value; },
+  }));
+  const selected = [], previews = [], style = {}, classes = new Set();
+  const context = {
+    type: "ink", state: { inkColor: "#1f2937", aiColor: "#2563eb", textEditors: new Map([["mixed", { mixedMode: true }]]) },
+    COLOR_CLASS: { "#1f2937": "color-black", "#2563eb": "color-blue" },
+    trigger: { classList: { remove(...names) { names.forEach((name) => classes.delete(name)); }, add(name) { assert.ok(name); classes.add(name); } }, style: { setProperty(name, value) { style[name] = value; } } },
+    runtimeElementStyle:()=>({setProperty(name,value){style[name]=value}}),
+    customInput: { value: "" }, orbit: { querySelectorAll() { return swatches; } },
+    applySelectionColor(color) { selected.push(color); }, positionTextEditors() {},
+    scheduleTextEditorPreview(editor) { previews.push(editor); },
+  };
+  const selectColor = vm.runInNewContext(`(${functionSource(app, "selectColor")})`, context);
+  selectColor("#AA12EF");
+  assert.equal(context.state.inkColor, "#aa12ef");
+  assert.equal(context.state.aiColor, "#2563eb");
+  assert.equal(context.customInput.value, "#aa12ef");
+  assert.equal(style["--selected-color"], "#aa12ef");
+  assert.ok(swatches.every((swatch) => swatch["aria-pressed"] === "false"));
+  assert.equal(selected.length, 1);
+  assert.equal(previews.length, 1);
+  selectColor("#2563eb");
+  assert.equal(swatches[1]["aria-pressed"], "true");
+  assert.ok(classes.has("color-blue"));
+  selectColor("invalid");
+  assert.equal(context.state.inkColor, "#2563eb");
+  assert.equal(selected.length, 2);
   assert.doesNotMatch(html, /type="color" data-custom-color/);
   assert.match(app, /customEditor\.onsubmit[\s\S]*?reportValidity\(\)[\s\S]*?selectColor\(customInput\.value\)/);
   const sliders = [0, 1, 2].map(() => ({ value: "0" }));
@@ -3702,7 +3767,25 @@ test("custom ink and AI colors preserve presets and selection behavior", () => {
   assert.deepEqual(sliders.map(slider => slider.value), ["0", "0", "0"]);
   previewColor("#ffffff");
   assert.deepEqual(sliders.map(slider => slider.value), ["255", "255", "255"]);
-  assert.match(read("public/locales/zh.js"), /customColor:/);
+  assert.match(zh, /customColor:/);
+  const aiState = { aiColor: "#2563eb" }, writes = [];
+  const setAiColor = vm.runInNewContext(`(${functionSource(app, "setAiColor")})`, {
+    state: aiState,
+    AI_COLOR_STORAGE_KEY: "penecho-ai-color",
+    normalizeAiColor: vm.runInNewContext(`(${functionSource(app, "normalizeAiColor")})`, {}),
+    localStorage: { setItem(key, value) { writes.push([key, value]); } },
+    syncAiColorControls() {},
+  });
+  assert.equal(setAiColor("#AA12EF"), true);
+  assert.equal(aiState.aiColor, "#aa12ef");
+  assert.deepEqual(writes, [["penecho-ai-color", "#aa12ef"]]);
+  assert.equal(setAiColor("red"), false);
+  assert.equal(aiState.aiColor, "#aa12ef");
+  assert.match(app, /storedAiColor = localStorage\.getItem\(AI_COLOR_STORAGE_KEY\)/);
+  assert.match(app, /AI_COLOR_STORAGE_KEY\) setAiColor\(event\.newValue\)/);
+  assert.match(app, /normalizeAiColor\(stored\(AI_COLOR_STORAGE_KEY\)\)[\s\S]*?setAiColor\(aiColor\)/);
+  assert.match(app, /function syncAiColorControls\(\)[\s\S]*?data-ai-color[\s\S]*?aria-checked/);
+  assert.match(zh, /settingsAiColorHelp:/);
 });
 
 test("color spectrum preserves RGB round trips and hue at achromatic endpoints", () => {
@@ -4826,6 +4909,29 @@ test("opening Widget toolbar keeps canonical front order when Interact hides its
 });
 
 
+test("a native Hand press raises the pressed Widget so Graph, 3D and Note cards share click-to-front", () => {
+  const app = read("public/app.js"),
+    state = { mode:"hand", viewMode:false, spacePan:false },
+    raised = [],
+    raise = vm.runInNewContext(`(${functionSource(app, "raiseHandWidgetFromPress")})`, {
+      state,
+      commitWidgetToolbarFront:widget => (raised.push(widget.id), true),
+    });
+  assert.equal(raise({ id:"rear" }), true);
+  assert.deepEqual(raised, ["rear"]);
+  state.mode = "select";
+  assert.equal(raise({ id:"rear" }), false, "Select keeps its own activation path");
+  state.mode = "hand";
+  state.viewMode = true;
+  assert.equal(raise({ id:"rear" }), false, "read-only View never reorders content");
+  state.viewMode = false;
+  state.spacePan = true;
+  assert.equal(raise({ id:"rear" }), false, "temporary pan never reorders content");
+  assert.deepEqual(raised, ["rear"]);
+  assert.match(functionSource(app, "raiseHandWidgetFromPress"), /state\.mode !== "hand"[\s\S]*?commitWidgetToolbarFront\(widget\)/);
+  assert.match(functionSource(app, "handleWidgetMessage"), /message\.type === "penecho-widget-press"[\s\S]*?raiseHandWidgetFromPress\(widget\)/);
+});
+
 test("widget corner resizing anchors the opposite corner and respects canvas bounds", () => {
   const resize = vm.runInNewContext(`(${functionSource(read("src/client/app/canvas-runtime.js"), "resizeWidgetBox")})`, { SIZE:20000 });
   const start = { x:1000, y:1000, w:600, h:400, contentW:1200, contentH:800 };
@@ -4861,18 +4967,16 @@ test("a Cloud guest's title row ends with Sign in and Sign up, and Sign up is it
   assert.match(css, /:root\[data-penecho-guest-ai="true"\] body\[data-theme="studio"\] \.topbar #shareCanvasBtn \{[^}]*background: transparent;/);
 });
 
-test("app start page defaults to hand tool and keeps the intro visible on hand clicks or drags", () => {
+test("empty Canvas defaults to pen tool while Canvas with content defaults to hand, with standalone homepage removed", () => {
   const persistence = read("src/client/app/persistence.js");
   const bridge = read("src/client/app/project-lines-bridge.js");
-  const boot = read("src/client/app/ui-bootstrap.js");
+  const indexHtml = read("public/index.html");
 
-  // 1. resetCanvasDefaultMode picks hand while the app start page is open, and pen on an empty Canvas once closed.
   const modes = [];
-  const win = { projectLinesWelcomeOpen: true, projectLinesWelcomeSync: () => {} };
   const tiles = new Map();
-  const state = { mode: "pen", viewMode: false, spacePan: false, images: [], textBoxes: [], preservedSnapshotAnimations: [], animations: [] };
+  const state = { mode: "hand", viewMode: false, spacePan: false, images: [], textBoxes: [], preservedSnapshotAnimations: [], animations: [] };
   const reset = vm.runInNewContext(`(${functionSource(persistence, "resetCanvasDefaultMode")})`, {
-    window: win,
+    window: {},
     tiles,
     state,
     pluginEnabled: () => true,
@@ -4880,87 +4984,11 @@ test("app start page defaults to hand tool and keeps the intro visible on hand c
     setCanvasMode: (mode) => { state.mode = mode; modes.push(mode); },
   });
   reset();
-  assert.equal(state.mode, "hand", "empty Canvas under app start page defaults to hand");
-  win.projectLinesWelcomeOpen = false;
-  reset();
-  assert.equal(state.mode, "pen", "empty Canvas without app start page defaults to pen");
+  assert.equal(state.mode, "pen", "empty Canvas defaults to pen");
   tiles.set("0,0", {});
   reset();
   assert.equal(state.mode, "hand", "Canvas with content defaults to hand");
 
-  // 2. Startup and leaving the start page both sync the tool mode.
-  assert.match(boot, /if \(window\.projectLinesWelcomeOpen && !state\.viewMode\) setCanvasMode\("hand"/);
-  assert.match(bridge, /if \(window\.projectLinesWelcomeOpen && !state\.viewMode && state\.mode === "pen"\) resetCanvasDefaultMode\(\);/);
-  assert.match(functionSource(bridge, "projectLinesPutAway"), /window\.projectLinesWelcomeOpen = false;[\s\S]*?window\.projectLinesWelcomeSync\?\.\(\);[\s\S]*?if \(state\.mode === "hand" && !state\.viewMode\) resetCanvasDefaultMode\(\);/);
-
-  // 3. projectLinesBindDrawing keeps the intro visible in hand mode (both empty and pls-kept) and hides it only when drawing in a drawing mode.
-  const classes = new Set();
-  const welcome = {
-    hidden: false,
-    classList: {
-      add: (c) => classes.add(c),
-      remove: (c) => classes.delete(c),
-      contains: (c) => classes.has(c),
-    },
-  };
-  const screen = { closest: () => null };
-  const viewportListeners = new Map();
-  const windowListeners = new Map();
-  let syncCalls = 0;
-  win.projectLinesWelcomeOpen = true;
-  win.projectLinesWelcomeSync = () => { syncCalls++; };
-  state.mode = "hand";
-  let selectToolCalls = 0;
-  const bind = vm.runInNewContext(`(${functionSource(bridge, "projectLinesBindDrawing")})`, {
-    window: win,
-    state,
-    screen,
-    projectLinesTarget: null,
-    projectLinesMakingCanvas: false,
-    projectLinesRenderEntry: () => {},
-    selectCanvasToolMode: (m) => { selectToolCalls++; state.mode = m; },
-    MutationObserver: class { observe() {} },
-    document: {
-      querySelector: (sel) => sel === "#canvasWelcome" ? welcome : sel === "#viewport" ? {
-        addEventListener: (type, fn) => viewportListeners.set(type, fn),
-      } : null,
-    },
-    addEventListener: (type, fn) => windowListeners.set(type, fn),
-  });
-  bind();
-  const pointerdown = viewportListeners.get("pointerdown");
-  const pointerup = windowListeners.get("pointerup");
-
-  // Hand click on empty start page: stays in hand mode, no pls-drawing, intro stays open.
-  let prevented = false, stopped = false;
-  pointerdown({ target: screen, pointerType: "mouse", button: 0, altKey: false, preventDefault() { prevented = true; }, stopImmediatePropagation() { stopped = true; } });
-  pointerup();
-  assert.equal(state.mode, "hand");
-  assert.equal(selectToolCalls, 0);
-  assert.equal(classes.has("pls-drawing"), false);
-  assert.equal(win.projectLinesWelcomeOpen, true);
-  assert.equal(syncCalls, 0);
-  assert.equal(prevented, false);
-
-  // Hand click on kept-Canvas start page: still stays in hand mode, intro stays open, and hidden canvas underneath is shielded.
-  classes.add("pls-kept");
-  pointerdown({ target: screen, pointerType: "mouse", button: 0, altKey: false, preventDefault() { prevented = true; }, stopImmediatePropagation() { stopped = true; } });
-  pointerup();
-  assert.equal(state.mode, "hand");
-  assert.equal(selectToolCalls, 0);
-  assert.equal(classes.has("pls-drawing"), false);
-  assert.equal(win.projectLinesWelcomeOpen, true);
-  assert.equal(syncCalls, 0);
-  assert.equal(prevented, true);
-  assert.equal(stopped, true);
-
-  // Explicit switch to pen + draw on screen: fades intro during stroke and puts it away on lift.
-  state.mode = "pen";
-  prevented = false; stopped = false;
-  pointerdown({ target: screen, pointerType: "mouse", button: 0, altKey: false, preventDefault() { prevented = true; }, stopImmediatePropagation() { stopped = true; } });
-  assert.equal(classes.has("pls-drawing"), true);
-  assert.equal(win.projectLinesWelcomeOpen, false);
-  pointerup();
-  assert.equal(classes.has("pls-drawing"), false);
-  assert.equal(syncCalls, 1);
+  assert.doesNotMatch(indexHtml, /id="projectLinesEntry"/, "standalone homepage overlay removed from index.html");
+  assert.doesNotMatch(bridge, /projectLinesStartAlone|projectLinesWelcomeOpen/, "standalone homepage redirect removed from bridge");
 });

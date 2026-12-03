@@ -64,14 +64,15 @@ test("an Ask from a Canvas tells the agent that Canvas, and what it drops for th
   const slug = asked.slug;
   await until(() => finished(service, p, slug), "the run");
   const prompt = fs.readFileSync(path.join(docsBase, `prompt-${slug}.txt`), "utf8");
-  assert.ok(prompt.includes(path.join(p.docsPath, made.source)), "the prompt names the Canvas file");
+  assert.ok(prompt.includes('This Ask was sent from the Canvas "Sketchpad".'), "the prompt names the Canvas");
+  assert.match(prompt, /Never read, parse, decode, or edit \*\.penecho\.json files/);
   assert.ok(prompt.includes(path.join(p.docsPath, made.picture)), "and its picture");
   assert.match(prompt, /Use the saved Canvas/);
   assert.match(prompt, /plot=.+artifactId/);
   assert.doesNotMatch(prompt, /PenEcho turns it into an editable Canvas/);
   assert.match(prompt, /<name>\.png beside the file or \$(?:env:)?PENECHO_DRAW_URL\?view=1/, "Canvas previews and the new browser routing stay explicit");
   // An Ask from the open Canvas is about that Canvas: no reading round the project first, no Topic to update (PE-539).
-  assert.match(prompt, /do not update any Topic, understanding\.md, MEMORY\.md or the Work file/);
+  assert.match(prompt, /do not inspect unrelated canvases or update any Topic, understanding\.md, MEMORY\.md or the Work file/);
   assert.doesNotMatch(prompt, /Read MEMORY\.md there first/, "no MEMORY.md to read first");
   assert.doesNotMatch(prompt, /update that Topic and understanding\.md/, "no Topic to update");
   const expectedViewPattern = process.platform === "win32"
@@ -95,8 +96,8 @@ test("an Ask from a Canvas tells the agent that Canvas, and what it drops for th
   assert.deepEqual(widgetsOf(bundle).map(w => w.title), ["Login flow"]);
   assert.ok(!fs.existsSync(path.join(p.docsPath, `files/${slug}/login.penecho.json`)), "no Canvas of its own");
   assert.equal(fs.readFileSync(path.join(p.docsPath, made.picture), "latin1").includes("saved by the page"), true, "the page's picture is kept until it saves one with both");
-  // The picture goes with the Ask for an agent that can see.
-  assert.ok(service.askFilePaths(p, ask).includes(path.join(p.docsPath, made.picture)));
+  // The bound Canvas overview PNG is named in the prompt for on-demand reading, not eagerly attached up front.
+  assert.ok(!service.askFilePaths(p, ask).includes(path.join(p.docsPath, made.picture)));
 });
 
 test("/api/draw with only line= lands on the Canvas the line's Ask came from; an explicit canvas still wins", async () => {
@@ -145,7 +146,7 @@ test("a Canvas a Work made without naming its line, and linked from its result, 
   assert.ok(work.detail, "the Work has a detail file");
   // The run writes its detail file last: change it only after that.
   const detail = path.join(p.docsPath, work.detail), text = await until(() => { const now = fs.readFileSync(detail, "utf8"); return /\nended: /.test(now) && now; }, "the detail file");
-  fs.writeFileSync(detail, `${text.trimEnd()}\n\n## Result\n\nA new Canvas.\n\n![Architecture](../../files/architecture/canvas.png)\n`);
+  fs.writeFileSync(detail, F.setResult(text, "A new Canvas.\n\n![Architecture](../../files/architecture/canvas.png)"));
   // The state is kept a moment between looks at the folder, so it is asked again until the change is seen.
   const { state, line } = await until(async () => { const now = await lineOf(); return now.line.stations.find(s => s.id === work.id).pictures.length && now; }, "the picture under the Work", 5000), shown = line.stations.find(s => s.id === work.id);
   assert.deepEqual(shown.pictures.map(pic => [pic.title, pic.path]), [["Architecture", "files/architecture/canvas.png"]]);
@@ -162,7 +163,7 @@ test("an Ask with no Canvas is told nothing about one, and its drawing gets a Ca
   const prompt = fs.readFileSync(path.join(docsBase, `prompt-${asked.slug}.txt`), "utf8");
   assert.doesNotMatch(prompt, /sent from the Canvas|has open beside|-F canvas=/);
   // How to draw is read only when the work needs it (PE-916): every run gets one line that names the help file.
-  const help = path.join(p.docsPath, ".penecho", "agent-help.md");
+  const help = path.join(p.docsPath, ".penecho", require("../src/server/project-lines/agent-help.js").nameFor());
   assert.ok(prompt.includes(`For a picture, diagram, note card, slides or a prototype, or to see the Canvas the person has open, first read ${help}.`), "every run is told where the drawing words are");
   assert.match(fs.readFileSync(help, "utf8"), /name\.diagram\.json/, "the help file has them");
   assert.ok(fs.existsSync(path.join(p.docsPath, `files/${asked.slug}/login.penecho.json`)), "a Canvas of its own, as today");

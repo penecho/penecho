@@ -2191,7 +2191,6 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoPdf;
     canvasNavigationLock = document.querySelector("#canvasNavigationLock"),
     canvasViewButton = document.querySelector("#canvasViewBtn"),
     canvasViewActions = document.querySelector("#canvasViewActions"),
-    canvasViewShareButton = document.querySelector("#canvasViewShareBtn"),
     canvasViewDownloadButton = document.querySelector("#canvasViewDownloadBtn"),
     canvasViewCloseButton = document.querySelector("#canvasViewCloseBtn"),
     eraserToolControl = document.querySelector("#eraserToolControl"),
@@ -2389,6 +2388,8 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoPdf;
     minimax:Object.freeze(["MiniMax-M3", "MiniMax-M2.7"]),
   });
   const ILLUSTRATION_STYLE_STORAGE_KEY = "penecho-illustration-style", ILLUSTRATION_BACKGROUND_STORAGE_KEY = "penecho-illustration-background";
+  const AI_COLOR_STORAGE_KEY = "penecho-ai-color",
+    AI_COLOR_DEFAULT = "#2563eb";
   const AI_FONT_STORAGE_KEY = "penecho-ai-font",
     AI_FONT_DEFAULT = "ui-rounded, system-ui, sans-serif",
     AI_FONT_HANDWRITTEN = "Bradley Hand, Segoe Print, Comic Sans MS, cursive",
@@ -2569,6 +2570,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       autoAI: "Auto AI",
       autoEnabled: "Auto ({delay}s)",
       autoDisabled: "Manual AI",
+      aiMode: "AI run mode",
+      aiModeManual: "Manual",
+      aiModeAuto: "Auto",
+      aiModeAutoDelay: "{delay}s",
       autoDelay: "Auto AI delay",
       autoToolboxPending: "Auto AI paused: settle the open toolbox or trigger AI manually",
       aiTools: "AI tools",
@@ -2919,6 +2924,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       settingsDownloadMac: "Download for macOS",
       settingsDownloadWin: "Download for Windows",
       settingsGitHub: "GitHub repository",
+      settingsChangelog: "Changelog",
       summonUnderstanding: "Understanding this part of the canvas...",
       summonPhrase1: "I’m following the trail your pen left behind...",
       summonPhrase2: "Give me a moment—I’m fitting the pieces on the canvas together.",
@@ -3096,6 +3102,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       settingsCanvasAI: "AI on the canvas",
       settingsDisplay: "Display and navigation",
       settingsAutoHelp: "Respond to your handwriting after you pause.",
+      settingsAiColorHelp: "The color AI uses when it writes on the canvas.",
       settingsAiFontHelp: "The lettering AI uses when it writes onto the canvas.",
       settingsIllustrationStyleHelp: "How sketch illustration suggestions look: Storybook uses soft pastel picture-book art; 3D uses glossy soft volumes like a toy figure.",
       settingsIllustrationBackgroundHelp: "Auto adds a simple fitting scene when you drew none. None illustrates only what you drew. A background you draw is always kept.",
@@ -3111,7 +3118,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       widgetDelete: "Delete widget",
       widgetAskAgent: "Ask Agent",
       canvasWelcomeTitle: "Start with a sketch, or try one of these",
-      canvasWelcomeBody: "Write or draw anywhere. Select your work and choose Run AI.",
+      canvasWelcomeBody: "Write or draw anywhere. Use Canvas AI right on the page, or Notes & AI to run a Line.",
       canvasBrowserWelcomeTitle: "Start sketching on your Cloud Canvas",
       canvasGuestWelcomeBody: "Draw or write here. Sign in to save your work.",
       canvasTrialWelcomeBody: "Draw anywhere. Your draft stays in this browser. Sign in to save it to your account.",
@@ -3662,6 +3669,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     if (font === AI_FONT_HANDWRITTEN_LEGACY) return AI_FONT_HANDWRITTEN;
     return AI_FONT_OPTIONS.has(font) ? font : AI_FONT_DEFAULT;
   }
+  function normalizeAiColor(value) {
+    const color = String(value || "").trim().toLowerCase();
+    return /^#[0-9a-f]{6}$/.test(color) ? color : "";
+  }
   function normalizeTextBoxFontFamily(value) {
     const font = String(value || "").trim();
     if (!font) return TEXT_EDITOR_FONT_FAMILY;
@@ -3678,6 +3689,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     storedCanvasHintsEnabled = localStorage.getItem("penecho-canvas-hints-enabled"),
     storedWidgetShadowEnabled = localStorage.getItem("penecho-widget-shadow"),
     storedAiFont = localStorage.getItem(AI_FONT_STORAGE_KEY),
+    storedAiColor = localStorage.getItem(AI_COLOR_STORAGE_KEY),
     storedIllustrationStyle = localStorage.getItem(ILLUSTRATION_STYLE_STORAGE_KEY),
     storedIllustrationBackground = localStorage.getItem(ILLUSTRATION_BACKGROUND_STORAGE_KEY),
     storedSnapshotLocation = localStorage.getItem("penecho-snapshot-location"),
@@ -3695,11 +3707,12 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     configuredAccessSession = String(window.PENECHO_CONFIG?.accessSessionToken || sessionStorage.getItem("penecho-access-session") || ""),
     serverAutoDelay = Number.isFinite(configuredAutoDelay) && configuredAutoDelay >= 0 ? configuredAutoDelay : DEFAULT_AUTO_DELAY,
     initialAutoDelay = Number.isFinite(storedAutoDelay) && storedAutoDelay >= 0 && storedAutoDelay <= 10000 ? storedAutoDelay : Math.min(10000, serverAutoDelay),
-    initialAutoEnabled = storedAutoEnabled === "true",
+    initialAutoEnabled = storedAutoEnabled !== "false",
     initialSummonEnabled = storedSummonEnabled === null ? true : storedSummonEnabled === "true",
     initialCanvasHintsEnabled = storedCanvasHintsEnabled !== "false",
     initialWidgetShadowEnabled = storedWidgetShadowEnabled === "true",
     initialAiFont = normalizeAiFont(storedAiFont),
+    initialAiColor = normalizeAiColor(storedAiColor) || AI_COLOR_DEFAULT,
     initialEraserMode = ["eraser", "area-eraser"].includes(storedEraserMode) ? storedEraserMode : "eraser",
     // The public viewer shares the Cloud origin (and therefore localStorage)
     // with editable Cloud Canvases. Never inherit their last-selected Cloud
@@ -3819,7 +3832,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       illustrationStyle: PenEchoIllustrationStyle.normalize(storedIllustrationStyle),
       illustrationBackground: PenEchoIllustrationStyle.normalizeBackground(storedIllustrationBackground),
       inkColor: "#1f2937",
-      aiColor: "#2563eb",
+      aiColor: initialAiColor,
       drawing: null,
       pointers: new Map(),
       touches: new Map(),
@@ -4101,7 +4114,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function syncCanvasHintVisibility(restart = false) {
     if (!canvasHint) return;
     const blocked = canvasHintNativePopoverOpen || Boolean(document.querySelector(
-      "#eraserToolMenu:not([hidden]), #inkColorPopover:not([hidden]), #aiColorPopover:not([hidden]), " +
+      "#eraserToolMenu:not([hidden]), #inkColorPopover:not([hidden]), " +
       "#autoDelayPopover:not([hidden]), #effortPopover:not([hidden]), " +
       '#smartSuggestLayer > .assist-bar:is([data-mode="tools"], [data-mode="tool"])'
     ));
@@ -5517,6 +5530,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     settingsWidgetShadowToggle.classList.toggle("on", state.widgetShadowEnabled);
     settingsWidgetShadowToggle.setAttribute("aria-checked", String(state.widgetShadowEnabled));
     document.querySelector("#aiFont").value = state.aiFont;
+    syncAiColorControls();
     const illustrationStyle = document.querySelector("#illustrationStyle");
     if (illustrationStyle) illustrationStyle.value = state.illustrationStyle;
     const illustrationBackground = document.querySelector("#illustrationBackground");
@@ -5545,15 +5559,22 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       if (!card) return;
       selectSettingsPage(card.dataset.settingsPageJump, { focus:true });
     });
+    const aiColor = document.getElementById("settingsAiColor");
+    aiColor?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-ai-color]");
+      if (button) setAiColor(button.dataset.aiColor);
+    });
+    document.getElementById("settingsAiColorCustom")?.addEventListener("change", (event) => setAiColor(event.target.value));
     window.addEventListener("storage", (event) => {
       if (!event.key) return;
       if (event.key === "penecho-summon-enabled") setSummonEnabled(event.newValue !== "false");
       else if (event.key === AI_FONT_STORAGE_KEY) setAiFont(event.newValue);
+      else if (event.key === AI_COLOR_STORAGE_KEY) setAiColor(event.newValue);
       else if (event.key === ILLUSTRATION_STYLE_STORAGE_KEY) setIllustrationStyle(event.newValue);
       else if (event.key === ILLUSTRATION_BACKGROUND_STORAGE_KEY) setIllustrationBackground(event.newValue);
       else if (event.key === "penecho-canvas-hints-enabled") setCanvasHintsEnabled(event.newValue !== "false");
       else if (event.key === "penecho-widget-shadow") setWidgetShadowEnabled(event.newValue === "true");
-      else if (event.key === "penecho-auto-ai") setAutoEnabled(event.newValue === "true", false);
+      else if (event.key === "penecho-auto-ai") setAutoEnabled(event.newValue !== "false", false);
       else if (event.key === "penecho-language") {
         const next = event.newValue === "zh" ? "zh" : "en";
         if (next !== state.language) { state.language = next; applyLanguage(); }
@@ -5579,28 +5600,36 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     setWheelZoom(on("penecho-wheel-zoom", false), false);
     const delayText = stored("penecho-auto-delay-ms"), delay = delayText === null ? NaN : Number(delayText);
     if (Number.isFinite(delay) && delay >= 0 && delay <= 10000 && delay !== state.autoDelayMs) { state.autoDelayMs = delay; updateAutoControl(); }
-    if (on("penecho-auto-ai", false) !== state.autoPreference) setAutoEnabled(!state.autoPreference);
+    if (on("penecho-auto-ai", true) !== state.autoPreference) setAutoEnabled(!state.autoPreference);
     if (on("penecho-summon-enabled", true) !== state.summonEnabled) setSummonEnabled(!state.summonEnabled);
     if ((stored("penecho-canvas-hints-enabled") !== "false") !== state.canvasHintsEnabled) setCanvasHintsEnabled(!state.canvasHintsEnabled);
     if (on("penecho-widget-shadow", false) !== state.widgetShadowEnabled) setWidgetShadowEnabled(!state.widgetShadowEnabled);
-    const font = stored(AI_FONT_STORAGE_KEY), style = stored(ILLUSTRATION_STYLE_STORAGE_KEY), background = stored(ILLUSTRATION_BACKGROUND_STORAGE_KEY);
+    const font = stored(AI_FONT_STORAGE_KEY), aiColor = normalizeAiColor(stored(AI_COLOR_STORAGE_KEY)), style = stored(ILLUSTRATION_STYLE_STORAGE_KEY), background = stored(ILLUSTRATION_BACKGROUND_STORAGE_KEY);
     if (normalizeAiFont(font) !== state.aiFont) setAiFont(font);
+    if (aiColor && aiColor !== state.aiColor) setAiColor(aiColor);
     if (PenEchoIllustrationStyle.normalize(style) !== state.illustrationStyle) setIllustrationStyle(style);
     if (PenEchoIllustrationStyle.normalizeBackground(background) !== state.illustrationBackground) setIllustrationBackground(background);
     const effort = normalizeToolbarReasoningEffort(stored("penecho-ai-effort"));
     if (effort && effort !== state.reasoningEffort) { state.reasoningEffort = effort; updateEffortControl(); }
-    if ((stored(SMART_SUGGEST_STORAGE_KEY) !== "false") !== smartSuggest.enabled) setSmartSuggestEnabled(!smartSuggest.enabled);
+    if ((stored(SMART_SUGGEST_STORAGE_KEY) === "true") !== smartSuggest.enabled) setSmartSuggestEnabled(!smartSuggest.enabled);
     const pen = penIntelStoredSettings();
     for (const name of ["gestures", "stepCheck"]) if ((pen[name] !== false) !== penIntelSetting(name)) setPenIntelSetting(name, pen[name] !== false);
     void mcpSyncWakeLock();
     mcpRenderSettings();
+    if (typeof keyboardShortcutLoadBindings === "function") {
+      keyboardShortcutBindings = keyboardShortcutLoadBindings();
+      keyboardShortcutRecordingId = "";
+      renderKeyboardShortcuts();
+    }
     // The model Canvas AI answers with, and the keys and sign-in it is picked from.
     renderConnectionLists();
     syncLocalConnectionSelection();
     canvasAgentConnectionDidChange();
+    window.PenEchoExamples?.refresh?.();
     void loadCanvasSettings();
   }
   window.PenEchoOpenSettingsPage = (page = "canvas") => {
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(page)) return;
     if (page === "canvas") selectSettingsPage("canvas");
     else if (page) settings.activePage = page;
     if (!openSettings()) selectSettingsPage(page);
@@ -5644,6 +5673,25 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     localStorage.setItem(AI_FONT_STORAGE_KEY, state.aiFont);
     document.querySelector("#aiFont").value = state.aiFont;
   }
+  function syncAiColorControls() {
+    const control = document.querySelector("#settingsAiColor");
+    if (!control) return;
+    control.querySelectorAll("[data-ai-color]").forEach((button) => {
+      const active = button.dataset.aiColor === state.aiColor;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-checked", String(active));
+    });
+    const custom = control.querySelector("[data-ai-color-custom]");
+    if (custom) custom.value = state.aiColor;
+  }
+  function setAiColor(value) {
+    const color = normalizeAiColor(value);
+    if (!color) return false;
+    state.aiColor = color;
+    try { localStorage.setItem(AI_COLOR_STORAGE_KEY, color); } catch {}
+    syncAiColorControls();
+    return true;
+  }
   // Selects the look of sketch illustrations (Canvas AI, Agent and Widget Refine).
   function setIllustrationStyle(value) {
     state.illustrationStyle = PenEchoIllustrationStyle.normalize(value);
@@ -5675,8 +5723,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function maybeStartOnboarding() {
     if (window.PENECHO_CONFIG?.runtime === "viewer" || settings.open) return false;
-    // PenEcho opened by itself may be on its way to a new Canvas in My Canvases (project-lines-bridge.js). That Canvas greets you; this page waits to know.
-    if (window.projectLinesAlone === true && projectLinesStayed !== true) { if (projectLinesStayed === null) void projectLinesStaying.then(stays => { if (stays) maybeStartOnboarding(); }); return false; }
     // Only the small first-use Canvas AI hint remains.
     maybeShowCanvasHint();
   }
@@ -5704,8 +5750,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function maybeShowCanvasHint() {
     const config = window.PENECHO_CONFIG || {};
     if (!canvasAiHint || !canvasHintDue() || config.runtime === "viewer" || config.browserDraftId || CANVAS_COMPANION_REQUESTED || state.viewMode) return false;
-    // Over PenEcho Lines' first page it waits until the Canvas itself is in front.
-    if (window.projectLinesWelcomeOpen) return false;
     canvasAiHint.hidden = false;
     placeCanvasHint();
     return !canvasAiHint.hidden;
@@ -5717,7 +5761,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   if (canvasAiHint) {
     document.querySelector("#canvasAiHintDone")?.addEventListener("click", doneCanvasHint);
     // The first stroke on the Canvas puts it away for good.
-    document.querySelector("#viewport")?.addEventListener("pointerdown", event => { if (!canvasAiHint.hidden && !event.target.closest?.("#projectLinesEntry, #canvasWelcomeExamples")) doneCanvasHint(); }, true);
+    document.querySelector("#viewport")?.addEventListener("pointerdown", event => { if (!canvasAiHint.hidden && !event.target.closest?.("#canvasWelcomeExamples")) doneCanvasHint(); }, true);
     window.addEventListener("resize", placeCanvasHint);
   }
   function autoDelayText() {
@@ -5726,14 +5770,28 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function updateAutoControl() {
     const button = document.querySelector("#auto"),
+      badge = document.querySelector("#autoDelayBadge"),
       range = document.querySelector("#autoDelayRange"),
       value = document.querySelector("#autoDelayValue"),
-      disabled = state.mode === "hand" && state.auto;
+      pausedInHand = state.mode === "hand" && state.auto;
     button.classList.toggle("active", state.auto);
     button.setAttribute("aria-pressed", String(state.auto));
-    button.disabled = disabled;
-    button.setAttribute("aria-disabled", String(disabled));
-    document.querySelector("#autoLabel").textContent = state.auto ? t("autoEnabled").replace("{delay}", autoDelayText()) : t("autoDisabled");
+    button.disabled = false;
+    button.setAttribute("aria-disabled", "false");
+    button.dataset.paused = pausedInHand ? "hand" : "false";
+    const autoLabel = document.querySelector("#autoLabel");
+    if (autoLabel) autoLabel.textContent = t(state.auto ? "aiModeAuto" : "aiModeManual");
+    if (badge) {
+      badge.hidden = !state.auto;
+      badge.disabled = false;
+      badge.setAttribute("aria-disabled", "false");
+      badge.textContent = state.auto ? t("aiModeAutoDelay").replace("{delay}", autoDelayText()) : "";
+    }
+    const autoTitle = pausedInHand
+      ? `${t("autoEnabled").replace("{delay}", autoDelayText())} · ${t("handAutoAIManual")}`
+      : t(state.auto ? "autoEnabled" : "autoAI").replace("{delay}", autoDelayText());
+    button.setAttribute("title", autoTitle);
+    button.setAttribute("aria-label", autoTitle);
     range.value = String(state.autoDelayMs / 1000);
     value.textContent = `${autoDelayText()} s`;
     const delaySelect = document.querySelector("#settingsCanvasAutoDelay");
@@ -5780,7 +5838,6 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     positionToolbarPopover("#effortControl", "#effortPopover");
     positionToolbarPopover("#eraserToolControl", "#eraserToolMenu", { align:"center", gap:6 });
     positionToolbarPopover('[data-color-control="ink"]', "#inkColorPopover", { align:"center", gap:6 });
-    positionToolbarPopover('[data-color-control="ai"]', "#aiColorPopover", { align:"center", gap:6 });
   }
   function updateEffortControl() {
     state.reasoningEffort = normalizeToolbarReasoningEffort(state.reasoningEffort) || "config";
@@ -5810,6 +5867,15 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     button.setAttribute("title", titleText);
     button.setAttribute("aria-expanded", String(!document.querySelector("#effortPopover").hidden));
     control.dataset.effort = state.reasoningEffort === "config" && defaultEffort ? defaultEffort : state.reasoningEffort;
+    const bars = document.querySelector("#effortBars");
+    if (bars) {
+      const effective = control.dataset.effort || "medium";
+      bars.dataset.level = effective === "none"
+        ? "none"
+        : ["high", "xhigh", "max"].includes(effective)
+          ? "high"
+          : ["minimal", "low"].includes(effective) ? "low" : "medium";
+    }
     if (customInput && document.activeElement !== customInput) customInput.value = levelKey ? "" : state.reasoningEffort;
     document.querySelectorAll("#effortOptions .effort-option").forEach((option) => {
       const optionKey = { config:"effortConfigured", none:"effortNone", minimal:"effortMinimal", low:"effortLow", medium:"effortMedium", high:"effortHigh", xhigh:"effortXhigh", max:"effortMaximum" }[option.dataset.effort] || "effortConfigured";
@@ -5826,6 +5892,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     state.autoPopoverTimer = 0;
     document.querySelector("#autoDelayPopover").hidden = true;
     document.querySelector("#auto").setAttribute("aria-expanded", "false");
+    document.querySelector("#autoDelayBadge")?.setAttribute("aria-expanded", "false");
   }
   function keepAutoDelayControlOpen() {
     clearTimeout(state.autoPopoverTimer);
@@ -5834,6 +5901,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   function showAutoDelayControl() {
     document.querySelector("#autoDelayPopover").hidden = false;
     document.querySelector("#auto").setAttribute("aria-expanded", "true");
+    document.querySelector("#autoDelayBadge")?.setAttribute("aria-expanded", "true");
     positionToolbarPopover("#autoControl", "#autoDelayPopover");
     requestAnimationFrame(positionOpenToolbarPopovers);
     keepAutoDelayControlOpen();
@@ -6960,6 +7028,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     return true;
   }
   function invokeAIAction(action, options = null) {
+    if (action === "auto" && !options?.fromSuggestBar && state.selection?.phase !== "active"
+      && typeof exampleCanvasesRunCurrent === "function" && exampleCanvasesRunCurrent()) {
+      return;
+    }
     cancelWidgetRefinement("manual-action");
     clearTimeout(state.timer);
     state.timer = 0;
@@ -8330,6 +8402,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     if (edit) recordWidgetsBefore();
     return true;
   }
+  function raiseHandWidgetFromPress(widget) {
+    if (!widget || state.viewMode || state.mode !== "hand" || state.spacePan) return false;
+    return commitWidgetToolbarFront(widget);
+  }
   function capturableWidgets(region = null) {
     const widgets = visibleWidgets(region),
       pending = state.pendingWidget;
@@ -8817,12 +8893,75 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     }
     widget.styleRule = null;
   }
-  function updateWidgetRenderVisibility(widget, screenX, screenY) {
+  const RESPONSIVE_DIAGRAM_MARKER = /data-penecho-(?:architecture|sequence|workflow)\b/;
+  let lastCompanionDiagramFit = { widgetId:null, active:false, width:0, height:0 };
+  function isResponsiveDiagramWidget(widget) {
+    return Boolean(widget && typeof widget.html === "string" && RESPONSIVE_DIAGRAM_MARKER.test(widget.html));
+  }
+  function soleResponsiveDiagramWidget() {
+    if (tiles.size || state.images.length || state.textBoxes.length || state.animations.length || state.preservedSnapshotAnimations.length) return null;
+    const widgets = visibleWidgets();
+    if (widgets.length !== 1) return null;
+    return isResponsiveDiagramWidget(widgets[0]) ? widgets[0] : null;
+  }
+  function companionResponsiveDiagramFrame(widget, metrics = null) {
+    if (!widget || widget.maximized === true || widget.snapshotCaptureActive === true) return null;
+    if (typeof canvasCompanionMinimal !== "function" || !canvasCompanionMinimal()) return null;
+    if (soleResponsiveDiagramWidget() !== widget) return null;
+    const rect = metrics || canvasViewportMetrics();
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
+    const inset = Math.max(8, Math.min(16, Math.round(rect.width * .03)));
+    const availableW = Math.floor(rect.width - inset * 2);
+    if (availableW >= widget.contentW - 1) return null;
+    return {
+      w: Math.max(240, availableW),
+      h: Math.max(260, Math.floor(rect.height - inset * 2)),
+      inset,
+    };
+  }
+  function syncCompanionDiagramViewport(metrics = null) {
+    if (state.drawing || state.navigationLocked || viewerAutoFitWidgetId || viewerAutoFitCanvas) return false;
+    const rect = metrics || canvasViewportMetrics();
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return false;
+    const minimal = typeof canvasCompanionMinimal === "function" && canvasCompanionMinimal();
+    const soleDiagram = minimal ? soleResponsiveDiagramWidget() : null;
+    const frame = soleDiagram ? companionResponsiveDiagramFrame(soleDiagram, rect) : null;
+    if (frame) {
+      const changed = lastCompanionDiagramFit.widgetId !== soleDiagram.id
+        || !lastCompanionDiagramFit.active
+        || Math.abs(lastCompanionDiagramFit.width - rect.width) >= 1
+        || Math.abs(lastCompanionDiagramFit.height - rect.height) >= 1;
+      if (changed) {
+        state.scale = 1;
+        state.panX = frame.inset - soleDiagram.x;
+        state.panY = frame.inset - soleDiagram.y;
+        lastCompanionDiagramFit = { widgetId:soleDiagram.id, active:true, width:rect.width, height:rect.height };
+        return true;
+      }
+      return false;
+    }
+    if (lastCompanionDiagramFit.active) {
+      const target = soleResponsiveDiagramWidget();
+      lastCompanionDiagramFit = { widgetId:target?.id || null, active:false, width:rect.width, height:rect.height };
+      if (target) {
+        const padding = Math.max(12, Math.min(48, Math.round(Math.min(rect.width, rect.height) * .04)));
+        const box = widgetBox(target);
+        state.scale = Math.max(.03, Math.min(1, (rect.width - padding * 2) / Math.max(1, box.w), (rect.height - padding * 2) / Math.max(1, box.h)));
+        state.panX = (rect.width - box.w * state.scale) / 2 - box.x * state.scale;
+        state.panY = (rect.height - box.h * state.scale) / 2 - box.y * state.scale;
+        return true;
+      }
+    } else if (!soleDiagram) {
+      lastCompanionDiagramFit = { widgetId:null, active:false, width:rect.width, height:rect.height };
+    }
+    return false;
+  }
+  function updateWidgetRenderVisibility(widget, screenX, screenY, renderedW = widget.w * state.scale, renderedH = widget.h * state.scale) {
     if (!widget.shell) return;
     const viewportWidth = view.clientWidth,
       viewportHeight = view.clientHeight,
-      displayWidth = widget.w * state.scale,
-      displayHeight = widget.h * state.scale,
+      displayWidth = renderedW,
+      displayHeight = renderedH,
       dragging = state.widgetGesture?.widget === widget,
       intersectsViewport = viewportWidth <= 0 || viewportHeight <= 0
         || (screenX < viewportWidth && screenY < viewportHeight && screenX + displayWidth > 0 && screenY + displayHeight > 0),
@@ -8848,18 +8987,20 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function positionWidget(widget) {
     if (!widget.shell) return;
-    // Entry and read-only Live Clay presentation resize the existing iframe without rewriting Canvas geometry.
+    // Entry, read-only Live Clay, and narrow companion semantic diagrams resize
+    // the existing iframe without rewriting persisted Canvas geometry.
     const liveClayEntry = document.body.classList.contains("playground-entry") && widget.sourceFormat === "penecho-liveclay+json" && state.interactingWidgetId === widget.id,
       liveClayViewer = window.PENECHO_CONFIG?.runtime === "viewer" && widget.sourceFormat === "penecho-liveclay+json",
       entryMetrics = liveClayEntry ? canvasViewportMetrics() : null,
-      displayW = entryMetrics ? Math.max(1, entryMetrics.width - 24) : liveClayViewer ? Math.max(1, widget.w * state.scale) : widget.contentW,
-      displayH = entryMetrics ? Math.max(160, entryMetrics.height - 64 - (playground.open ? Math.min(300, entryMetrics.height * .4) : 64)) : liveClayViewer ? Math.max(1, widget.h * state.scale) : widget.contentH;
+      companionDiagram = !liveClayEntry && !liveClayViewer ? companionResponsiveDiagramFrame(widget) : null,
+      displayW = entryMetrics ? Math.max(1, entryMetrics.width - 24) : liveClayViewer ? Math.max(1, widget.w * state.scale) : companionDiagram ? companionDiagram.w : widget.contentW,
+      displayH = entryMetrics ? Math.max(160, entryMetrics.height - 64 - (playground.open ? Math.min(300, entryMetrics.height * .4) : 64)) : liveClayViewer ? Math.max(1, widget.h * state.scale) : companionDiagram ? companionDiagram.h : widget.contentH;
     const localX = entryMetrics ? 12 - state.panX : widget.x * state.scale,
       localY = entryMetrics ? 64 - state.panY : widget.y * state.scale,
       screenX = state.panX + localX,
       screenY = state.panY + localY,
-      scaleX = entryMetrics || liveClayViewer ? 1 : state.scale * widget.w / widget.contentW,
-      scaleY = entryMetrics || liveClayViewer ? 1 : state.scale * widget.h / widget.contentH,
+      scaleX = entryMetrics || liveClayViewer ? 1 : companionDiagram ? state.scale : state.scale * widget.w / widget.contentW,
+      scaleY = entryMetrics || liveClayViewer ? 1 : companionDiagram ? state.scale : state.scale * widget.h / widget.contentH,
       declaration = widget.styleRule?.style;
     if (!declaration) return;
     const sizeKey = `${displayW}x${displayH}`;
@@ -8867,8 +9008,8 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       widget.styleSizeKey = sizeKey;
       declaration.width = `${displayW}px`;
       declaration.height = `${displayH}px`;
-      declaration.setProperty("--widget-natural-width", `${widget.contentW}px`);
-      declaration.setProperty("--widget-natural-height", `${widget.contentH}px`);
+      declaration.setProperty("--widget-natural-width", `${displayW}px`);
+      declaration.setProperty("--widget-natural-height", `${displayH}px`);
     }
     const transformKey = `${localX}:${localY}:${scaleX}:${scaleY}`;
     if (widget.styleTransformKey !== transformKey) {
@@ -8879,7 +9020,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       declaration.setProperty?.("--widget-resize-corner-x", `${36 / scaleX}px`);
       declaration.setProperty?.("--widget-resize-corner-y", `${36 / scaleY}px`);
     }
-    updateWidgetRenderVisibility(widget, screenX, screenY);
+    updateWidgetRenderVisibility(widget, screenX, screenY, displayW * scaleX, displayH * scaleY);
     sendWidgetHostState(widget, scaleX, scaleY);
   }
   function positionWidgets() {
@@ -8917,7 +9058,12 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     for(const widget of new Set(widgets))if(widget.hostReady&&widget.frame?.contentWindow)widget.frame.contentWindow.postMessage({type:"penecho-widget-language",language:language==="zh"?"zh":"en"},widget.hostOrigin||location.origin);
   }
   window.addEventListener("penecho:languagechange",event=>syncWidgetHostLanguages(event.detail?.language));
-  function sendWidgetHostState(widget, scaleX = state.scale * widget.w / widget.contentW, scaleY = state.scale * widget.h / widget.contentH, force = false) {
+  function sendWidgetHostState(widget, scaleX, scaleY, force = false) {
+    if (scaleX === undefined || scaleY === undefined) {
+      const companionDiagram = companionResponsiveDiagramFrame(widget);
+      scaleX = companionDiagram ? state.scale : state.scale * widget.w / widget.contentW;
+      scaleY = companionDiagram ? state.scale : state.scale * widget.h / widget.contentH;
+    }
     // Presentation uses its page scale independently of Canvas zoom.
     if (widget.maximized) scaleX = scaleY = widgetPresentationScale(widget);
     const interactive = canvasWidgetInteractive(widget),
@@ -9208,6 +9354,10 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     if (message.type === "penecho-widget-capture-ready") {
       if (widget.autoContentHeight) widget.autoContentHeight.documentReady = true;
       requestWidgetAutomaticContentFit(widget);
+      return;
+    }
+    if (message.type === "penecho-widget-press") {
+      raiseHandWidgetFromPress(widget);
       return;
     }
     if (validWidgetHostActivate(message)) {
@@ -10711,11 +10861,13 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       state.panY = (r.height - SIZE * state.scale) / 2;
       state.viewInitialized = true;
     }
+    if (!viewerBounds && r.width > 0 && r.height > 0) syncCompanionDiagramViewport(r);
     if (liveInkResized && state.drawing) renderLiveInkDrawing(state.drawing);
     else scheduleLiveInkLayerWarmup();
     updateCoordinates();
     requestRender();
   }
+  window.addEventListener("penecho:companion-view", () => fit());
   function fitViewerCanvas() {
     if (window.PENECHO_CONFIG?.runtime !== "viewer") return false;
     viewerAutoFitWidgetId = null;
@@ -11899,6 +12051,9 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     if (["select", "hand", "pen"].includes(state.mode) && !widget.pending && options.objectToolbarKey) items.push({
       key:`widget:${widget.id}:interact`, kind:"interact", label:t("widgetInteract"),
       baseWidth:widgetAssistChipWidth(t("widgetInteractShort")), iconOnly:false, activate:() => { enterWidgetInteraction(widget); },
+    }, {
+      key:`widget:${widget.id}:maximize`, kind:"maximize", label:t("widgetMaximize"),
+      baseWidth:28, iconOnly:true, activate:() => { enterWidgetInteraction(widget, { maximized:true }); },
     });
     if (options.copy && copyLabel) items.push({
       key:`widget:${widget.id}:tool-copy`,
@@ -11988,7 +12143,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     if (options.objectToolbarKey && !widget.pending) {
       if (typeof noteCardWidget === "function" && noteCardWidget(widget)) items.push(...noteCardToolbarItems(widget));
       items.push({key:`widget:${widget.id}:delete`, kind:"delete", label:t("widgetDelete"), baseWidth:28, iconOnly:true, activate:() => deleteWidget(widget)});
-      const order = ["interact", "suggest", "refine", "notecategory", "notebookmark", "notelibrary", "favorite", "copy", "echo", "share", "download", "pptx", "downloadpdf", "delete"];
+      const order = ["interact", "suggest", "refine", "notecategory", "notebookmark", "notelibrary", "favorite", "maximize", "copy", "echo", "share", "download", "pptx", "downloadpdf", "delete"];
       items.sort((a,b) => order.indexOf(a.kind)-order.indexOf(b.kind));
     }
     if (!items.length) return;
@@ -12789,7 +12944,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       maximize.type = "button";
       maximize.title = t("widgetMaximize");
       maximize.setAttribute("aria-label", t("widgetMaximize"));
-      maximize.innerHTML = OBJECT_CHROME_ICONS.interact;
+      maximize.innerHTML = OBJECT_CHROME_ICONS.maximize;
       maximize.addEventListener("click", () => {
         const current = state.widgets.find(item => item.id === state.interactingWidgetId);
         if (current) switchWidgetPresentation(current, true);
@@ -16127,7 +16282,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   function resetCanvasDefaultMode() {
     const hasContent = tiles.size || state.images.length || state.textBoxes.length || state.preservedSnapshotAnimations.length || (pluginEnabled("animation") && state.animations.length) || visibleWidgets().length;
-    setCanvasMode(hasContent || (typeof window !== "undefined" && Boolean(window.projectLinesWelcomeOpen)) ? "hand" : "pen", {
+    setCanvasMode(hasContent ? "hand" : "pen", {
       preserveSelection:true,
       skipDraftFinalize:true,
       preserveWidgetRefinement:true,
@@ -16188,9 +16343,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     setStatusKey("newCanvasReady");
   }
   function openNewCanvasDialog() {
-    const open = () => requestCanvasTransition({ type:"new" });
-    // A new Canvas opens on the Canvas's own welcome, not on PenEcho Lines.
-    return window.projectLinesNewCanvas ? window.projectLinesNewCanvas(open) : open();
+    return requestCanvasTransition({ type:"new" });
   }
   async function completeNewCanvas(saveMode) {
     const name = document.querySelector("#newSnapshotName").value;
@@ -16225,7 +16378,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   }
   async function performCanvasTransition(transition) {
     if (transition?.type === "close") {
-      const closed=await canvasDocumentsClose(transition.documentId,transition.sourceDocumentId);
+      const closed=await canvasDocumentsClose(transition.documentId,transition.sourceDocumentId,{allowInactive:transition.allowInactive===true});
       if(closed)await transition.onComplete?.();
       return closed;
     }
@@ -16241,7 +16394,11 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     }
     // New and Load park the current document in the workspace. Only closing
     // removes that document and needs a save/discard decision.
-    if (transition?.type !== "close" || !canvasHasUnsavedChanges()) return performCanvasTransition(transition);
+    const inactiveClose = transition?.type === "close" && transition.allowInactive === true && typeof canvasDocuments !== "undefined" && transition.documentId !== canvasDocuments.activeId;
+    const unsaved = inactiveClose
+      ? (typeof canvasDocumentHasUnsavedChanges === "function" ? canvasDocumentHasUnsavedChanges(canvasDocuments.records.get(transition.documentId)) : false)
+      : canvasHasUnsavedChanges();
+    if (transition?.type !== "close" || !unsaved) return performCanvasTransition(transition);
     pendingCanvasTransition = transition;
     const dialog = document.querySelector("#newCanvasDialog");
     document.querySelector("#newSnapshotName").value = transition?.type === "close" ? currentCanvasDisplayName() || "" : "";
@@ -18931,11 +19088,19 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     supersedeActiveAI(reason);
     requestAI("auto");
   }
+  // A dot or a tiny tick is not something to answer: Auto AI waits for more ink (Run AI still sends it). A dot's box is
+  // about the pen's width plus 4, so anything under twice the width plus 6 is no longer than the pen is wide.
+  function autoInkTooSmall() {
+    const box = state.dirty;
+    if (!box || state.latestTypedInput || state.textEditors?.size || state.dirtyImageIds?.size || state.dirtyTextBoxIds?.size) return false;
+    return Math.max(Number(box.w) || 0, Number(box.h) || 0) < Math.max(14, (Number(state.pen) || 4) * 2 + 6);
+  }
   function schedule(delay = state.autoDelayMs) {
     clearTimeout(state.timer);
     state.timer = 0;
     if (canvasAgentSuppressesAutomaticAI()) return;
     if (state.mode === "hand" || !state.auto || !state.dirty || !state.autoEligible) return;
+    if (autoInkTooSmall()) return;
     if (activeWidgetRefinement() || state.widgetRefineConfirmation) return;
     if (currentWidgetRefineCandidate()) {
       if (state.statusKey !== "widgetRefinePending") setStatusKey("widgetRefinePending");
@@ -23860,6 +24025,71 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
   canvasAgentCanvasDidChange();
   // Bounded MCP content preparation. Native text/image records share Canvas history and capture.
   // Authoring pixels remain raster pixels; only the placed frame enters world space.
+  var MCP_LABEL_MAX=18,MCP_LABEL_SHARED_MIN=14,MCP_LABEL_MIN=11,MCP_LABEL_LEADING=1.4,MCP_ARROW_LABEL_SIZE=14;
+  var MCP_LABEL_WIDE=/[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u;
+  var MCP_LABEL_WORDS=new RegExp(`\\s+|${MCP_LABEL_WIDE.source}|(?:(?!${MCP_LABEL_WIDE.source})\\S)+`,'gu');
+  var mcpLabelContext=null;
+  // Same measurement as the raster: shape labels wrap, shrink to 11px and only then fail.
+  function mcpTextWidth(text,size) {
+    if(mcpLabelContext===null){
+      try{mcpLabelContext=offscreen(8,8).getContext('2d')||false;}catch{mcpLabelContext=false;}
+    }
+    if(!mcpLabelContext||typeof mcpLabelContext.measureText!=='function'){
+      let width=0;for(const ch of String(text))width+=MCP_LABEL_WIDE.test(ch)?size:size*.55;return width;
+    }
+    mcpLabelContext.font=`${size}px system-ui, sans-serif`;
+    return mcpLabelContext.measureText(String(text)).width;
+  }
+  function mcpWidestWord(text,size) {
+    let widest=0;
+    for(const word of String(text).match(/[^\s\u2e80-\u9fff\uac00-\ud7a3\uf900-\ufaff\uff00-\uffef]+/gu)||[])widest=Math.max(widest,mcpTextWidth(word,size));
+    return widest;
+  }
+  function mcpLabelLines(text,size,maxWidth) {
+    const lines=[];
+    for(const paragraph of String(text).replace(/\r/g,'').split('\n')){
+      let line='';
+      for(const part of paragraph.match(MCP_LABEL_WORDS)||[]){
+        if(mcpTextWidth(line+part,size)<=maxWidth){line+=part;continue;}
+        if(/^\s+$/.test(part)){lines.push(line.trimEnd());line='';continue;}
+        if(line.trim())lines.push(line.trimEnd());
+        line='';
+        for(const ch of part){
+          if(line&&mcpTextWidth(line+ch,size)>maxWidth){lines.push(line);line='';}
+          line+=ch;
+        }
+      }
+      lines.push(line.trimEnd());
+    }
+    return lines;
+  }
+  function mcpLabelFit(text,width,height,max=MCP_LABEL_MAX) {
+    for(let size=Math.min(max,64);size>=MCP_LABEL_MIN;size--){
+      if(mcpWidestWord(text,size)>width)continue;
+      if(mcpLabelLines(text,size,width).length*size*MCP_LABEL_LEADING<=height)return size;
+    }
+    return null;
+  }
+  function mcpShapeLabelArea(item,box) {
+    // The raster draws shapes 8px inside their frame (mcpPrimitiveRaster's pad).
+    return item.type==='ellipse'
+      ? {w:Math.max(16,(box.w-16)*.7),h:Math.max(12,(box.h-16)*.7)}
+      : {w:Math.max(16,box.w-32),h:Math.max(12,box.h-24)};
+  }
+  // Where a ray from o along d leaves a rectangle or ellipse, pushed out by gap.
+  function mcpRayExit(box,round,o,d,gap) {
+    const length=Math.hypot(d.x,d.y)||1,cx=box.x+box.w/2,cy=box.y+box.h/2,rx=box.w/2,ry=box.h/2;
+    let t;
+    if(round){
+      const ux=(o.x-cx)/rx,uy=(o.y-cy)/ry,vx=d.x/rx,vy=d.y/ry,a=vx*vx+vy*vy,b=2*(ux*vx+uy*vy),c=ux*ux+uy*uy-1;
+      t=(-b+Math.sqrt(Math.max(0,b*b-4*a*c)))/(2*a);
+    }else{
+      const tx=d.x>0?(cx+rx-o.x)/d.x:d.x<0?(cx-rx-o.x)/d.x:Infinity;
+      const ty=d.y>0?(cy+ry-o.y)/d.y:d.y<0?(cy-ry-o.y)/d.y:Infinity;
+      t=Math.min(tx,ty);
+    }
+    return {x:o.x+d.x*t+d.x/length*gap,y:o.y+d.y*t+d.y/length*gap};
+  }
   function mcpPrimitiveWorldBox(box, worldPerPixel, origin = {x:0,y:0}) {
     return {x:origin.x+box.x*worldPerPixel,y:origin.y+box.y*worldPerPixel,w:box.w*worldPerPixel,h:box.h*worldPerPixel};
   }
@@ -23875,23 +24105,66 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
           if(!hit)break;
           x=hit.x+hit.w+48;if(x+w>1000){x=24;y=Math.max(y+148,hit.y+hit.h+48);}
         }
+      }else if(item.type==='text'&&item.align){
+        if(item.align==='middle')x-=w/2;
+        else if(item.align==='end')x-=w;
       }
       const box={x,y,w,h},entry={...item,box};nodes.set(item.id,entry);result.push(entry);occupied.push(box);
     }
-    for(const item of items.filter(item=>['line','arrow','path'].includes(item.type))){
-      let points=item.points;
-      if(item.from){
-        const a=nodes.get(item.from)?.box,b=nodes.get(item.to)?.box;
+    // Labels without their own size share one size, so rows of boxes read evenly.
+    const labelled=[];
+    for(const entry of nodes.values()){
+      if(!entry.text||!['rect','ellipse'].includes(entry.type))continue;
+      const area=mcpShapeLabelArea(entry,entry.box),own=entry.fontSize??null,fit=mcpLabelFit(entry.text,area.w,area.h,own??MCP_LABEL_MAX);
+      if(fit===null)throw Error('Node label is too long. Increase its height or shorten the text.');
+      labelled.push({entry,area,own,fit});
+    }
+    const sharedFits=labelled.filter(label=>label.own===null&&label.fit>=MCP_LABEL_SHARED_MIN).map(label=>label.fit);
+    const shared=sharedFits.length?Math.min(...sharedFits):MCP_LABEL_SHARED_MIN;
+    for(const label of labelled){
+      const size=label.own===null?Math.min(shared,label.fit):label.fit;
+      label.entry.fontSize=size;
+      label.entry.label={size,lines:mcpLabelLines(label.entry.text,size,label.area.w)};
+    }
+    const groups=new Map(),connectors=items.filter(item=>['line','arrow','path'].includes(item.type));
+    for(const item of connectors){
+      if(item.from===undefined)continue;
+      const key=[item.from,item.to].sort().join('\u0000');
+      groups.set(key,[...(groups.get(key)||[]),item]);
+    }
+    for(const item of connectors){
+      let points=item.points,label=null,shift=0;
+      if(item.from!==undefined){
+        const a=nodes.get(item.from),b=nodes.get(item.to);
         if(!a||!b)throw Error('Connector endpoints must reference nodes in this drawing.');
-        const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2,dx=bx-ax,dy=by-ay;
+        const ax=a.box.x+a.box.w/2,ay=a.box.y+a.box.h/2,bx=b.box.x+b.box.w/2,by=b.box.y+b.box.h/2,dx=bx-ax,dy=by-ay;
         if(!dx&&!dy)throw Error('Connector endpoints overlap. Move the nodes apart.');
-        const edge=(box,dx,dy)=>{const scale=1/Math.max(Math.abs(dx)/(box.w/2),Math.abs(dy)/(box.h/2));return {x:box.x+box.w/2+dx*scale,y:box.y+box.h/2+dy*scale};};
-        points=[edge(a,dx,dy),edge(b,-dx,-dy)];
+        // Connectors between the same two shapes run side by side rather than on top of each other.
+        const group=groups.get([item.from,item.to].sort().join('\u0000')),length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
+        const sign=item.from<=item.to?1:-1,gap=4+(item.strokeWidth||2)/2;
+        shift=(group.indexOf(item)-(group.length-1)/2)*14*sign;
+        const drawn=box=>({x:box.x+8,y:box.y+8,w:Math.max(1,box.w-16),h:Math.max(1,box.h-16)});
+        points=[
+          mcpRayExit(drawn(a.box),a.type==='ellipse',{x:ax+nx*shift,y:ay+ny*shift},{x:dx,y:dy},gap),
+          mcpRayExit(drawn(b.box),b.type==='ellipse',{x:bx+nx*shift,y:by+ny*shift},{x:-dx,y:-dy},gap),
+        ];
       }
       if(!points||points.length<2)throw Error('A path needs at least two points.');
-      const left=Math.min(...points.map(p=>p.x))-20,top=Math.min(...points.map(p=>p.y))-20,
-        w=Math.max(80,Math.max(...points.map(p=>p.x))-left+20),h=Math.max(80,Math.max(...points.map(p=>p.y))-top+20);
-      result.push({...item,points,box:{x:left,y:top,w,h}});
+      if(item.text){
+        const size=item.fontSize||MCP_ARROW_LABEL_SIZE,lines=mcpLabelLines(item.text,size,Math.max(220,mcpWidestWord(item.text,size)));
+        const first=points[0],last=points.at(-1),dx=last.x-first.x,dy=last.y-first.y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
+        // Above a level connector, to the right of an upright one; clear by the label's half-extent.
+        // One of a side-by-side pair puts its label on its outer side, clear of the other.
+        const side=shift?Math.sign(shift):Math.abs(ny)>=Math.abs(nx)?(ny<0?1:-1):(nx>0?1:-1);
+        const halfW=Math.max(0,...lines.map(line=>mcpTextWidth(line,size)))/2,halfH=size*MCP_LABEL_LEADING*lines.length/2;
+        const offset=6+Math.abs(nx)*halfW+Math.abs(ny)*halfH;
+        label={size,lines,w:halfW*2,h:halfH*2,x:(first.x+last.x)/2+nx*offset*side,y:(first.y+last.y)/2+ny*offset*side};
+      }
+      let left=Math.min(...points.map(p=>p.x))-20,top=Math.min(...points.map(p=>p.y))-20,right=Math.max(...points.map(p=>p.x))+20,bottom=Math.max(...points.map(p=>p.y))+20;
+      if(label){left=Math.min(left,label.x-label.w/2-20);top=Math.min(top,label.y-label.h/2-20);right=Math.max(right,label.x+label.w/2+20);bottom=Math.max(bottom,label.y+label.h/2+20);}
+      const entry={...item,points,box:{x:left,y:top,w:Math.max(80,right-left),h:Math.max(80,bottom-top)}};
+      if(label){entry.fontSize=label.size;entry.connectorLabel=label;}
+      result.push(entry);
     }
     let bounds=null;
     for(const item of result)bounds=unionDirtyBounds(bounds,item.box);
@@ -23911,12 +24184,11 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       }
     }
     if(['rect','ellipse'].includes(item.type))q.fill();q.stroke();
-    if(item.text){
-      const font=item.fontSize||18,lineHeight=font*1.4,maxWidth=box.w-32,lines=[];let line='';
-      q.font=`${font}px system-ui, sans-serif`;q.fillStyle=item.color||state.inkColor||'#375b68';q.textAlign='center';q.textBaseline='middle';
-      for(const char of item.text){if(char==='\n'||(line&&q.measureText(line+char).width>maxWidth)){lines.push(line);line=char==='\n'?'':char;}else line+=char;}lines.push(line);
-      if(lines.length*lineHeight>box.h-24)throw Error('Node label is too long. Increase its height or shorten the text.');
-      lines.forEach((text,index)=>q.fillText(text,box.w/2,box.h/2+(index-(lines.length-1)/2)*lineHeight));
+    const label=item.connectorLabel||item.label;
+    if(label&&label.lines.length){
+      const x=item.connectorLabel?label.x-box.x:box.w/2,y=item.connectorLabel?label.y-box.y:box.h/2;
+      q.font=`${label.size}px system-ui, sans-serif`;q.fillStyle=item.color||state.inkColor||'#375b68';q.textAlign='center';q.textBaseline='middle';
+      label.lines.forEach((text,index)=>q.fillText(text,x,y+(index-(label.lines.length-1)/2)*label.size*MCP_LABEL_LEADING));
     }
     return canvas;
   }
@@ -23959,6 +24231,8 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
           if((item.type==='text')!==(object.kind==='text'))throw Error('Changing a text object into a shape requires a new element id.');
           item.x=(object.item.x-previous.origin.x)/worldPerPixel;item.y=(object.item.y-previous.origin.y)/worldPerPixel;
           item.width=object.item.w/worldPerPixel;item.height=object.item.h/worldPerPixel;
+          // The stored frame is already the aligned left edge; aligning again would drift it.
+          if(item.type==='text')item.align='start';
         }
         items.push(item);
       }
@@ -23966,7 +24240,7 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
       for(const item of scene.items){
         if(item.type==='text')prepared.push({id:item.id,kind:'text',record:item.record,box:item.box,source:item.source});
         else {
-          const renderKey=JSON.stringify({type:item.type,text:item.text,font:item.fontSize,color:item.color||state.inkColor,fill:item.fill,stroke:item.strokeWidth,w:item.box.w,h:item.box.h,points:item.points?.map(p=>({x:p.x-item.box.x,y:p.y-item.box.y}))}),former=old.get(item.id),object=former&&canvasAgentObject(former.objectId),reuse=former?.renderKey===renderKey&&object?.kind==='image';
+          const renderKey=JSON.stringify({type:item.type,text:item.text,font:item.fontSize,color:item.color||state.inkColor,fill:item.fill,stroke:item.strokeWidth,w:item.box.w,h:item.box.h,points:item.points?.map(p=>({x:p.x-item.box.x,y:p.y-item.box.y})),label:item.label?.lines,connectorLabel:item.connectorLabel?{size:item.connectorLabel.size,lines:item.connectorLabel.lines,x:item.connectorLabel.x,y:item.connectorLabel.y}:undefined}),former=old.get(item.id),object=former&&canvasAgentObject(former.objectId),reuse=former?.renderKey===renderKey&&object?.kind==='image';
           const image=reuse?object.item.image:mcpPrimitiveRaster(item),blob=reuse?object.item.blob:await canvasBlob(image,undefined,undefined,execution);
           canvasAgentAssertToolExecution(execution);
           prepared.push({id:item.id,kind:'image',image,blob,box:item.box,preserveFrame:!item.from,renderKey});
@@ -24841,13 +25115,14 @@ User writes “我需要根据地点, 显示空气质量”, names a place, and 
     button.setAttribute("data-state",ui.key);
     const headerPill=mcpEl("headerMcpPill");
     if(headerPill){
-      const showPill=Boolean(mcpRuntime.wanted||connected||opening||(ui.key!=="off"&&ui.key!=="signin")||(typeof companionCanvasesEnabled==="function"&&companionCanvasesEnabled()&&typeof canvasCompanionMinimal==="function"&&canvasCompanionMinimal()));
+      const isDraft=Boolean(document.body?.classList?.contains("project-lines-draft"));
+      const showPill=Boolean((mcpLocal()&&!isDraft)||(typeof companionCanvasesEnabled==="function"&&companionCanvasesEnabled()&&typeof canvasCompanionMinimal==="function"&&canvasCompanionMinimal()));
       headerPill.hidden=!showPill;
       headerPill.setAttribute("data-state",ui.key);
       headerPill.setAttribute("aria-pressed",String(mcpRuntime.wanted||connected||opening));
       headerPill.setAttribute("aria-busy",String(opening));
       headerPill.disabled=Boolean(mcpRuntime.toolbarChecking);
-      headerPill.title=mcpUiText("MCP connection details","MCP 连接详情");
+      headerPill.title=ui.key==="off"?mcpUiText("Turn on MCP so AI tools can draw here","开启 MCP，让 AI 工具在此画布作画"):mcpUiText("MCP connection details","MCP 连接详情");
       headerPill.setAttribute("aria-label",`MCP · ${ui.label}`);
       const hName=mcpEl("headerMcpName"),hState=mcpEl("headerMcpState");
       if(hName)hName.textContent=ui.key==="updating"?mcpRuntime.activeMutation:"MCP";
@@ -25248,7 +25523,10 @@ Install a small PenEcho bootstrap skill in this Agent's supported local skill fo
   };
   addEventListener("penecho:open-cloud-mcp",()=>{if(!mcpRuntime.wanted)mcpConnect();});
   addEventListener("penecho:close-mcp",()=>mcpCancelReconnect());
-  addEventListener("penecho:show-mcp-settings",()=>{openSettings();selectSettingsPage("mcp");window.PenEchoMcpSettings?.select("cloud");});
+  addEventListener("penecho:show-mcp-settings",()=>{
+    if(typeof window.PenEchoOpenAppSettings==="function"){window.PenEchoOpenAppSettings();return;}
+    openSettings();selectSettingsPage("mcp");window.PenEchoMcpSettings?.select("cloud");
+  });
   addEventListener("pointerdown",event=>{
     if([mcpEl("mcpToolbarToggle"),mcpEl("headerMcpPill"),mcpEl("companionRailMcp")].some(control=>control?.contains(event.target)))mcpStatusOpenAtPointerDown=!!mcpEl("mcpStatusPopover")?.matches(":popover-open");
   },true);
@@ -25268,7 +25546,7 @@ Install a small PenEcho bootstrap skill in this Agent's supported local skill fo
   });
   for(const id of ["mcpStatusConnect","mcpStatusSettings"])mcpEl(id)?.addEventListener("click",()=>{
     mcpEl("mcpStatusPopover").hidePopover();
-    if(id==="mcpStatusSettings"&&typeof window.PenEchoOpenAppSettings==="function"){window.PenEchoOpenAppSettings();return;}
+    if(typeof window.PenEchoOpenAppSettings==="function"){window.PenEchoOpenAppSettings();return;}
     openSettings();selectSettingsPage("mcp");if(id==="mcpStatusConnect")mcpEl("mcpManual")?.setAttribute("open","");
   });
   mcpEl("mcpStatusFollow")?.addEventListener("click",()=>{mcpEl("studioMcpFollowLatest")?.click();mcpRenderStatusPopover();});
@@ -26777,6 +27055,7 @@ var canvasDocumentIdentity = (() => {
     else if(view?.region&&[view.region.x,view.region.y,view.region.w,view.region.h].every(Number.isFinite)&&view.region.w>0&&view.region.h>0)canvasAgentFrameRegion(view.region,0);
     else if(view){state.scale=Math.max(.03,Math.min(2,Number(view.scale)||1));state.panX=Number(view.panX)||0;state.panY=Number(view.panY)||0;updateCoordinates();}
     setCanvasNavigationLocked(view?.navigationLocked===true);
+    if(typeof syncCompanionDiagramViewport==="function"&&syncCompanionDiagramViewport())updateCoordinates();
   }
   async function canvasDocumentsAdopt(item,location,isCurrent=()=>true) {
     const previous=canvasDocuments.records.get(canvasDocuments.activeId);
@@ -27347,7 +27626,7 @@ var canvasDocumentIdentity = (() => {
         let value={...input};const former=old.get(input.id),object=former&&canvasDocumentsObject(doc,former.objectId);
         if(object&&(input.type==="text")!==(object.kind==="text"))throw canvasDocumentsError("KIND_MISMATCH","Keep each element's type or use a new element ID.");
         if(input.type==="text") {const record=await renderedTextBoxRecord({text:input.text,x:0,y:0,fontSize:input.fontSize||20,maxWidth:input.width||260,fontFamily:state.aiFont,color:input.color||state.inkColor});if(!record)throw canvasDocumentsError("INVALID_TEXT","The text could not be rendered.");value={...value,width:record.w,height:record.h,record};}
-        if(object&&!["line","arrow","path"].includes(input.type)){value.x=(object.item.x-previous.origin.x)/worldPerPixel;value.y=(object.item.y-previous.origin.y)/worldPerPixel;value.width=object.item.w/worldPerPixel;value.height=object.item.h/worldPerPixel;}
+        if(object&&!["line","arrow","path"].includes(input.type)){value.x=(object.item.x-previous.origin.x)/worldPerPixel;value.y=(object.item.y-previous.origin.y)/worldPerPixel;value.width=object.item.w/worldPerPixel;value.height=object.item.h/worldPerPixel;if(input.type==="text")value.align="start";}
         inputs.push(value);
       }
       scene=mcpPrimitiveLayout(inputs);
@@ -27692,14 +27971,24 @@ var canvasDocumentIdentity = (() => {
     canvasDocuments.error=null;canvasDocuments.retry=null;
     void work().catch(error=>canvasDocumentsReport(error,work));
   }
-  async function canvasDocumentsClose(id,sourceDocumentId=null) {
+  function canvasDocumentHasUnsavedChanges(doc) {
+    if(!doc)return false;
+    if(canvasDocumentsIsActive(doc))return typeof canvasHasUnsavedChanges==="function"?canvasHasUnsavedChanges():false;
+    if(doc.revision===doc.savedRevision)return false;
+    const item=doc.stored?.item,hasContent=Boolean(doc.stored?.tileEntries?.length||item?.images?.length||item?.textBoxes?.length||item?.animations?.length||item?.widgets?.length);
+    return Boolean(doc.locator?.id||item?.id||hasContent);
+  }
+  async function canvasDocumentsClose(id,sourceDocumentId=null,options={}) {
     const doc=canvasDocuments.records.get(id);
     if(!doc)return false;
-    if(!canvasDocumentsIsActive(doc))throw canvasDocumentsError("CANVAS_CHANGED",canvasDocumentsCopy("The active Canvas changed. Close it again when ready.","当前画布已切换，请重新选择要关闭的画布。"));
+    const active=canvasDocumentsIsActive(doc);
+    if(!active&&!options?.allowInactive)throw canvasDocumentsError("CANVAS_CHANGED",canvasDocumentsCopy("The active Canvas changed. Close it again when ready.","当前画布已切换，请重新选择要关闭的画布。"));
     const closingIds=new Set([id,...(sourceDocumentId?[sourceDocumentId]:[])]);
-    let next=[...canvasDocuments.records.values()].find(d=>!closingIds.has(d.id)),created=false;
-    if(!next){next=canvasDocumentsRecord({documentId:canvasDocumentsId(),title:canvasDocumentsCopy("Untitled Canvas","未命名画布")},{item:{widgets:[],textBoxes:[],images:[],animations:[],theme:state.theme},tileEntries:[]});canvasDocuments.records.set(next.id,next);created=true;}
-    try{await canvasDocumentsShow(next.id,null,{markSeen:false});}catch(error){if(created&&!canvasDocumentsIsActive(next))canvasDocuments.records.delete(next.id);throw error;}
+    if(active||closingIds.has(canvasDocuments.activeId)){
+      let next=[...canvasDocuments.records.values()].find(d=>!closingIds.has(d.id)),created=false;
+      if(!next){next=canvasDocumentsRecord({documentId:canvasDocumentsId(),title:canvasDocumentsCopy("Untitled Canvas","未命名画布")},{item:{widgets:[],textBoxes:[],images:[],animations:[],theme:state.theme},tileEntries:[]});canvasDocuments.records.set(next.id,next);created=true;}
+      try{await canvasDocumentsShow(next.id,null,{markSeen:false});}catch(error){if(created&&!canvasDocumentsIsActive(next))canvasDocuments.records.delete(next.id);throw error;}
+    }
     const retained=new Set();
     for(const closingId of closingIds){const closing=canvasDocuments.records.get(closingId);if(closing?.bindings?.length){await canvasDocumentsPersist(closing,true);retained.add(closingId);}}
     const deleted=[...closingIds].filter(id=>!retained.has(id));
@@ -27927,14 +28216,14 @@ var canvasDocumentIdentity = (() => {
   let projectLinesTarget = (() => {
     const q = new URLSearchParams(location.search), project = q.get("linesProject"), source = q.get("linesCanvas");
     // Started before any Canvas is asked for (project-lines-cover.js): it waits to be told which.
-    if (window.projectLinesWaiting) return { project:"", source:"", doc:"", title:"", summary:"", back:"", seed:"", draft:true, originLine:"", originLabel:"", first:false, warm:true };
+    if (window.projectLinesWaiting) return { project:"", source:"", doc:"", title:"", summary:"", back:"", seed:"", draft:true, originLine:"", originLabel:"", fresh:false, warm:true };
     return project && source ? { project, source, doc:q.get("linesDoc") || "", title:q.get("linesTitle") || "", summary:q.get("linesSummary") || "", back:q.get("linesBack") || "", seed:q.get("linesSeed") || "", draft:q.get("linesDraft") === "1",
       originLine:q.get("linesOriginLine") || "", originLabel:q.get("linesOriginLabel") || "",
-      // first: PenEcho's first open. This new Canvas in My Canvases opens under the first page, until "Draw on a Canvas" or a stroke.
-      first:q.get("linesFirst") === "1" } : null;
+      fresh:q.get("linesFresh") === "1" } : null;
   })();
   function projectLinesDestination() {
-    return projectLinesAddress(`/projects.html${projectLinesTarget?.back ? `#${projectLinesTarget.back}` : projectLinesTarget ? `#${encodeURIComponent(projectLinesTarget.project)}` : ""}`);
+    const target = `/projects.html${projectLinesTarget?.back ? `#${projectLinesTarget.back}` : projectLinesTarget ? `#${encodeURIComponent(projectLinesTarget.project)}` : ""}`;
+    return projectLinesInShell ? target : projectLinesAddress(target);
   }
   // A save waits until the pen has been still this long, and the picture of the whole Canvas a little longer.
   // Drawing again stops a save that has started; the next quiet moment takes it.
@@ -27949,11 +28238,159 @@ var canvasDocumentIdentity = (() => {
   const projectLinesLocal = () => Boolean(projectLinesHost) || !["viewer", "cloud"].includes(window.PENECHO_CONFIG?.runtime) && !window.PENECHO_CONFIG?.browserDraftId && !window.PENECHO_CONFIG?.guestCanvas;
   const projectLinesZh = () => state.language === "zh";
   // A Canvas opened after another in the same page gets its own: what the one before is still waiting for never lands here.
-  const projectLinesNewRun = () => ({ documentId:"", savedKey:"", pictureKey:"", saving:null, createdAt:0, snapshotId:"", ready:false, failed:false, inputAt:0, pulling:false, noPull:false,
+  const projectLinesNewRun = () => ({ documentId:"", savedKey:"", pictureKey:"", saving:null, createdAt:0, snapshotId:"", ready:false, failed:false, inputAt:0, pulling:false, pullAgain:false, reloading:false, noPull:false,
     // base: the version of the folder's file this page started from (null when the server does not say). elsewhere: another page saved since.
-    // redraw: the picture in the folder is behind what this Canvas shows.
-    base:null, elsewhere:false, redraw:false });
+    // redraw: the picture in the folder is behind what this Canvas shows. sha/contentSig/widgetsSig: hashes of the loaded/saved Canvas bundle.
+    // baseStored: last clean server-synced snapshot used as the 3-way merge base when local edits meet agent ink.
+    base:null, sha:"", contentSig:"", widgetsSig:"", baseStored:null, elsewhere:false, redraw:false, revalidating:null });
   let projectLinesRun = projectLinesNewRun();
+  // Bounded on-demand cache of opened Canvases (never prefetches untouched projects).
+  // Keyed by project + Canvas path and validated on every open against the server's bundle SHA.
+  const PROJECT_LINES_CACHE_MEM_MAX = 8, PROJECT_LINES_CACHE_IDB_MAX = 10;
+  const PROJECT_LINES_CACHE_DB = "penecho-lines-canvas-cache", PROJECT_LINES_CACHE_STORE = "snapshots", PROJECT_LINES_CACHE_SHA_PREFIX = "penecho-lines-sha:";
+  const projectLinesSnapshotCache = new Map();
+  let projectLinesCacheDbPromise = null;
+  function projectLinesCacheKey(project, source) {
+    return `${projectLinesHost ? `${projectLinesHost.account || "hosted"}:` : "local:"}${project || ""}:${source || ""}`;
+  }
+  function projectLinesCloneStored(stored) {
+    if (!stored || typeof stored !== "object" || !stored.item) return null;
+    return { item:{ ...stored.item }, tileEntries:Array.isArray(stored.tileEntries) ? [...stored.tileEntries] : [] };
+  }
+  function projectLinesCachePeekSha(key) {
+    if (!key) return null;
+    const mem = projectLinesSnapshotCache.get(key);
+    if (mem?.sha) return { sha:mem.sha, base:mem.base || "" };
+    if (typeof localStorage === "undefined") return null;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(`${PROJECT_LINES_CACHE_SHA_PREFIX}${key}`) || "null");
+      return parsed && typeof parsed.sha === "string" && parsed.sha ? { sha:parsed.sha, base:typeof parsed.base === "string" ? parsed.base : "" } : null;
+    } catch { return null; }
+  }
+  function projectLinesCacheOpenDb() {
+    if (typeof indexedDB === "undefined") return Promise.resolve(null);
+    if (!projectLinesCacheDbPromise) {
+      projectLinesCacheDbPromise = new Promise(resolve => {
+        try {
+          const req = indexedDB.open(PROJECT_LINES_CACHE_DB, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(PROJECT_LINES_CACHE_STORE)) db.createObjectStore(PROJECT_LINES_CACHE_STORE, { keyPath:"key" });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => { projectLinesCacheDbPromise = null; resolve(null); };
+        } catch { projectLinesCacheDbPromise = null; resolve(null); }
+      });
+    }
+    return projectLinesCacheDbPromise;
+  }
+  function projectLinesCacheTouchMem(key, entry) {
+    projectLinesSnapshotCache.delete(key);
+    projectLinesSnapshotCache.set(key, entry);
+    while (projectLinesSnapshotCache.size > PROJECT_LINES_CACHE_MEM_MAX) {
+      const oldest = projectLinesSnapshotCache.keys().next().value;
+      if (oldest === undefined) break;
+      projectLinesSnapshotCache.delete(oldest);
+    }
+  }
+  async function projectLinesCacheRead(key, expectedSha = "") {
+    if (!key) return null;
+    const mem = projectLinesSnapshotCache.get(key);
+    if (mem && (!expectedSha || mem.sha === expectedSha)) {
+      projectLinesCacheTouchMem(key, { ...mem, at:Date.now() });
+      return projectLinesCloneStored(mem.stored);
+    }
+    const db = await projectLinesCacheOpenDb();
+    if (!db) return null;
+    try {
+      const rec = await new Promise(resolve => {
+        const tx = db.transaction(PROJECT_LINES_CACHE_STORE, "readonly");
+        const req = tx.objectStore(PROJECT_LINES_CACHE_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+      if (!rec?.stored || (expectedSha && rec.sha !== expectedSha)) return null;
+      projectLinesCacheTouchMem(key, { sha:rec.sha || "", base:rec.base || "", stored:rec.stored, at:Date.now() });
+      return projectLinesCloneStored(rec.stored);
+    } catch { return null; }
+  }
+  async function projectLinesCacheWrite(key, { sha = "", base = "", stored = null } = {}) {
+    if (!key || !sha || !stored?.item) return;
+    const copy = projectLinesCloneStored(stored);
+    if (!copy) return;
+    const now = Date.now();
+    projectLinesCacheTouchMem(key, { sha, base, stored:copy, at:now });
+    if (typeof localStorage !== "undefined") {
+      try { localStorage.setItem(`${PROJECT_LINES_CACHE_SHA_PREFIX}${key}`, JSON.stringify({ sha, base })); } catch {}
+    }
+    const db = await projectLinesCacheOpenDb();
+    if (!db) return;
+    try {
+      await new Promise(resolve => {
+        const tx = db.transaction(PROJECT_LINES_CACHE_STORE, "readwrite");
+        const store = tx.objectStore(PROJECT_LINES_CACHE_STORE);
+        store.put({ key, sha, base, stored:copy, at:now });
+        const allReq = store.getAll();
+        allReq.onsuccess = () => {
+          const rows = Array.isArray(allReq.result) ? allReq.result : [];
+          if (rows.length > PROJECT_LINES_CACHE_IDB_MAX) {
+            rows.sort((a, b) => (a.at || 0) - (b.at || 0));
+            for (const stale of rows.slice(0, rows.length - PROJECT_LINES_CACHE_IDB_MAX)) {
+              store.delete(stale.key);
+              if (typeof localStorage !== "undefined") {
+                try { localStorage.removeItem(`${PROJECT_LINES_CACHE_SHA_PREFIX}${stale.key}`); } catch {}
+              }
+            }
+          }
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {}
+  }
+  function projectLinesCacheForget(key) {
+    if (!key) return;
+    projectLinesSnapshotCache.delete(key);
+    if (typeof localStorage !== "undefined") {
+      try { localStorage.removeItem(`${PROJECT_LINES_CACHE_SHA_PREFIX}${key}`); } catch {}
+    }
+    void projectLinesCacheOpenDb().then(db => {
+      if (!db) return;
+      try {
+        const tx = db.transaction(PROJECT_LINES_CACHE_STORE, "readwrite");
+        tx.objectStore(PROJECT_LINES_CACHE_STORE).delete(key);
+      } catch {}
+    });
+  }
+  // Read ahead: a Canvas whose card is under the pointer gets its kept copy before it is opened, so the click
+  // finds it on screen at once. Nothing is drawn here, and the Canvas open in this frame is not touched.
+  const projectLinesPrefetchDone = new Set(), projectLinesPrefetching = new Set();
+  let projectLinesPrefetchQueue = Promise.resolve();
+  function projectLinesPrefetch(input) {
+    if (!input?.project || !input?.source || typeof projectLinesCacheKey !== "function" || typeof projectLinesCacheRead !== "function" || typeof readSnapshotBundle !== "function") return;
+    if (typeof projectLinesLocal === "function" && !projectLinesLocal()) return;
+    if (typeof navigator !== "undefined" && navigator.connection?.saveData) return;
+    if (projectLinesTarget?.project === input.project && projectLinesTarget?.source === input.source && projectLinesRun.ready) return;
+    const mark = `${input.project}\u0000${input.source}`;
+    if (projectLinesPrefetchDone.has(mark) || projectLinesPrefetching.has(mark)) return;
+    const key = projectLinesCacheKey(input.project, input.source);
+    const meta = typeof projectLinesCachePeekSha === "function" ? projectLinesCachePeekSha(key) : null;
+    const query = new URLSearchParams({ path:input.source });
+    if (input.doc) query.set("doc", input.doc);
+    const url = `/api/lines/projects/${encodeURIComponent(input.project)}/canvas?${query}`;
+    if (projectLinesPrefetchDone.size > 24) projectLinesPrefetchDone.clear();
+    projectLinesPrefetching.add(mark);
+    projectLinesPrefetchQueue = projectLinesPrefetchQueue.then(async () => {
+      if (meta?.sha && await projectLinesCacheRead(key, meta.sha)) { projectLinesPrefetchDone.add(mark); return; }
+      const response = await projectLinesFetch(url, { credentials:"same-origin", headers:{ accept:"application/json" } });
+      if (!response.ok) return;
+      const info = await response.json().catch(() => null);
+      if (!info?.exists || !info.source || typeof info.sha !== "string" || !info.sha) return;
+      const stored = await readSnapshotBundle(info.source);
+      await projectLinesCacheWrite(key, { sha:info.sha, base:info.base || "", stored });
+      projectLinesPrefetchDone.add(mark);
+    }).catch(() => { /* Read ahead is best effort. */ }).finally(() => { projectLinesPrefetching.delete(mark); });
+  }
   const projectLinesUnsavedKey = () => `penecho-lines-unsaved:${projectLinesRun.documentId}`;
   function projectLinesRemember(unsaved) {
     // What is kept is the version the unsaved work started from, so a page that comes back to it still knows.
@@ -27999,19 +28436,26 @@ var canvasDocumentIdentity = (() => {
   function projectLinesRestoreView() {
     const kept = projectLinesView;
     kept.key = `penecho-lines-view:${projectLinesRun.documentId}`;
+    let restored = false;
     try {
       const camera = JSON.parse(localStorage.getItem(kept.key) || "null");
-      if (camera?.version === 1 && [camera.scale, camera.panX, camera.panY].every(Number.isFinite) && camera.scale > 0 && typeof camera.navigationLocked === "boolean") {
+      const staleBlank = camera?.blank === true && !projectLinesBlank();
+      if (!staleBlank && camera?.version === 1 && [camera.scale, camera.panX, camera.panY].every(Number.isFinite) && camera.scale > 0 && typeof camera.navigationLocked === "boolean") {
         canvasDocumentsApplyView(camera);
         state.viewInitialized = true;
         requestRender();
+        restored = true;
       }
     } catch { /* An unavailable or invalid local view leaves the file's view in place. */ }
+    if (!restored && !projectLinesBlank()) {
+      const box = projectLinesContentBounds();
+      if (box) projectLinesFocusWidgets(box, { onlyIfOffscreen:true });
+    }
     // Start from this visit's view. An unchanged older tab must not overwrite a newer tab's view when it closes.
     kept.current = kept.saved = projectLinesViewValue();
   }
   function projectLinesViewValue() {
-    return JSON.stringify({ version:1, scale:state.scale, panX:state.panX, panY:state.panY, navigationLocked:state.navigationLocked === true });
+    return JSON.stringify({ version:1, scale:state.scale, panX:state.panX, panY:state.panY, navigationLocked:state.navigationLocked === true, ...(projectLinesBlank() ? { blank:true } : {}) });
   }
   function projectLinesRememberView(flush = false) {
     const kept = projectLinesView;
@@ -28028,8 +28472,59 @@ var canvasDocumentIdentity = (() => {
   // stop: another Canvas was asked for meanwhile (projectLinesTurn). This one then goes no further than it must, and shows nothing.
   async function projectLinesOpen(stop = null) {
     const { source, doc:docPath, title } = projectLinesTarget, wanted = () => stop?.throwIfAborted();
+    const hasCache = typeof projectLinesCacheKey === "function";
+    const cacheKey = hasCache ? projectLinesCacheKey(projectLinesTarget.project, source) : "";
+    const cachedMeta = hasCache && !projectLinesTarget.fresh ? projectLinesCachePeekSha(cacheKey) : null;
+    // A copy this browser holds is shown at once; the folder is asked after it is on screen, and a changed one is swapped in.
+    // A new Canvas, one opened to draw a picture on, and unsaved work in this browser still take the full path below.
+    const quickMcp = projectLinesTarget.quickMcp === true || (typeof location !== "undefined" && new URLSearchParams(location.search).get("quickMcp") === "1");
+    const keptMeta = cachedMeta?.sha && !projectLinesTarget.fresh && !projectLinesTarget.draft && !projectLinesTarget.seed && !projectLinesTarget.picture && !quickMcp ? cachedMeta : null;
+    if (keptMeta && typeof projectLinesCacheRead === "function") {
+      const kept = await projectLinesCacheRead(cacheKey, keptMeta.sha);
+      wanted();
+      if (kept) {
+        await canvasDocumentsStartDraft(false);
+        await canvasDocumentsSettleDraft(5000, { finalize:true });
+        wanted();
+        projectLinesRun.documentId = `doc-${await canvasAgentHash(`lines:${projectLinesHost ? projectLinesHost.account + ":" : ""}${projectLinesTarget.project}:${source}`)}`;
+        wanted();
+        projectLinesRememberDoc(projectLinesRun.documentId);
+        const existing = canvasDocuments.records.get(projectLinesRun.documentId);
+        if (!(existing && projectLinesWasUnsaved())) {
+          if (existing && canvasDocumentsIsActive(existing)) await canvasDocumentsClose(existing.id);
+          else if (existing) canvasDocuments.records.delete(existing.id);
+          projectLinesRun.base = typeof keptMeta.base === "string" ? keptMeta.base : null;
+          projectLinesRun.sha = keptMeta.sha;
+          const record = canvasDocumentsRecord({ documentId:projectLinesRun.documentId, title:title || kept.item.name || (projectLinesZh() ? "项目画布" : "Project Canvas"), context:"" }, kept);
+          await canvasDocumentsPersist(record);
+          wanted();
+          canvasDocuments.records.set(record.id, record);
+          await canvasDocumentsShow(record.id, null);
+          projectLinesRun.baseStored = projectLinesCloneStored(kept);
+          projectLinesRun.createdAt = kept.item.createdAt || 0;
+          projectLinesRun.snapshotId = kept.item.id || "";
+          projectLinesRun.savedKey = projectLinesRun.pictureKey = canvasDocumentsDraftKey();
+          canvasDocumentsDraft.savedKey = projectLinesRun.savedKey;
+          canvasDocumentsRender();
+          projectLinesRestoreView();
+          projectLinesRun.ready = true;
+          projectLinesTarget.fresh = false; projectLinesTarget.picture = null;
+          window.projectLinesViewChanged = (flush = false) => projectLinesRememberView(flush);
+          // Unchanged: take its version tags. Changed: the new copy is swapped in unless something was drawn here
+          // meanwhile; then the next pull or save merges it.
+          const task = projectLinesRevalidateCache(cacheKey, keptMeta).catch(() => null).finally(() => {
+            if (projectLinesRun.revalidating === task) projectLinesRun.revalidating = null;
+          });
+          projectLinesRun.revalidating = task;
+          return;
+        }
+      }
+    }
+    const query = new URLSearchParams({ path:source, doc:docPath });
+    if (cachedMeta?.sha) query.set("haveSha", cachedMeta.sha);
+    if (cachedMeta?.base) query.set("haveRev", cachedMeta.base);
     // A new Canvas is not in the folder yet, and there is nothing to read.
-    const info = projectLinesTarget.fresh ? { exists:false, source:null, base:"", context:"" } : await projectLinesRequest(`?${new URLSearchParams({ path:source, doc:docPath })}`, null, stop);
+    let info = projectLinesTarget.fresh ? { exists:false, source:null, base:"", context:"" } : await projectLinesRequest(`?${query}`, null, stop);
     wanted();
     // Load the recovery records, but do not decode and show the previous Canvas
     // only to replace it. The selected Canvas's unsaved copy is restored below.
@@ -28041,24 +28536,49 @@ var canvasDocumentIdentity = (() => {
     projectLinesRememberDoc(projectLinesRun.documentId);
     const existing = canvasDocuments.records.get(projectLinesRun.documentId);
     projectLinesRun.base = typeof info.base === "string" ? info.base : null;
+    projectLinesRun.sha = typeof info.sha === "string" ? info.sha : "";
+    projectLinesRun.contentSig = typeof info.contentSig === "string" ? info.contentSig : "";
+    projectLinesRun.widgetsSig = typeof info.widgetsSig === "string" ? info.widgetsSig : "";
     // A picture that never reached the folder stays as you left it. Otherwise the file in the folder is what opens.
     if (existing && projectLinesWasUnsaved()) {
       // It started from the version it remembers, not from the one in the folder now: if another page saved since, the first save says so.
       const started = projectLinesUnsavedBase();
       if (started !== null && projectLinesRun.base !== null) projectLinesRun.base = started;
+      projectLinesRun.baseStored = null;
       await canvasDocumentsShow(existing.id, null);
       projectLinesRun.savedKey = projectLinesRun.pictureKey = "";
     } else {
       if (existing && canvasDocumentsIsActive(existing)) await canvasDocumentsClose(existing.id);
       else if (existing) canvasDocuments.records.delete(existing.id);
       projectLinesRun.seeded = !info.exists && Boolean(projectLinesTarget.seed || projectLinesTarget.picture);
-      const stored = info.exists ? await readSnapshotBundle(info.source) : projectLinesRun.seeded ? await projectLinesSeeded() : { item:{ widgets:[], textBoxes:[], images:[], animations:[], theme:state.theme }, tileEntries:[] };
-      wanted();
+      let stored = null;
+      if (hasCache && info.exists && info.unchanged === true) {
+        stored = await projectLinesCacheRead(cacheKey, info.sha || cachedMeta?.sha || "");
+        wanted();
+        if (!stored) {
+          // Local browser cache was evicted; transparently re-fetch full bundle without haveSha.
+          projectLinesCacheForget(cacheKey);
+          info = await projectLinesRequest(`?${new URLSearchParams({ path:source, doc:docPath })}`, null, stop);
+          wanted();
+          projectLinesRun.base = typeof info.base === "string" ? info.base : projectLinesRun.base;
+          projectLinesRun.sha = typeof info.sha === "string" ? info.sha : "";
+          projectLinesRun.contentSig = typeof info.contentSig === "string" ? info.contentSig : "";
+          projectLinesRun.widgetsSig = typeof info.widgetsSig === "string" ? info.widgetsSig : "";
+        }
+      }
+      if (!stored) {
+        stored = info.exists ? await readSnapshotBundle(info.source) : projectLinesRun.seeded ? await projectLinesSeeded() : { item:{ widgets:[], textBoxes:[], images:[], animations:[], theme:state.theme }, tileEntries:[] };
+        wanted();
+        if (hasCache && info.exists && typeof info.sha === "string" && info.sha) {
+          void projectLinesCacheWrite(cacheKey, { sha:info.sha, base:info.base || "", stored });
+        }
+      }
       const record = canvasDocumentsRecord({ documentId:projectLinesRun.documentId, title:title || stored.item.name || (projectLinesZh() ? "项目画布" : "Project Canvas"), context:info.context || "" }, stored);
       await canvasDocumentsPersist(record);
       wanted();
       canvasDocuments.records.set(record.id, record);
       await canvasDocumentsShow(record.id, null);
+      projectLinesRun.baseStored = projectLinesCloneStored(stored);
       projectLinesRun.createdAt = stored.item.createdAt || 0;
       projectLinesRun.snapshotId = stored.item.id || "";
       projectLinesRun.savedKey = projectLinesRun.pictureKey = canvasDocumentsDraftKey();
@@ -28073,6 +28593,41 @@ var canvasDocumentIdentity = (() => {
     // Opened again from here (Try again), it is read from the folder.
     projectLinesTarget.fresh = false; projectLinesTarget.picture = null;
     window.projectLinesViewChanged = (flush = false) => projectLinesRememberView(flush);
+  }
+  // The kept copy is on screen. The folder now says whether it is still the file there; when it is not, the same
+  // careful swap a pull makes brings the new one in, keeping anything drawn here meanwhile.
+  async function projectLinesRevalidateCache(cacheKey, cachedMeta) {
+    const run = projectLinesRun, target = projectLinesTarget;
+    let info = null;
+    // The page already asked the folder on its way in; that answer is the one to use.
+    const early = window.projectLinesCanvasLoad;
+    if (early?.url) {
+      try {
+        const url = new URL(early.url, location.origin);
+        if (url.searchParams.get("path") === target.source && decodeURIComponent(url.pathname) === `/api/lines/projects/${target.project}/canvas`) {
+          window.projectLinesCanvasLoad = null;
+          const response = await early.response;
+          if (response?.ok) info = await response.json().catch(() => null);
+        }
+      } catch { /* Ask again below. */ }
+    }
+    if (!info) {
+      const query = new URLSearchParams({ path:target.source, doc:target.doc, haveSha:cachedMeta.sha });
+      if (cachedMeta.base) query.set("haveRev", cachedMeta.base);
+      try { info = await projectLinesRequest(`?${query}`); } catch { return false; }
+    }
+    if (projectLinesRun !== run || projectLinesTarget !== target || !run.ready) return false;
+    const adopt = () => {
+      if (typeof info.base === "string") run.base = info.base;
+      if (typeof info.sha === "string" && info.sha) run.sha = info.sha;
+      if (typeof info.contentSig === "string") run.contentSig = info.contentSig;
+      if (typeof info.widgetsSig === "string") run.widgetsSig = info.widgetsSig;
+      if (info.behind === true) run.redraw = true;
+    };
+    if (info?.unchanged === true) { adopt(); return true; }
+    if (!info?.exists) return false;
+    if (typeof projectLinesReloadFromServer !== "function") return false;
+    return projectLinesReloadFromServer(info, { quiet:true, stale:true, info });
   }
   // The picture a new Canvas was opened to draw on, where it is on screen: the cover carries the picture you clicked onto it.
   function projectLinesLanding() {
@@ -28107,10 +28662,13 @@ var canvasDocumentIdentity = (() => {
     const now = Date.now(), name = String(currentCanvasDisplayName() || projectLinesTarget.title || "").slice(0, 48);
     const animations = serializedAnimations(), widgets = serializedWidgets(), textBoxes = storedTextBoxes(), images = storedImages();
     if (!fresh) { projectLinesRun.snapshotId ||= `lines-${now}`; projectLinesRun.createdAt ||= now; }
+    const manifestExtensions = snapshotExtensionObject(state.currentSnapshotManifestExtensions);
+    const seenRect = typeof projectLinesSeenRect === "function" ? projectLinesSeenRect() : null;
+    if (seenRect) manifestExtensions["penecho.lines"] = { ...(manifestExtensions["penecho.lines"] || {}), viewBox:seenRect };
     const item = { version:2, id:fresh ? `lines-${now}` : projectLinesRun.snapshotId, createdAt:fresh ? now : projectLinesRun.createdAt, updatedAt:now, name, projectId:SERVER_DEFAULT_PROJECT_ID, theme:state.theme,
       view:{ scale:state.scale, panX:state.panX, panY:state.panY, navigationLocked:state.navigationLocked },
       tileCount:tileEntries.length, animationCount:animations.length, animations, widgetCount:widgets.length, widgets, textBoxCount:textBoxes.length, textBoxes, imageCount:images.length, images,
-      preview:await snapshotPreviewBlob(), bundleExtensions:snapshotCanvasObjectExtensions(), manifestExtensions:snapshotExtensionObject(state.currentSnapshotManifestExtensions), preservedAssets:snapshotPreservedAssets(state.currentSnapshotPreservedAssets) };
+      preview:await snapshotPreviewBlob(), bundleExtensions:snapshotCanvasObjectExtensions(), manifestExtensions, preservedAssets:snapshotPreservedAssets(state.currentSnapshotPreservedAssets) };
     part("bundle");
     const source = await serverSnapshotPayload(item, tileEntries);
     let png = null;
@@ -28121,6 +28679,16 @@ var canvasDocumentIdentity = (() => {
       png = exported ? await projectLinesPng(exported) : null;
     }
     return { key, name, source, png };
+  }
+  // This page's work as a new Canvas of its own in the project, next to the one another page saved.
+  async function projectLinesKeepCopy() {
+    const zh = projectLinesZh(), { name, source, png } = await projectLinesBundle({ fresh:true });
+    const response = await projectLinesFetch(`/api/lines/projects/${encodeURIComponent(projectLinesTarget.project)}/canvases`, { method:"POST", credentials:"same-origin", headers:{ accept:"application/json", "content-type":"application/json" },
+      body:JSON.stringify({ title:`${name || (zh ? "画布" : "Canvas")} ${zh ? "副本" : "copy"}`, source, png }) });
+    const made = await response.json().catch(() => ({}));
+    if (!response.ok || !made.source) throw Error(made.message || made.error || (zh ? "未能另存。" : "The copy could not be made."));
+    projectLinesRemember(false);
+    return made;
   }
   // Two pages had this Canvas open and the other one saved. This page's work is not written over it and is not thrown away:
   // it stays here until you open the saved one, or keep this one as a Canvas of its own.
@@ -28137,12 +28705,7 @@ var canvasDocumentIdentity = (() => {
     keep.addEventListener("click", async () => {
       keep.disabled = open.disabled = true;
       try {
-        const { name, source, png } = await projectLinesBundle({ fresh:true });
-        const response = await projectLinesFetch(`/api/lines/projects/${encodeURIComponent(projectLinesTarget.project)}/canvases`, { method:"POST", credentials:"same-origin", headers:{ accept:"application/json", "content-type":"application/json" },
-          body:JSON.stringify({ title:`${name || (zh ? "画布" : "Canvas")} ${zh ? "副本" : "copy"}`, source, png }) });
-        const made = await response.json().catch(() => ({}));
-        if (!response.ok || !made.source) throw Error(made.message || made.error || (zh ? "未能另存。" : "The copy could not be made."));
-        projectLinesRemember(false);
+        const made = await projectLinesKeepCopy();
         if (projectLinesInShell) {
           projectLinesRun.ready = false;
           await canvasDocumentsClose(projectLinesRun.documentId).catch(() => {});
@@ -28169,18 +28732,57 @@ var canvasDocumentIdentity = (() => {
       performance.mark(`penecho-lines-save:${name}`);
       if (quiet && (run.inputAt > started || state.drawing)) throw PROJECT_LINES_GAVE_WAY;
     };
+    // The kept copy was shown first; what is saved must start from what the folder said about it.
+    if (run.revalidating) await run.revalidating.catch(() => {});
+    if (run.saving) return run.saving;
     run.saving = (async () => {
       projectLinesRemember(true);
-      const { key, name, source, png } = await projectLinesBundle({ picture, part });
-      part("send");
-      // What was bundled is the Canvas in front. It is only ever written to that Canvas's own file.
-      if (projectLinesRun !== run || projectLinesTarget !== target || !projectLinesInFront()) throw quiet ? PROJECT_LINES_GAVE_WAY : Error(projectLinesZh() ? "保存时打开了另一张画布，请重试。" : "Another Canvas was opened while this one was being saved. Try again.");
-      const answer = await projectLinesRequest("", { path:target.source, doc:target.doc, title:target.title || name, summary:target.summary, source, png, ...(run.base === null ? {} : { base:run.base }) });
+      let attempt = 0, bundled = null, answer = null;
+      while (true) {
+        bundled = await projectLinesBundle({ picture, part });
+        part("send");
+        // What was bundled is the Canvas in front. It is only ever written to that Canvas's own file.
+        if (projectLinesRun !== run || projectLinesTarget !== target || !projectLinesInFront()) throw quiet ? PROJECT_LINES_GAVE_WAY : Error(projectLinesZh() ? "保存时打开了另一张画布，请重试。" : "Another Canvas was opened while this one was being saved. Try again.");
+        const view = typeof projectLinesSeenRect === "function" ? projectLinesSeenRect() : null;
+        try {
+          answer = await projectLinesRequest("", {
+            path:target.source, doc:target.doc, title:target.title || bundled.name, summary:target.summary,
+            source:bundled.source, png:bundled.png,
+            ...(view ? { view } : {}),
+            ...(run.base === null ? {} : { base:run.base }),
+            sha:run.sha || "",
+            ...(run.contentSig ? { contentSig:run.contentSig } : {}),
+            ...(run.widgetsSig ? { widgetsSig:run.widgetsSig } : {}),
+          });
+          break;
+        } catch (error) {
+          if (error?.code !== "canvas_agent_changed" || attempt >= 2) throw error;
+          attempt++;
+          if (quiet && (run.inputAt > started || state.drawing)) throw PROJECT_LINES_GAVE_WAY;
+          const merged = await projectLinesReloadFromServer(error, { duringSave:true });
+          if (!merged) throw quiet ? PROJECT_LINES_GAVE_WAY : error;
+        }
+      }
+      const { key } = bundled;
       if (typeof answer.base === "string") run.base = answer.base;
+      if (typeof answer.sha === "string") run.sha = answer.sha;
+      if (typeof answer.contentSig === "string") run.contentSig = answer.contentSig;
+      if (typeof answer.widgetsSig === "string") run.widgetsSig = answer.widgetsSig;
       performance.mark("penecho-lines-save:done");
       run.savedKey = key;
       if (picture) { run.pictureKey = key; run.redraw = false; }
-      await projectLinesTake(answer);
+      const taken = await projectLinesTake(answer);
+      const cacheKey = typeof projectLinesCacheKey === "function" ? projectLinesCacheKey(target.project, target.source) : "";
+      const currentStored = typeof canvasDocumentsCurrent === "function" ? canvasDocumentsCurrent()?.stored : null;
+      if (!taken && key === canvasDocumentsDraftKey() && currentStored?.item) {
+        run.baseStored = projectLinesCloneStored(currentStored);
+        if (cacheKey && typeof answer.sha === "string" && answer.sha) {
+          void projectLinesCacheWrite(cacheKey, { sha:answer.sha, base:run.base || "", stored:currentStored });
+        }
+      } else if (taken) {
+        run.baseStored = null;
+        if (cacheKey) projectLinesCacheForget(cacheKey);
+      }
       // What changed while this was sent starts from the version just saved.
       projectLinesRemember(key !== canvasDocumentsDraftKey());
       if (run.failed) { run.failed = false; setStatus(projectLinesZh() ? "已保存到项目文件夹。" : "Saved to the project folder."); }
@@ -28227,7 +28829,21 @@ var canvasDocumentIdentity = (() => {
       if (run.inputAt > started || state.drawing) { run.redraw = true; return; }
       const png = await projectLinesPng(exported);
       if (drawnOn()) return;
-      await projectLinesRequest("", { path:target.source, redraw:true, png, base:run.base, sources:projectLinesSources() });
+      const redrawn = await projectLinesRequest("", {
+        path:target.source, redraw:true, png, base:run.base, sources:projectLinesSources(),
+        sha:run.sha || "",
+        ...(run.contentSig ? { contentSig:run.contentSig } : {}),
+        ...(run.widgetsSig ? { widgetsSig:run.widgetsSig } : {}),
+      });
+      if (projectLinesRun === run) {
+        if (redrawn?.taken) {
+          if (typeof redrawn.sha === "string" && redrawn.sha) run.sha = redrawn.sha;
+          if (typeof redrawn.contentSig === "string" && redrawn.contentSig) run.contentSig = redrawn.contentSig;
+          if (typeof redrawn.widgetsSig === "string" && redrawn.widgetsSig) run.widgetsSig = redrawn.widgetsSig;
+        } else if (redrawn?.reload === true) {
+          void projectLinesReloadFromServer(redrawn);
+        }
+      }
     } catch { /* The next time it opens, then. */ }
   }
   // Going to another window, often to the agent that will read the picture: the folder is brought up to date now.
@@ -28242,7 +28858,7 @@ var canvasDocumentIdentity = (() => {
   function projectLinesWatchInput() {
     if (projectLinesInputWatched) return;
     projectLinesInputWatched = true;
-    const touched = () => { projectLinesRun.inputAt = performance.now(); projectLinesSyncStripAvailability?.(); };
+    const touched = () => { projectLinesRun.inputAt = performance.now(); projectLinesCancelFocus?.(); projectLinesSyncStripAvailability?.(); };
     const touchedEnd = () => { touched(); requestAnimationFrame(() => projectLinesSyncStripAvailability?.()); };
     for (const type of ["pointerdown", "keydown", "wheel"]) addEventListener(type, touched, { capture:true, passive:true });
     addEventListener("pointerup", touchedEnd, { capture:true, passive:true });
@@ -28280,7 +28896,8 @@ var canvasDocumentIdentity = (() => {
   function projectLinesSettingsHashOf(destination) {
     try {
       const url = new URL(destination, location.href);
-      if (url.origin === location.origin && (url.pathname === "/projects.html" || url.pathname === "/") && PROJECT_LINES_SETTINGS_HASH.test(url.hash || "")) {
+      const isProjectsPage = url.pathname === "/projects.html" || url.pathname === "/canvas/projects.html" || url.pathname === "/" || /^\/lines\/[^/]+\/?$/.test(url.pathname);
+      if (url.origin === location.origin && isProjectsPage && PROJECT_LINES_SETTINGS_HASH.test(url.hash || "")) {
         return url.hash;
       }
     } catch {}
@@ -28288,6 +28905,8 @@ var canvasDocumentIdentity = (() => {
   }
   async function projectLinesFlushAndDeactivate({ showCover = false } = {}) {
     projectLinesRememberView(true);
+    // A Canvas opened from its kept copy has not asked the folder yet. Leaving must not save over a newer file.
+    if (projectLinesRun.revalidating) await projectLinesRun.revalidating.catch(() => {});
     if (projectLinesRun.ready && !projectLinesInFront()) {
       // Another Canvas is in front (one opened here from the Library, say). It is never written into the project's file:
       // the browser keeps it as it keeps any Canvas, and the project's Canvas is as it was last saved.
@@ -28295,13 +28914,29 @@ var canvasDocumentIdentity = (() => {
       projectLinesRun.ready = false;
       if (showCover) window.projectLinesCover?.show();
     } else if (projectLinesRun.ready) {
-      await canvasDocumentsSettleDraft(5000, { finalize:true });
-      if (projectLinesRun.saving) await projectLinesRun.saving.catch(() => {});
-      // The Canvas can still be drawn on while it is saved: a stroke made meanwhile is saved too.
-      for (let round = 0; round < 3; round++) {
-        const behind = projectLinesBehind();
-        if (!(behind.file || behind.picture) || projectLinesNothingYet()) break;
-        await projectLinesSave();
+      let unsaved = "";
+      try {
+        await canvasDocumentsSettleDraft(5000, { finalize:true });
+        if (projectLinesRun.saving) await projectLinesRun.saving.catch(() => {});
+        // The Canvas can still be drawn on while it is saved: a stroke made meanwhile is saved too.
+        for (let round = 0; round < 3; round++) {
+          const behind = projectLinesBehind();
+          if (!(behind.file || behind.picture) || projectLinesNothingYet()) break;
+          await projectLinesSave();
+        }
+      } catch (error) {
+        // A Canvas that cannot be saved never holds you here. Another window saved it first: this page's work becomes a Canvas of its own.
+        const zh = projectLinesZh(), copy = error?.code === "canvas_changed" ? await projectLinesKeepCopy().catch(() => null) : null;
+        if (!copy) {
+          // Otherwise the work stays in this browser and comes back when the Canvas opens again, where its first save tries once more.
+          projectLinesRemember(true);
+          await canvasDocumentsSettleDraft(5000, { finalize:true }).catch(() => {});
+          projectLinesRun.ready = false;
+          projectLinesPanelPause(true);
+          const why = String(error?.message || error);
+          return zh ? `这张画布未能保存：${why} 你的改动保留在这个浏览器里，再次打开时会回来。` : `This Canvas could not be saved: ${why} Your changes are kept in this browser and come back when you open it again.`;
+        }
+        unsaved = zh ? `另一个窗口先保存了这张画布。你的改动已另存为“${copy.title || copy.source}”。` : `Another window saved this Canvas first. Your changes were kept as “${copy.title || copy.source}”.`;
       }
       // The picture lives in the folder now, so a plain Canvas page will not bring this one back.
       projectLinesRemember(false);
@@ -28314,6 +28949,8 @@ var canvasDocumentIdentity = (() => {
       await canvasDocumentsClose(projectLinesRun.documentId).catch(() => {});
       // Everything is in the folder by now, and closing it brought up another Canvas that has not changed. Nothing is unsaved, so the browser has nothing to ask.
       canvasDocumentsDraft.savedKey = canvasDocumentsDraftKey();
+      projectLinesPanelPause(true);
+      return unsaved;
     } else if (!projectLinesTarget) await canvasDocumentsSettleDraft(5000, { finalize:true });
     projectLinesPanelPause(true);
   }
@@ -28327,7 +28964,11 @@ var canvasDocumentIdentity = (() => {
     projectLinesTurns = turn.catch(() => {});
     return turn;
   }
-  // The Canvas could not be saved, so it stays open. The shell is told which one that is, and why; a failed save has already said so here.
+  // Let go of without being saved where it was: the shell says where the work is once you are on the next page.
+  function projectLinesTellUnsaved(said) {
+    if (said) projectLinesShellTell({ unsaved:said });
+  }
+  // The Canvas could not be let go of, so it stays open. The shell is told which one that is, and why; a failed save has already said so here.
   function projectLinesTellStayed(error, requestId) {
     const why = String(error?.message || error);
     if (!projectLinesRun.failed && !projectLinesRun.elsewhere) setStatus(why);
@@ -28345,140 +28986,115 @@ var canvasDocumentIdentity = (() => {
         return;
       }
       await projectLinesTurn(async stop => {
-        await projectLinesFlushAndDeactivate({ showCover:false });
-        if (!stop.aborted) projectLinesShellTell({ leave:destination });
+        const unsaved = await projectLinesFlushAndDeactivate({ showCover:false });
+        if (stop.aborted) return;
+        projectLinesTellUnsaved(unsaved);
+        projectLinesShellTell({ leave:destination });
       });
       return;
     }
     await projectLinesFlushAndDeactivate({ showCover:true });
     location.assign(projectLinesAddress(destination));
   }
-  // An empty Canvas shows "Start a project" and the example projects. Drawing still starts anywhere, and the panel goes away as soon as there is something on the Canvas.
-  async function projectLinesRenderEntry() {
-    const entry = document.querySelector("#projectLinesEntry"), side = document.querySelector("#projectLinesSide"), tools = window.PenEchoProjects;
-    if (!entry || !tools || !projectLinesLocal() || projectLinesTarget && !projectLinesTarget.first) {
-      if (entry) entry.hidden = true;
-      if (side) {
-        if (window.PenEchoCompanionProjectBridge?.enabled?.()) window.PenEchoCompanionProjectBridge.renderSidebar();
-        else side.hidden = true;
-      }
-      document.documentElement.classList.remove("pls-first");
-      return;
-    }
-    const lang = projectLinesZh() ? "zh" : "en";
-    try {
-      const { projects } = await tools.list();
-      // Put away, the Canvas is as it always was: its own welcome and examples on an empty one.
-      if (!window.projectLinesWelcomeOpen) { entry.hidden = true; projectLinesRenderSide(side, projects, lang); return; }
-      // The app start page opens on the hand tool so the intro stays visible unless you leave it or switch to pen.
-      // On a first open there is no Canvas to go back to: the second button says where it goes, the new Canvas in My Canvases underneath.
-      const fresh = Boolean(projectLinesTarget?.first);
-      tools.mount(entry, { lang, projects, drawHint:false, startButton:true, showModel:true, backToCanvas:!fresh, drawCanvas:fresh });
-      for (const button of entry.querySelectorAll("[data-pls-back], [data-pls-draw]")) button.addEventListener("click", () => { projectLinesPutAway(); void projectLinesRenderEntry(); });
-      entry.hidden = false;
-      // The rail beside it already lists the projects.
-      if (fresh) { if (side) side.hidden = true; } else projectLinesRenderSide(side, projects, lang);
-    } catch { entry.hidden = true; if (side) side.hidden = true; }
-    finally { document.documentElement.classList.remove("pls-first"); }
-  }
-  function projectLinesRenderSide(side, projects, lang) {
+  // Companion mode sidebar hook: render Projects in the companion drawer when enabled, otherwise keep #projectLinesSide hidden.
+  function projectLinesRenderEntry() {
+    const side = document.querySelector("#projectLinesSide");
     if (!side) return;
-    const tools = window.PenEchoProjects, list = side.querySelector("[data-project-lines-side-list]"), recent = [...projects].sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0));
-    side.querySelector("[data-project-lines-side-title]").textContent = lang === "zh" ? "项目" : "Projects";
-    side.querySelector("[data-project-lines-side-all]").textContent = lang === "zh" ? "全部" : "All";
-    list.replaceChildren(...recent.slice(0, 8).map(project => {
-      const row = document.createElement("a"), mark = document.createElement("span"), name = document.createElement("b"), state = document.createElement("em");
-      row.className = "project-lines-side-row"; mark.className = "project-lines-side-mark";
-      row.href = tools.projectUrl(project); row.title = project.name;
-      if (project.color) row.style.setProperty("--project-color", project.color);
-      mark.textContent = project.name.slice(0, 1); name.textContent = project.name;
-      const status = tools.statusText(project, lang);
-      if ((project.lines || []).length || project.missing) state.textContent = status;
-      row.append(mark, name, state);
-      row.addEventListener("click", event => {
-        if (!tools.plain(event)) return;
-        event.preventDefault();
-        projectLinesLeave(row.href).catch(error => setStatus(String(error.message || error)));
-      });
-      return row;
-    }));
-    side.hidden = !recent.length;
-  }
-  // PenEcho Lines is what you see first, every time PenEcho opens. A Canvas kept from last time waits underneath, one click or one stroke away.
-  function projectLinesPutAway() {
-    window.projectLinesWelcomeOpen = false;
-    // Once put away, the first page is done with: the address no longer asks for it.
-    if (projectLinesTarget?.first) {
-      projectLinesTarget.first = false;
-      const address = new URL(location.href);
-      address.searchParams.delete("linesFirst");
-      history.replaceState(history.state, "", address);
-    }
-    window.projectLinesWelcomeSync?.();
-    if (state.mode === "hand" && !state.viewMode) resetCanvasDefaultMode();
-    // The Canvas is in front now: the one hint by the AI button, on a new install.
-    if (typeof maybeShowCanvasHint === "function") requestAnimationFrame(() => maybeShowCanvasHint());
-  }
-  // New canvas is a Canvas you asked for, so it opens on the Canvas's own welcome and examples.
-  let projectLinesMakingCanvas = false;
-  window.projectLinesNewCanvas = open => {
-    if (projectLinesTarget || !projectLinesLocal()) return open();
-    projectLinesMakingCanvas = true;
-    projectLinesPutAway();
-    void projectLinesRenderEntry();
-    return Promise.resolve(open()).finally(() => requestAnimationFrame(() => { projectLinesMakingCanvas = false; }));
-  };
-  // The panel fades while a stroke is being drawn over it, and comes back if the Canvas is still empty afterwards.
-  function projectLinesBindDrawing() {
-    const welcome = document.querySelector("#canvasWelcome"), viewport = document.querySelector("#viewport");
-    if (!welcome || !viewport) return;
-    // A new empty Canvas shows the panel again, with the projects as they are now.
-    // So does a Canvas that turns out to be kept from last time once it has loaded.
-    let shown = !welcome.hidden, covering = welcome.classList.contains("pls-kept");
-    new MutationObserver(() => {
-      const nowShown = !welcome.hidden, nowCovering = welcome.classList.contains("pls-kept");
-      if (nowShown && !shown && !projectLinesTarget && !projectLinesMakingCanvas) window.projectLinesWelcomeOpen = true;
-      if (nowShown && (nowShown !== shown || nowCovering !== covering)) void projectLinesRenderEntry();
-      shown = nowShown; covering = nowCovering;
-    }).observe(welcome, { attributes:true, attributeFilter:["hidden", "class"] });
-    let putAway = false;
-    // Over a kept Canvas the panel still covers it, so scrolling there does not move a Canvas you cannot see.
-    viewport.addEventListener("wheel", event => { if (!welcome.hidden && welcome.classList.contains("pls-kept") && !welcome.classList.contains("pls-drawing")) { event.preventDefault(); event.stopImmediatePropagation(); } }, { capture:true, passive:false });
-    // The app start page stays on the hand tool so clicking or dragging does not draw or dismiss the intro.
-    // If the user explicitly switches to a drawing tool and starts drawing on the Canvas, the panel fades and leaves.
-    viewport.addEventListener("pointerdown", event => {
-      if (welcome.hidden || event.target.closest?.("#projectLinesEntry :is(a,button,input,label)")) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      const canvasSurface = event.target === screen || Boolean(event.target.closest?.(".placed-content-input-region, .canvas-widget"));
-      if (state.viewMode || state.mode === "hand" || state.spacePan || event.altKey) {
-        if (welcome.classList.contains("pls-kept") && !welcome.classList.contains("pls-drawing") && canvasSurface) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        }
-        return;
-      }
-      if (!canvasSurface) return;
-      welcome.classList.add("pls-drawing");
-      if (window.projectLinesWelcomeOpen) {
-        window.projectLinesWelcomeOpen = false;
-        putAway = true;
-      }
-    }, true);
-    const lift = () => { welcome.classList.remove("pls-drawing"); if (putAway) { putAway = false; window.projectLinesWelcomeSync?.(); } };
-    addEventListener("pointerup", lift, true);
-    addEventListener("pointercancel", lift, true);
+    if (window.PenEchoCompanionProjectBridge?.enabled?.()) window.PenEchoCompanionProjectBridge.renderSidebar();
+    else side.hidden = true;
   }
   // ---------- An agent's drawing on the open Canvas ----------
   // The Canvas file says which text each agent-made Widget was last drawn from. The page hands that back with every save,
   // and asks now and then whether an agent has drawn since, so what it draws shows without a reload.
   const PROJECT_LINES_PULL_MS = 4000;
   const projectLinesSources = () => snapshotExtensionObject(state.currentSnapshotManifestExtensions)["penecho.lines"]?.sources || {};
+  let projectLinesFocusAnim = 0;
+  function projectLinesCancelFocus() {
+    if (!projectLinesFocusAnim) return;
+    if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(projectLinesFocusAnim);
+    projectLinesFocusAnim = 0;
+  }
+  // Screen rectangle left clear by the Notes & AI panel and floating top/bottom toolbars.
+  function projectLinesClearScreenRect() {
+    const { width, height } = canvasFitViewportSize();
+    let topChrome = 68, bottomChrome = 72;
+    if (typeof document !== "undefined" && typeof canvasElementLayoutRect === "function") {
+      for (const selector of [".top-row", "#projectLinesContextStrip:not([hidden])", "#aiPromptBar:not([hidden])", ".canvas-toolbar-top:not([hidden])"]) {
+        const el = document.querySelector(selector);
+        const rect = el && canvasElementLayoutRect(el);
+        if (rect && rect.height > 0 && rect.bottom > 0 && rect.bottom < height * 0.35) topChrome = Math.max(topChrome, rect.bottom);
+      }
+      for (const selector of ["#bottomBar:not([hidden])", ".bottom-dock:not([hidden])", ".tool-dock:not([hidden])", ".canvas-dock:not([hidden])"]) {
+        const el = document.querySelector(selector);
+        const rect = el && canvasElementLayoutRect(el);
+        if (rect && rect.height > 0 && rect.top > height * 0.65 && rect.top < height) bottomChrome = Math.max(bottomChrome, height - rect.top);
+      }
+    }
+    topChrome = Math.min(topChrome, Math.max(68, height * 0.28));
+    bottomChrome = Math.min(bottomChrome, Math.max(72, height * 0.25));
+    const padX = Math.min(48, Math.max(20, width * 0.04));
+    const padY = Math.min(36, Math.max(18, height * 0.04));
+    const left = padX, right = Math.max(left + 120, width - padX);
+    const top = topChrome + padY, bottom = Math.max(top + 120, height - bottomChrome - padY);
+    return { left, top, width:right - left, height:bottom - top, right, bottom };
+  }
+  // Smoothly pan/zoom to newly drawn AI content when it landed outside or clipped by the clear viewport.
+  function projectLinesFocusWidgets(box, { onlyIfOffscreen = true } = {}) {
+    if (!box || !(box.w > 0) || !(box.h > 0)) return false;
+    if (state.drawing || state.navigationLocked || state.widgetGesture || state.widgetEdit || state.pendingWidget) return false;
+    const clear = projectLinesClearScreenRect();
+    const curLeft = state.panX + box.x * state.scale, curTop = state.panY + box.y * state.scale;
+    const curRight = curLeft + box.w * state.scale, curBottom = curTop + box.h * state.scale;
+    const curW = curRight - curLeft;
+    const fitsNow = curLeft >= clear.left - 8 && curTop >= clear.top - 8 && curRight <= clear.right + 8 && curBottom <= clear.bottom + 8;
+    const legibleNow = curW >= Math.min(260, clear.width * 0.25) || state.scale >= 0.35;
+    if (onlyIfOffscreen && fitsNow && legibleNow) return false;
+    const fitScale = Math.min(clear.width / Math.max(1, box.w), clear.height / Math.max(1, box.h));
+    const comfortable = Math.min(state.scale, 1.25);
+    let targetScale = fitScale < state.scale
+      ? fitScale
+      : (box.w * state.scale < Math.min(320, clear.width * 0.32) ? Math.min(0.9, fitScale) : comfortable);
+    targetScale = Math.max(0.06, Math.min(1.5, targetScale));
+    const targetPanX = clear.left + (clear.width - box.w * targetScale) / 2 - box.x * targetScale;
+    const targetPanY = clear.top + (clear.height - box.h * targetScale) / 2 - box.y * targetScale;
+    const startScale = state.scale, startPanX = state.panX, startPanY = state.panY;
+    if (Math.abs(targetScale - startScale) < 0.002 && Math.abs(targetPanX - startPanX) < 2 && Math.abs(targetPanY - startPanY) < 2) return false;
+    projectLinesCancelFocus();
+    const apply = (s, px, py) => {
+      state.scale = s; state.panX = px; state.panY = py;
+      if (typeof updateCoordinates === "function") updateCoordinates();
+      if (typeof requestRender === "function") requestRender();
+    };
+    const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || typeof requestAnimationFrame !== "function") {
+      apply(targetScale, targetPanX, targetPanY);
+      projectLinesRememberView(true);
+      return true;
+    }
+    const run = projectLinesRun, startAt = performance.now(), duration = 260;
+    const step = now => {
+      if (projectLinesRun !== run || state.drawing || state.navigationLocked || state.widgetGesture) {
+        projectLinesFocusAnim = 0;
+        return;
+      }
+      const t = Math.min(1, Math.max(0, (now - startAt) / duration));
+      const ease = 1 - Math.pow(1 - t, 3);
+      apply(startScale + (targetScale - startScale) * ease, startPanX + (targetPanX - startPanX) * ease, startPanY + (targetPanY - startPanY) * ease);
+      if (t < 1) projectLinesFocusAnim = requestAnimationFrame(step);
+      else { projectLinesFocusAnim = 0; projectLinesRememberView(true); }
+    };
+    projectLinesFocusAnim = requestAnimationFrame(step);
+    return true;
+  }
   async function projectLinesTake(answer) {
     if (!answer || typeof answer !== "object") return 0;
     const widgets = Array.isArray(answer.widgets) ? answer.widgets : [];
     // A Widget you are moving or changing right now is left to you. Nothing is remembered about this answer,
     // so the next look brings the same drawings again: remembering them here would lose them for good.
     if (widgets.length && (state.widgetGesture || state.widgetEdit || state.pendingWidget)) return 0;
+    if (typeof answer.sha === "string" && answer.sha) projectLinesRun.sha = answer.sha;
+    if (typeof answer.contentSig === "string" && answer.contentSig) projectLinesRun.contentSig = answer.contentSig;
+    if (typeof answer.widgetsSig === "string" && answer.widgetsSig) projectLinesRun.widgetsSig = answer.widgetsSig;
     if (answer.sources && typeof answer.sources === "object") {
       const extensions = snapshotExtensionObject(state.currentSnapshotManifestExtensions);
       state.currentSnapshotManifestExtensions = { ...extensions, "penecho.lines":{ ...(extensions["penecho.lines"] || {}), sources:answer.sources } };
@@ -28488,6 +29104,7 @@ var canvasDocumentIdentity = (() => {
     await enableSnapshotWidgetPlugins(widgets);
     if (projectLinesRun !== run) return 0;
     let taken = 0;
+    const addedBoxes = [], changedBoxes = [];
     for (const item of widgets) {
       const at = state.widgets.findIndex(widget => widget.id === item.id), had = at >= 0 ? state.widgets[at] : null;
       // What an agent redrew stays where you put it, at the size you gave it.
@@ -28497,11 +29114,31 @@ var canvasDocumentIdentity = (() => {
       const numbered = /^widget-(\d+)$/.exec(record.id);
       if (numbered) state.nextWidgetId = Math.max(state.nextWidgetId, Number(numbered[1]) + 1);
       if (pluginEnabled(record.pluginId)) mountWidget(record);
+      const box = { x:record.x, y:record.y, w:record.w, h:record.h };
+      changedBoxes.push(box);
+      if (!had) addedBoxes.push(box);
       taken++;
     }
     if (taken) {
+      if (!run.snapshotId) run.snapshotId = `lines-${Date.now()}`;
+      if (typeof projectLinesCacheKey === "function" && projectLinesTarget?.project && projectLinesTarget?.source) {
+        projectLinesCacheForget(projectLinesCacheKey(projectLinesTarget.project, projectLinesTarget.source));
+      }
+      if (typeof window !== "undefined") window.projectLinesWelcomeSync?.();
       requestRender();
       canvasDocumentsScheduleDraft(true);
+      const targets = addedBoxes.length ? addedBoxes : changedBoxes;
+      if (targets.length) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const b of targets) {
+          if (![b.x, b.y, b.w, b.h].every(Number.isFinite)) continue;
+          minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
+          maxX = Math.max(maxX, b.x + b.w); maxY = Math.max(maxY, b.y + b.h);
+        }
+        if (maxX > minX && maxY > minY) {
+          projectLinesFocusWidgets({ x:minX, y:minY, w:maxX - minX, h:maxY - minY }, { onlyIfOffscreen:true });
+        }
+      }
       setStatus(projectLinesZh() ? "AI 在这张画布上画了新内容。" : "AI drew on this Canvas.");
     }
     return taken;
@@ -28540,23 +29177,209 @@ var canvasDocumentIdentity = (() => {
     }
     await projectLinesFetch(`/api/lines/projects/${encodeURIComponent(target.project)}/canvas/view`, { method:"POST", credentials:"same-origin", headers:{ accept:"application/json", "content-type":"application/json" }, body:JSON.stringify(body) }).catch(() => {});
   }
-  async function projectLinesPull() {
-    const run = projectLinesRun;
-    if (!run.ready || run.noPull || run.pulling || run.saving || document.hidden || state.drawing || !run.snapshotId || canvasDocuments.activeId !== run.documentId) return;
-    if (performance.now() - run.inputAt < 1500) return;
-    run.pulling = true;
+  function projectLinesBusyForReload() {
+    return Boolean(
+      state.drawing || state.widgetGesture || state.widgetEdit || state.pendingWidget ||
+      state.imageGesture || state.selectionGesture || state.selection ||
+      (state.textEditors && state.textEditors.size) ||
+      canvasDocuments.switching ||
+      (typeof snapshotLoadInProgress !== "undefined" && snapshotLoadInProgress) ||
+      (typeof snapshotSaveInProgress !== "undefined" && snapshotSaveInProgress) ||
+      (typeof canvasAgent !== "undefined" && (canvasAgent.running || canvasAgent.requestPending))
+    );
+  }
+  function projectLinesUnionBoxes(boxes) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const b of boxes) {
+      if (!b || ![b.x, b.y, b.w, b.h].every(Number.isFinite) || b.w <= 0 || b.h <= 0) continue;
+      minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
+      maxX = Math.max(maxX, b.x + b.w); maxY = Math.max(maxY, b.y + b.h);
+    }
+    return maxX > minX && maxY > minY ? { x:minX, y:minY, w:maxX - minX, h:maxY - minY } : null;
+  }
+  function projectLinesContentBounds() {
+    if (typeof canvasContentsBounds === "function") {
+      const tight = canvasContentsBounds();
+      if (tight && tight.w > 0 && tight.h > 0) return tight;
+    }
+    const boxes = [];
+    const tileStep = typeof TILE === "number" && TILE > 0 ? TILE : 512;
+    if (typeof tiles !== "undefined" && tiles && typeof tiles.keys === "function") {
+      for (const k of tiles.keys()) {
+        const m = /^(\d+),(\d+)$/.exec(String(k));
+        if (m) boxes.push({ x:+m[1] * tileStep, y:+m[2] * tileStep, w:tileStep, h:tileStep });
+      }
+    }
+    for (const list of [state.widgets, state.textBoxes, state.images]) {
+      if (!Array.isArray(list)) continue;
+      for (const item of list) {
+        if ([item?.x, item?.y, item?.w, item?.h].every(Number.isFinite) && item.w > 0 && item.h > 0) {
+          boxes.push({ x:item.x, y:item.y, w:item.w, h:item.h });
+        }
+      }
+    }
+    return projectLinesUnionBoxes(boxes);
+  }
+  function projectLinesCaptureContentState() {
+    const doc = canvasDocuments.records.get(projectLinesRun.documentId);
+    const tileSizes = new Map();
+    const baseEntries = projectLinesRun.baseStored?.tileEntries || doc?.stored?.tileEntries || [];
+    for (const entry of baseEntries) {
+      if (entry?.k) tileSizes.set(entry.k, entry.blob?.size || 0);
+    }
+    const tileKeys = typeof tiles !== "undefined" && tiles && typeof tiles.keys === "function" ? new Set(tiles.keys()) : new Set();
+    const widgets = new Map((Array.isArray(state.widgets) ? state.widgets : []).map(w => [w.id, `${w.x},${w.y},${w.w},${w.h},${w.html?.length || 0}`]));
+    const textBoxes = new Map((Array.isArray(state.textBoxes) ? state.textBoxes : []).map(tb => [tb.id, `${tb.x},${tb.y},${tb.w},${tb.h},${tb.text || ""}`]));
+    const images = new Map((Array.isArray(state.images) ? state.images : []).map(im => [im.id, `${im.x},${im.y},${im.w},${im.h}`]));
+    return { wasBlank:projectLinesBlank(), tileKeys, tileSizes, widgets, textBoxes, images };
+  }
+  function projectLinesDiffFocusBox(before, remoteTileEntries = []) {
+    if (before.wasBlank) return projectLinesContentBounds();
+    const boxes = [];
+    const tileStep = typeof TILE === "number" && TILE > 0 ? TILE : 512;
+    const changedTileKeys = new Set();
+    for (const entry of remoteTileEntries || []) {
+      if (!entry?.k) continue;
+      const size = entry.blob?.size || 0;
+      if (!before.tileKeys.has(entry.k) || (before.tileSizes.has(entry.k) && before.tileSizes.get(entry.k) !== size)) {
+        changedTileKeys.add(entry.k);
+      }
+    }
+    if (typeof tiles !== "undefined" && tiles && typeof tiles.keys === "function") {
+      for (const k of tiles.keys()) {
+        if (!before.tileKeys.has(k)) changedTileKeys.add(k);
+      }
+    }
+    for (const k of changedTileKeys) {
+      const m = /^(\d+),(\d+)$/.exec(String(k));
+      if (!m) continue;
+      const rect = { x:+m[1] * tileStep, y:+m[2] * tileStep, w:tileStep, h:tileStep };
+      const tight = typeof visibleInkBounds === "function" ? visibleInkBounds(rect) : null;
+      boxes.push(tight && tight.w > 0 && tight.h > 0 ? tight : rect);
+    }
+    for (const w of Array.isArray(state.widgets) ? state.widgets : []) {
+      const sig = `${w.x},${w.y},${w.w},${w.h},${w.html?.length || 0}`;
+      if (before.widgets.get(w.id) !== sig) boxes.push({ x:w.x, y:w.y, w:w.w, h:w.h });
+    }
+    for (const tb of Array.isArray(state.textBoxes) ? state.textBoxes : []) {
+      const sig = `${tb.x},${tb.y},${tb.w},${tb.h},${tb.text || ""}`;
+      if (before.textBoxes.get(tb.id) !== sig) boxes.push({ x:tb.x, y:tb.y, w:tb.w, h:tb.h });
+    }
+    for (const im of Array.isArray(state.images) ? state.images : []) {
+      const sig = `${im.x},${im.y},${im.w},${im.h}`;
+      if (before.images.get(im.id) !== sig) boxes.push({ x:im.x, y:im.y, w:im.w, h:im.h });
+    }
+    return projectLinesUnionBoxes(boxes);
+  }
+  // Reload the open foreground Canvas when an agent modified non-widget content (native ink tiles, text boxes,
+  // images, or object edits). Called when /canvas/pull signals `reload: true` or when a save hits `canvas_agent_changed`.
+  async function projectLinesReloadFromServer(answer, { duringSave = false, quiet = false, stale = false, info:givenInfo = null } = {}) {
+    const run = projectLinesRun, target = projectLinesTarget;
+    if (!run.ready || (!duringSave && run.saving) || run.reloading || canvasDocuments.activeId !== run.documentId || projectLinesBusyForReload()) return false;
+    run.reloading = true;
     try {
-      const response = await projectLinesFetch(`/api/lines/projects/${encodeURIComponent(projectLinesTarget.project)}/canvas/pull`, { method:"POST", credentials:"same-origin", headers:{ accept:"application/json", "content-type":"application/json" }, body:JSON.stringify({ path:projectLinesTarget.source, sources:projectLinesSources(), view:projectLinesSeenRect() }) });
+      const beforeKey = canvasDocumentsDraftKey();
+      const hadUnsaved = projectLinesBehind().file;
+      const before = projectLinesCaptureContentState();
+      const prevCamera = { scale:state.scale, panX:state.panX, panY:state.panY, navigationLocked:state.navigationLocked === true };
+      const info = givenInfo || await projectLinesRequest(`?${new URLSearchParams({ path:target.source, doc:target.doc })}`);
+      if (projectLinesRun !== run || projectLinesTarget !== target || !run.ready || (!duringSave && run.saving) || canvasDocuments.activeId !== run.documentId || projectLinesBusyForReload()) return false;
+      if (!info?.exists || !info.source) return false;
+      // Another browser tab saved a newer revision while we were fetching: leave conflict handling to save.
+      // A kept older copy is not that: the caller knows it is stale, and nothing here was drawn meanwhile.
+      if (!stale && typeof info.base === "string" && info.base && run.base && info.base !== run.base) return false;
+      const remote = await readSnapshotBundle(info.source);
+      if (projectLinesRun !== run || projectLinesTarget !== target || !run.ready || (!duringSave && run.saving) || canvasDocuments.activeId !== run.documentId || projectLinesBusyForReload()) return false;
+      // If the user started editing while fetching, abort so the next pull merges from the latest strokes.
+      if (canvasDocumentsDraftKey() !== beforeKey) return false;
+      const doc = canvasDocuments.records.get(run.documentId);
+      if (!doc) return false;
+      let stored = remote, mergedChanged = false;
+      if (hadUnsaved) {
+        if (typeof canvasMergeSaves !== "function" || typeof canvasMergeStored !== "function" || typeof canvasDocumentsActiveSnapshot !== "function") return false;
+        const baseStored = run.baseStored?.item ? run.baseStored : null;
+        const base = baseStored ? { item:baseStored.item, tiles:canvasMergeTileMap(baseStored.tileEntries) } : null;
+        const local = { item:canvasDocumentsActiveSnapshot(), tiles:new Map([...tiles].map(([k, canvas]) => [k, { canvas }])) };
+        const merged = await canvasMergeSaves({ base, local, remote:{ item:remote.item, tiles:canvasMergeTileMap(remote.tileEntries) }, pixels:canvasMergePixels });
+        stored = await canvasMergeStored(merged);
+        mergedChanged = Boolean(merged.changed);
+        if (projectLinesRun !== run || projectLinesTarget !== target || !run.ready || (!duringSave && run.saving) || canvasDocuments.activeId !== run.documentId || projectLinesBusyForReload() || canvasDocumentsDraftKey() !== beforeKey) return false;
+      }
+      await canvasDocumentsShow(doc.id, null, { markSeen:false, replace:stored, clean:!mergedChanged });
+      if (projectLinesRun !== run || projectLinesTarget !== target) return false;
+      if (typeof info.base === "string") run.base = info.base;
+      if (typeof info.sha === "string" && info.sha) run.sha = info.sha;
+      else if (typeof answer?.sha === "string" && answer.sha) run.sha = answer.sha;
+      if (typeof info.contentSig === "string" && info.contentSig) run.contentSig = info.contentSig;
+      else if (typeof answer?.contentSig === "string" && answer.contentSig) run.contentSig = answer.contentSig;
+      if (typeof info.widgetsSig === "string" && info.widgetsSig) run.widgetsSig = info.widgetsSig;
+      else if (typeof answer?.widgetsSig === "string" && answer.widgetsSig) run.widgetsSig = answer.widgetsSig;
+      run.baseStored = projectLinesCloneStored(remote);
+      run.snapshotId = remote.item?.id || run.snapshotId || `lines-${Date.now()}`;
+      run.createdAt = remote.item?.createdAt || run.createdAt || Date.now();
+      run.redraw = info.behind === true;
+      if (mergedChanged) {
+        run.savedKey = run.pictureKey = "";
+      } else {
+        run.savedKey = run.pictureKey = canvasDocumentsDraftKey();
+        canvasDocumentsDraft.savedKey = run.savedKey;
+        projectLinesRemember(false);
+      }
+      const cacheKey = typeof projectLinesCacheKey === "function" ? projectLinesCacheKey(target.project, target.source) : "";
+      if (cacheKey && !mergedChanged && run.sha) {
+        void projectLinesCacheWrite(cacheKey, { sha:run.sha, base:run.base || "", stored:remote });
+      } else if (cacheKey) {
+        projectLinesCacheForget(cacheKey);
+      }
+      // Keep the user's current camera, then smoothly pan/zoom only if newly drawn AI content landed off-screen or illegible.
+      canvasDocumentsApplyView(prevCamera);
+      const focusBox = projectLinesDiffFocusBox(before, remote.tileEntries);
+      if (focusBox) projectLinesFocusWidgets(focusBox, { onlyIfOffscreen:true });
+      if (typeof window !== "undefined") window.projectLinesWelcomeSync?.();
+      projectLinesSyncStripAvailability?.();
+      requestRender();
+      if (!quiet) setStatus(projectLinesZh() ? "AI 在这张画布上画了新内容。" : "AI drew on this Canvas.");
+      return true;
+    } catch { return false; }
+    finally { run.reloading = false; }
+  }
+  async function projectLinesPull({ immediate = false } = {}) {
+    const run = projectLinesRun;
+    if (!run.ready || run.noPull || run.saving || run.reloading || document.hidden || state.drawing || canvasDocuments.activeId !== run.documentId) return;
+    if (!immediate && !run.snapshotId) return;
+    if (run.pulling) { if (immediate) run.pullAgain = true; return; }
+    if (!immediate && performance.now() - run.inputAt < 1500) return;
+    run.pulling = true;
+    run.pullAgain = false;
+    try {
+      const payload = {
+        path:projectLinesTarget.source,
+        sources:projectLinesSources(),
+        view:projectLinesSeenRect(),
+        sha:run.sha || "",
+        ...(run.base !== null ? { base:run.base } : {}),
+        ...(run.contentSig ? { contentSig:run.contentSig } : {}),
+        ...(run.widgetsSig ? { widgetsSig:run.widgetsSig } : {}),
+      };
+      const response = await projectLinesFetch(`/api/lines/projects/${encodeURIComponent(projectLinesTarget.project)}/canvas/pull`, { method:"POST", credentials:"same-origin", headers:{ accept:"application/json", "content-type":"application/json" }, body:JSON.stringify(payload) });
       // A server from before this could be asked, or a Canvas that has moved: either way there is nothing to take.
-      if (response.status === 404 || response.status === 409 || response.status === 410) { run.noPull = true; return; }
+      // For a brand-new blank Canvas whose file is not on disk yet, a 404 is transient until the first save or agent draw.
+      if (response.status === 409 || response.status === 410 || (response.status === 404 && run.snapshotId)) { run.noPull = true; return; }
       if (!response.ok) return;
       const answer = await response.json().catch(() => null);
       // What an agent drew on this Canvas is not for the one opened since.
       if (projectLinesRun !== run || !run.ready) return;
       if (typeof answer?.capture === "string" && answer.capture) void projectLinesSendView(answer.capture);
-      await projectLinesTake(answer);
+      if (answer?.reload === true) await projectLinesReloadFromServer(answer);
+      else await projectLinesTake(answer);
     } catch { /* The next look tries again. */ }
-    finally { run.pulling = false; }
+    finally {
+      run.pulling = false;
+      if (run.pullAgain && projectLinesRun === run && run.ready) {
+        run.pullAgain = false;
+        void projectLinesPull({ immediate:true });
+      }
+    }
   }
 
   // ---------- The line beside the Canvas ----------
@@ -28589,7 +29412,6 @@ var canvasDocumentIdentity = (() => {
       const matched = projectLinesMeta.topics.find(item => item.slug === slug);
       projectLinesMeta.lineTitle = matched?.title || projectLinesTarget.originLabel || slug || "";
       projectLinesMeta.loaded = true;
-      projectLinesRenderBreadcrumb();
       projectLinesRenderContextStrip();
       return projectLinesMeta;
     }).catch(() => null).finally(() => { if (projectLinesTarget === target) projectLinesMeta.loading = null; });
@@ -28616,20 +29438,6 @@ var canvasDocumentIdentity = (() => {
     const nextSrc = projectLinesPanelAddress(step);
     if (frame.getAttribute("src") !== nextSrc) { frame.src = nextSrc; return; }
     try { frame.contentWindow?.location.reload(); } catch { frame.src = nextSrc; }
-  }
-  function projectLinesRenderBreadcrumb() {
-    const btn = document.getElementById("canvasBreadcrumbParent"), sep = document.getElementById("canvasBreadcrumbSep");
-    if (!btn || !sep) return;
-    if (!projectLinesTarget || projectLinesTarget.draft || !projectLinesLocal()) {
-      btn.hidden = true; sep.hidden = true; return;
-    }
-    const lineSlug = projectLinesContextLineSlug();
-    const matched = projectLinesMeta.topics.find(item => item.slug === lineSlug);
-    const parentLabel = lineSlug ? (matched?.title || projectLinesMeta.lineTitle || projectLinesTarget.originLabel || lineSlug) : (projectLinesMeta.projectTitle || projectLinesTarget.project);
-    btn.textContent = parentLabel;
-    btn.title = parentLabel;
-    btn.hidden = false;
-    sep.hidden = false;
   }
   function projectLinesSyncStripAvailability() {
     const btn = document.querySelector("#projectLinesContextStrip .project-lines-strip-btn.primary");
@@ -28759,6 +29567,8 @@ var canvasDocumentIdentity = (() => {
   function projectLinesSyncMoreMenu() {
     const active = Boolean(projectLinesTarget && !projectLinesTarget.draft && projectLinesLocal());
     const hasDoc = Boolean(active && projectLinesTarget.doc);
+    const newBtn = document.getElementById("headerNewCanvasBtn");
+    if (newBtn) newBtn.hidden = Boolean(projectLinesTarget?.draft || window.PENECHO_CONFIG?.runtime === "viewer");
     const moveBtn = document.getElementById("moreMoveCanvasBtn");
     const moveLabel = document.getElementById("moreMoveCanvasLabel");
     const folderBtn = document.getElementById("moreOpenFolderBtn");
@@ -28778,6 +29588,7 @@ var canvasDocumentIdentity = (() => {
   function projectLinesPanelShow(open) {
     const panel = projectLinesPanel;
     if (!panel.element) return;
+    open = Boolean(open) && !state.viewMode;
     const opening = open && panel.element.hidden;
     panel.open = open;
     // Opening it writes nothing: a Canvas you only open stays out of the folder until you draw, or the panel makes its line (projectLinesFileForPanel).
@@ -28805,7 +29616,6 @@ var canvasDocumentIdentity = (() => {
     // The rail marks the line this Canvas is now on.
     projectLinesRail.frame?.contentWindow?.postMessage({ source:"penecho-canvas", line }, location.origin);
     projectLinesShellTell({ line, project:projectLinesTarget.project, canvas:projectLinesTarget.source });
-    projectLinesRenderBreadcrumb();
     projectLinesSyncMoreMenu();
     projectLinesRenderContextStrip();
   }
@@ -28845,12 +29655,35 @@ var canvasDocumentIdentity = (() => {
       }
     }
   }
+  // Save an example's prompt as an unsent Ask on this Canvas's line so the person can review it and pick Run.
+  async function projectLinesSaveExampleAsk({ text, title = "" }) {
+    if (!projectLinesCanAsk()) throw Error(projectLinesZh() ? "这张画布不在项目里。" : "This Canvas is not in a project.");
+    const target = projectLinesTarget;
+    await canvasDocumentsSettleDraft(5000, { finalize:true });
+    if (projectLinesTarget === target) await projectLinesSave({ picture:true });
+    const answer = await projectLinesJson(`/api/lines/projects/${encodeURIComponent(target.project)}/unsent`, {
+      text,
+      title,
+      canvas:target.source,
+      canvasView:projectLinesSeenRect(),
+      topic:projectLinesContextLineSlug() || "new",
+    });
+    if (!answer?.slug) throw Error(answer?.error || (projectLinesZh() ? "没能把示例提示保存到工作线。" : "Could not save the example prompt to the Line."));
+    if (projectLinesTarget !== target) return answer;
+    projectLinesAdoptLine(answer.slug);
+    const panel = projectLinesPanel;
+    if (panel.element) {
+      panel.frame.src = projectLinesPanelAddress(answer.step || "");
+      projectLinesPanelShow(true);
+    }
+    return answer;
+  }
   async function projectLinesAskOnLine({ text, title = "", agent = "" }) {
     if (!projectLinesCanAsk()) throw Error(projectLinesZh() ? "这张画布不在项目里。" : "This Canvas is not in a project.");
     const target = projectLinesTarget;
     await canvasDocumentsSettleDraft(5000, { finalize:true });
     if (projectLinesTarget === target) await projectLinesSave({ picture:true });
-    const response = await projectLinesFetch(`/api/lines/projects/${encodeURIComponent(target.project)}/topics`, { method:"POST", credentials:"same-origin", headers:{ accept:"application/json", "content-type":"application/json" }, body:JSON.stringify({ canvas:target.source, text, title, agent }) });
+    const response = await projectLinesFetch(`/api/lines/projects/${encodeURIComponent(target.project)}/topics`, { method:"POST", credentials:"same-origin", headers:{ accept:"application/json", "content-type":"application/json" }, body:JSON.stringify({ canvas:target.source, canvasView:projectLinesSeenRect(), text, title, agent }) });
     const answer = await response.json().catch(() => null);
     if (!response.ok || !answer?.slug) throw Error(answer?.error || (projectLinesZh() ? "没能把请求发给 Agent。" : "The Ask could not be sent to the agent."));
     if (projectLinesTarget !== target) return answer.slug;
@@ -28898,6 +29731,7 @@ var canvasDocumentIdentity = (() => {
       const keepOriginLoose = !projectLinesTarget.doc && projectLinesTarget.originLine && said.line === projectLinesTarget.originLine;
       // The panel may still be answering for the Canvas that was open before this one.
       const ours = said.project === projectLinesTarget.project && (said.canvas === undefined || said.canvas === projectLinesTarget.source);
+      if (said.canvasUpdated === true && ours) { void projectLinesPull({ immediate:true }); return; }
       if (typeof said.line === "string" && ours && !keepOriginLoose) projectLinesAdoptLine(said.line);
       // Anything outside the line is a whole page: the Canvas is saved, then it opens.
       if (typeof said.leave === "string" && said.leave.startsWith("/") && !said.leave.startsWith("//") && !panel.leaving) {
@@ -28914,7 +29748,7 @@ var canvasDocumentIdentity = (() => {
   }
 
   function projectLinesIsSettingsLeave(leave) {
-    return typeof leave === "string" && /^\/projects\.html#(?:agents(?:\/(?:canvas|apps|mcp))?|settings(?:\/(?:agents|apps|mcp|canvas|general))?|providers|archived|setup)$/.test(leave);
+    return typeof leave === "string" && /^\/projects\.html#(?:agents(?:\/(?:canvas|apps|mcp))?|settings(?:\/(?:agents|apps|mcp|canvas|shortcuts|general))?|providers|archived|setup)$/.test(leave);
   }
   function projectLinesSettingsReturnUrl() {
     try {
@@ -28992,9 +29826,6 @@ var canvasDocumentIdentity = (() => {
   function projectLinesBindMenuActions() {
     if (projectLinesMenuWired) return;
     projectLinesMenuWired = true;
-    document.getElementById("canvasBreadcrumbParent")?.addEventListener("click", () => {
-      projectLinesLeave(projectLinesDestination()).catch(error => setStatus(String(error?.message || error)));
-    });
     document.getElementById("moreOpenFolderBtn")?.addEventListener("click", () => {
       if (!projectLinesTarget || !projectLinesLocal()) return;
       void projectLinesJson(`/api/lines/projects/${encodeURIComponent(projectLinesTarget.project)}/open-folder`, {
@@ -29036,6 +29867,9 @@ var canvasDocumentIdentity = (() => {
     };
     window.projectLinesNewFromMenu = () => {
       if (!projectLinesTarget || projectLinesTarget.draft || !projectLinesLocal()) return false;
+      // Beside the sidebar, New canvas is the sidebar's + of My Canvases: a blank Canvas there, opened at once with its own empty panel.
+      // The shell saves this one before the new one takes its place.
+      if (projectLinesInShell) { projectLinesShellTell({ newCanvas:true }); return true; }
       const target = projectLinesTarget;
       void (async () => {
         try {
@@ -29043,33 +29877,12 @@ var canvasDocumentIdentity = (() => {
             await projectLinesSave({ picture:true, quiet:false });
           }
           if (projectLinesTarget !== target) return;
-          const originLine = projectLinesActiveLineSlug() || projectLinesTarget.originLine || "";
-          const originLabel = originLine ? projectLinesLineDisplayName(originLine) : "";
           const created = await projectLinesJson(`/api/lines/projects/${encodeURIComponent(target.project)}/canvases`, { title:"" });
-          if (projectLinesInShell) {
-            // Another Canvas was opened while this one was being made: that is where you are.
-            if (projectLinesTarget !== target) return;
-            projectLinesShellTell({
-              open:{
-                project:target.project,
-                source:created.source,
-                title:created.title || "",
-                originLine,
-                originLabel,
-                back:target.back || "",
-              },
-            });
-            return;
-          }
           const params = new URLSearchParams({
             linesProject: projectLinesTarget.project,
             linesCanvas: created.source,
           });
           if (created.title) params.set("linesTitle", created.title);
-          if (originLine) {
-            params.set("linesOriginLine", originLine);
-            if (originLabel) params.set("linesOriginLabel", originLabel);
-          }
           if (projectLinesTarget.back) params.set("linesBack", projectLinesTarget.back);
           projectLinesRun.ready = false;
           window.projectLinesCover?.show?.();
@@ -29080,24 +29893,33 @@ var canvasDocumentIdentity = (() => {
       })();
       return true;
     };
-    window.projectLinesOpenCanvasSettings = () => {
+    window.projectLinesOpenSettings = (page = "canvas") => {
       if (!projectLinesTarget || projectLinesTarget.draft || !projectLinesLocal()) return false;
+      const key = String(page || "canvas").trim().toLowerCase();
+      const hash = {
+        canvas:"#settings/canvas",
+        appearance:"#settings/canvas",
+        view:"#settings/canvas",
+        shortcuts:"#settings/shortcuts",
+        general:"#settings/general",
+        "canvas-ai":"#agents/canvas",
+        ai:"#agents/canvas",
+        mcp:"#agents/apps",
+        apps:"#agents/apps",
+        connections:"#agents/apps",
+        providers:"#providers",
+        agents:"#agents",
+        setup:"#setup",
+        archived:"#archived",
+      }[key] || "#settings/canvas";
       projectLinesSettingsReturnUrl();
-      projectLinesLeave("/projects.html#settings/canvas").catch(error => setStatus(String(error?.message || error)));
+      projectLinesLeave(`/projects.html${hash}`).catch(error => setStatus(String(error?.message || error)));
       return true;
     };
-    window.projectLinesOpenCanvasAiSettings = () => {
-      if (!projectLinesTarget || projectLinesTarget.draft || !projectLinesLocal()) return false;
-      projectLinesSettingsReturnUrl();
-      projectLinesLeave("/projects.html#agents/canvas").catch(error => setStatus(String(error?.message || error)));
-      return true;
-    };
+    window.projectLinesOpenCanvasSettings = () => window.projectLinesOpenSettings("canvas");
+    window.projectLinesOpenCanvasAiSettings = () => window.projectLinesOpenSettings("canvas-ai");
     window.PenEchoOpenAppSettings = () => {
-      if (projectLinesTarget && !projectLinesTarget.draft && projectLinesLocal()) {
-        projectLinesSettingsReturnUrl();
-        projectLinesLeave("/projects.html#agents/apps").catch(error => setStatus(String(error?.message || error)));
-        return;
-      }
+      if (window.projectLinesOpenSettings("apps")) return;
       if (typeof window.PenEchoOpenSettingsPage === "function") window.PenEchoOpenSettingsPage("mcp");
       else { selectSettingsPage("mcp"); openSettings(); }
     };
@@ -29170,7 +29992,7 @@ var canvasDocumentIdentity = (() => {
     // A narrow window starts without the rail every time, so what you choose there is for this visit.
     if (remember && !projectLinesNarrow()) try { localStorage.setItem(PROJECT_LINES_RAIL_HIDDEN_KEY, open ? "0" : "1"); } catch { /* It only forgets whether the rail was hidden. */ }
   }
-  function projectLinesShellSyncUi({ railHidden, fullscreen } = {}) {
+  function projectLinesShellSyncUi({ railHidden, fullscreen, canGoBack, canGoForward } = {}) {
     if (!projectLinesInShell) return;
     const root = document.documentElement;
     if (typeof railHidden === "boolean") {
@@ -29182,6 +30004,9 @@ var canvasDocumentIdentity = (() => {
     }
     if (typeof fullscreen === "boolean") {
       root.classList.toggle("is-desktop-fullscreen", fullscreen);
+    }
+    if (typeof canGoBack === "boolean" || typeof canGoForward === "boolean") {
+      window.PenEchoCanvasNav?.sync?.({ canGoBack, canGoForward });
     }
   }
   function projectLinesRailLabels() {
@@ -29229,10 +30054,11 @@ var canvasDocumentIdentity = (() => {
     button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9 4v16"/></svg>`;
     button.addEventListener("click", () => projectLinesRailShow(true));
     toggle.after(button);
+    const maxRailWidth = 1.5 * parseFloat(getComputedStyle(root).getPropertyValue("--project-lines-rail-default-width"));
     addEventListener("message", event => {
       const said = event.data;
       if (event.origin !== location.origin || !rail.frame || event.source !== rail.frame.contentWindow || said?.source !== "penecho-lines-rail") return;
-      if (Number.isFinite(said.width) && said.width >= 40 && said.width <= 480) root.style.setProperty("--project-lines-rail-width", `${Math.round(said.width)}px`);
+      if (Number.isFinite(said.width) && said.width >= 40 && said.width <= maxRailWidth) root.style.setProperty("--project-lines-rail-width", `${said.width}px`);
       if (said.hide === true) projectLinesRailShow(false);
       if (typeof said.over === "boolean") element.classList.toggle("over", said.over);
       if (typeof said.say === "string" && said.say) setStatus(said.say.slice(0, 300));
@@ -29256,40 +30082,14 @@ var canvasDocumentIdentity = (() => {
     return true;
   }
 
-  // ---------- PenEcho opened by itself ----------
-  // The Canvas page opened with nothing in its address, in the local app, starts on a new, blank Canvas in My Canvases: it has the rail,
-  // and it is kept in My Canvases from its first stroke. Only when the Projects pages are on this server, and only when this browser keeps
-  // nothing of the plain Canvas: no draft, no open document, no chat. Anything else, and the page stays exactly as it always was.
+  // ---------- Working-copy tracking and My Canvases blank helper ----------
   const PROJECT_LINES_DOCS_KEY = "penecho-lines-docs", PROJECT_LINES_BLANK_KEY = "penecho-lines-blank";
-  const projectLinesAlone = window.projectLinesAlone === true && !projectLinesTarget && projectLinesLocal();
-  // Whether the opening stays on the Canvas welcome or continues to Projects.
-  // What greets you on a Canvas waits for it (maybeStartOnboarding in core.js): the Canvas this page lands on does the greeting.
-  let projectLinesStayed = projectLinesAlone ? null : true, projectLinesStays = null;
-  const projectLinesStaying = projectLinesAlone ? new Promise(resolve => { projectLinesStays = resolve; }) : Promise.resolve(true);
   function projectLinesKnownDocs() {
     try { const list = JSON.parse(localStorage.getItem(PROJECT_LINES_DOCS_KEY) || "[]"); return Array.isArray(list) ? list.filter(id => typeof id === "string") : []; } catch { return []; }
   }
   // The copy this browser holds of a project's Canvas is only its working copy: the Canvas itself is in the project's folder.
   function projectLinesRememberDoc(id) {
     try { localStorage.setItem(PROJECT_LINES_DOCS_KEY, JSON.stringify([id, ...projectLinesKnownDocs().filter(known => known !== id)].slice(0, 300))); } catch { /* It is then taken for a draft, and the page stays as it was. */ }
-  }
-  function projectLinesKeptInProject(doc, known) {
-    if (known.has(doc.id) || /^lines-/.test(String(doc.stored?.item?.id || ""))) return true;
-    try { return localStorage.getItem(`penecho-lines-unsaved:${doc.id}`) !== null; } catch { return false; }
-  }
-  function projectLinesWorkingOnCanvas() {
-    return canvasDocumentsDraftBusy() || mcpRuntime.wanted || mcpRuntime.socket || mcpRuntime.sessions.size ||
-      typeof canvasAgent !== "undefined" && (canvasAgent.running || canvasAgent.requestPending);
-  }
-  function projectLinesNothingKept() {
-    if (!canvasDocumentsDraft.ready || canvasDocumentsDraftHasContent() || projectLinesWorkingOnCanvas() || state.currentSnapshotId || state.currentSnapshotName) return false;
-    if (typeof canvasAgent !== "undefined" && canvasAgent.currentConversation?.items?.length) return false;
-    const known = new Set(projectLinesKnownDocs());
-    for (const doc of canvasDocuments.records.values()) {
-      if (canvasDocumentsIsActive(doc)) { if (doc.stored && !canvasDocumentsIsEmptyPlaceholder(doc) || doc.locator || doc.savedAt || doc.hasUserHistory || doc.agentDraft) return false; }
-      else if (!projectLinesKeptInProject(doc, known)) return false;
-    }
-    return true;
   }
   async function projectLinesJson(path, body) {
     const response = await projectLinesFetch(path, { method:body ? "POST" : "GET", credentials:"same-origin", headers:{ accept:"application/json", ...(body ? { "content-type":"application/json" } : {}) }, ...(body ? { body:JSON.stringify(body) } : {}) });
@@ -29329,60 +30129,40 @@ var canvasDocumentIdentity = (() => {
       setStatus(String(error?.message || error));
     }
   }
-  async function projectLinesStartAlone() {
-    const opening = window.PenEchoOpening, desktopLaunch = opening?.desktopLaunch;
-    const startingUrl = location.href, startingCommit = canvasDocumentsDraft.commitVersion;
-    let address = "";
-    try {
-      const listed = await (window.projectLinesFirstAnswer || window.projectLinesFirstList);
-      if (listed && Array.isArray(listed.projects)) {
-        const own = listed.projects.some(p => !p.example && !p.myCanvases && !p.archived);
-        if (desktopLaunch) {
-          // Stored Canvas recovery stays available, independently of the desktop's starting page.
-          if (own) address = `/projects.html?${new URLSearchParams({ desktopLaunch })}`;
-        } else {
-          await canvasDocumentsStartDraft(true);
-          if (own && projectLinesNothingKept()) address = "/projects.html";
-        }
-      }
-    } catch { address = ""; }
-    // A slow project list or opening can finish after the user has started working on this Canvas.
-    if (address) {
-      await opening?.settled();
-      if (desktopLaunch && (location.href !== startingUrl || !window.projectLinesWelcomeOpen ||
-          canvasDocumentsDraft.commitVersion !== startingCommit || projectLinesWorkingOnCanvas())) address = "";
+
+  window.PenEchoCanvasNavGo = dir => {
+    const step = dir < 0 ? -1 : 1;
+    if (projectLinesInShell) {
+      projectLinesShellTell({ historyGo: step });
+      return;
     }
-    projectLinesStayed = !address;
-    projectLinesStays(projectLinesStayed);
-    if (address) location.replace(address);
-    else {
-      window.projectLinesCover?.lift();
-      if (desktopLaunch) opening.ready();
+    if (projectLinesTarget) {
+      void projectLinesTurn(async () => {
+        await projectLinesFlushAndDeactivate({ showCover: false });
+        history.go(step);
+      }).catch(error => setStatus(String(error?.message || error)));
+      return;
     }
-  }
-  if (projectLinesAlone) {
-    // A tab that last showed a project's Canvas does not bring its working copy back as a plain Canvas: that Canvas is in its folder.
-    try { const key = canvasDocumentsDraftStorageKey(), last = sessionStorage.getItem(key); if (last && projectLinesKnownDocs().includes(last)) sessionStorage.removeItem(key); } catch { /* It is then taken for a draft, and the page stays as it was. */ }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void projectLinesStartAlone(); }, { once:true });
-    else void projectLinesStartAlone();
-  }
+    history.go(step);
+  };
 
   function projectLinesSyncLinks(railed) {
     const links = [...document.querySelectorAll("[data-project-lines-link]")];
     const destination = projectLinesDestination();
     const toFiles = /\/(files|canvases)$/.test(projectLinesTarget?.back || "");
     const toLine = /\/line\/[^/]+(?:\/[^/]+)?$/.test(projectLinesTarget?.back || "");
+    const draft = Boolean(projectLinesTarget?.draft);
     for (const link of links) {
       link.href = destination;
-      // Keep a one-activation return to the line (and selected Work), even with the rail open.
-      link.hidden = railed && !toFiles && !toLine;
+      // Railed project Canvases use the unified top-left Back/Forward buttons instead of a separate Back button.
+      link.hidden = Boolean(railed && !draft);
       const svg = link.querySelector("svg");
       if (svg) svg.innerHTML = (toFiles || toLine) ? '<path d="M15 6l-6 6 6 6"/>' : '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
-      link.classList.toggle("project-lines-back", Boolean(toLine && !projectLinesTarget?.draft));
-      if (toLine && !projectLinesTarget?.draft && link.parentElement?.firstElementChild !== link) {
+      link.classList.toggle("project-lines-back", Boolean(toLine && !draft && !railed));
+      if (toLine && !draft && !railed && link.parentElement?.firstElementChild !== link) {
         link.parentElement.prepend(link);
       }
-      const label = projectLinesTarget?.draft ? (projectLinesZh() ? "完成" : "Done") : toLine ? (projectLinesZh() ? "返回工作线" : "Back to line") : toFiles ? (projectLinesZh() ? "返回" : "Back") : projectLinesTarget ? (projectLinesZh() ? "返回项目" : "Back to project") : projectLinesZh() ? "项目" : "Projects";
+      const label = draft ? (projectLinesZh() ? "完成" : "Done") : toLine ? (projectLinesZh() ? "返回工作线" : "Back to line") : toFiles ? (projectLinesZh() ? "返回" : "Back") : projectLinesTarget ? (projectLinesZh() ? "返回项目" : "Back to project") : projectLinesZh() ? "项目" : "Projects";
       const labelEl = link.querySelector("[data-project-lines-label]");
       if (labelEl) labelEl.textContent = label;
       link.setAttribute("aria-label", label);
@@ -29404,7 +30184,6 @@ var canvasDocumentIdentity = (() => {
     projectLinesSyncLinks(Boolean(window.projectLinesRailed));
     if (!projectLinesTarget) return;
     projectLinesSyncMoreMenu();
-    projectLinesRenderBreadcrumb();
     projectLinesRenderContextStrip();
     projectLinesPanelLabels();
     projectLinesRailLabels();
@@ -29417,7 +30196,7 @@ var canvasDocumentIdentity = (() => {
   }
   async function projectLinesSwitch(next, requestId, stop) {
     // The Canvas in front is saved before another takes its place. When it cannot be, it stays.
-    try { await projectLinesFlushAndDeactivate({ showCover:false }); }
+    try { projectLinesTellUnsaved(await projectLinesFlushAndDeactivate({ showCover:false })); }
     catch (error) { if (!stop.aborted) projectLinesTellStayed(error, requestId); return; }
     if (stop.aborted) return;
     document.querySelectorAll("#projectLinesElsewhere, .project-lines-error").forEach(el => el.remove());
@@ -29436,7 +30215,7 @@ var canvasDocumentIdentity = (() => {
       fresh:next.fresh === true,
       picture:next.picture?.blob ? next.picture : null,
     };
-    const nextUrl = new URL("/index.html", location.origin);
+    const nextUrl = new URL(projectLinesHost ? "/canvas/project" : "/index.html", location.origin);
     nextUrl.searchParams.set("shell", "1");
     nextUrl.searchParams.set("linesProject", projectLinesTarget.project);
     nextUrl.searchParams.set("linesCanvas", projectLinesTarget.source);
@@ -29457,7 +30236,6 @@ var canvasDocumentIdentity = (() => {
     const railed = projectLinesBindRail();
     projectLinesSyncLinks(railed);
     projectLinesSyncMoreMenu();
-    projectLinesRenderBreadcrumb();
     projectLinesRenderContextStrip();
     projectLinesBindMenuActions();
     if (!projectLinesTarget.draft) void projectLinesEnsureMeta();
@@ -29484,6 +30262,10 @@ var canvasDocumentIdentity = (() => {
         }
       }
       projectLinesRenderContextStrip();
+      const example = String(next.example || "");
+      if (example) {
+        requestAnimationFrame(() => { void window.PenEchoExamples?.open(example, { here:true }); });
+      }
     } catch (error) {
       if (stop.aborted) return;
       const banner = document.createElement("div"), message = document.createElement("span"), back = document.createElement("a"), retry = document.createElement("button");
@@ -29512,8 +30294,8 @@ var canvasDocumentIdentity = (() => {
       }
       if (msg.action === "leave") {
         const requestId = msg.requestId || "";
-        // Leaving waits for the save, and stops when it fails. A newer turn that came first answers for itself.
-        void projectLinesTurn(async () => { await projectLinesFlushAndDeactivate({ showCover:false }); return true; })
+        // Leaving waits for the save. One that fails keeps the work in this browser and leaves all the same. A newer turn that came first answers for itself.
+        void projectLinesTurn(async () => { projectLinesTellUnsaved(await projectLinesFlushAndDeactivate({ showCover:false })); return true; })
           .then(left => projectLinesShellTell({ left:left === true, requestId }), error => projectLinesTellStayed(error, requestId));
         return;
       }
@@ -29533,6 +30315,10 @@ var canvasDocumentIdentity = (() => {
         try { history.replaceState(history.state, "", here); } catch {}
         return;
       }
+      if (msg.action === "prefetch" && msg.target) {
+        if (typeof projectLinesPrefetch === "function") projectLinesPrefetch(msg.target);
+        return;
+      }
       if (msg.action === "sync-settings") applySettingsFromStorage();
     });
     // Loaded again ("Open the saved one", a sign-in), this page cannot answer until it has started. What it says on its way out
@@ -29548,12 +30334,7 @@ var canvasDocumentIdentity = (() => {
     if (projectLinesTarget?.draft) document.body.classList.add("project-lines-draft");
     // A Canvas that belongs to a project has its line beside it, where the Agent was.
     if (projectLinesTarget) document.body.classList.add("project-lines-canvas");
-    // Opened on its own, not to draw something for a project: PenEcho Lines comes first. So it does on a first open.
-    window.projectLinesWelcomeOpen = (!projectLinesTarget || projectLinesTarget.first) && projectLinesLocal();
-    window.projectLinesWelcomeSync?.();
-    if (window.projectLinesWelcomeOpen && !state.viewMode && state.mode === "pen") resetCanvasDefaultMode();
-    void projectLinesRenderEntry();
-    projectLinesBindDrawing();
+    projectLinesRenderEntry();
     if (!projectLinesLocal()) { links.forEach(link => { link.hidden = true; }); window.projectLinesCover?.lift(); return; }
     // The rail is there from the start, so there is a way out even when the Canvas does not open.
     const railed = projectLinesBindRail();
@@ -29565,7 +30346,6 @@ var canvasDocumentIdentity = (() => {
       return;
     }
     projectLinesSyncMoreMenu();
-    projectLinesRenderBreadcrumb();
     projectLinesRenderContextStrip();
     projectLinesBindMenuActions();
     if (!projectLinesTarget.draft) void projectLinesEnsureMeta();
@@ -29612,11 +30392,9 @@ var canvasDocumentIdentity = (() => {
   // The rail comes with the page, not once every picture on it has loaded: it is beside the Canvas from the first moment, as on the Projects page.
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { projectLinesBindRail(); }, { once:true });
   else projectLinesBindRail();
-  // PenEcho Lines is drawn as soon as the page is there, not once every picture has loaded.
-  if (document.documentElement.classList.contains("pls-first")) document.addEventListener("DOMContentLoaded", () => { void projectLinesRenderEntry(); }, { once:true });
   // Companion navigation selects a target for the next MCP attachment. It never
   // retargets an existing session or treats a background document show as consent.
-  const companionCanvases = { status:null, busy:false, error:"", refresh:null, signature:"", timer:0 };
+  const companionCanvases = { status:null, busy:false, error:"", refresh:null, signature:"", timer:0, statusTimer:0 };
   function companionCanvasesEnabled() {
     return CANVAS_COMPANION_REQUESTED && Boolean(window.PENECHO_CONFIG?.browserDraftId);
   }
@@ -29688,7 +30466,16 @@ var canvasDocumentIdentity = (() => {
       if (!elsewhere) await companionCanvasesSelect(documentId);
       document.getElementById("companionCanvasMenu")?.hidePopover();
       selectCanvasToolMode("hand");
-      if (!elsewhere) setStatus(companionCanvasesCopy("MCP target switched. Existing sessions stay on their original canvases.", "已切换 MCP 目标，已有会话仍保留在各自的画布。"));
+      if (!elsewhere) {
+        const notice = companionCanvasesCopy("MCP target switched. Existing sessions stay on their original canvases.", "已切换 MCP 目标，已有会话仍保留在各自的画布。");
+        if (companionCanvases.statusTimer && typeof clearTimeout === "function") clearTimeout(companionCanvases.statusTimer);
+        setStatus(notice);
+        if (typeof setTimeout === "function") companionCanvases.statusTimer = setTimeout(() => {
+          companionCanvases.statusTimer = 0;
+          const statusNode = document.getElementById("status");
+          if (statusNode?.textContent === notice && !statusNode.dataset?.statusKey && typeof setStatusKey === "function") setStatusKey("ready");
+        }, 4000);
+      }
     } catch (error) {
       companionCanvases.error = String(error.message || error);
       // The new document is retained even if its connection update fails.
@@ -29740,6 +30527,17 @@ var canvasDocumentIdentity = (() => {
     syncCompanionUnifiedMcpPill();
     renderCompanionTabs(docs, current, disabled);
     document.getElementById("companionCanvasMenuTitle").textContent = companionCanvasesCopy("Canvases", "画布");
+    const menuTarget = document.getElementById("companionCanvasMenuTarget");
+    if (menuTarget) {
+      const menuLabel = mcpRuntime.connectionNotice === "workspaceReplaced" ? companionCanvasesCopy("MCP target · Other window", "MCP 目标 · 其他窗口")
+        : !mcpRuntime.ready ? companionCanvasesCopy("MCP target · Reconnecting", "MCP 目标 · 连接中")
+        : selectedDoc ? companionCanvasesCopy(`Current MCP target: ${selectedDoc.title}`, `当前 MCP 目标：${selectedDoc.title}`)
+        : companionCanvasesCopy("MCP target · Choose canvas", "MCP 目标 · 选择画布");
+      menuTarget.textContent = menuLabel;
+      menuTarget.title = menuLabel;
+      menuTarget.dataset.matches = String(selected === current);
+      menuTarget.hidden = false;
+    }
     document.getElementById("companionCanvasMenuHelp").textContent = companionCanvasesCopy("Choose a Canvas for your next MCP request. Existing sessions keep their own Canvas.", "选择下一步 MCP 使用的画布。已有会话保留在各自的画布。");
     const error = document.getElementById("companionCanvasError");
     error.textContent = companionCanvases.error; error.hidden = !companionCanvases.error;
@@ -29792,39 +30590,58 @@ var canvasDocumentIdentity = (() => {
     tabs.hidden = !canvasCompanionMinimal() || !docs.length;
     tabs.setAttribute("aria-label", companionCanvasesCopy("Canvases", "画布"));
     // Buttons are kept and updated in place, so a click is never lost to a redraw.
-    let add = tabs.querySelector(".companion-tab-new"), close = tabs.querySelector(".companion-tab-close");
+    let add = tabs.querySelector(".companion-tab-new");
     if (!add) {
       add = document.createElement("button");
       add.type = "button"; add.className = "companion-tab companion-tab-new"; add.textContent = "+";
       add.addEventListener("click", () => companionTabMenu(add));
     }
-    if (!close) {
-      close = document.createElement("button");
-      close.type = "button"; close.className = "companion-tab-close"; close.textContent = "×";
-      // A folder project's pending autosave goes first, so closing asks nothing.
-      close.addEventListener("click", () => {
-        const documentId = canvasDocuments.activeId;
-        canvasDocumentsUiAction(async () => { await window.PenEchoFolderProject?.flush?.(); return requestCanvasTransition({ type:"close", documentId }); });
-      });
-    }
-    add.disabled = close.disabled = disabled;
+    add.disabled = disabled;
     add.title = companionCanvasesCopy("New canvas", "新建画布"); add.setAttribute("aria-label", add.title);
-    close.title = companionCanvasesCopy("Close canvas", "关闭画布"); close.setAttribute("aria-label", close.title);
-    const kept = new Map([...tabs.querySelectorAll(".companion-tab[data-document-id]")].map(tab => [tab.dataset.documentId, tab]));
+    const kept = new Map([...tabs.querySelectorAll(".companion-tab-item[data-document-id]")].map(item => [item.dataset.documentId, item]));
     const order = [];
     for (const doc of docs) {
-      let tab = kept.get(doc.documentId);
-      if (!tab) {
+      let item = kept.get(doc.documentId), tab, close;
+      if (!item) {
+        item = document.createElement("span");
+        item.className = "companion-tab-item"; item.dataset.documentId = doc.documentId;
         tab = document.createElement("button");
         tab.type = "button"; tab.className = "companion-tab"; tab.dataset.documentId = doc.documentId;
         tab.addEventListener("click", () => { if (tab.dataset.documentId !== canvasDocuments.activeId) void companionCanvasesChoose(tab.dataset.documentId); });
+        close = document.createElement("button");
+        close.type = "button"; close.className = "companion-tab-close"; close.textContent = "×";
+        close.dataset.closeDocumentId = doc.documentId;
+        // A folder project's pending autosave goes first, so closing asks nothing.
+        // Inactive tabs close without switching away unless they have unsaved changes.
+        close.addEventListener("click", () => {
+          const documentId = close.dataset.closeDocumentId;
+          if (!documentId) return;
+          canvasDocumentsUiAction(async () => {
+            await window.PenEchoFolderProject?.flush?.();
+            if (documentId !== canvasDocuments.activeId) {
+              const record = canvasDocuments.records.get(documentId);
+              if (typeof canvasDocumentHasUnsavedChanges === "function" && canvasDocumentHasUnsavedChanges(record)) {
+                await canvasDocumentsShow(documentId, null, { markSeen:false });
+                return requestCanvasTransition({ type:"close", documentId });
+              }
+              return requestCanvasTransition({ type:"close", documentId, allowInactive:true });
+            }
+            return requestCanvasTransition({ type:"close", documentId });
+          });
+        });
+        item.append(tab, close);
+      } else {
+        tab = item.querySelector(".companion-tab");
+        close = item.querySelector(".companion-tab-close");
       }
+      const isCurrent = doc.documentId === current;
+      item.dataset.active = String(isCurrent);
       if (tab.textContent !== doc.title) { tab.textContent = doc.title; tab.title = doc.title; }
-      tab.disabled = disabled;
-      if (doc.documentId === current) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
-      order.push(tab);
-      // The open tab carries its own close button.
-      if (doc.documentId === current) order.push(close);
+      tab.disabled = close.disabled = disabled;
+      const closeLabel = companionCanvasesCopy(`Close ${doc.title}`, `关闭 ${doc.title}`);
+      close.title = closeLabel; close.setAttribute("aria-label", closeLabel);
+      if (isCurrent) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
+      order.push(item);
     }
     order.push(add);
     order.forEach((node, index) => { if (tabs.children[index] !== node) tabs.insertBefore(node, tabs.children[index] || null); });
@@ -32391,10 +33208,11 @@ var canvasDocumentIdentity = (() => {
   function liveCanvasRenderExpiry() {
     const host = document.getElementById("liveParticipants");
     if (!host?.parentNode) return;
-    const target = liveCanvas.target, unsaved = target?.share && (target.local || window.PENECHO_CONFIG?.liveShare && liveCanvas.expiresAt);
+    const ownedProjectCanvas = Boolean(window.PenEchoHostedProjectCanvas);
+    const target = liveCanvas.target, unsaved = !ownedProjectCanvas && target?.share && (target.local || window.PENECHO_CONFIG?.liveShare && liveCanvas.expiresAt);
     // A guest's folder project shows when Cloud clears it, until someone signs in and keeps it;
     // so does a free account's project beyond its 3 kept, until it is kept with Plus.
-    const folderUntil = !unsaved && window.PenEchoFolderProject?.expiresAt?.();
+    const folderUntil = !unsaved && !ownedProjectCanvas && window.PenEchoFolderProject?.expiresAt?.();
     let chip = document.getElementById("liveExpiry");
     if (!unsaved && !folderUntil) { if (chip) chip.hidden = true; return; }
     if (!chip) {
@@ -32407,13 +33225,13 @@ var canvasDocumentIdentity = (() => {
       chip.addEventListener("click", liveCanvasExpiryMenu);
       host.after(chip);
     }
-    // Every change keeps it 7 more days, so a local copy counts from now.
-    const until = new Date(folderUntil || (target.local ? Date.now() + 7 * 86400000 : Date.parse(liveCanvas.expiresAt)));
+    const parsedExpiry = liveCanvas.expiresAt ? Date.parse(liveCanvas.expiresAt) : NaN;
+    const until = new Date(folderUntil || (Number.isFinite(parsedExpiry) ? parsedExpiry : Date.now() + 86400000));
     const day = until.toLocaleDateString(state.language === "zh" ? "zh-CN" : undefined, { month:"short", day:"numeric" });
     chip.hidden = false;
     chip.dataset.expiry = folderUntil ? "folder" : "link";
     chip.textContent = liveCopy(`Until ${day}`, `保留至 ${day}`);
-    chip.title = !folderUntil ? liveCopy("Cloud clears this shared Canvas 7 days after its last change unless someone signs in and saves it.", "此共享画布在最后一次修改 7 天后会被云端清除，除非有人登录并保存。")
+    chip.title = !folderUntil ? liveCopy("Collaboration links expire after 1 day.", "协作链接有效期为 1 天。")
       : window.PenEchoFolderProject?.overFreeLimit?.() ? liveCopy("Free keeps 3 projects. This one moves to Trash 7 days after its last change unless you keep it with Plus.", "免费账户保留 3 个项目。此项目将在最后一次修改 7 天后移到回收站，除非你升级 Plus 以保留。")
       : liveCopy("Cloud clears this folder's Canvases 7 days after their last change unless you sign in and keep them.", "此文件夹的画布在最后一次修改 7 天后会被云端清除，除非你登录并保留。");
   }
@@ -32596,11 +33414,7 @@ var canvasDocumentIdentity = (() => {
       saveCanvasLabel.textContent = t(snapshotSaveInProgress ? "snapshotSavingShort" : "saveCurrentSnapshot");
       // Sidebar and agent additions do not press the Canvas to dismiss its
       // welcome. Content itself must hide the empty-state examples.
-      // Opening PenEcho is the one exception: PenEcho Lines shows first, covering a Canvas kept from last time.
-      // Back to my Canvas, or a stroke, puts it away, and from then on content hides the welcome as above.
-      const coverKept = studioCanvasHasContent() && Boolean(window.projectLinesWelcomeOpen);
-      canvasWelcome.hidden = !active || state.viewMode || (studioCanvasHasContent() && !coverKept);
-      canvasWelcome.classList.toggle("pls-kept", !canvasWelcome.hidden && coverKept);
+      canvasWelcome.hidden = !active || state.viewMode || studioCanvasHasContent();
     }
     window.projectLinesWelcomeSync = () => updateStudioDocumentState();
     function finishCanvasDocumentRename({ focus = false } = {}) {
@@ -33881,7 +34695,11 @@ var canvasDocumentIdentity = (() => {
     if (commandId === "canvas-library") { openHistoryPanel(); return true; }
     if (commandId === "notes-library") { if (typeof openNoteLibrary === "function") { if (noteCards.panel) closeNoteLibrary({ library:true }); else void openNoteLibrary(); } return true; }
     if (commandId === "toggle-fullscreen") { document.querySelector("#fullscreenBtn")?.click(); return true; }
-    if (commandId === "open-settings") { if (settings.open) closeSettings(); else openSettings(); return true; }
+    if (commandId === "open-settings") {
+      if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings("canvas")) return true;
+      if (settings.open) closeSettings(); else openSettings();
+      return true;
+    }
     return false;
   }
   function handleKeyboardShortcutKeydown(event) {
@@ -33935,7 +34753,11 @@ var canvasDocumentIdentity = (() => {
   window.PenEchoKeyboardShortcuts = Object.freeze({
     bindings:() => ({ ...keyboardShortcutBindings }),
     reset:keyboardShortcutResetAll,
-    open:() => { selectSettingsPage("shortcuts"); return openSettings(); },
+    open:() => {
+      if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings("shortcuts")) return true;
+      selectSettingsPage("shortcuts");
+      return openSettings();
+    },
   });
 // One owner for canvas navigation and explicit, native Widget interaction.
 // Iframes retain their identity. Selecting a Widget never replays the selecting
@@ -33960,7 +34782,7 @@ var canvasDocumentIdentity = (() => {
   function widgetPresentationFitZoom(widget) {
     const shell = widget.shell, style = getComputedStyle(shell),
       width = Math.max(1, shell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
-      available = Math.max(1, shell.clientHeight - widget.presentationToolbar.offsetHeight - parseFloat(style.paddingBottom)),
+      available = Math.max(1, shell.clientHeight - parseFloat(style.paddingBottom)),
       pageWidth = Math.max(widget.contentW, widget.presentationScrollContent?.width || 0);
     return Math.min(100, available / widget.contentH * pageWidth / width * 100);
   }
@@ -34004,18 +34826,22 @@ var canvasDocumentIdentity = (() => {
     if (widget.presentationAutoFit) updateWidgetPresentationZoomControls(widget, widgetPresentationFitZoom(widget));
     const shell = widget.shell, style = getComputedStyle(shell),
       scale = widgetPresentationScale(widget),
-      toolbar = widget.presentationToolbar.offsetHeight,
-      available = Math.max(1, shell.clientHeight - toolbar - parseFloat(style.paddingBottom)),
-      height = widget.presentationViewport ? available / scale : widget.contentH,
-      outside = Math.max(0, height * scale - available),
+      available = Math.max(1, shell.clientHeight - parseFloat(style.paddingBottom)),
       content = widget.presentationScrollContent,
+      // A page taller than its Canvas box fills the window, rather than ending
+      // at the box height above an empty band. Once filled it stays taller
+      // than the box, so this cannot oscillate.
+      filled = available / scale,
+      height = widget.presentationViewport ? filled
+        : content && content.height > widget.contentH + 1 && filled > widget.contentH + 1 ? filled : widget.contentH,
+      outside = Math.max(0, height * scale - available),
       extraY = content ? Math.max(0, content.height - content.viewportHeight) : 0,
       width = Math.max(1, shell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
     widget.presentationScrollMetrics = { scale, outside };
     const declaration = widget.styleRule.style;
     declaration.setProperty("--widget-page-scale", String(scale));
     declaration.setProperty("--widget-presentation-frame-height", `${height}px`);
-    declaration.setProperty("--widget-presentation-frame-top", `${(toolbar - outside) / scale}px`);
+    declaration.setProperty("--widget-presentation-frame-top", `${-outside / scale}px`);
     // Keep the authored page viewport stable while fitting both axes. Reported
     // overflow extends scrolling, never the iframe height (which would feed the
     // viewport floor back into layouts using vh or percentage heights).
@@ -34113,6 +34939,7 @@ var canvasDocumentIdentity = (() => {
         const toolbar = document.createElement("div");
         toolbar.className = "widget-presentation-toolbar";
         toolbar.setAttribute("role", "toolbar");
+        toolbar.setAttribute("aria-label", widget.title || t("widgetMaximize"));
         const title = document.createElement("span");
         title.className = "widget-presentation-title";
         title.textContent = widget.title;
@@ -34329,7 +35156,7 @@ var canvasDocumentIdentity = (() => {
   // double-click, context menu). In the editor the Widget becomes live in
   // place without changing the current editing tool, including Lasso.
   // View mode keeps its own Select tool.
-  function enterWidgetInteraction(widget) {
+  function enterWidgetInteraction(widget, options) {
     if (!widget || widget.pending || !visibleWidgets().includes(widget)) return false;
     let entered;
     if (state.viewMode) {
@@ -34341,7 +35168,12 @@ var canvasDocumentIdentity = (() => {
       state.widgetInteractionReturnTool = null;
       entered = setWidgetInteraction(widget, { inPlace:true });
     }
-    if (entered) setWidgetMaximized(widget, widgetInteractionPresentation() === "maximized");
+    if (entered) {
+      const maximized = typeof options?.maximized === "boolean"
+        ? options.maximized
+        : widgetInteractionPresentation() === "maximized";
+      setWidgetMaximized(widget, maximized);
+    }
     return entered;
   }
   function canvasWidgetInteractionChromeTarget(target) {
@@ -34520,9 +35352,20 @@ var canvasDocumentIdentity = (() => {
     if (state.drawing) return;
     setWidgetInteraction(null);
     if (state.navigationLocked) setCanvasNavigationLocked(false);
-    const bounds = canvasContentsBounds() || { x:SIZE / 2 - 1500, y:SIZE / 2 - 1000, w:3000, h:2000 };
-    const metrics = canvasFitViewportSize(), padding = 64;
+    const metrics = canvasFitViewportSize();
+    const soleDiagram = typeof soleResponsiveDiagramWidget === "function" && typeof canvasCompanionMinimal === "function" && canvasCompanionMinimal() ? soleResponsiveDiagramWidget() : null;
+    const companionDiagram = soleDiagram && typeof companionResponsiveDiagramFrame === "function" ? companionResponsiveDiagramFrame(soleDiagram, metrics) : null;
     const previousPanX = state.panX, previousPanY = state.panY, previousScale = state.scale;
+    if (companionDiagram) {
+      state.scale = 1;
+      state.panX = companionDiagram.inset - soleDiagram.x;
+      state.panY = companionDiagram.inset - soleDiagram.y;
+      requestCanvasNavigationPreview(previousPanX, previousPanY, previousScale);
+      requestCoordinatesUpdate();
+      return;
+    }
+    const bounds = canvasContentsBounds() || { x:SIZE / 2 - 1500, y:SIZE / 2 - 1000, w:3000, h:2000 };
+    const padding = metrics.width < 640 || metrics.height < 480 ? Math.max(12, Math.min(24, Math.round(Math.min(metrics.width, metrics.height) * .035))) : 64;
     state.scale = Math.max(.03, Math.min(2, (metrics.width - padding * 2) / Math.max(1,bounds.w), (metrics.height - padding * 2) / Math.max(1,bounds.h)));
     state.panX = (metrics.width - bounds.w * state.scale) / 2 - bounds.x * state.scale;
     state.panY = (metrics.height - bounds.h * state.scale) / 2 - bounds.y * state.scale;
@@ -34535,6 +35378,12 @@ var canvasDocumentIdentity = (() => {
     setWidgetInteraction(null);
     (state.viewMode ? document.querySelector('#canvasViewSelect') : document.querySelector('#lassoToolBtn'))?.focus({ preventScroll:true });
   });
+  document.querySelector('.topbar')?.addEventListener('pointerdown', (event) => {
+    if (!state.interactingWidgetId) return;
+    if (!event.target?.closest?.('button, a, input, select, summary, [role="button"]')) return;
+    const active = state.widgets.find(item => item.id === state.interactingWidgetId);
+    if (active?.maximized) setWidgetInteraction(null);
+  }, true);
   view.addEventListener('dblclick', (event) => {
     if (state.spacePan || state.interactingWidgetId) return;
     const tool = state.viewMode ? state.viewTool : state.mode;
@@ -34806,6 +35655,7 @@ var canvasDocumentIdentity = (() => {
     if ((command === "undo" || command === "redo") && (keyboardShortcutTextEditingTarget(document.activeElement) || document.activeElement?.tagName === "IFRAME")) {
       void window.penechoDesktop.nativeEdit(command);
     } else if (Object.hasOwn(DESKTOP_MENU_SETTINGS, command)) {
+      if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(DESKTOP_MENU_SETTINGS[command])) return true;
       selectSettingsPage(DESKTOP_MENU_SETTINGS[command]);
       openSettings();
     } else if (command === "close-canvas") {
@@ -35172,7 +36022,7 @@ var canvasDocumentIdentity = (() => {
     assistAiBarWide = window.matchMedia?.("(min-width: 701px)"),
     assistAiBarBesidePanel = window.matchMedia?.("(min-width: 901px)"),
     smartSuggest = {
-      enabled:(() => { try { return localStorage.getItem(SMART_SUGGEST_STORAGE_KEY) !== "false"; } catch { return true; } })(),
+      enabled:(() => { try { return localStorage.getItem(SMART_SUGGEST_STORAGE_KEY) === "true"; } catch { return false; } })(),
       available:window.PENECHO_CONFIG?.smartSuggestions === true,
       access:null,
       availability:{ pending:null, controller:null, checkedAt:0, nextAt:0, retryAfterAt:0, failures:0, authRequired:false },
@@ -35388,7 +36238,11 @@ var canvasDocumentIdentity = (() => {
       actions.append(node);
     };
     if (allowance?.tier === "guest") button(suggestionCopy("Sign in", "登录"), () => window.PenEchoCloudSettings?.signIn(() => void refreshSmartSuggestAvailability()));
-    if (allowance && allowance.tier !== "guest" && allowance.tier !== "subscriber" && typeof openSettings === "function") button(suggestionCopy("Spending settings", "积分设置"), () => { hideAssist("settings"); openSettings(); });
+    if (allowance && allowance.tier !== "guest" && allowance.tier !== "subscriber" && typeof openSettings === "function") button(suggestionCopy("Spending settings", "积分设置"), () => {
+      hideAssist("settings");
+      if (typeof window.projectLinesOpenCanvasAiSettings === "function" && window.projectLinesOpenCanvasAiSettings()) return;
+      openSettings();
+    });
     if (allowance && allowance.tier !== "subscriber") button(suggestionCopy("Plans & credits", "订阅／积分"), () => window.open(new URL("/dashboard.html#billing", window.PenEchoCloudSettings?.origin() || window.PENECHO_CONFIG?.cloudOrigin || location.origin).href, "_blank", "noopener"));
     if (actions.childElementCount) info.append(actions);
     element.append(info);
@@ -37564,7 +38418,7 @@ var canvasDocumentIdentity = (() => {
     if (typeof clearPenGesture === "function") clearPenGesture("smart-suggestion");
     const execution=SMART_SUGGEST.suggestionExecution(id,target.routing),
       sketchInk=id === "animate_sketch" ? assistSketchInk(target) : null;
-    if ((SMART_SUGGEST.executionRoute(id, execution) === "sidebar_task" || id === "animate_sketch" && !sketchInk) && projectLinesCanAsk()) {
+    if ((!target.example && SMART_SUGGEST.executionRoute(id, execution) === "sidebar_task" || id === "animate_sketch" && !sketchInk) && projectLinesCanAsk()) {
       const label = SMART_SUGGEST.label(action, state.language, { illustrationStyle:state.illustrationStyle });
       if (await assistSaveSidebarTask(target, label, id)) smartSuggestRecent(`accepted ${id}`);
       return;
@@ -41744,6 +42598,7 @@ var canvasDocumentIdentity = (() => {
     exampleCoachTip = document.querySelector("#exampleCoachTip"),
     exampleCoachAll = document.querySelector("#exampleCoachAll"),
     exampleCoachHide = document.querySelector("#exampleCoachHide"),
+    exampleCoachRun = document.querySelector("#exampleCoachRun"),
     exampleCoachSetup = document.querySelector("#exampleCoachSetup"),
     exampleDone = document.querySelector("#exampleDone"),
     exampleDoneTitle = document.querySelector("#exampleDoneTitle"),
@@ -41779,19 +42634,15 @@ var canvasDocumentIdentity = (() => {
   function exampleRouteLabel(route) {
     return {
       instant:exampleCopy("Instant", "即时"),
-      ai:exampleCopy("Uses AI", "使用 AI"),
-      agent:exampleAgentLabel(),
+      ai:"Canvas AI",
+      agent:exampleCopy("Lines", "工作线"),
     }[route] || "";
   }
   // What each of the eight needs, as its badge says it.
   function exampleBadgeLabel(route) {
-    return route === "instant" ? exampleCopy("Works now", "现在就能用") : route === "ai" ? exampleCopy("Uses AI", "使用 AI") : exampleAgentLabel();
+    return route === "instant" ? exampleCopy("Works now", "现在就能用") : route === "ai" ? "Canvas AI" : exampleCopy("Lines", "工作线");
   }
-  function exampleAgentLabel() {
-    const agent = exampleCanvases.agent;
-    return agent ? exampleCopy(`Uses ${agent.name}`, `使用 ${agent.name}`) : exampleCopy("Uses an agent", "使用 Agent");
-  }
-  // The agents on this computer, as PenEcho Lines found them. The first one is the one an Ask goes to.
+  // Whether any local CLI agent is available on this computer for Lines examples.
   async function exampleFindAgent() {
     if (exampleCanvases.agent !== undefined) return exampleCanvases.agent;
     // PenEcho Lines' own script may not be there yet: nothing is known then, and the next look asks again.
@@ -41812,7 +42663,7 @@ var canvasDocumentIdentity = (() => {
       animation:exampleCopy("Animation", "动画"),
       diagram:exampleCopy("Diagrams", "图表"),
       explorer:"Visual Explorer",
-      agent:"PenEcho Agent",
+      agent:exampleCopy("Lines", "工作线"),
       cards:exampleCopy("Knowledge cards", "知识卡片"),
       notes:exampleCopy("Notes", "笔记"),
       homework:exampleCopy("Homework", "作业"),
@@ -41879,6 +42730,7 @@ var canvasDocumentIdentity = (() => {
   const EXAMPLE_BADGE_ICON = {
     instant:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></svg>',
     ai:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2L10 9Z"/></svg>',
+    agent:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v4A5.5 5.5 0 0 0 11.5 18h4"/></svg>',
   };
   function exampleCard(scenario, options = {}) {
     const tried = exampleProgress()?.tried.includes(scenario.id),
@@ -41899,10 +42751,10 @@ var canvasDocumentIdentity = (() => {
     title.textContent = exampleText(card ? card.title : scenario.title);
     description.textContent = exampleText(card ? card.description : scenario.description);
     if (options.badge) {
-      // One badge: what it needs. Works now, Uses AI, or the agent it uses.
+      // One badge: what it needs — Works now, Canvas AI, or Lines.
       meta.className = "example-badge";
       meta.dataset.route = scenario.route;
-      meta.innerHTML = EXAMPLE_BADGE_ICON[scenario.route === "instant" ? "instant" : "ai"];
+      meta.innerHTML = EXAMPLE_BADGE_ICON[scenario.route] || EXAMPLE_BADGE_ICON.ai;
       meta.append(canvasGuest() ? guestExampleLabel(scenario) : exampleBadgeLabel(scenario.route));
     } else {
       meta.className = "example-card-meta";
@@ -41948,7 +42800,7 @@ var canvasDocumentIdentity = (() => {
     if (!examplesDialog || !EXAMPLES) return;
     const total = EXAMPLES.SCENARIOS.length;
     examplesDialogTitle.textContent = exampleCopy(`Learn PenEcho in ${total} tries`, `${total} 个示例，快速上手 PenEcho`);
-    examplesDialogDescription.textContent = exampleCopy("Each example opens a ready canvas. Tap the highlighted suggestion and see the result. Most take under 30 seconds.", "每个示例都会打开一张准备好的画布。点击高亮的建议即可看到结果，大多不到 30 秒。");
+    examplesDialogDescription.textContent = exampleCopy("Each example opens a ready canvas with instant results, Canvas AI actions, or a Line prompt.", "每个示例都会打开一张准备好的画布，支持即时结果、Canvas AI 操作或工作线提示。");
     if (canvasGuest()) examplesDialogDescription.textContent = exampleCopy("Open a working example, explore a saved result, or use a starter sketch or photo on your own canvas.", "打开可交互的示例、查看示例成品，或在自己的画布上使用起始草图和图片。");
     examplesDialogProgress.textContent = exampleProgressText();
     examplesDialogMeter.max = EXAMPLES.SCENARIOS.length;
@@ -41982,6 +42834,7 @@ var canvasDocumentIdentity = (() => {
     renderExampleWelcome();
     if (examplesDialog?.open) renderExamplesDialog();
     if (exampleCoach && !exampleCoach.hidden) renderExampleCoach();
+    if (exampleSaved && !exampleSaved.hidden) renderExampleSaved();
   }
   function openExamplesDialog() {
     if (!examplesDialog || !examplesAvailable()) return;
@@ -42003,8 +42856,19 @@ var canvasDocumentIdentity = (() => {
     if (scenario.route === "agent") return Boolean(exampleCanvases.agent);
     return typeof hasSelectedAiConnection !== "function" || hasSelectedAiConnection();
   }
-  function openExampleAiSetup() {
+  function openExampleAiSetup(route = "ai") {
     closeExamplesDialog();
+    const target = route === "agent" ? "setup" : "providers";
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(target)) {
+      setStatus(route === "agent"
+        ? exampleCopy("Set up a local agent, then open this example again.", "请先设置本地 Agent，再重新打开此示例。")
+        : exampleCopy("Connect an API provider for Canvas AI, then try this example again.", "请先连接 Canvas AI 的 API 提供商，再重新体验此示例。"));
+      return;
+    }
+    if (route === "agent" && typeof projectLinesLeave === "function" && exampleOnLine()) {
+      projectLinesLeave("/projects.html#setup").catch(error => setStatus(String(error?.message || error)));
+      return;
+    }
     if (!settings.open) openSettings();
     requestAnimationFrame(() => document.querySelector("#settingsNavConnections")?.click());
     setStatus(exampleCopy("Connect an AI model, then tap the highlighted step again.", "请先连接 AI 模型，再点击高亮的步骤。"));
@@ -42152,7 +43016,7 @@ var canvasDocumentIdentity = (() => {
       exampleCanvases.coachHidden = false;
       centerExampleView(box);
       keepExampleCentred(box, session);
-      if (guest && scenario.route === "instant") await exampleCanvasesActionStarted(scenario.action, {box});
+      if (scenario.route === "instant") await exampleCanvasesActionStarted(scenario.action, { box });
       else if (!live && saved) await showExampleSavedResult(scenario, session, saved);
       else if (guest) {
         session.status = "done";
@@ -42198,7 +43062,7 @@ var canvasDocumentIdentity = (() => {
     }
     // Without a model this example cannot show its real result; set one up first.
     if (!exampleModelReady(scenario) && !(id === "plot" && scenario.graph) && !(id === "diagram" && scenario.architecture)) {
-      openExampleAiSetup();
+      openExampleAiSetup(scenario.route);
       return true;
     }
     session.status = "running";
@@ -42219,7 +43083,7 @@ var canvasDocumentIdentity = (() => {
         const widget = await insertAssistWidget(spec, { place:"beside", assertCurrent:() => assertExampleDocument(session.documentId) });
         if (!widget) throw Error(exampleCopy("The example could not be added. Try opening it again.", "未能添加示例。请重新打开。"));
         assertExampleDocument(session.documentId);
-        if (canvasGuest() && widget) {
+        if (widget) {
           session.framed = true;
           frameExampleResult(session.box, widgetBox(widget));
         }
@@ -42233,6 +43097,20 @@ var canvasDocumentIdentity = (() => {
     exampleSaveProgress(EXAMPLES.markTried(exampleProgress(), scenario.id));
     watchExampleResult(session);
     return false;
+  }
+  // Runs the active Canvas AI example's exact action directly (works even with Smart Suggestions off).
+  function exampleCanvasesRunCurrent() {
+    const session = exampleSessionCurrent(), scenario = session && EXAMPLES.get(session.id);
+    if (!session || session.status !== "waiting" || !scenario || scenario.route !== "ai") return false;
+    if (!exampleModelReady(scenario)) {
+      openExampleAiSetup("ai");
+      return true;
+    }
+    if (typeof executeAssistAction !== "function") return false;
+    const strokes = (smartSuggest.strokes || []).filter(record => state.history.includes(record.historyEntry));
+    const target = { box:{ ...session.box }, newBox:{ ...session.box }, strokes, routing:null, example:true };
+    void executeAssistAction({ id:scenario.action }, target);
+    return true;
   }
   function exampleSignature() {
     return [state.widgets.length, state.images.length, state.textBoxes.length, state.history.length, state.animations?.length || 0].join("|");
@@ -42265,18 +43143,24 @@ var canvasDocumentIdentity = (() => {
     showExampleDone(EXAMPLES.get(session.id));
   }
 
-  // ---------- An agent example: an Ask on the Canvas's line ----------
-  // The sketch is saved with the Canvas, the example's prompt goes to the agent as an Ask on this Canvas's line and runs at once,
-  // and the line opens beside the Canvas. What the agent draws lands on the Canvas as it does for any Ask.
+  // ---------- A Lines example: an unsent Ask on the Canvas's line ----------
+  // The sketch is saved with the Canvas, the example's prompt is saved as an unsent Ask on this Canvas's line,
+  // and Notes & AI opens beside the Canvas so the person can inspect the prompt, pick a preset or Auto, and click Run.
   async function runExampleOnLine(scenario, session) {
     session.status = "running";
     exampleSaveProgress(EXAMPLES.markTried(exampleProgress(), scenario.id));
+    const title = exampleText(scenario.card?.title || EXAMPLES.FIRST.find(card => card.id === scenario.id)?.title || scenario.title);
     try {
-      await projectLinesAskOnLine({ text:exampleText(scenario.prompt), title:exampleText(scenario.card?.title || EXAMPLES.FIRST.find(card => card.id === scenario.id)?.title || scenario.title) });
-      setStatus(exampleCopy(`Sent to ${exampleCanvases.agent?.name || "the agent"}. Its result lands on this Canvas.`, `已交给 ${exampleCanvases.agent?.name || "Agent"}，结果会出现在这张画布上。`));
+      if (typeof projectLinesSaveExampleAsk === "function") {
+        await projectLinesSaveExampleAsk({ text:exampleText(scenario.prompt), title });
+        setStatus(exampleCopy("Prompt saved on this Canvas's Line. Review it in Notes & AI and click Run.", "提示已保存到此画布的工作线。请在「笔记与 AI」中查看并点击运行。"));
+      } else {
+        await projectLinesAskOnLine({ text:exampleText(scenario.prompt), title });
+        setStatus(exampleCopy("Sent to this Canvas's Line. Its result lands on this Canvas.", "已发送到此画布的工作线，结果会出现在这张画布上。"));
+      }
       watchExampleResult(session, EXAMPLE_AGENT_TIMEOUT_MS);
     } catch (error) {
-      // The Ask could not go: the saved result shows instead, so the example still ends in something.
+      // The Ask could not be saved: the saved result shows instead, so the example still ends in something.
       setStatus(String(error?.message || error));
       const saved = EXAMPLES.savedResult(scenario.id);
       if (saved) await showExampleSavedResult(scenario, session, saved);
@@ -42342,9 +43226,19 @@ var canvasDocumentIdentity = (() => {
   }
   function renderExampleSaved() {
     if (!exampleSaved) return;
+    const route = exampleSaved.dataset.route || "ai";
     exampleSavedTitle.textContent = exampleCopy("This is the example's saved result.", "这是示例保存好的结果。");
-    exampleSavedBody.textContent = canvasGuest() ? exampleCopy("You can draw or write beside it.", "你可以在旁边继续书写或绘画。") : exampleCopy("To make your own from a sketch:", "要用自己的草图做一个：");
-    exampleSavedActions.innerHTML = canvasGuest() ? "" : window.PenEchoProjects?.toAskAIHTML?.(state.language === "zh" ? "zh" : "en") || "";
+    if (canvasGuest()) {
+      exampleSavedBody.textContent = exampleCopy("You can draw or write beside it.", "你可以在旁边继续书写或绘画。");
+      exampleSavedActions.innerHTML = "";
+    } else if (route === "ai") {
+      exampleSavedBody.textContent = exampleCopy("To run this live with Canvas AI:", "要用 Canvas AI 实时运行：");
+      exampleSavedActions.innerHTML = `<button type="button" class="primary" data-example-setup="providers">${exampleCopy("Set up Canvas AI", "设置 Canvas AI")}</button>`;
+    } else {
+      exampleSavedBody.textContent = exampleCopy("To run this on a Line with your own agent:", "要在工作线上用自己的 Agent 运行：");
+      exampleSavedActions.innerHTML = window.PenEchoProjects?.toAskAIHTML?.(state.language === "zh" ? "zh" : "en")
+        || `<button type="button" class="primary" data-pls-setup>${exampleCopy("Set up an agent", "设置 Agent")}</button>`;
+    }
     exampleSavedClose.setAttribute("aria-label", exampleCopy("Close", "关闭"));
     exampleSavedClose.title = exampleCopy("Close", "关闭");
   }
@@ -42361,6 +43255,7 @@ var canvasDocumentIdentity = (() => {
   }
   function showExampleSaved(session) {
     if (!exampleSaved) return;
+    exampleSaved.dataset.route = EXAMPLES.get(session.id)?.route || "ai";
     renderExampleSaved();
     exampleSaved.dataset.documentId = session.documentId;
     exampleSaved.dataset.widgetId = session.savedWidget || "";
@@ -42416,16 +43311,23 @@ var canvasDocumentIdentity = (() => {
   function renderExampleCoach() {
     const session = exampleCanvases.session, scenario = session && EXAMPLES.get(session.id);
     if (!scenario) return;
-    const group = EXAMPLES.ordered(scenario.category), number = group.indexOf(scenario) + 1,
-      suggestOff = scenario.route !== "agent" && !smartSuggestActive();
+    const group = EXAMPLES.ordered(scenario.category), number = group.indexOf(scenario) + 1;
     exampleCoachKicker.textContent = `${exampleGoalLabel(scenario.category)} · ${exampleCopy(`${number} of ${group.length}`, `${number}/${group.length}`)} · ${exampleFeatureLabel(scenario.feature)}`;
     exampleCoachTitle.textContent = exampleText(scenario.title);
     const needsModel = !exampleModelReady(scenario) && !scenario.graph && !scenario.architecture;
     exampleCoachBody.textContent = needsModel
-      ? exampleCopy("This example needs an AI model to produce the real result, and none is connected yet. Set one up, then try it.", "此示例需要 AI 模型才能生成真实结果，目前尚未连接。请先设置，再来体验。")
-      : suggestOff ? exampleCopy("Suggestions are turned off. Turn them on in Settings, or choose Run AI to try this example.", "建议已关闭。请在设置中开启，或点击「运行 AI」体验此示例。") : exampleText(scenario.coach);
+      ? exampleCopy("This example needs a Canvas AI model, and none is connected yet. Set up an API provider, then try it.", "此示例需要 Canvas AI 模型，目前尚未连接。请先设置 API 提供商，再来体验。")
+      : exampleText(scenario.coach);
+    const action = SMART_SUGGEST?.actionById?.(scenario.action);
+    const canRunDirect = !needsModel && scenario.route === "ai" && typeof executeAssistAction === "function";
+    if (exampleCoachRun) {
+      exampleCoachRun.hidden = !canRunDirect;
+      exampleCoachRun.textContent = action
+        ? SMART_SUGGEST.label(action, state.language, { illustrationStyle:state.illustrationStyle })
+        : exampleCopy("Run AI", "运行 AI");
+    }
     exampleCoachSetup.hidden = !needsModel;
-    exampleCoachSetup.textContent = exampleCopy("Set up AI", "设置 AI");
+    exampleCoachSetup.textContent = exampleCopy("Set up Canvas AI", "设置 Canvas AI");
     exampleCoachTip.textContent = exampleText(scenario.tip);
     exampleCoachTip.hidden = !scenario.tip || scenario.route === "agent";
     exampleCoachAll.textContent = exampleCopy("All examples", "全部示例");
@@ -42466,6 +43368,7 @@ var canvasDocumentIdentity = (() => {
   function startExampleCoach() {
     clearInterval(exampleCanvases.coachTimer);
     renderExampleCoach();
+    positionExampleCoach();
     exampleCanvases.coachTimer = setInterval(() => {
       if (!exampleCanvases.session || exampleCanvases.session.status !== "waiting") { hideExampleCoach(); return; }
       positionExampleCoach();
@@ -42500,7 +43403,11 @@ var canvasDocumentIdentity = (() => {
     });
     exampleCoachAll?.addEventListener("click", openExamplesDialog);
     exampleCoachHide?.addEventListener("click", () => { exampleCanvases.coachHidden = true; hideExampleCoach(); });
-    exampleCoachSetup?.addEventListener("click", openExampleAiSetup);
+    exampleCoachRun?.addEventListener("click", () => { exampleCanvasesRunCurrent(); });
+    exampleCoachSetup?.addEventListener("click", () => {
+      const scenario = exampleCanvases.session && EXAMPLES.get(exampleCanvases.session.id);
+      openExampleAiSetup(scenario?.route || "ai");
+    });
     exampleCoach?.addEventListener("keydown", event => { if (event.key === "Escape") { exampleCanvases.coachHidden = true; hideExampleCoach(); } });
     for (const element of [exampleCoach, exampleDone]) element?.addEventListener("pointerdown", event => event.stopPropagation());
     exampleDoneNext?.addEventListener("click", () => { const next = exampleDone.dataset.nextId; if (next) void openExampleCanvas(next); });
@@ -42508,12 +43415,17 @@ var canvasDocumentIdentity = (() => {
     exampleDoneClose?.addEventListener("click", hideExampleDone);
     exampleSavedClose?.addEventListener("click", hideExampleSaved);
     exampleSaved?.addEventListener("pointerdown", event => event.stopPropagation());
-    // Set up an agent is a page of its own: a project's Canvas is saved before it goes.
     exampleSaved?.addEventListener("click", event => {
+      const canvasSetup = event.target.closest?.("[data-example-setup]");
+      if (canvasSetup) {
+        event.preventDefault();
+        openExampleAiSetup("ai");
+        return;
+      }
       const setup = event.target.closest?.("[data-pls-setup]");
-      if (!setup || typeof projectLinesLeave !== "function" || !exampleOnLine()) return;
+      if (!setup) return;
       event.preventDefault();
-      projectLinesLeave("/projects.html#setup").catch(error => setStatus(String(error?.message || error)));
+      openExampleAiSetup("agent");
     });
     window.addEventListener("penecho:languagechange", renderExamples);
     renderExamples();
@@ -42522,6 +43434,7 @@ var canvasDocumentIdentity = (() => {
     open:(id, options) => openExampleCanvas(id, options),
     openDialog:openExamplesDialog,
     progress:() => ({ ...exampleProgress() }),
+    refresh:() => { exampleCanvases.agent = undefined; renderExamples(); },
   });
   // Keep existing Ink Lab widgets editable, undoable and exportable.
   // Creation tools and automatic suggestions have been removed from Canvas.
@@ -42596,9 +43509,10 @@ var PenEchoSlidesPptx = (() => {
     if (!raw || typeof raw !== "object" || !["bar", "line", "donut"].includes(raw.kind)) return null;
     const plot = raw.plot && ["x", "y", "w", "h"].every(key => Number.isFinite(raw.plot[key]) && raw.plot[key] >= -0.05 && raw.plot[key] <= 1.05) ? raw.plot : undefined;
     const format = value => typeof value === "string" ? value.slice(0, 40) : "{}";
+    const theme = raw.theme && typeof raw.theme === "object" ? { ink:raw.theme.ink, muted:raw.theme.muted, grid:raw.theme.grid, axis:raw.theme.axis, halo:raw.theme.halo } : null;
     if (raw.kind === "donut") {
       const items = Array.isArray(raw.items) ? raw.items.slice(0, 60).map(entry => ({ label:chartText(entry?.label), value:chartNumber(entry?.value), color:entry?.color })) : [];
-      return items.length && items.every(entry => entry.value != null && entry.value >= 0) ? { kind:"donut", items, inner:chartNumber(raw.inner), plot } : null;
+      return items.length && items.every(entry => entry.value != null && entry.value >= 0) ? { kind:"donut", items, inner:chartNumber(raw.inner), theme, plot } : null;
     }
     const categories = Array.isArray(raw.categories) ? raw.categories.slice(0, 400).map(chartText) : [];
     const series = Array.isArray(raw.series) ? raw.series.slice(0, 24).map(entry => ({ name:chartText(entry?.name), values:categories.map((_, index) => chartNumber(entry?.values?.[index])), color:entry?.color,
@@ -42609,7 +43523,7 @@ var PenEchoSlidesPptx = (() => {
     if (!main) return null;
     const refLines = Array.isArray(raw.refLines) ? raw.refLines.slice(0, 8).filter(ref => chartNumber(ref?.value) != null).map(ref => ({ value:chartNumber(ref.value), label:chartText(ref.label), color:ref.color,
       from:chartNumber(ref.from), to:chartNumber(ref.to), axis:ref.axis === "right" ? "right" : null })) : [];
-    const spec = { kind:raw.kind, categories, series, refLines, ...main, format:format(raw.format), decimals:chartNumber(raw.decimals) || 0, axis:raw.axis !== false, every:Math.max(1, Math.min(50, Math.round(chartNumber(raw.every) || 1))), plot };
+    const spec = { kind:raw.kind, categories, series, refLines, ...main, format:format(raw.format), decimals:chartNumber(raw.decimals) || 0, axis:raw.axis !== false, every:Math.max(1, Math.min(50, Math.round(chartNumber(raw.every) || 1))), theme, plot };
     if (raw.kind === "bar") {
       const line = raw.line && typeof raw.line === "object" ? { ...range(raw.line.lo, raw.line.hi, raw.line.step), name:chartText(raw.line.name), values:categories.map((_, index) => chartNumber(raw.line.values?.[index])), color:raw.line.color,
         format:format(raw.line.format), decimals:chartNumber(raw.line.decimals) || 0, title:chartText(raw.line.title) } : null;
@@ -42627,15 +43541,16 @@ var PenEchoSlidesPptx = (() => {
     return `${quote(parts[1])}#,##0${places > 0 ? "." + "0".repeat(places) : ""}${quote(parts[3])}`;
   }
   const tickDecimals = (lo, step) => [lo, step].filter(Number.isFinite).reduce((most, value) => Math.max(most, (/\.(\d+)/.exec(String(Math.round(value * 100) / 100))?.[1] || "").length), 0);
-  const CATEGORY_AXIS = { catAxisLabelFontFace:"Arial", catAxisLabelFontSize:9.5, catAxisLabelColor:"2B333B", catAxisLineShow:true, catAxisLineColor:"9AA3AB", catAxisMajorTickMark:"none", catGridLine:{ style:"none" } };
+  const hexOr = (value, fallback) => (/^#?([0-9a-f]{6})$/i.exec(String(value || ""))?.[1] || fallback).toUpperCase();
+  const categoryAxis = theme => ({ catAxisLabelFontFace:"Arial", catAxisLabelFontSize:9.5, catAxisLabelColor:hexOr(theme?.ink, "2B333B"), catAxisLineShow:true, catAxisLineColor:hexOr(theme?.axis, "9AA3AB"), catAxisMajorTickMark:"none", catGridLine:{ style:"none" } });
   function chartBase(item, box, spec) {
     // The legend is drawn over the chart where the slide had it, with the slide's own entries (highlights, ranges, dots).
-    return { ...box, layout:spec.plot, showLegend:false, ...CATEGORY_AXIS, catAxisLabelFontBold:item.catBold === true,
-      dataLabelFontFace:"Arial", dataLabelFontSize:9, dataLabelFontBold:true, dataLabelColor:"2B333B" };
+    return { ...box, layout:spec.plot, showLegend:false, ...categoryAxis(spec.theme), catAxisLabelFontBold:item.catBold === true,
+      dataLabelFontFace:"Arial", dataLabelFontSize:9, dataLabelFontBold:true, dataLabelColor:hexOr(spec.theme?.ink, "2B333B") };
   }
-  function valueAxis(lo, hi, step, format, decimals, hidden) {
+  function valueAxis(lo, hi, step, format, decimals, hidden, theme) {
     return { valAxisHidden:hidden, valAxisMinVal:lo, valAxisMaxVal:hi, ...(step ? { valAxisMajorUnit:step } : {}), valAxisLabelFormatCode:chartNumberFormat(String(format || "{}").replace(/\{\d?\}/, `{${tickDecimals(lo, step)}}`), decimals),
-      valAxisLabelFontFace:"Arial", valAxisLabelFontSize:9, valAxisLabelColor:"6B7680", valAxisLineShow:false, valAxisMajorTickMark:"none", valGridLine:hidden ? { style:"none" } : { color:"E6E8EA", size:0.75 } };
+      valAxisLabelFontFace:"Arial", valAxisLabelFontSize:9, valAxisLabelColor:hexOr(theme?.muted, "6B7680"), valAxisLineShow:false, valAxisMajorTickMark:"none", valGridLine:hidden ? { style:"none" } : { color:hexOr(theme?.grid, "E6E8EA"), size:0.75 } };
   }
   const lineType = (pptx, name, labels, values, color, options) => ({ type:pptx.ChartType.line, data:[{ name:name || " ", labels, values }], options:{ chartColors:[chartHex(color)], showValue:false, ...options } });
   function barChart(pptx, slide, item, box) {
@@ -42654,9 +43569,9 @@ var PenEchoSlidesPptx = (() => {
       const perBar = pick(bars[0].colors).map(value => chartHex(value || bars[0].color));
       if (new Set(perBar).size > 1) colors = perBar;
     }
-    const base = chartBase(item, box, spec), axis = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, !spec.axis),
+    const base = chartBase(item, box, spec), axis = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, !spec.axis, spec.theme),
       barOptions = { barDir:flip ? "bar" : "col", barGrouping:spec.stacked ? "stacked" : "clustered", barGapWidthPct:Math.max(0, Math.min(500, Number.isFinite(spec.gap) ? spec.gap : 50)), chartColors:colors,
-        showValue:Boolean(spec.nativeLabels || spec.segmentLabels), dataLabelFormatCode:code, dataLabelPosition:spec.stacked ? "ctr" : "outEnd", dataLabelColor:spec.stacked ? "FFFFFF" : "2B333B", dataLabelFontBold:true, dataLabelFontSize:9 },
+        showValue:Boolean(spec.nativeLabels || spec.segmentLabels), dataLabelFormatCode:code, dataLabelPosition:spec.stacked ? "ctr" : "outEnd", dataLabelColor:spec.stacked ? "FFFFFF" : hexOr(spec.theme?.ink, "2B333B"), dataLabelFontBold:true, dataLabelFontSize:9 },
       catOptions = { catAxisLabelPos:spec.catLabels ? "low" : "none", ...(spec.every > 1 ? { catAxisLabelFrequency:spec.every } : {}) },
       data = bars.map(series => ({ name:series.name || " ", labels:cats, values:pick(series.values) })),
       refs = flip ? [] : spec.refLines;
@@ -42666,30 +43581,30 @@ var PenEchoSlidesPptx = (() => {
     for (const ref of refs) types.push(lineType(pptx, ref.label, cats, cats.map((_, index) => (ref.from == null || index >= ref.from) && (ref.to == null || index <= ref.to) ? ref.value : null), ref.color, { lineSize:1.5, lineDash:"dash", lineDataSymbol:"none" }));
     if (!spec.line) { slide.addChart(types, { ...base, ...barOptions, ...axis, ...catOptions }); return true; }
     types.push(lineType(pptx, spec.line.name, cats, spec.line.values, spec.line.color, { lineSize:2, lineDataSymbol:"circle", lineDataSymbolSize:6, secondaryValAxis:true, secondaryCatAxis:true }));
-    const right = { ...valueAxis(spec.line.lo, spec.line.hi, spec.line.step, spec.line.format, spec.line.decimals, false), valGridLine:{ style:"none" },
-      ...(spec.line.title ? { showValAxisTitle:true, valAxisTitle:spec.line.title, valAxisTitleFontSize:9, valAxisTitleColor:"6B7680", valAxisTitleRotate:90 } : {}) };
-    slide.addChart(types, { ...base, ...barOptions, valAxes:[axis, right], catAxes:[{ ...CATEGORY_AXIS, ...catOptions, catAxisLabelFontBold:item.catBold === true }, { catAxisHidden:true }] });
+    const right = { ...valueAxis(spec.line.lo, spec.line.hi, spec.line.step, spec.line.format, spec.line.decimals, false, spec.theme), valGridLine:{ style:"none" },
+      ...(spec.line.title ? { showValAxisTitle:true, valAxisTitle:spec.line.title, valAxisTitleFontSize:9, valAxisTitleColor:hexOr(spec.theme?.muted, "6B7680"), valAxisTitleRotate:90 } : {}) };
+    slide.addChart(types, { ...base, ...barOptions, valAxes:[axis, right], catAxes:[{ ...categoryAxis(spec.theme), ...catOptions, catAxisLabelFontBold:item.catBold === true }, { catAxisHidden:true }] });
     return true;
   }
   function lineChart(pptx, slide, item, box) {
     const spec = item.spec, cats = spec.categories;
     // PowerPoint has no step line; such a chart keeps its picture.
     if (spec.series.some(series => series.step)) return false;
-    const base = chartBase(item, box, spec), left = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, false),
+    const base = chartBase(item, box, spec), left = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, false, spec.theme),
       common = { lineDataSymbol:spec.markers ? "circle" : "none", lineDataSymbolSize:6, lineSize:Math.max(1, Math.round((spec.width || 2.5) * 0.75 * 4) / 4), dataLabelPosition:"t" },
       catOptions = spec.every > 1 ? { catAxisLabelFrequency:spec.every } : {}, types = [];
     if (spec.area) types.push({ type:pptx.ChartType.area, data:[{ name:spec.series[0].name || " ", labels:cats, values:spec.series[0].values }], options:{ chartColors:[chartHex(spec.series[0].color)], chartColorsOpacity:12, showValue:false } });
     for (const series of spec.series) types.push(lineType(pptx, series.name, cats, series.values, series.color, { ...common, showValue:spec.pointLabels, dataLabelFormatCode:chartNumberFormat(series.axis === "right" ? spec.rightFormat : spec.format, series.axis === "right" ? spec.rightDecimals : spec.decimals),
       ...(series.dashed ? { lineDash:"dash" } : {}), ...(series.axis === "right" && spec.right ? { secondaryValAxis:true, secondaryCatAxis:true } : {}) }));
     for (const ref of spec.refLines) types.push(lineType(pptx, ref.label, cats, cats.map(() => ref.value), ref.color, { lineSize:1.5, lineDash:"dash", lineDataSymbol:"none", ...(ref.axis === "right" && spec.right ? { secondaryValAxis:true, secondaryCatAxis:true } : {}) }));
-    const right = spec.right ? valueAxis(spec.right.lo, spec.right.hi, spec.right.step, spec.rightFormat, spec.rightDecimals, false) : null;
-    slide.addChart(types, { ...base, ...(right ? { valAxes:[left, { ...right, valGridLine:{ style:"none" } }], catAxes:[{ ...CATEGORY_AXIS, ...catOptions }, { catAxisHidden:true }] } : { ...left, ...catOptions }) });
+    const right = spec.right ? valueAxis(spec.right.lo, spec.right.hi, spec.right.step, spec.rightFormat, spec.rightDecimals, false, spec.theme) : null;
+    slide.addChart(types, { ...base, ...(right ? { valAxes:[left, { ...right, valGridLine:{ style:"none" } }], catAxes:[{ ...categoryAxis(spec.theme), ...catOptions }, { catAxisHidden:true }] } : { ...left, ...catOptions }) });
     return true;
   }
   function donutChart(pptx, slide, item, box) {
     const spec = item.spec;
     slide.addChart(pptx.ChartType.doughnut, [{ name:" ", labels:spec.items.map(entry => entry.label), values:spec.items.map(entry => entry.value) }],
-      { ...box, layout:spec.plot, holeSize:Math.max(10, Math.min(90, Math.round((spec.inner || 0.58) * 100))), chartColors:spec.items.map(entry => chartHex(entry.color)), showLegend:false, showPercent:false, showValue:false, showLabel:false, dataBorder:{ pt:1.5, color:"FFFFFF" }, firstSliceAng:0 });
+      { ...box, layout:spec.plot, holeSize:Math.max(10, Math.min(90, Math.round((spec.inner || 0.58) * 100))), chartColors:spec.items.map(entry => chartHex(entry.color)), showLegend:false, showPercent:false, showValue:false, showLabel:false, dataBorder:{ pt:1.5, color:hexOr(spec.theme?.halo, "FFFFFF") }, firstSliceAng:0 });
     return true;
   }
   function addSlideChart(pptx, slide, item, scaleX, scaleY) {
@@ -42881,7 +43796,7 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
   // Observe the panels themselves: they can close by Escape, outside click,
   // timeout, or a tool change, and may be reparented for toolbar positioning.
   const toolbarHintObserver = new MutationObserver(() => syncCanvasHintVisibility());
-  for (const panel of document.querySelectorAll("#eraserToolMenu, #inkColorPopover, #aiColorPopover, #autoDelayPopover, #effortPopover")) {
+  for (const panel of document.querySelectorAll("#eraserToolMenu, #inkColorPopover, #autoDelayPopover, #effortPopover")) {
     toolbarHintObserver.observe(panel, { attributes:true, attributeFilter:["hidden"] });
   }
   for (const type of ["beforetoggle", "toggle"]) document.querySelector("#penSizePopover")?.addEventListener(type, event => {
@@ -43164,6 +44079,7 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
     state.widgetTouchLastTap = null;
     state.touchPenStart = null;
     state.viewMode = enabled;
+    if (enabled) projectLinesPanelShow(false);
     state.pointers.clear();
     state.canvasAgentNavigationPointerIds.clear();
     state.touches.clear();
@@ -44152,9 +45068,8 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
     if (eraserToolMenu && !eraserToolMenu.hidden && !eraserToolControl?.contains(event.target) && !eraserToolMenu.contains(event.target)) hideEraserToolMenu();
   });
   updateEraserToolUI();
-  canvasViewButton.onclick = () => setCanvasViewMode(true);
+  canvasViewButton.onclick = () => setCanvasViewMode(!state.viewMode);
   canvasViewCloseButton.onclick = () => setCanvasViewMode(false);
-  canvasViewShareButton.onclick = () => document.querySelector("#shareCanvasBtn")?.click();
   canvasViewDownloadButton.onclick = exportCanvasPng;
   [selectionTypesetButton, selectionDeleteButton, selectionCancelButton].filter(Boolean).forEach((button) => {
     button.addEventListener("pointerdown", (event) => event.stopPropagation());
@@ -44385,7 +45300,7 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
         applySelectionColor(color);
         positionTextEditors();
         for (const editor of state.textEditors.values()) if (editor.mixedMode) scheduleTextEditorPreview(editor, 0);
-      } else state.aiColor = color;
+      } else setAiColor(color);
       trigger.classList.remove(...Object.values(COLOR_CLASS));
       if (COLOR_CLASS[color]) trigger.classList.add(COLOR_CLASS[color]);
       runtimeElementStyle(trigger, `color-trigger-${type}`)?.setProperty("--selected-color", color);
@@ -44531,6 +45446,12 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
     if (canvasGuestAiRestricted()) return;
     if (state.auto) setAutoEnabled(false);
     else setAutoEnabled(true, true);
+  };
+  const autoDelayBadge = document.querySelector("#autoDelayBadge");
+  if (autoDelayBadge) autoDelayBadge.onclick = () => {
+    if (canvasGuestAiRestricted() || !state.auto) return;
+    if (document.querySelector("#autoDelayPopover").hidden) showAutoDelayControl();
+    else hideAutoDelayControl();
   };
   document.querySelector("#autoDelayRange").oninput = (event) => {
     state.autoDelayMs = Math.round(Math.max(0, Math.min(10, Number(event.target.value))) * 1000);
@@ -44736,19 +45657,24 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
   document.querySelector("#guestSignInBtn").onclick = () => canvasGuestSignIn();
   document.querySelector("#guestSignUpBtn").onclick = () => canvasGuestSignIn({ signup:true });
   document.querySelector("#exportPngBtn").onclick = exportCanvasPng;
-  // Direct More-menu items and Project Lines bridges.
-  document.querySelector("#moreNewCanvasBtn")?.addEventListener("click", () => {
+  // Header actions and Project Lines bridges.
+  const triggerNewCanvasAction = () => {
     if (typeof window.projectLinesNewFromMenu === "function" && window.projectLinesNewFromMenu()) return;
     document.querySelector("#newCanvasBtn")?.click();
-  });
+  };
+  document.querySelector("#headerNewCanvasBtn")?.addEventListener("click", triggerNewCanvasAction);
+  document.querySelector("#moreNewCanvasBtn")?.addEventListener("click", triggerNewCanvasAction);
   document.querySelector("#moreRenameCanvasBtn")?.addEventListener("click", () => {
     document.querySelector("#canvasDocumentName")?.click();
   });
-  document.querySelector("#canvasMoreSettingsBtn")?.addEventListener("click", () => {
+  const triggerCanvasSettingsAction = () => {
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings("canvas")) return;
     if (typeof window.projectLinesOpenCanvasSettings === "function" && window.projectLinesOpenCanvasSettings()) return;
     if (typeof window.PenEchoOpenSettingsPage === "function") window.PenEchoOpenSettingsPage("canvas");
     else { selectSettingsPage("canvas"); openSettings(); }
-  });
+  };
+  document.querySelector("#canvasMoreSettingsBtn")?.addEventListener("click", triggerCanvasSettingsAction);
+  document.querySelector("#canvasMoreStandaloneSettingsBtn")?.addEventListener("click", triggerCanvasSettingsAction);
   document.querySelector("#moreDeleteCanvasBtn")?.addEventListener("click", async () => {
     if (typeof window.projectLinesDeleteFromMenu === "function" && await window.projectLinesDeleteFromMenu()) return;
     if (canvasGuest()) return;
@@ -44959,8 +45885,10 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
   });
   // Other surfaces (Cloud, Library) open a specific Settings page through this event.
   window.addEventListener("penecho:show-settings", (event) => {
+    const page = String(event.detail?.page || "canvas");
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(page)) return;
     openSettings();
-    selectSettingsPage(String(event.detail?.page || "appearance"));
+    selectSettingsPage(page);
   });
   settingsCloseButton.addEventListener("click", () => closeSettings());
   settingsBackdrop.addEventListener("pointerdown", () => closeSettings());
@@ -45071,7 +45999,11 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
       const item = event.target.closest?.("[data-help]");
       if (!item) return;
       setHelpOpen(false);
-      if (item.dataset.help === "shortcuts") { selectSettingsPage("shortcuts"); openSettings(); }
+      if (item.dataset.help === "shortcuts") {
+        if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings("shortcuts")) return;
+        selectSettingsPage("shortcuts");
+        openSettings();
+      }
     });
   }
   const moreHelpPanel = document.querySelector('#canvasMoreMenu [data-more-submenu="help"]');
@@ -45273,11 +46205,6 @@ if (typeof module === "object" && module.exports) module.exports = PenEchoSlides
     if (canvasCompanionMinimal()) selectCanvasToolMode("hand");
     renderCanvasCompanionView();
   }
-  if (window.projectLinesWelcomeOpen && !state.viewMode) setCanvasMode("hand", {
-    preserveSelection:true,
-    skipDraftFinalize:true,
-    preserveWidgetRefinement:true,
-  });
   window.PenEchoCompanion = Object.freeze({
     requested:() => CANVAS_COMPANION_REQUESTED,
     view:() => canvasCompanionView,

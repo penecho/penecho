@@ -85,7 +85,7 @@ for (const firstResponse of ["home", "full"]) {
     h.context.api = address => { const pending = deferred(); network.push({ address, ...pending }); return pending.promise; };
     h.context.adoptState = state => { h.context.S.data.p = state; };
     const state = fs.readFileSync(path.join(__dirname, "../public/lines/state.js"), "utf8");
-    h.run(state.slice(state.indexOf("const stateView ="), state.indexOf("async function loadProjects()")));
+    h.run(state.slice(state.indexOf("const stateView ="), state.indexOf("async function loadProjects(")));
     const poll = h.run("loadState('p')"), opening = h.start();
     assert.match(network[0].address, /for=light/);
     assert.equal(network[1].address, "/projects/p/state?for=light&full=beds&parts=files&base=", "the opening asks for the files and its line again");

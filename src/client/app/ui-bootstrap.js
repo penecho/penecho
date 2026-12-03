@@ -2,7 +2,7 @@
   // Observe the panels themselves: they can close by Escape, outside click,
   // timeout, or a tool change, and may be reparented for toolbar positioning.
   const toolbarHintObserver = new MutationObserver(() => syncCanvasHintVisibility());
-  for (const panel of document.querySelectorAll("#eraserToolMenu, #inkColorPopover, #aiColorPopover, #autoDelayPopover, #effortPopover")) {
+  for (const panel of document.querySelectorAll("#eraserToolMenu, #inkColorPopover, #autoDelayPopover, #effortPopover")) {
     toolbarHintObserver.observe(panel, { attributes:true, attributeFilter:["hidden"] });
   }
   for (const type of ["beforetoggle", "toggle"]) document.querySelector("#penSizePopover")?.addEventListener(type, event => {
@@ -285,6 +285,7 @@
     state.widgetTouchLastTap = null;
     state.touchPenStart = null;
     state.viewMode = enabled;
+    if (enabled) projectLinesPanelShow(false);
     state.pointers.clear();
     state.canvasAgentNavigationPointerIds.clear();
     state.touches.clear();
@@ -1273,9 +1274,8 @@
     if (eraserToolMenu && !eraserToolMenu.hidden && !eraserToolControl?.contains(event.target) && !eraserToolMenu.contains(event.target)) hideEraserToolMenu();
   });
   updateEraserToolUI();
-  canvasViewButton.onclick = () => setCanvasViewMode(true);
+  canvasViewButton.onclick = () => setCanvasViewMode(!state.viewMode);
   canvasViewCloseButton.onclick = () => setCanvasViewMode(false);
-  canvasViewShareButton.onclick = () => document.querySelector("#shareCanvasBtn")?.click();
   canvasViewDownloadButton.onclick = exportCanvasPng;
   [selectionTypesetButton, selectionDeleteButton, selectionCancelButton].filter(Boolean).forEach((button) => {
     button.addEventListener("pointerdown", (event) => event.stopPropagation());
@@ -1506,7 +1506,7 @@
         applySelectionColor(color);
         positionTextEditors();
         for (const editor of state.textEditors.values()) if (editor.mixedMode) scheduleTextEditorPreview(editor, 0);
-      } else state.aiColor = color;
+      } else setAiColor(color);
       trigger.classList.remove(...Object.values(COLOR_CLASS));
       if (COLOR_CLASS[color]) trigger.classList.add(COLOR_CLASS[color]);
       runtimeElementStyle(trigger, `color-trigger-${type}`)?.setProperty("--selected-color", color);
@@ -1652,6 +1652,12 @@
     if (canvasGuestAiRestricted()) return;
     if (state.auto) setAutoEnabled(false);
     else setAutoEnabled(true, true);
+  };
+  const autoDelayBadge = document.querySelector("#autoDelayBadge");
+  if (autoDelayBadge) autoDelayBadge.onclick = () => {
+    if (canvasGuestAiRestricted() || !state.auto) return;
+    if (document.querySelector("#autoDelayPopover").hidden) showAutoDelayControl();
+    else hideAutoDelayControl();
   };
   document.querySelector("#autoDelayRange").oninput = (event) => {
     state.autoDelayMs = Math.round(Math.max(0, Math.min(10, Number(event.target.value))) * 1000);
@@ -1857,19 +1863,24 @@
   document.querySelector("#guestSignInBtn").onclick = () => canvasGuestSignIn();
   document.querySelector("#guestSignUpBtn").onclick = () => canvasGuestSignIn({ signup:true });
   document.querySelector("#exportPngBtn").onclick = exportCanvasPng;
-  // Direct More-menu items and Project Lines bridges.
-  document.querySelector("#moreNewCanvasBtn")?.addEventListener("click", () => {
+  // Header actions and Project Lines bridges.
+  const triggerNewCanvasAction = () => {
     if (typeof window.projectLinesNewFromMenu === "function" && window.projectLinesNewFromMenu()) return;
     document.querySelector("#newCanvasBtn")?.click();
-  });
+  };
+  document.querySelector("#headerNewCanvasBtn")?.addEventListener("click", triggerNewCanvasAction);
+  document.querySelector("#moreNewCanvasBtn")?.addEventListener("click", triggerNewCanvasAction);
   document.querySelector("#moreRenameCanvasBtn")?.addEventListener("click", () => {
     document.querySelector("#canvasDocumentName")?.click();
   });
-  document.querySelector("#canvasMoreSettingsBtn")?.addEventListener("click", () => {
+  const triggerCanvasSettingsAction = () => {
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings("canvas")) return;
     if (typeof window.projectLinesOpenCanvasSettings === "function" && window.projectLinesOpenCanvasSettings()) return;
     if (typeof window.PenEchoOpenSettingsPage === "function") window.PenEchoOpenSettingsPage("canvas");
     else { selectSettingsPage("canvas"); openSettings(); }
-  });
+  };
+  document.querySelector("#canvasMoreSettingsBtn")?.addEventListener("click", triggerCanvasSettingsAction);
+  document.querySelector("#canvasMoreStandaloneSettingsBtn")?.addEventListener("click", triggerCanvasSettingsAction);
   document.querySelector("#moreDeleteCanvasBtn")?.addEventListener("click", async () => {
     if (typeof window.projectLinesDeleteFromMenu === "function" && await window.projectLinesDeleteFromMenu()) return;
     if (canvasGuest()) return;
@@ -2080,8 +2091,10 @@
   });
   // Other surfaces (Cloud, Library) open a specific Settings page through this event.
   window.addEventListener("penecho:show-settings", (event) => {
+    const page = String(event.detail?.page || "canvas");
+    if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings(page)) return;
     openSettings();
-    selectSettingsPage(String(event.detail?.page || "appearance"));
+    selectSettingsPage(page);
   });
   settingsCloseButton.addEventListener("click", () => closeSettings());
   settingsBackdrop.addEventListener("pointerdown", () => closeSettings());
@@ -2192,7 +2205,11 @@
       const item = event.target.closest?.("[data-help]");
       if (!item) return;
       setHelpOpen(false);
-      if (item.dataset.help === "shortcuts") { selectSettingsPage("shortcuts"); openSettings(); }
+      if (item.dataset.help === "shortcuts") {
+        if (typeof window.projectLinesOpenSettings === "function" && window.projectLinesOpenSettings("shortcuts")) return;
+        selectSettingsPage("shortcuts");
+        openSettings();
+      }
     });
   }
   const moreHelpPanel = document.querySelector('#canvasMoreMenu [data-more-submenu="help"]');
@@ -2394,11 +2411,6 @@
     if (canvasCompanionMinimal()) selectCanvasToolMode("hand");
     renderCanvasCompanionView();
   }
-  if (window.projectLinesWelcomeOpen && !state.viewMode) setCanvasMode("hand", {
-    preserveSelection:true,
-    skipDraftFinalize:true,
-    preserveWidgetRefinement:true,
-  });
   window.PenEchoCompanion = Object.freeze({
     requested:() => CANVAS_COMPANION_REQUESTED,
     view:() => canvasCompanionView,

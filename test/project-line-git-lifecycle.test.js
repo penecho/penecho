@@ -335,7 +335,7 @@ test("terminal git init + commit + branch is detected immediately on GET /state 
 
   // Verify the Home Lines trunk header transitions from project name + Track changes to the branch pill (pic1).
   const panoSource = fs.readFileSync(path.join(process.cwd(), "public/lines/panorama.js"), "utf8");
-  const startMatch = panoSource.match(/start\(p, split, rootOf\)\s*\{[\s\S]*?\n  \},/);
+  const startMatch = panoSource.match(/start\(p, split, rootOf(?:, multi = false)?\)\s*\{[\s\S]*?\n  \},/);
   assert.ok(startMatch, "found Pano.start");
   const renderTrunk = p => {
     const el = { dataset:{}, innerHTML:"" };

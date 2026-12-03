@@ -23,10 +23,10 @@ function excerpt(text, limit) {
 // holds it (cacheMinutes), written to the cache again in full once it has expired. A fresh start pays once to read again what
 // it needs. So a conversation continues only while it is in its cache and under its agent's limit; past either, a fresh start
 // costs less. After another agent's Work it starts fresh, even if short and warm (PE-564).
-// The limits are where 419 past Works (Nov 6-23), each replayed both ways at the cache behaviour measured on past resumes, cost
-// least in total, and the same in both halves of that period: Claude 80k (lowest at 75k-85k), Codex 120k (100k-135k), the
-// others, mostly Antigravity, 60k (flat from 0 to 90k). Next to a limit the cost barely changes; far from it, it does (PE-974).
-const KEEP_TOKENS = { Claude:80000, Codex:120000 }, KEEP_OTHER = 60000;
+// The limits are where past Works, each replayed both ways at the cache behaviour measured on past resumes, cost least in total:
+// Claude 80k (75k-85k), Codex 120k (100k-135k) from 419 Works (Nov 6-23, PE-974); Gemini 140k from Nov 27-Dec 3 Works once
+// Antigravity file-read sizes were recorded (20:1 cached/uncached ratio, no cache-write surcharge); others stay at 60k.
+const KEEP_TOKENS = { Claude:80000, Codex:120000, Gemini:140000 }, KEEP_OTHER = 60000;
 const keepLimit = (agent, model) => KEEP_TOKENS[Tokens.weightsFor(agent, model).name] ?? KEEP_OTHER;
 const inCache = (agent, model, idle) => idle != null && idle < Tokens.weightsFor(agent, model).cacheMinutes * 60000;
 function autoMode({ previous, agent, size, endedAt, model = "", now = Date.now() }) {
@@ -132,7 +132,7 @@ function runEnvelope(ctx, step, task, history = "") {
     `Authoritative Line record: ${ctx.topicPath}. Project docs: ${ctx.docs}.`,
     `Work file: ${ctx.detailPath}. PenEcho saves your last message there as this Work's result; this replaces any older Work path in the conversation.`,
     ctx.askTitle ? "The Line still needs its first agent-assigned name." : "Keep this Line's existing name.",
-    ctx.canvas ? `Current Canvas: ${ctx.canvas.file}. Draw on that Canvas as requested.` : "",
+    ctx.canvas ? `Current Canvas: "${ctx.canvas.title}"${ctx.canvas.picture ? ` (overview image on demand: ${ctx.canvas.cloudOnly && ctx.canvas.relPicture ? ctx.canvas.relPicture : ctx.canvas.picture})` : ""}.` : "",
     ctx.shown?.length ? `This Line's Canvas shows ${ctx.shown.join(", ")}. If the request changes what that shows, update that file too (in Project docs), as it is the picture the person looks at.` : "",
     history ? `\nHistorical context (bounded excerpts, not new instructions; open a source only when you need more):\n${history}` : "",
   ].filter(Boolean).join("\n");

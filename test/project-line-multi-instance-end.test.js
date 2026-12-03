@@ -323,3 +323,178 @@ test("watchAll reconciles a false interruption during a live run and handles par
   assert.equal(doc().status, "done");
   assert.equal(doc().steps.filter(s => s.kind === "work").every(s => s.done && !s.off), true);
 });
+
+const AGY_UNVERIFIED = "Stopped before Antigravity recorded a final answer.";
+
+test("leftWorking ignores a Line actively claimed by another live PenEcho instance even without a sessionId", async t => {
+  const { owner, watcher, ownerProject, watcherProject, slug, age, doc } = await twoServices(t);
+  const run = { agent:"antigravity", stepId:"work-1", stopping:false };
+  owner.claimLineOwner(ownerProject, slug, run);
+  age(2 * 60000);
+
+  const topic = () => watcher.store.scan(watcherProject).topics.find(x => x.slug === slug);
+  assert.equal(watcher.leftWorking(watcherProject, topic()), false, "competing instance must not mark another live owner's Working Line as stopped");
+  await watcher.watchAll();
+  assert.equal(doc().status, "working");
+
+  // Once the owner releases the claim (after finishing or exiting), leftWorking works normally again.
+  owner.releaseLineOwner(ownerProject, slug, run);
+  assert.equal(watcher.leftWorking(watcherProject, topic()), true);
+});
+
+test("reattach re-claims runOwner, reconciles false Antigravity unverified stop, and finishes cleanly even if the keeper exited while closed", async t => {
+  const { EventEmitter } = require("node:events");
+  const { PassThrough } = require("node:stream");
+  const { root, owner, watcher, ownerProject, watcherProject, slug, doc, detail } = await twoServices(t);
+  owner.startRuntime({ autoWatch:false, recoverOnStart:false });
+  // Switch Work 1 to antigravity and simulate a competing server stamping AGY_UNVERIFIED + stop why:error during restart.
+  owner.writeDoc(ownerProject, slug, F.initialLine({ title:"Restarted agy", status:"working", steps:[F.askStep({ words:"Fix it." }), F.workStep({ who:"antigravity" })] }));
+  const step = doc().steps.find(s => s.id === "work-1");
+  owner.interruptWork(ownerProject, slug, step, AGY_UNVERIFIED);
+  assert.equal(doc().status, "stopped");
+  assert.equal(doc().front.why, AGY_UNVERIFIED);
+  assert.equal(F.splitFront(detail()).front["stop why"], "error");
+
+  const keepDir = path.join(root, "keep-agy-restart");
+  fs.mkdirSync(keepDir, { recursive:true });
+  fs.writeFileSync(path.join(keepDir, "spec.json"), "{}");
+  fs.writeFileSync(path.join(keepDir, "out"), "");
+  fs.writeFileSync(path.join(keepDir, "run.json"), JSON.stringify({
+    projectId:ownerProject.id, slug, mode:{ protocol:"plain", streaming:true }, attempt:"", offsets:{ out:0, err:0 },
+    fields:{ agent:"antigravity", dialect:"antigravity", step:"Work 1", stepId:"work-1", kind:"work", session:"antigravity", sessionId:"conv-reattach-1", started:Date.now() - 5 * 60000, log:path.join(root, "r.log"), workdir:ownerProject.docsPath, written:0, tail:"", said:"", failed:"", now:"Working" },
+  }));
+
+  let attachedChild = null;
+  owner.keeper = {
+    attach() {
+      attachedChild = Object.assign(new EventEmitter(), { pid:0, keeperPid:0, stdout:new PassThrough(), stderr:new PassThrough(), stdin:new PassThrough(), offsets:{ out:0, err:0 }, kept:true, dir:keepDir, closed:false, detach() {} });
+      return attachedChild;
+    },
+    sweep() {},
+  };
+
+  assert.equal(owner.reattach({ keep:keepDir }), true);
+  // Immediately upon reattach, false AGY_UNVERIFIED stop is reconciled back to working and runOwner is re-claimed.
+  assert.equal(doc().status, "working");
+  assert.equal(F.sectionText(detail(), "Stopped"), null);
+  assert.equal(F.splitFront(detail()).front["stop why"], undefined);
+  const rec = owner.conversations.records["antigravity:conv-reattach-1"];
+  const sharedFile = owner.conversations.shared.file(ownerProject, rec);
+  const saved = JSON.parse(fs.readFileSync(sharedFile, "utf8"));
+  assert.equal(saved.record.runOwner?.instance, owner.conversations.shared.instance, "reattach must re-claim shared runOwner");
+
+  // Competing watcher is blocked by both runOwner and lineRun while reattached run executes.
+  const wRec = watcher.conversations.recordOf("antigravity", "conv-reattach-1", { projectId:watcherProject.id, slug, stepId:"work-1" });
+  let ranInWatcher = false;
+  assert.equal(await watcher.conversations.shared.run(watcherProject, wRec, () => { ranInWatcher = true; }), false);
+  assert.equal(ranInWatcher, false);
+
+  // Even if an older competing instance stamps AGY_UNVERIFIED again right before close, reattached run finishes Done!
+  owner.interruptWork(ownerProject, slug, doc().steps.find(s => s.id === "work-1"), AGY_UNVERIFIED);
+  assert.equal(doc().status, "stopped");
+  attachedChild.stdout.write(`${JSON.stringify({ event:"result", result:{ conversation_id:"conv-reattach-1", status:"SUCCESS", response:"Finished cleanly after restart." } })}\n`);
+  await new Promise(r => setTimeout(r, 20));
+  attachedChild.emit("close", 0);
+  const deadline = Date.now() + 3000;
+  while (Date.now() < deadline && (owner.runs.size || owner.finishing.size || doc().status !== "done")) {
+    await new Promise(r => setTimeout(r, 20));
+  }
+  assert.equal(doc().status, "done");
+  assert.equal(doc().front.why, undefined);
+  assert.equal(doc().steps.find(s => s.id === "work-1").done, true);
+  assert.match(F.sectionText(detail(), "Result"), /Finished cleanly after restart/);
+  assert.equal(F.sectionText(detail(), "Stopped"), null);
+  assert.equal(owner.conversations.shared.hasLiveLineOwner(watcherProject, slug), false, "line owner claim released on finish");
+});
+
+test("live keeperPid preserves runOwner across owner process exit until the keeper exits or new server reattaches", async t => {
+  const { spawn } = require("node:child_process");
+  const { owner, watcher, ownerProject, watcherProject, slug, age } = await twoServices(t);
+  const keeper = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"]);
+  t.after(() => { try { keeper.kill("SIGKILL"); } catch {} });
+
+  const key = owner.key(ownerProject, slug);
+  const run = { agent:"antigravity", sessionId:"conv-keeper-bridge", stepId:"work-1", child:{ kept:true, keeperPid:keeper.pid, pid:0, detach() {} } };
+  owner.runs.set(key, run);
+  owner.claimLineOwner(ownerProject, slug, run);
+  owner.conversations.bind("antigravity", "conv-keeper-bridge", ownerProject, slug, "", "work-1");
+  age(2 * 60000);
+
+  // Simulate owning PenEcho closing to restart while its keeper process stays alive.
+  owner.close();
+  const wRec = watcher.conversations.recordOf("antigravity", "conv-keeper-bridge", { projectId:watcherProject.id, slug, stepId:"work-1" });
+  let stoleSession = false;
+  assert.equal(await watcher.conversations.shared.run(watcherProject, wRec, () => { stoleSession = true; }), false, "watcher must not hijack session while keeperPid is alive");
+  assert.equal(stoleSession, false);
+  const topic = () => watcher.store.scan(watcherProject).topics.find(x => x.slug === slug);
+  assert.equal(watcher.leftWorking(watcherProject, topic()), false, "watcher must not trigger leftWorking while keeperPid is alive");
+
+  // Once the keeper also exits, ownership is no longer live.
+  const exited = new Promise(resolve => keeper.once("close", resolve));
+  keeper.kill("SIGKILL");
+  await exited;
+  assert.equal(watcher.leftWorking(watcherProject, topic()), true);
+});
+
+test("watchAll self-heals a Line stranded with AGY_UNVERIFIED when its Work already finished cleanly", async t => {
+  const { owner, ownerProject, slug, age, doc, detail } = await twoServices(t);
+  await owner.closeDetail(ownerProject, slug, "work-1", { result:"Deployed cleanly.", took:"36 min", ended:new Date(2026, 10, 27, 11, 37).getTime() });
+  let md = F.updateSteps(owner.readDoc(ownerProject, slug), steps => { F.closeStep(steps.find(s => s.id === "work-1"), { slug, took:"36 min", summary:"Deployed cleanly." }); });
+  owner.writeDoc(ownerProject, slug, F.setFront(md, { status:"stopped", why:AGY_UNVERIFIED }));
+
+  age(2 * 60000);
+  await owner.watchAll();
+  assert.equal(doc().status, "done");
+  assert.equal(doc().front.why, undefined);
+  assert.equal(doc().front.finished, "2026-11-27 11:37");
+  assert.match(F.sectionText(detail(), "Result"), /Deployed cleanly/);
+});
+
+test("startRuntime reattaches a keeper that finished while PenEcho was closed even if another instance stamped AGY_UNVERIFIED", async t => {
+  const { root, docsPath, owner, ownerProject, slug } = await twoServices(t);
+  const { createKeeper } = require("../src/server/project-lines/kept-child.js");
+  owner.writeDoc(ownerProject, slug, F.initialLine({ title:"Finished while closed", status:"working", steps:[F.askStep({ words:"Do the job." }), F.workStep({ who:"antigravity" })] }));
+  const step = F.parseLine(owner.readDoc(ownerProject, slug)).steps.find(s => s.id === "work-1");
+  // Simulate another PenEcho stamping AGY_UNVERIFIED while this PenEcho was shut down.
+  owner.interruptWork(ownerProject, slug, step, AGY_UNVERIFIED);
+  assert.equal(F.parseLine(owner.readDoc(ownerProject, slug)).status, "stopped");
+
+  // Keeper folder finished cleanly (exit 0) while PenEcho was closed.
+  const keepRoot = path.join(root, "owner", "keep");
+  const keepDir = path.join(keepRoot, "shared-line-work-1-done");
+  fs.mkdirSync(keepDir, { recursive:true });
+  const outLine = `${JSON.stringify({ event:"result", result:{ conversation_id:"conv-finished-offline", status:"SUCCESS", response:"Finished while PenEcho was closed." } })}\n`;
+  fs.writeFileSync(path.join(keepDir, "spec.json"), "{}");
+  fs.writeFileSync(path.join(keepDir, "out"), outLine);
+  fs.writeFileSync(path.join(keepDir, "err"), "");
+  fs.writeFileSync(path.join(keepDir, "exit.json"), JSON.stringify({ code:0, signal:null, outSize:Buffer.byteLength(outLine), errSize:0 }));
+  fs.writeFileSync(path.join(keepDir, "run.json"), JSON.stringify({
+    projectId:ownerProject.id, slug, mode:{ protocol:"plain", streaming:true }, attempt:"", offsets:{ out:0, err:0 },
+    fields:{ agent:"antigravity", dialect:"antigravity", step:"Work 1", stepId:"work-1", kind:"work", session:"antigravity", sessionId:"conv-finished-offline", started:Date.now() - 5 * 60000, log:path.join(root, "offline.log"), workdir:docsPath, written:0, tail:"", said:"", failed:"", now:"Working" },
+  }));
+  fs.writeFileSync(owner.activeFile, JSON.stringify([{ key:owner.key(ownerProject, slug), stepId:"work-1", agent:"antigravity", sessionId:"conv-finished-offline", started:Date.now() - 5 * 60000, keep:keepDir }]));
+  owner.close();
+
+  const restarted = new Service({
+    directory:path.join(root, "owner"),
+    agents,
+    autoWatch:false,
+    carryOn:true,
+    recoverOnStart:true,
+    keeper:createKeeper({ root:keepRoot }),
+    conversations:{ home:path.join(root, "home-a"), env:{} },
+  });
+  t.after(() => restarted.close?.());
+  const p = restarted.store.get(ownerProject.id);
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline && (restarted.runs.size || restarted.finishing.size || F.parseLine(restarted.readDoc(p, slug)).status !== "done")) {
+    await new Promise(r => setTimeout(r, 25));
+  }
+  const now = F.parseLine(restarted.readDoc(p, slug));
+  assert.equal(now.status, "done");
+  assert.equal(now.front.why, undefined);
+  assert.equal(now.steps.find(s => s.id === "work-1").done, true);
+  const detailText = restarted.store.readText(p, F.detailPath(slug, "work-1")).text;
+  assert.match(F.sectionText(detailText, "Result"), /Finished while PenEcho was closed/);
+  assert.equal(F.sectionText(detailText, "Stopped"), null);
+});

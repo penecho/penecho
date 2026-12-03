@@ -5,6 +5,7 @@
 // Cloud keeps these fields as they are (penecho_cloud src/services/line-projects.mjs cleanSummary); keep the two in step.
 const F = require("./format.js");
 const { heldOfLine } = require("./computer-asks.js");
+const STATUS = require("../../../public/lines/line-status.js");
 
 const isWork = s => F.AGENT_LIKE({ kind:s.kind });
 const CANVAS = /\.penecho\.json$/i;
@@ -16,11 +17,15 @@ function lastWorkOf(line) {
   const picture = (s.pictures || [])[0]?.path || (s.files || []).find(f => f.image)?.path || null;
   return { agent:s.agent || "", startedAt:s.startedAt || null, endedAt:s.endedAt || null, canvases:canvases.size, files:files.filter(f => !CANVAS.test(f.path)).length, picture };
 }
+// The page's To review (public/lines/line-status.js toReview): how many finished Works wait to be marked Reviewed. Home on penecho.ai
+// lists a line under To review from this count; without it, Cloud could only guess from the line's status (penecho_cloud home.mjs lineNeed).
+const toReviewCount = l => STATUS.toReview(l) ? (l.stations || []).filter(s => STATUS.canReview(s) && !s.reviewed).length : 0;
 function lineSummary(l) {
   const held = heldOfLine(l), last = lastWorkOf(l), updatedAt = Math.round(Number(l.updatedAt) || Number(l.statusAt) || 0), agent = (l.running && l.runAgent) || l.agent || "";
   return { title:l.title, code:l.code, status:l.status, landed:Boolean(l.landed), path:l.topicPath, questions:l.questions?.length || 0,
     ...(updatedAt ? { updatedAt } : {}), ...(agent ? { agent } : {}), ...(l.running && l.runStarted ? { runStarted:l.runStarted } : {}),
     ...(last ? { lastWork:last } : {}), ...(held ? { held } : {}),
+    review:toReviewCount(l), unsent:(l.stations || []).filter(s => s.unsent).length,
     steps:(l.stations || []).map(s => ({ kind:s.kind, state:s.state, label:s.label || "" })) };
 }
 function summaryOf(service, project, { state = null, files = null, keep = null } = {}) {

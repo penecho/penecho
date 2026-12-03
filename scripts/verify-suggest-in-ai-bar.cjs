@@ -26,7 +26,7 @@ const shot = async name => fs.writeFileSync(path.join(output, name + ".png"), (a
 const page = source => win.webContents.executeJavaScript(`(async()=>{const t=window.aiBarTest,s=t.state,a=t.smartSuggest,section=document.querySelector('#aiToolsSection');
   const shown=element=>Boolean(element&&element.getClientRects().length&&getComputedStyle(element).visibility!=='hidden');
   const runPosition=()=>{const {x,y}=section.querySelector('#aiToolbarRun').getBoundingClientRect();return {x,y};};
-  const settings=()=>['#aiModelControl','#effortControl','#autoControl','[data-color-control="ai"]'].map(selector=>shown(section.querySelector(selector)));
+  const settings=()=>['#aiModelControl','#effortControl','#autoControl'].map(selector=>shown(section.querySelector(selector)));
   const seed=()=>{
     t.hideAssist('test-reset');t.cancelSelection(true);t.tiles.clear();s.inkBounds.clear();t.clearDirtyContributionTracking();
     s.history=[];t.restoreWidgets([]);s.images=[];s.textBoxes=[];s.dirty=null;s.mode='pen';s.scale=1;s.panX=0;s.panY=0;
@@ -54,7 +54,7 @@ app.whenReady().then(async () => {
     await frame();
 
     const before = await page(`return {width:section.getBoundingClientRect().width,settings:settings(),runPosition:runPosition()};`);
-    assert.deepEqual(before.settings, [true, true, true, true], "the AI bar shows its settings with no suggestion");
+    assert.deepEqual(before.settings, [true, true, true], "the AI bar shows its settings with no suggestion");
 
     const docked = await page(`seed();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const bar=a.bar.element,chips=[...bar.querySelectorAll(':scope > .assist-action')].filter(shown),outline=document.querySelector('.assist-target-outline');
@@ -66,7 +66,7 @@ app.whenReady().then(async () => {
     report.docked = docked;
     assert.equal(docked.mode, "suggest");
     assert.ok(docked.inBar, "new-ink suggestions dock in the attached shelf");
-    assert.deepEqual(docked.settings, [true, true, true, true], "all AI bar settings stay visible while suggesting");
+    assert.deepEqual(docked.settings, [true, true, true], "all AI bar settings stay visible while suggesting");
     assert.ok(docked.run, "AI stays in the bar");
     assert.deepEqual(docked.runPosition, before.runPosition, "AI does not move when suggestions appear");
     assert.ok(Math.abs(docked.width - before.width) < 1, "the AI bar keeps its exact width");
@@ -107,7 +107,7 @@ app.whenReady().then(async () => {
     const closed = await page(`a.bar.element.querySelector('.assist-close').click();await new Promise(r=>requestAnimationFrame(r));
       return {bar:Boolean(a.bar),inSection:Boolean(section.querySelector('.assist-bar')),settings:settings(),outline:Boolean(document.querySelector('.assist-target-outline')),width:section.getBoundingClientRect().width,runPosition:runPosition()};`);
     assert.deepEqual([closed.bar, closed.inSection, closed.outline], [false, false, false], "× removes the suggestion shelf");
-    assert.deepEqual(closed.settings, [true, true, true, true], "all settings remain visible after ×");
+    assert.deepEqual(closed.settings, [true, true, true], "all settings remain visible after ×");
     assert.ok(Math.abs(closed.width - before.width) < 1, "the AI bar keeps its width");
     assert.deepEqual(closed.runPosition, before.runPosition, "AI does not move when suggestions close");
     report.checks.push("× closes the attached shelf while keeping the AI bar steady");

@@ -9,10 +9,10 @@ const test = require("node:test");
 const ROOT = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
 
-test("the Studio shell loads after the Canvas styles and before the opening film, and both ship", () => {
+test("the Studio shell loads after the Canvas styles, and both ship", () => {
   const html = read("public/index.html"), packageJson = JSON.parse(read("package.json"));
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]);
-  assert.deepEqual(links.slice(-2), ["studio-shell.css", "lines/opening.css"]);
+  assert.deepEqual(links.slice(-2), ["project-lines-entry.css", "studio-shell.css"]);
   assert.match(html, /<script src="viewer\.js" defer><\/script>\s*<script src="studio-shell\.js" defer><\/script>/);
   assert.ok(packageJson.files.includes("public/studio-shell.css"));
   assert.ok(packageJson.files.includes("public/studio-shell.js"));
@@ -77,16 +77,21 @@ test("project Canvas actions distinguish open panels and Auto status from the se
   assert.match(css, /#aiToolsSection :is\(#aiToolbarRun, #aiModelButton, #aiEffortButton, #auto, \.color-orb-trigger\):focus-visible \{[^}]*outline: 2px solid/);
 });
 
-test("the filled Canvas AI action uses legible ink and surface colors in each Studio palette", () => {
-  assert.match(read("public/studio-shell.css"), /#aiToolbarRun\.ai-section-label \{[^}]*color: var\(--studio-panel\);[^}]*background: var\(--studio-text\);/);
+test("the filled Canvas AI action uses legible white ink on PenEcho Blue and each Studio palette", () => {
+  const css = read("public/studio-shell.css");
+  assert.match(css, /--pe-run-ai-bg: #2563eb;/);
+  assert.match(css, /#aiToolbarRun\.ai-section-label \{[^}]*color: #ffffff;[^}]*background: var\(--pe-run-ai-bg, #2563eb\);/);
   const luminance = hex => hex.match(/../g).map(channel => parseInt(channel, 16) / 255)
     .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
     .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
-  const palettes = [...read("public/style.css").matchAll(/\[data-studio-palette="([^"]+)"\] \{([^}]*--studio-text:[^}]*)\}/g)];
+  const contrastWhite = hex => (luminance("ffffff") + .05) / (luminance(hex) + .05);
+  assert.ok(contrastWhite("2563eb") >= 4.5, "PenEcho Blue");
+  assert.ok(contrastWhite("dc2626") >= 4.5, "Stop AI red");
+  const palettes = [...read("public/style.css").matchAll(/\[data-studio-palette="([^"]+)"\] \{([^}]*--studio-accent-strong:[^}]*)\}/g)];
   assert.ok(palettes.length > 0);
   for (const [, name, tokens] of palettes) {
-    const levels = ["panel", "text"].map(token => luminance(tokens.match(new RegExp(`--studio-${token}: #([\\da-f]{6});`, "i"))[1]));
-    assert.ok((Math.max(...levels) + .05) / (Math.min(...levels) + .05) >= 4.5, name);
+    const bg = tokens.match(/--studio-accent-strong: #([\da-f]{6});/i)[1];
+    assert.ok(contrastWhite(bg) >= 4.5, name);
   }
 });
 
@@ -102,18 +107,19 @@ test("the title bar More menu forwards to the original Canvas buttons", () => {
     menuHtml = html.slice(menuStart, menuEnd);
   assert.match(menuHtml, /<div id="canvasMoreMenu"[^>]*role="menu"[^>]*hidden>/);
   const targets = [...menuHtml.matchAll(/role="menuitem"[^>]*data-shell-forward="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(targets, ["#fullscreenBtn", "#exportPngBtn"]);
+  assert.deepEqual(targets, ["#exportPngBtn"]);
   for (const id of ["newCanvasBtn", "historyBtn", "exportPngBtn", "collaborateCanvasBtn", "settingsBtn"]) assert.match(html, new RegExp(`<button id="${id}"`));
-  for (const id of ["headerMcpPill", "canvasShareMenu", "shareDrawTogetherBtn", "shareViewLinkBtn", "moreNewCanvasBtn", "moreRenameCanvasBtn", "moreDownloadTrigger", "exportPdfBtn", "canvasMoreMcpSwitch", "canvasMoreSettingsBtn", "moreHelpTrigger", "moreDeleteCanvasBtn"]) {
+  for (const id of ["headerNewCanvasBtn", "headerMcpPill", "canvasShareMenu", "shareDrawTogetherBtn", "shareViewLinkBtn", "exportPdfBtn", "canvasMoreStandaloneSettingsBtn"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
+  for (const removed of ["moreNewCanvasBtn", "moreRenameCanvasBtn", "moreMoveCanvasBtn", "moreOpenFolderBtn", "moreDownloadTrigger", "canvasMoreMcpSwitch", "canvasMoreSettingsBtn", "moreHelpTrigger", "moreDeleteCanvasBtn"]) {
+    assert.doesNotMatch(menuHtml, new RegExp(`id="${removed}"`), `${removed} was removed from #canvasMoreMenu`);
+  }
   assert.doesNotMatch(html, /id="echoCanvasBtn"|data-shell-forward="#echoCanvasBtn"/);
-  // Menu items mirror hidden/disabled state of their targets (even when inside #canvasCommandProxies) and support nested keyboard navigation.
+  // Menu items mirror hidden/disabled state of their targets (even when inside #canvasCommandProxies).
   assert.match(js, /#canvasCommandProxies/);
   assert.match(js, /item\.hidden = !target \|\| target\.hidden;/);
   assert.match(js, /item\.disabled = Boolean\(target\?\.disabled\);/);
-  assert.match(js, /event\.key === "ArrowRight"/);
-  assert.match(js, /event\.key === "ArrowLeft"/);
   assert.match(js, /event\.key === "Escape"/);
 });
 
@@ -188,4 +194,36 @@ test("Canvas ink suggestions dock in an attached shelf below the AI bar without 
   assert.match(css, /#aiToolsSection > \.assist-bar\.in-ai-bar \{[^}]*position: absolute;[^}]*top: calc\(100% \+ 6px\);[^}]*right: -1px;/);
   assert.doesNotMatch(css, /#aiToolsSection:has\(> \.assist-bar\.in-ai-bar[^)]*\) > :is\([^)]*#aiModelControl/);
   assert.doesNotMatch(css, /#aiToolsSection:has\(> \.assist-bar\.in-ai-bar[^)]*\) > :is\([^)]*#effortControl/);
+});
+
+test("Direction A: calm unified 30px header with bordered MCP and slim 38px single-layer AI bar", () => {
+  const html = read("public/index.html"), css = read("public/studio-shell.css"),
+    core = read("src/client/app/core.js"), bootstrap = read("src/client/app/ui-bootstrap.js"), shell = read("public/studio-shell.js");
+  // Calm header: unified 30px / 7px-radius buttons, bordered MCP out in the open, icon-only New canvas, quiet inline status.
+  assert.match(css, /#headerMcpPill:not\(\[hidden\]\)\s*\{[^}]*height:\s*30px;[^}]*border:\s*1px solid var\(--studio-line[^}]*border-radius:\s*7px;/);
+  assert.match(css, /#headerNewCanvasBtn:not\(\[hidden\]\)\s*\{[^}]*width:\s*30px;[^}]*height:\s*30px;[^}]*border-radius:\s*7px;/);
+  assert.match(css, /#headerNewCanvasBtn \.header-new-canvas-label\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(css, /#canvasDocumentSaveState\[data-state="saving"\] \.canvas-document-save-dot\s*\{[^}]*animation:\s*canvas-save-spin/);
+  assert.match(css, /#status::before\s*\{[^}]*background:\s*var\(--pe-success/);
+  assert.match(css, /#status\[data-ai-progress="true"\]::before\s*\{[^}]*border-radius:\s*50%;[^}]*animation:\s*canvas-status-pulse/);
+
+  // Slim 38px single-layer AI bar: flat cluster with hairline dividers, compact single-button Auto · 5s toggle, PenEcho Blue Run AI.
+  const cluster = html.slice(html.indexOf('id="aiSettingsCluster"'), html.indexOf('id="autoControl"'));
+  assert.match(cluster, /id="aiModelControl"[\s\S]*?id="aiModelButton"[\s\S]*?id="effortControl"[\s\S]*?id="aiEffortButton"[\s\S]*?id="effortBars"[\s\S]*?data-level="medium"/);
+  assert.doesNotMatch(html, /id="manualAi"/, "the bulky Manual/Auto segmented switch is replaced by the compact Auto toggle");
+  assert.match(html, /<button id="auto"[^>]*aria-pressed="false"[\s\S]*?id="autoLabel">Auto<\/span><\/button>/);
+  assert.match(html, /<button id="autoDelayBadge"[^>]*aria-haspopup="dialog"[^>]*aria-controls="autoDelayPopover"[^>]*hidden><\/button>/);
+  assert.match(html, /id="aiToolbarRun"[\s\S]*?run-ai-spark[\s\S]*?id="aiToolbarRunLabel">Run AI<\/span>/);
+  assert.doesNotMatch(html, /aiToolbarRunHint|run-ai-kbd/);
+  assert.match(css, /\.primary-tools > \.ai-tools-section\s*\{[^}]*height:\s*38px;[^}]*border-radius:\s*10px;/);
+  assert.match(css, /> #aiSettingsCluster\s*\{[^}]*background:\s*transparent;/);
+  assert.match(css, /#aiModelControl:not\(\[hidden\]\) \+ #effortControl::before\s*\{[^}]*width:\s*1px;[^}]*height:\s*16px;/);
+  assert.match(css, /> #autoControl::before\s*\{[^}]*width:\s*1px;[^}]*height:\s*16px;/);
+  assert.doesNotMatch(css, /run-ai-kbd/);
+  assert.doesNotMatch(shell, /aiToolbarRunHint|⌘↵|Ctrl\+↵/);
+  assert.match(core, /autoLabel\.textContent = t\(state\.auto \? "aiModeAuto" : "aiModeManual"\)/);
+  assert.match(core, /badge\.hidden = !state\.auto/);
+  assert.match(core, /pausedInHand = state\.mode === "hand" && state\.auto[\s\S]*?button\.disabled = false;[\s\S]*?badge\.disabled = false;/);
+  assert.match(bootstrap, /querySelector\("#autoDelayBadge"\)[\s\S]*?showAutoDelayControl\(\)/);
+  assert.match(shell, /querySelector\("#aiToolbarRunLabel"\)/);
 });

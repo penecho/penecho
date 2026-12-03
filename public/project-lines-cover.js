@@ -4,8 +4,17 @@
 (() => {
   const q = new URLSearchParams(location.search), config = window.PENECHO_CONFIG || {};
   const project = q.get("linesProject"), source = q.get("linesCanvas");
-  if (!project || !source || (!window.PenEchoHostedProjectCanvas && ["viewer", "cloud"].includes(config.runtime)) || config.browserDraftId || config.guestCanvas) return;
-  const url = `/api/lines/projects/${encodeURIComponent(project)}/canvas?${new URLSearchParams({ path:source, doc:q.get("linesDoc") || "" })}`;
+  if (!project || !source || q.get("linesFresh") === "1" || (!window.PenEchoHostedProjectCanvas && ["viewer", "cloud"].includes(config.runtime)) || config.browserDraftId || config.guestCanvas) return;
+  const query = new URLSearchParams({ path:source, doc:q.get("linesDoc") || "" });
+  // A copy this browser kept is what the page will show first, so ask the folder only whether it changed.
+  try {
+    const host = window.PenEchoHostedProjectCanvas;
+    const key = `${host ? `${host.account || "hosted"}:` : "local:"}${project}:${source}`;
+    const kept = JSON.parse(localStorage.getItem(`penecho-lines-sha:${key}`) || "null");
+    if (kept?.sha) query.set("haveSha", kept.sha);
+    if (kept?.base) query.set("haveRev", kept.base);
+  } catch { /* No kept copy to ask about. */ }
+  const url = `/api/lines/projects/${encodeURIComponent(project)}/canvas?${query}`;
   window.projectLinesCanvasLoad = { url, response:(window.PenEchoHostedProjectCanvas?.fetch || fetch)(url, { credentials:"same-origin", headers:{ accept:"application/json" } }).catch(() => null) };
 })();
 // Hosted inside the persistent Projects shell (projects.html?shell=1): inherit desktop capabilities from
@@ -74,20 +83,6 @@
   }
   if (desktopPlatform) root.dataset.desktop = desktopPlatform;
 })();
-// Opened on its own, PenEcho shows PenEcho Lines from the first frame: the Canvas's own welcome never shows first, and the projects are asked for at once.
-(() => {
-  if (window.projectLinesInShell) return;
-  const config = window.PENECHO_CONFIG || {};
-  const q = new URLSearchParams(location.search);
-  // A project's Canvas opens as itself, except on PenEcho's first open, when the first page covers the new Canvas in My Canvases.
-  if (q.has("linesCanvas") && q.get("linesFirst") !== "1" || ["viewer", "cloud"].includes(config.runtime) || config.browserDraftId || config.guestCanvas) return;
-  window.projectLinesWelcomeOpen = true;
-  document.documentElement.classList.add("pls-first");
-  // first=1: in the Mac app, before anything has opened the projects' folders, the list comes from PenEcho's own record and opens nothing.
-  window.projectLinesFirstList = fetch("/api/lines/projects?first=1", { credentials:"same-origin", headers:{ accept:"application/json" } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  // The same answer, kept: the list above is taken by whoever draws the projects first, and opening by itself still needs to know whether this is a first open.
-  window.projectLinesFirstAnswer = window.projectLinesFirstList;
-})();
 // A project's Canvas has the rail to its left (src/client/app/project-lines-bridge.js). Room is made for it before the page paints, so nothing moves when it arrives.
 // A Canvas opened only to draw something for the box has no rail: Done takes it back.
 (() => {
@@ -101,16 +96,6 @@
   if (!hidden) try { hidden = localStorage.getItem("penecho-lines-projects-hidden") === "1"; } catch { /* It starts shown. */ }
   if (!hidden) root.classList.add("project-lines-rail-open");
 })();
-// When PenEcho opens on its own, cover the Canvas until the welcome or Projects destination is known.
-(() => {
-  if (window.projectLinesInShell) return;
-  const config = window.PENECHO_CONFIG || {}, opening = window.PenEchoOpening;
-  const desktop = Boolean(opening?.desktopLaunch && new URLSearchParams(location.search).size === 1);
-  if ((location.search && !desktop) || location.hash || !["/", "/index.html"].includes(location.pathname) || ["viewer", "cloud"].includes(config.runtime) || config.browserDraftId || config.guestCanvas || config.playground) return;
-  window.projectLinesAlone = true;
-  // This is PenEcho opening: its opening plays from the first frame, and carries on on the Projects page if the page goes there (lines/opening.js).
-  if (opening?.wanted()) opening.play({ waitForWindow:desktop });
-})();
 // A project's Canvas opens under this cover, so the Canvas this page would otherwise bring up first is never seen. The picture you clicked stays on screen until its own Canvas is ready.
 // A picture opened to draw on comes where the Lines page left it, and lift(to) carries it onto the same picture on the Canvas as the cover clears, so it never jumps.
 (() => {
@@ -118,10 +103,9 @@
     window.projectLinesCover = { picture:"", show() {}, lift() {} };
     return;
   }
-  const alone = window.projectLinesAlone === true;
-  if (!new URLSearchParams(location.search).has("linesCanvas") && !alone) return;
+  if (!new URLSearchParams(location.search).has("linesCanvas")) return;
   let picture = "", at = null, cover = null;
-  if (!alone) try {
+  try {
     picture = sessionStorage.getItem("penecho-lines-opening") || "";
     at = JSON.parse(sessionStorage.getItem("penecho-lines-opening-at") || "null");
     sessionStorage.removeItem("penecho-lines-opening"); sessionStorage.removeItem("penecho-lines-opening-at");
@@ -170,5 +154,5 @@
   show(picture);
   window.projectLinesCover = { picture, show, lift };
   // Should the Canvas never report back, the page is still there to use.
-  setTimeout(lift, alone ? 6000 : 20000);
+  setTimeout(lift, 20000);
 })();

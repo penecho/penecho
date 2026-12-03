@@ -8,7 +8,7 @@ const { commonPosixCodexPaths, commonWindowsCodexPaths, resolveCodexLaunch, prep
 const { prepareAgentEnv } = require("../../providers/agent-env.js");
 const { managedCliPath } = require("../../providers/cli-installer.js");
 const { spawnSync:launchSync, runCommand } = require("./agent-process.js");
-const { resolveKimiLaunch } = require("../../providers/kimi-cli.js");
+const { resolveKimiLaunch, mapKimiEffort } = require("../../providers/kimi-cli.js");
 const { inDesktop } = require("./kimi-sessions.js");
 const { antigravityInDesktop } = require("./antigravity-sessions.js");
 const { findWindowsWorkBuddy } = require("./windows-workbuddy.js");
@@ -53,22 +53,23 @@ function launchForFile(file) {
   return { command:file, prefixArgs:[] };
 }
 // Agents with their own installers put themselves in folders that a PenEcho started from a desktop app may not have on its PATH.
-function findAllClis(env, variable, name, folders = []) {
+function findAllClis(env, variable, name, folders = [], platform = process.platform) {
   const home = env.HOME || env.USERPROFILE;
   const wanted = String(env[variable] || "").trim();
   if (wanted) {
     const file = path.resolve(wanted);
     return isFile(file) ? [launchForFile(file)] : [];
   }
-  const dirs = [...String(env.PATH || env.Path || "").split(path.delimiter).filter(Boolean), ...(home ? folders.map(folder => path.join(home, folder)) : [])];
-  const names = process.platform === "win32" ? [".exe", ".cmd", ".bat"].map(ext => `${name}${ext}`) : [name];
+  const delimiter = platform === "win32" ? ";" : ":";
+  const dirs = [...String(env.PATH || env.Path || "").split(delimiter).filter(Boolean), ...(home ? folders.map(folder => path.join(home, folder)) : [])];
+  const names = platform === "win32" ? [".exe", ".cmd", ".bat"].map(ext => `${name}${ext}`) : [name];
   const seen = new Set(), out = [];
   for (const dir of dirs) {
     const cleanDir = dir.replace(/^"|"$/g, "");
     for (const n of names) {
       const file = path.join(cleanDir, n);
       if (!isFile(file)) continue;
-      const resolved = physical(file), key = process.platform === "win32" ? resolved.toLowerCase() : resolved;
+      const resolved = physical(file), key = platform === "win32" ? resolved.toLowerCase() : resolved;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push(launchForFile(file));
@@ -79,12 +80,60 @@ function findAllClis(env, variable, name, folders = []) {
 function findCli(env, variable, name, folders = []) {
   return findAllClis(env, variable, name, folders)[0] || null;
 }
-// The dsh command inside DeepSeek Harness's desktop app. Tests and an explicit DSH_CLI_PATH never fall back to it.
-function dshInApp(env) {
-  if (process.platform !== "darwin" || env.DSH_CLI_PATH || env.NODE_ENV === "test") return null;
-  const apps = ["/Applications", ...(env.HOME ? [path.join(env.HOME, "Applications")] : [])];
-  const file = apps.map(dir => path.join(dir, "DeepSeek Harness.app", "Contents", "Resources", "runtime", "cli", "bin", "dsh")).find(isFile);
-  return file ? { command:file, prefixArgs:[] } : null;
+// The dsh command inside DeepSeek Harness's desktop app. The official app keeps it under resources\runtime\cli\bin, the
+// community packaging under bin; the install directory can be anywhere, so the Windows uninstall registry is asked when the
+// usual folders do not have it. Tests and an explicit DSH_CLI_PATH never fall back to it.
+let windowsDshRoot = { at: 0, root: "" };
+function windowsDshInstallRoot(env) {
+  if (process.platform !== "win32") return "";
+  if (Date.now() - windowsDshRoot.at < 10 * 60 * 1000) return windowsDshRoot.root;
+  const shell = env.SystemRoot ? path.join(env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : "powershell.exe";
+  const script = String.raw`
+$ErrorActionPreference='SilentlyContinue'
+$paths=@('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')
+$record=Get-ItemProperty $paths | Where-Object { $_.DisplayName -match '^DeepSeek Harness' -and $_.DisplayName -notmatch 'Updater' } | Select-Object -First 1
+if(-not $record){ exit 1 }
+$root=$record.InstallLocation
+if(-not $root -and $record.DisplayIcon){
+  $icon=($record.DisplayIcon -split ',')[0].Trim('"')
+  $root=Split-Path -Parent $icon
+}
+if($root){ $root.TrimEnd('\') }
+`;
+  try {
+    const out = execFileSync(shell, ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { encoding:"utf8", timeout:8000, windowsHide:true, env });
+    const root = String(out || "").trim();
+    let directory = false;
+    try { directory = Boolean(root) && fs.statSync(root).isDirectory(); } catch {}
+    windowsDshRoot = { at: Date.now(), root: directory ? root : "" };
+  } catch { windowsDshRoot = { at: Date.now(), root: "" }; }
+  return windowsDshRoot.root;
+}
+function dshInApp(env, platform = process.platform) {
+  if (env.DSH_CLI_PATH || env.NODE_ENV === "test") return null;
+  if (platform === "darwin") {
+    const apps = ["/Applications", ...(env.HOME ? [path.join(env.HOME, "Applications")] : [])];
+    const file = apps.map(dir => path.join(dir, "DeepSeek Harness.app", "Contents", "Resources", "runtime", "cli", "bin", "dsh")).find(isFile);
+    return file ? { command:file, prefixArgs:[] } : null;
+  }
+  if (platform !== "win32") return null;
+  const home = env.HOME || env.USERPROFILE, local = env.LOCALAPPDATA || (home ? path.join(home, "AppData", "Local") : ""),
+    programFiles = env.ProgramFiles || env.PROGRAMFILES, programFilesX86 = env["ProgramFiles(x86)"] || env.PROGRAMFILES_X86;
+  const roots = [
+    local && path.join(local, "DeepSeek Harness"),
+    local && path.join(local, "Programs", "DeepSeek Harness"),
+    local && path.join(local, "deepseek-harness"),
+    programFiles && path.join(programFiles, "DeepSeek Harness"),
+    programFilesX86 && path.join(programFilesX86, "DeepSeek Harness"),
+  ].filter(Boolean);
+  const findIn = root => [path.join(root, "resources", "runtime", "cli", "bin"), path.join(root, "bin")]
+    .flatMap(dir => ["dsh.cmd", "dsh.exe", "dsh.bat"].map(name => path.join(dir, name))).find(isFile);
+  let file = roots.map(findIn).find(Boolean);
+  if (!file) {
+    const custom = windowsDshInstallRoot(env);
+    if (custom) file = findIn(custom);
+  }
+  return file ? launchForFile(file) : null;
 }
 // The keys DeepSeek Harness's Models page saved, which its desktop app uses. dsh's headless mode turns that store off and reads keys
 // only from the environment it starts in (read in 0.2.2), so PenEcho passes along each saved key the environment does not already have.
@@ -110,19 +159,20 @@ function dshSavedKeys(env) {
 // at the first with "unknown option", so those are left out for it. A version that cannot be read is taken as new enough.
 // Asked through the same launcher a run uses: Node will not run a Windows .cmd shim directly (EINVAL), and every Windows dsh
 // was taken as new enough and refused its run (PE-692).
-const askLaunch = (launch, args, env, timeout = 15000, cwd) => {
-  const result = launchSync(launch.command, [...launch.prefixArgs, ...args], { encoding:"utf8", timeout, cwd, env:prepareAgentEnv(env, launch.env, { platform:process.platform }), stdio:["ignore", "pipe", "ignore"], windowsHide:true });
-  return result.status === 0 ? String(result.stdout || "") : "";
+const askLaunch = (launch, args, env, timeout = 15000, cwd, { includeStderr = false } = {}) => {
+  const result = launchSync(launch.command, [...launch.prefixArgs, ...args], { encoding:"utf8", timeout, cwd, env:prepareAgentEnv(env, launch.env, { platform:process.platform }), stdio:["ignore", "pipe", includeStderr ? "pipe" : "ignore"], windowsHide:true });
+  if (result.status !== 0) return "";
+  return includeStderr ? `${result.stdout || ""}\n${result.stderr || ""}` : String(result.stdout || "");
 };
 const dshVersions = new Map(), versionIn = text => /\d+\.\d+\.\d+/.exec(text)?.[0] || "";
 // The same question asked ahead of a run and in the background, so its answer is there when the run starts: the desktop app's window waits for whatever its server waits for.
 const askingAhead = new Set();
-function askAhead(answers, launch, args, env, read, ask, key = [launch.command, ...launch.prefixArgs].join("\0")) {
+function askAhead(answers, launch, args, env, read, ask, key = [launch.command, ...launch.prefixArgs].join("\0"), { includeStderr = false } = {}) {
   if (answers.has(key) || askingAhead.has(key)) return;
   askingAhead.add(key);
   // No answer leaves it to be asked when the run starts, and it is not asked ahead again.
   Promise.resolve().then(() => ask(launch.command, [...launch.prefixArgs, ...args], { env:prepareAgentEnv(env, launch.env, { platform:process.platform }) }))
-    .then(result => { if (result?.status === 0 && !answers.has(key)) answers.set(key, read(String(result.stdout || ""))); }, () => {});
+    .then(result => { if (result?.status === 0 && !answers.has(key)) answers.set(key, read(includeStderr ? `${result.stdout || ""}\n${result.stderr || ""}` : String(result.stdout || ""))); }, () => {});
 }
 function dshVersion(launch, env) {
   const key = [launch.command, ...launch.prefixArgs].join("\0");
@@ -182,9 +232,38 @@ function claudeTakesAuto(launch, env) {
 // Its background service would also run a Work with the service's own environment, and go on with it after a stop, so a run has a private server.
 // An update replaces the program under the same name, so what it said holds only for that file. A version that cannot be read is asked again, and is taken as 1.
 const openCodeVersions = new Map();
+const acpSupport = new Map(), offersAcp = text => /\b(?:Agent Client Protocol|ACP)\b/i.test(String(text || ""));
+const AGY_TRANSPORTS = new Set(["acp", "stream-json"]);
+function normalizeAgyTransport(value) {
+  const v = String(value || "").trim().toLowerCase();
+  if (v === "acp") return "acp";
+  if (v === "stream-json" || v === "stream_json" || v === "streamjson") return "stream-json";
+  return "";
+}
+function agyEnvTransport(env) {
+  const explicit = normalizeAgyTransport(env?.PENECHO_AGY_PROTOCOL);
+  if (explicit) return explicit;
+  if (env?.PENECHO_ACP === "0") return "stream-json";
+  return "";
+}
 function openCodeKey(launch) {
   const at = [launch.command, ...launch.prefixArgs].map(file => { try { const { mtimeMs, size } = fs.statSync(file); return `${mtimeMs}:${size}`; } catch { return ""; } });
   return [launch.command, ...launch.prefixArgs, ...at].join("\0");
+}
+const acpKey = launch => `${openCodeKey(launch)}\0acp`;
+function probeAcpSupport(launch, env, { allowProbe = false } = {}) {
+  if (!allowProbe) return false;
+  const key = acpKey(launch);
+  if (!acpSupport.has(key)) {
+    let text = "";
+    try { text = askLaunch(launch, ["acp", "--help"], env, 5000, undefined, { includeStderr:true }); } catch { /* Older CLI without ACP. */ }
+    acpSupport.set(key, offersAcp(text));
+  }
+  return acpSupport.get(key);
+}
+function supportsAcp(launch, env, { allowProbe = false } = {}) {
+  if (env?.PENECHO_ACP === "0") return false;
+  return probeAcpSupport(launch, env, { allowProbe });
 }
 function openCode2(launch, env, knownVersion = "") {
   const parsed = versionIn(knownVersion);
@@ -392,8 +471,27 @@ const ADAPTERS = {
       return { ...parsed, defaultModel };
     },
     levels(launch) { return { command:launch.command, args:[...launch.prefixArgs, "models", "--verbose"], parse:parseOpenCodeModels }; },
-    ahead(launch, env, ask) { askAhead(openCodeVersions, launch, ["--version"], env, versionIn, ask, openCodeKey(launch)); },
-    command(launch, { workdir, resume, model, effort, env = process.env, defaultModel = "" }) { return { command:launch.command, args:[...launch.prefixArgs, ...openCodeRun(launch, env, { model, effort, resume, older:["--auto", "--dir", workdir], defaultModel })], cwd:workdir, stdin:true, dialect:"opencode", steerMode:"interrupt-resume" }; },
+    ahead(launch, env, ask) {
+      askAhead(openCodeVersions, launch, ["--version"], env, versionIn, ask, openCodeKey(launch));
+      if (env?.PENECHO_ACP !== "0") askAhead(acpSupport, launch, ["acp", "--help"], env, offersAcp, ask, acpKey(launch), { includeStderr:true });
+    },
+    command(launch, { workdir, docs, gitDir, also = [], resume, plain, acp, allowAcpProbe = false, model, effort, env = process.env, defaultModel = "" }) {
+      const useAcp = !plain && (acp === true || supportsAcp(launch, env, { allowProbe:allowAcpProbe }));
+      if (useAcp) {
+        const folders = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean);
+        return {
+          command:launch.command,
+          args:[...launch.prefixArgs, "acp"],
+          cwd:workdir,
+          env:{ OPENCODE_DISABLE_AUTOUPDATE:"1" },
+          protocol:"acp",
+          acp:{ agent:"opencode", cwd:workdir, resume:resume || null, additionalDirectories:folders, model:model || "", effort:effort || "", mode:"", autoApprovePermissions:true },
+          dialect:"opencode",
+          steerMode:"live",
+        };
+      }
+      return { command:launch.command, args:[...launch.prefixArgs, ...openCodeRun(launch, env, { model, effort, resume, older:["--auto", "--dir", workdir], defaultModel })], cwd:workdir, stdin:true, dialect:"opencode", steerMode:"interrupt-resume" };
+    },
     // Its desktop app takes no link to a conversation or a folder: 2.2.5 and 2.2.6 pass `opencode://` to the window, and only the sign-in link is acted on. The terminal program inside it opens either, from the same store. An older `opencode` on the PATH may not: 1.19.5 says "Session not found" for what the app holds.
     macApp:{ names:["OpenCode"], bundle:"ai.opencode.desktop", from:"2.2.5" },
     appProgram:"Contents/Resources/opencode-cli",
@@ -434,14 +532,14 @@ const ADAPTERS = {
   },
   dsh:{
     name:"dsh", mono:"Ds", color:"#3457c9", role:"Build",
-    cli:"dsh", envVar:"DSH_CLI_PATH", install:"npm install -g @deepseek-ai/dsh@latest", extraFolders:[".local/bin", "AppData/Roaming/npm", "AppData/Local/deepseek-harness/bin"], installFrom:"the DeepSeek Harness app",
+    cli:"dsh", envVar:"DSH_CLI_PATH", install:"npm install -g @deepseek-ai/dsh@latest", extraFolders:[".local/bin", "AppData/Roaming/npm", "AppData/Local/DeepSeek Harness/resources/runtime/cli/bin", "AppData/Local/DeepSeek Harness/bin", "AppData/Local/Programs/DeepSeek Harness/resources/runtime/cli/bin", "AppData/Local/Programs/DeepSeek Harness/bin", "AppData/Local/deepseek-harness/resources/runtime/cli/bin", "AppData/Local/deepseek-harness/bin"], installFrom:"the DeepSeek Harness app",
     // DeepSeek Harness's own app carries the command, so dsh counts as here even with nothing on the PATH.
     // When multiple dsh binaries exist (for example an older 0.2.1 from DeepSeek Harness on PATH plus a newly updated 0.2.2+ from npm),
     // prefer the first one supporting 0.2.2+ headless flags unless DSH_CLI_PATH pins a specific binary.
     resolve(env, paths = {}) {
-      const candidates = findAllClis(env, this.envVar, this.cli, this.extraFolders);
+      const candidates = findAllClis(env, this.envVar, this.cli, this.extraFolders, paths.platform);
       if (!env[this.envVar] && paths.fromApps) {
-        const app = dshInApp(env);
+        const app = dshInApp(env, paths.platform);
         if (app && !candidates.some(c => physical(c.command) === physical(app.command))) candidates.push(app);
       }
       if (candidates.length <= 1) return candidates[0] || null;
@@ -484,9 +582,28 @@ const ADAPTERS = {
     cli:"kimi", envVar:"KIMI_CLI_PATH", install:process.platform === "win32" ? "irm https://code.kimi.com/kimi-code/install.ps1 | iex" : "curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash", installFrom:"Kimi Code",
     // Kimi Code on the command line: user's ~/.kimi-code/bin or PenEcho's managed tools/kimi/bin.
     resolve:(env, paths) => { const home = env.HOME || env.USERPROFILE; return firstLaunch(file => resolveKimiLaunch(file, env), [env.KIMI_CLI_PATH, "kimi", ...(home ? [path.join(home, ".kimi-code", "bin", process.platform === "win32" ? "kimi.exe" : "kimi")] : []), managed("kimi-cli", paths)].filter(Boolean)); },
-    // With --prompt Kimi approves its own tool calls and asks nothing. It reads no words from stdin, so they go last, after --prompt.
-    command(launch, { workdir, docs, gitDir, also = [], resume, model, effort }) {
-      const folders = [docs, ...(gitDir ? [gitDir] : []), ...also].flatMap(folder => ["--add-dir", folder]);
+    // With --prompt Kimi approves its own tool calls and asks nothing. When Kimi supports ACP (`kimi acp`), PenEcho uses ACP
+    // with `mode: "yolo"` for live same-process mid-turn steering (`session/cancel` + `session/prompt`), falling back to `--prompt` on older builds.
+    ahead(launch, env, ask) {
+      if (env?.PENECHO_ACP !== "0") askAhead(acpSupport, launch, ["acp", "--help"], env, offersAcp, ask, acpKey(launch), { includeStderr:true });
+    },
+    command(launch, { workdir, docs, gitDir, also = [], resume, plain, acp, allowAcpProbe = false, model, effort, env = process.env }) {
+      const extraDirs = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean);
+      const useAcp = !plain && (acp === true || supportsAcp(launch, env, { allowProbe:allowAcpProbe }));
+      if (useAcp) {
+        const mappedEffort = mapKimiEffort(effort) || "";
+        return {
+          command:launch.command,
+          args:[...launch.prefixArgs, "acp"],
+          cwd:workdir,
+          protocol:"acp",
+          acp:{ agent:"kimi", cwd:workdir, resume:resume || null, additionalDirectories:extraDirs, model:model || "", effort:mappedEffort, mode:"yolo", autoApprovePermissions:true },
+          env:{ KIMI_CODE_NO_AUTO_UPDATE:"1", ...(effort ? { KIMI_MODEL_THINKING_EFFORT:effort } : {}) },
+          dialect:"kimi",
+          steerMode:"live",
+        };
+      }
+      const folders = extraDirs.flatMap(folder => ["--add-dir", folder]);
       // Kimi Code takes its reasoning level from the environment, as PenEcho's Canvas connection to it does.
       return { command:launch.command, args:[...launch.prefixArgs, ...(resume ? ["--session", resume] : []), ...(model ? ["--model", model] : []), ...folders, "--output-format", "stream-json", "--prompt"], cwd:workdir, promptLast:true, env:{ KIMI_CODE_NO_AUTO_UPDATE:"1", ...(effort ? { KIMI_MODEL_THINKING_EFFORT:effort } : {}) }, dialect:"kimi", steerMode:"interrupt-resume" };
     },
@@ -514,13 +631,40 @@ const ADAPTERS = {
       // agy's updater (auto_updater.go) specifically requires the literal string "true" (not "1").
       return launch ? { ...launch, env:{ ...(launch.env || {}), AGY_CLI_DISABLE_AUTO_UPDATE:"true" } } : null;
     },
-    // Its headless mode turns down any tool that needs approval and carries on, so every tool is approved: nobody is there to answer.
-    // Words come in as JSON lines on stdin, which it keeps reading until stdin closes, so more can join a turn. `--effort` levels depend on the model.
-    command(launch, { workdir, docs, gitDir, also = [], resume, model, effort }) {
-      const folders = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean).flatMap(folder => ["--add-dir", folder]);
+    // Supports both `agy acp` (1.5.17+, default when available for real mid-turn steering & live thoughts)
+    // and `--input-format stream-json --output-format stream-json` (selectable in Settings, via PENECHO_AGY_PROTOCOL, PENECHO_ACP=0, or older `agy` / `plain: true` fallback).
+    ahead(launch, env, ask) {
+      askAhead(acpSupport, launch, ["acp", "--help"], env, offersAcp, ask, acpKey(launch), { includeStderr:true });
+    },
+    command(launch, { workdir, docs, gitDir, also = [], resume, plain, acp, transport = "", allowAcpProbe = false, model, effort, env = process.env }) {
+      const extraDirs = [docs, ...(gitDir ? [gitDir] : []), ...also].filter(Boolean);
+      const folders = extraDirs.flatMap(folder => ["--add-dir", folder]);
       // `agy` fails if a tier-suffixed model (`gemini-4-hydrogen-xhigh`) is passed alongside `--effort`; split to its base model whenever an effort is supplied.
       const tier = effort && model?.match(/^(.*)-(low|medium|high|xhigh|max)$/i);
       const agyModel = tier ? tier[1] : model;
+      const pickedTransport = normalizeAgyTransport(transport);
+      const envOverride = agyEnvTransport(env);
+      let useAcp = false;
+      if (!plain) {
+        if (acp === true) useAcp = true;
+        else if (acp === false) useAcp = false;
+        else if (envOverride === "stream-json") useAcp = false;
+        else if (envOverride === "acp") useAcp = !allowAcpProbe || probeAcpSupport(launch, env, { allowProbe:true });
+        else if (pickedTransport === "stream-json") useAcp = false;
+        else if (pickedTransport === "acp") useAcp = !allowAcpProbe || probeAcpSupport(launch, env, { allowProbe:true });
+        else useAcp = supportsAcp(launch, env, { allowProbe:allowAcpProbe });
+      }
+      if (useAcp) {
+        return {
+          command:launch.command,
+          args:[...launch.prefixArgs, "acp", "--dangerously-skip-permissions", ...folders],
+          cwd:workdir,
+          protocol:"acp",
+          acp:{ agent:"antigravity", cwd:workdir, resume:resume || null, additionalDirectories:extraDirs, model:agyModel || "", effort:effort || "", mode:"", autoApprovePermissions:true },
+          dialect:"antigravity",
+          steerMode:"live",
+        };
+      }
       return { command:launch.command, args:[...launch.prefixArgs, "--input-format", "stream-json", "--output-format", "stream-json", "--dangerously-skip-permissions", ...(resume ? ["--conversation", resume] : []), ...(agyModel ? ["--model", agyModel] : []), ...(effort ? ["--effort", effort] : []), ...folders], cwd:workdir, stdin:true, input:"stream-json", dialect:"antigravity", steerMode:"live" };
     },
     // Its app's antigravity:// links only bring its window forward (read in 2.28), and it lists only its own conversations, not agy's. So the app holds its own conversations and new Asks,
@@ -610,10 +754,11 @@ function createAgents(options = {}) {
     pickedFile = file;
     try { const read = JSON.parse(fs.readFileSync(file, "utf8")); picked = read && typeof read === "object" && !Array.isArray(read) ? read : {}; } catch { picked = {}; }
   }
-  // Each agent's pick is { model, effort }, either one left out for the agent's own. An older file kept the model alone.
+  // Each agent's pick is { model, effort, transport }, any field left out for the agent's own default. An older file kept the model alone.
   const pickOf = id => (typeof picked[id] === "string" ? { model:picked[id] } : picked[id] && typeof picked[id] === "object" ? picked[id] : {});
   const modelFor = id => (typeof pickOf(id).model === "string" ? pickOf(id).model : "");
   const effortFor = id => (typeof pickOf(id).effort === "string" ? pickOf(id).effort : "");
+  const transportFor = id => (id === "antigravity" ? normalizeAgyTransport(pickOf(id).transport) : "");
   const configuredModel = id => {
     if (id !== "dsh") return aboutOf(id)?.name || "";
     const plan = dshPlan(env, "", "");
@@ -621,6 +766,7 @@ function createAgents(options = {}) {
   };
   // An agent that resolves its own models and levels (`catalog` / `levels` above) is asked for its own list now and then, since asking starts it.
   // Only the real server asks: a test's agents are not real ones, unless the test brings its own way to run them.
+  const allowAcpProbe = typeof options.probeAcp === "boolean" ? options.probeAcp : (fromApps && env.NODE_ENV !== "test");
   const run = options.run || (fromApps && env.NODE_ENV !== "test" ? runCommand : null), listed = new Map();
   const runAhead = options.runAhead || (fromApps && env.NODE_ENV !== "test" ? runCommand : null);
   function listCatalog(id, { fresh = false, version = "", includeDefault = false } = {}) {
@@ -723,12 +869,49 @@ function createAgents(options = {}) {
       return d && (!model || model === d.model || model === `${d.provider}/${d.model}`) ? d.effort || "" : "";
     } catch { return ""; }
   };
+  function writePicked() {
+    if (pickedFile) { fs.mkdirSync(path.dirname(pickedFile), { recursive:true }); fs.writeFileSync(pickedFile, `${JSON.stringify(picked, null, 2)}\n`); }
+  }
   function pickModel(id, model, effort = effortFor(id)) {
     if (!all[id]) return false;
-    const next = { ...(String(model || "").trim() ? { model:String(model).trim() } : {}), ...(String(effort || "").trim() ? { effort:String(effort).trim() } : {}) };
+    const transport = transportFor(id);
+    const next = { ...(String(model || "").trim() ? { model:String(model).trim() } : {}), ...(String(effort || "").trim() ? { effort:String(effort).trim() } : {}), ...(transport ? { transport } : {}) };
     if (Object.keys(next).length) picked[id] = next; else delete picked[id];
-    if (pickedFile) { fs.mkdirSync(path.dirname(pickedFile), { recursive:true }); fs.writeFileSync(pickedFile, `${JSON.stringify(picked, null, 2)}\n`); }
+    writePicked();
     return true;
+  }
+  function pickTransport(id, transport = "") {
+    if (id !== "antigravity" || !all[id]) return false;
+    const raw = String(transport || "").trim();
+    const mode = normalizeAgyTransport(raw);
+    if (raw && !mode) return false;
+    const model = modelFor(id), effort = effortFor(id);
+    const next = { ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(mode ? { transport:mode } : {}) };
+    if (Object.keys(next).length) picked[id] = next; else delete picked[id];
+    writePicked();
+    return true;
+  }
+  function transportInfo(id, launch = launchOf(id)) {
+    if (id !== "antigravity" || !launch || launch.app) return null;
+    const acpSupported = probeAcpSupport(launch, env, { allowProbe:allowAcpProbe });
+    const pickedTransport = transportFor(id);
+    const envOverride = agyEnvTransport(env);
+    const def = acpSupported ? "acp" : "stream-json";
+    let current = def;
+    if (envOverride) current = envOverride === "acp" ? (acpSupported || !allowAcpProbe ? "acp" : "stream-json") : "stream-json";
+    else if (pickedTransport === "stream-json") current = "stream-json";
+    else if (pickedTransport === "acp") current = acpSupported || !allowAcpProbe ? "acp" : "stream-json";
+    return {
+      current,
+      picked:pickedTransport,
+      default:def,
+      acpSupported,
+      envOverride,
+      choices:[
+        { id:"acp", label:"ACP", note:"Real mid-turn steering & live thoughts", supported:acpSupported },
+        { id:"stream-json", label:"stream-json", note:"Classic NDJSON stream", supported:true },
+      ],
+    };
   }
   // Asked for every line on every refresh, so it is looked up only now and then.
   const apps = new Map();
@@ -776,7 +959,7 @@ function createAgents(options = {}) {
     if (!adapter) return null;
     const launch = adapter.resolve(env, where);
     if (!launch) return null;
-    const given = { env, model:modelFor(id), effort:effortFor(id), ...(id === "opencode" ? { defaultModel:aboutOf(id)?.name || "" } : {}), ...options };
+    const given = { env, model:modelFor(id), effort:effortFor(id), ...(id === "antigravity" ? { transport:transportFor(id) } : {}), allowAcpProbe, ...(id === "opencode" ? { defaultModel:aboutOf(id)?.name || "" } : {}), ...options };
     sure(id, given.model, given.effort);
     return withLaunchEnv(launch, adapter.command(launch, given), adapter, platform);
   }
@@ -896,15 +1079,16 @@ function createAgents(options = {}) {
   // What the Agent setup page checks: the command PenEcho would run, the setting that names one, how to install it and how to sign in, and the agent's app.
   function describe() {
     return Object.entries(all).filter(([id]) => !isHidden(id)).map(([id, adapter]) => {
+      const launch = launchOf(id);
       const definition = appDefinition(id), app = definition && ["darwin", "win32"].includes(platform) && (appReady(id), apps.get(id));
       return {
-        id, name:adapter.name, mono:adapter.mono, color:adapter.color, launch:launchOf(id), cli:adapter.cli || "", envVar:adapter.envVar || "", configured:adapter.envVar ? String(env[adapter.envVar] || "").trim() : "",
-        install:adapter.install || "", installFrom:adapter.installFrom || "", builtIn:Boolean(adapter.builtIn), signIn:adapter.signIn || null, extraFolders:adapter.extraFolders || [], picked:modelFor(id), pickedEffort:effortFor(id), access:accessOf(id),
+        id, name:adapter.name, mono:adapter.mono, color:adapter.color, launch, cli:adapter.cli || "", envVar:adapter.envVar || "", configured:adapter.envVar ? String(env[adapter.envVar] || "").trim() : "",
+        install:adapter.install || "", installFrom:adapter.installFrom || "", builtIn:Boolean(adapter.builtIn), signIn:adapter.signIn || null, extraFolders:adapter.extraFolders || [], picked:modelFor(id), pickedEffort:effortFor(id), access:accessOf(id), transport:transportInfo(id, launch),
         app:app?.path ? { name:definition.names[0], version:app.version || "", path:app.path, ok:!app.version || atLeast(app.version, definition.from || "0"), opensNew:!app.version || atLeast(app.version, definition.newFrom || "0"), enough:Boolean(adapter.appCounts && countApps) } : null,
       };
     });
   }
-  return { available, setUpdating, whenUpdated, command, hasResumeSession, creditsRefusal, creditsRefused, clearCreditsRefusal, endRun, onModelRetry, desktop, desktopNew, openApp, appOnly, terminal, terminalLine, nameOf, launch:launchOf, classifier, canAnswer, canReviewWithTools, answerer, reviewer, openNow, describe, useModelFile, pickModel, modelFor, effortFor, configuredModel, configuredEffort, listCatalog, listLevels, refusal, env, reset() { cached = null; apps.clear(); found.clear(); listed.clear(); openCache = null; dshVersions.clear(); claudeModes.clear(); openCodeVersions.clear(); } };
+  return { available, setUpdating, whenUpdated, command, hasResumeSession, creditsRefusal, creditsRefused, clearCreditsRefusal, endRun, onModelRetry, desktop, desktopNew, openApp, appOnly, terminal, terminalLine, nameOf, launch:launchOf, classifier, canAnswer, canReviewWithTools, answerer, reviewer, openNow, describe, useModelFile, pickModel, pickTransport, modelFor, effortFor, transportFor, transportInfo, configuredModel, configuredEffort, listCatalog, listLevels, refusal, env, reset() { cached = null; apps.clear(); found.clear(); listed.clear(); openCache = null; dshVersions.clear(); claudeModes.clear(); openCodeVersions.clear(); acpSupport.clear(); windowsDshRoot = { at: 0, root: "" }; } };
 }
 
 module.exports = { createAgents, dshInApp, dshSavedKeys, dshTakesFolders, fromFolder, accessOf };

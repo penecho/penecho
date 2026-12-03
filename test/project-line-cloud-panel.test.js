@@ -62,7 +62,11 @@ test("Cloud Lines show the synced Topic in the local panel for owners and shared
     present("#lpPanel");
     $("#view").clientWidth = 1050;
     open();
+    present("#lpTopic");
+    c.S.lineFolded = false;
+    open();
     present("#lpTopicSide");
+    c.S.lineFolded = true;
     $("#view").clientWidth = 390;
     open();
     present("#lpTopic");

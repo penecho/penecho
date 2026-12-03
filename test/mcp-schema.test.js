@@ -26,6 +26,23 @@ test("native drawing schema accepts bounded nodes, referenced edges, paths, and 
   assert.match(tool.description, /native raster/);
 });
 
+test("native drawing accepts connector labels, text alignment and per-shape label sizes", () => {
+  const input = {...baseDraw, items:[
+    {id:"app",type:"rect",text:"App Server"},
+    {id:"cache",type:"ellipse",text:"Cache",fontSize:16},
+    {id:"head",type:"text",text:"System",x:200,y:10,align:"middle"},
+    {id:"call",type:"arrow",from:"app",to:"cache",text:"reads",fontSize:14},
+    {id:"line",type:"line",from:"cache",to:"head",text:"labels"},
+    {id:"path",type:"path",points:[{x:0,y:0},{x:10,y:10}]},
+  ]};
+  assert.deepEqual(validateToolArguments("penecho_draw", input), input);
+  const tool = TOOLS.find(entry => entry.name === "penecho_draw");
+  assert.deepEqual(tool.inputSchema.properties.items.items.properties.align.enum, ["start","middle","end"]);
+  assert.match(tool.inputSchema.properties.items.items.properties.text.description, /label/);
+  assert.match(tool.description, /join shapes with from\/to/);
+  assert.match(tool.description, /align:"middle"/);
+});
+
 test("native drawing schema rejects ambiguous geometry, unsafe text, references, and aggregate size", () => {
   const invalidItems = [
     [{id:"node",type:"rect",x:10}],
@@ -40,6 +57,11 @@ test("native drawing schema rejects ambiguous geometry, unsafe text, references,
     [{id:"node",type:"ellipse",fill:"red"}],
     [{id:"node",type:"rect",width:7}],
     [{id:"node",type:"ellipse",text:"Label",fontSize:11}],
+    [{id:"node",type:"text",text:"Heading",align:"center"}],
+    [{id:"node",type:"rect",text:"Box",align:"middle"}],
+    [{id:"node",type:"line",points:[{x:0,y:0},{x:10,y:10}],align:"middle"}],
+    [{id:"node",type:"path",points:[{x:0,y:0},{x:10,y:10}],text:"not allowed"}],
+    [{id:"node",type:"arrow",points:[{x:0,y:0},{x:10,y:10}],fontSize:65}],
   ];
   for (const items of invalidItems) {
     assert.throws(() => validateToolArguments("penecho_draw", {...baseDraw,items}), error => error.code === "invalid_arguments");

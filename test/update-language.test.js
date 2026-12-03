@@ -44,7 +44,7 @@ test("native update menu accepts language changes only from the Canvas main fram
   const frame = {}, sender = { mainFrame:frame };
   const context = vm.createContext({
     desktopLanguage:"en", process:{ platform:"darwin" }, currentLanUrls:[], updateWindow:null,
-    mainWindow:null, desktopMenuState:{},
+    mainWindow:null, desktopMenuState:{}, desktopTray:null,
     networkAccessOff:false,
     createMenuTemplate:require("../desktop/menu.js").createMenuTemplate,
     dispatchCanvasCommand() {}, editFromMenu() {}, showUpdateWindow() {}, openMenuFolder() {}, HELP_URL:"https://example.com",

@@ -12,8 +12,8 @@ const { writeAtomic } = require("./store.js");
 const { CodexServer } = require("./codex-server.js");
 const { rolloutLines, rolloutTurnTimes, rolloutTurnEnds, secondsToMs } = require("./codex-history.js");
 const { openCodeDatabase } = require("./opencode-db.js");
-const { humanWords, piLine, dshLine, readPlain, readFrames, newestDshFile, opencodeUserChanges, opencodePartChanges, opencodePartState } = require("./agent-sessions.js");
-const { kimiStores, inDesktop, kimiFolders, kimiFiles, kimiHead, kimiLine, kimiTitle, kimiHolds } = require("./kimi-sessions.js");
+const { humanWords, piLine, dshLine, readPlain, readFrames, opencodeUserChanges, opencodePartChanges, opencodePartState } = require("./agent-sessions.js");
+const { kimiStores, inDesktop, kimiFolders, kimiHead, kimiLine, kimiTitle, kimiHolds } = require("./kimi-sessions.js");
 const { WORKBUDDY, workbuddyHome, workbuddyFolders, workbuddyFiles, workbuddyLine, workbuddyFile, workbuddyTitle } = require("./workbuddy-sessions.js");
 const { listAntigravityConversations, antigravityTitle, antigravityHasSession, antigravityTranscript, antigravityDbStamp, parseAntigravityStep } = require("./antigravity-sessions.js");
 const { antigravityTranscriptState } = require("./run-watch.js");
@@ -29,14 +29,39 @@ const LABELS = { claude:{ "claude-desktop":"Claude desktop", cli:"Claude Code", 
 const QUESTION_OPEN_MS = 24 * 3600000, STALE_MS = 60000;
 const AG_IDLE_AGE_MS = 5 * 60000, AG_IDLE_RECHECK_MS = 60000, STALE_IDLE_AGE_MS = 10 * 60000, STALE_RECHECK_MS = 60000, MOST_SETTLED = 20000;
 const INTERRUPTED_WHY = "PenEcho closed while this was running. Retry to continue from the saved conversation and files.";
+const PENDING_TASK_WHY = "Stopped while waiting on a background task that never completed.";
+const AGY_UNVERIFIED_WHY = "Stopped before Antigravity recorded a final answer.";
+const RECOVERABLE_STOP_WHYS = new Set([INTERRUPTED_WHY, PENDING_TASK_WHY, AGY_UNVERIFIED_WHY]);
 // A look that has got no further for this long waits on something that will never answer, such as a Codex app-server that stopped replying: it is given up so the next look runs.
 const LOOK_STUCK_MS = 180000;
+const PAUSE_EVERY = 20, PAUSE_MS = 5;
+const pauseNow = () => new Promise(resolve => setImmediate(resolve));
+function pauser() {
+  let count = 0, at = Date.now();
+  return async () => {
+    if (++count < PAUSE_EVERY && Date.now() - at < PAUSE_MS) return;
+    count = 0; at = Date.now();
+    await pauseNow();
+  };
+}
+const statOrNull = async file => { try { return await fs.promises.stat(file); } catch { return null; } };
 const openQuestion = rec => (rec.asking && Date.now() - rec.asking.at < QUESTION_OPEN_MS ? rec.asking : null);
 const plainWindowsPath = value => value.replace(/^\\\\\?\\UNC\\/i, "\\\\").replace(/^\\\\\?\\(?=[a-z]:\\)/i, "");
 const inside = (folder, root) => { const rel = path.relative(process.platform === "win32" ? plainWindowsPath(root) : root, process.platform === "win32" ? plainWindowsPath(folder) : folder); return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel)); };
+// path.relative is costly where the same few roots meet thousands of folders. A root is resolved once, and a folder is
+// resolved as it is met: inside means the same path, or the folder under the root by a whole segment.
+const insidePath = () => process.platform === "win32" ? path.win32 : path.posix;
+const insideKey = value => {
+  const win = process.platform === "win32", resolved = insidePath().resolve(win ? plainWindowsPath(String(value)) : String(value));
+  return win ? resolved.toLowerCase() : resolved;
+};
+const insideRoot = root => { const key = insideKey(root); return { key, under:key.endsWith(insidePath().sep) ? key : key + insidePath().sep }; };
+const insideRootList = roots => roots.map(insideRoot);
+const insideIn = (key, roots) => roots.some(root => key === root.key || key.startsWith(root.under));
+const insideAny = (folder, roots) => insideIn(insideKey(folder), roots);
 const realFolder = folder => { try { return fs.realpathSync(folder); } catch { return folder; } };
 // When any transcript in a folder last changed, or 0.
-const newestTranscript = dir => { let names; try { names = fs.readdirSync(dir); } catch { return 0; } return names.filter(n => n.endsWith(".jsonl")).reduce((most, n) => { try { return Math.max(most, fs.statSync(path.join(dir, n)).mtimeMs); } catch { return most; } }, 0); };
+const newestTranscript = async dir => { let names; try { names = await fs.promises.readdir(dir); } catch { return 0; } let most = 0; for (const n of names) if (n.endsWith(".jsonl")) { const stat = await statOrNull(path.join(dir, n)); if (stat) most = Math.max(most, stat.mtimeMs); } return most; };
 // The repository a checkout really belongs to. A copied folder keeps the original's list of worktrees, though those still belong to the original.
 function checkoutOf(folder) {
   const dotGit = path.join(folder, ".git");
@@ -175,24 +200,46 @@ class Conversations {
     const dshHome = env.DSH_HOME || path.join(home, ".dsh");
     this.dirMemo = null;
     const inFolder = dir => {
-      if (this.dirMemo?.has(dir)) return this.dirMemo.get(dir);
-      let names; try { names = fs.readdirSync(dir); } catch { names = []; }
-      const out = names.map(name => path.join(dir, name));
-      this.dirMemo?.set(dir, out);
-      return out;
+      const memo = this.dirMemo;
+      if (memo?.has(dir)) return memo.get(dir);
+      const listed = fs.promises.readdir(dir).then(names => names.map(name => path.join(dir, name)), () => []);
+      memo?.set(dir, listed);
+      return listed;
     };
     // <time>_<id>.jsonl. omp also keeps a lock file beside one it is writing, whose name starts with a dot.
-    const piFiles = dir => inFolder(dir).filter(f => f.endsWith(".jsonl") && !path.basename(f).startsWith(".")).map(full => ({ id:path.basename(full, ".jsonl").split("_").pop(), full }));
+    const piFiles = async dir => (await inFolder(dir)).filter(f => f.endsWith(".jsonl") && !path.basename(f).startsWith(".")).map(full => ({ id:path.basename(full, ".jsonl").split("_").pop(), full }));
+    const dshVersion = name => { const m = name.match(/^session(?:\.v(\d+))?\.jsonl(\.zstd)?$/); return m ? Number(m[1] || 0) : -1; };
+    const dshFiles = async dir => {
+      const found = [];
+      for (const sub of await inFolder(dir)) {
+        let best = "";
+        for (const full of await inFolder(sub)) {
+          const version = dshVersion(path.basename(full));
+          if (version >= 0 && version > (best ? dshVersion(path.basename(best)) : -1)) best = full;
+        }
+        if (best) found.push({ id:path.basename(sub), full:best });
+      }
+      return found;
+    };
+    const kimiFilesAsync = async (dir, prefix) => {
+      const found = [];
+      for (const full of await inFolder(dir)) {
+        if (!path.basename(full).startsWith(prefix)) continue;
+        const wire = path.join(full, "agents", "main", "wire.jsonl"), stat = await statOrNull(wire);
+        if (stat?.isFile()) found.push({ id:path.basename(full), full:wire });
+      }
+      return found;
+    };
     this.kimi = kimiStores(env, home);
     this.workbuddy = workbuddyHome(env, home);
     this.fileAgents = [
       // Claude Code writes each helper's transcript in a folder named after the conversation, and nothing in the conversation's own until the helper is done.
-      { agent:"claude", root:this.claudeProjects, line:claudeLine, read:readPlain, files:dir => inFolder(dir).filter(f => f.endsWith(".jsonl")).map(full => ({ id:path.basename(full, ".jsonl"), full })), helpers:full => newestTranscript(path.join(full.slice(0, -".jsonl".length), "subagents")) },
+      { agent:"claude", root:this.claudeProjects, line:claudeLine, read:readPlain, files:async dir => (await inFolder(dir)).filter(f => f.endsWith(".jsonl")).map(full => ({ id:path.basename(full, ".jsonl"), full })), helpers:full => newestTranscript(path.join(full.slice(0, -".jsonl".length), "subagents")) },
       { agent:"pi", via:"Pi", root:path.join(env.PI_CODING_AGENT_DIR || path.join(home, ".pi", "agent"), "sessions"), line:piLine, read:readPlain, files:piFiles },
       { agent:"omp", via:"omp", root:path.join(home, ".omp", "agent", "sessions"), line:piLine, read:readPlain, folders:(roots, names) => ompFolders(home, roots, names), files:piFiles },
-      { agent:"dsh", via:"dsh", root:path.join(dshHome, "sessions"), line:row => dshLine(row, dshHome), read:(full, ...rest) => (full.endsWith(".zstd") ? readFrames : readPlain)(full, ...rest), files:dir => inFolder(dir).map(sub => ({ id:path.basename(sub), full:newestDshFile(sub) })).filter(f => f.full) },
+      { agent:"dsh", via:"dsh", root:path.join(dshHome, "sessions"), line:row => dshLine(row, dshHome), read:(full, ...rest) => (full.endsWith(".zstd") ? readFrames : readPlain)(full, ...rest), files:dshFiles },
       // Kimi keeps the same log in its desktop app's store and in its command line's. Neither log says where it happened: the folder it is filed under does.
-      ...[this.kimi.desktop, this.kimi.cli].map(store => ({ agent:"kimi", via:store.via, root:path.join(store.home, "sessions"), line:kimiLine, read:readPlain, folders:(roots, names) => kimiFolders(store.home, roots, names), files:dir => kimiFiles(dir, store.prefix), ...(store === this.kimi.cli ? { head:kimiHead } : {}) })),
+      ...[this.kimi.desktop, this.kimi.cli].map(store => ({ agent:"kimi", via:store.via, root:path.join(store.home, "sessions"), line:kimiLine, read:readPlain, folders:(roots, names) => kimiFolders(store.home, roots, names), files:dir => kimiFilesAsync(dir, store.prefix), ...(store === this.kimi.cli ? { head:kimiHead } : {}) })),
       ...(WORKBUDDY.hidden ? [] : [{ agent:"workbuddy", via:"WorkBuddy", root:path.join(this.workbuddy, "projects"), line:workbuddyLine, read:readPlain, folders:workbuddyFolders, files:workbuddyFiles }]),
     ];
     this.opencodeData = path.join(env.XDG_DATA_HOME || path.join(home, ".local", "share"), "opencode");
@@ -277,11 +324,13 @@ class Conversations {
     this.busy = false; this.syncing = false;
   }
   moved(look) { if (look !== this.lookId) return true; this.lookAt = Date.now(); return false; }
-  key(agent, id) { return `${agent}:${id}`; }
-  recordOf(agent, id, fields = {}) {
-    const key = this.key(agent, id);
-    const deleted = !this.records[key] && Object.values(this.service.store.deleted).find(d => d.bindings?.some(b => b.agent === agent && b.id === id));
-    const rec = this.records[key] ||= { agent, id, offset:0, doneTurns:{}, lastAt:0, lastSay:"", active:false, ...(deleted ? { projectId:deleted.projectId, slug:deleted.slug } : {}) };
+  key(agent, id, project) { return `${project ? `${project.id}/` : ""}${agent}:${id}`; }
+  recordOf(agent, id, fields = {}, project) {
+    const key = this.key(agent, id, project);
+    const deleted = !this.records[key] && Object.values(this.service.store.deleted).find(d =>
+      (!project || d.projectId === project.id) && d.bindings?.some(b => b.agent === agent && b.id === id));
+    const rec = this.records[key] ||= { agent, id, offset:0, doneTurns:{}, lastAt:0, lastSay:"", active:false,
+      ...(project ? { projectId:project.id, syncCopy:true } : {}), ...(deleted ? { projectId:deleted.projectId, slug:deleted.slug } : {}) };
     Object.assign(rec, fields);
     this.dirty = true;
     return rec;
@@ -343,16 +392,30 @@ class Conversations {
     const cached = this.rootsCache.get(project.id);
     if (cached && Date.now() - cached.at < ROOTS_MS) return cached.roots;
     const roots = new Set([project.docsPath, ...(project.codePaths || [])].filter(Boolean).flatMap(p => [p, realFolder(p)]));
-    for (const code of project.codePaths || []) {
-      // A code folder that is gone or unreadable has no other checkouts to find; it never stops the rest of the project's folders being used.
-      try {
-        const listed = await Git.git(code, ["worktree", "list", "--porcelain"]), common = realFolder(await Git.commonDir(code));
-        for (const line of listed.ok ? listed.stdout.split("\n") : []) if (line.startsWith("worktree ")) { const p = line.slice(9).trim(); if (common && checkoutOf(p) === common) { roots.add(p); roots.add(realFolder(p)); } }
-      } catch { /* Left to the folder itself. */ }
-    }
+    for (const code of project.codePaths || []) for (const p of await this.checkoutsOf(code)) roots.add(p);
     const list = [...roots];
     this.rootsCache.set(project.id, { at:Date.now(), roots:list });
     return list;
+  }
+  // The other checkouts of one code folder's repository. A folder that is gone or unreadable has none to find; it never stops the rest of the project's folders being used.
+  async checkoutsOf(code) {
+    const found = [];
+    try {
+      const listed = await Git.git(code, ["worktree", "list", "--porcelain"]), common = realFolder(await Git.commonDir(code));
+      for (const line of listed.ok ? listed.stdout.split("\n") : []) if (line.startsWith("worktree ")) { const p = line.slice(9).trim(); if (common && checkoutOf(p) === common) found.push(p, realFolder(p)); }
+    } catch { /* Left to the folder itself. */ }
+    return found;
+  }
+  // What a sync looks in: with one code folder, all the project's folders together; with several, each code folder and its own checkouts one by one,
+  // the docs folder with the first, as its lines are shown there. A folder asked for alone is the only one.
+  async syncGroups(project, folder = "") {
+    const codes = [...new Set((project.codePaths || []).filter(Boolean))];
+    if (codes.length < 2) return [{ folder:codes[0] || "", roots:await this.rootsOf(project).catch(() => [project.docsPath, ...codes].filter(Boolean)) }];
+    const groups = [];
+    for (const [i, code] of codes.entries()) {
+      groups.push({ folder:code, roots:[...new Set([...(i === 0 ? [project.docsPath] : []), code, ...(await this.checkoutsOf(code))].filter(Boolean).flatMap(p => [p, realFolder(p)]))] });
+    }
+    return folder ? groups.filter(g => g.folder === folder) : groups;
   }
   // The Topics of the conversations lately at work in this folder, the most recent first.
   topicsWorkingIn(project, root) {
@@ -369,7 +432,7 @@ class Conversations {
     try {
       const followed = this.service.store.projects.filter(p => p.follow !== false);
       if (!followed.length) return;
-      this.releaseGone();
+      await this.releaseGone();
       const linked = [];
       // A project whose docs folder is gone, or whose folders cannot be read, is passed over: it never stops the others being followed.
       for (const project of followed) {
@@ -379,7 +442,7 @@ class Conversations {
       // A sync someone is waiting for goes first. What this look leaves undone, the next one does.
       for (const source of this.fileAgents) {
         let names = [];
-        try { names = fs.readdirSync(source.root); } catch { continue; /* This agent has not been used here. */ }
+        try { names = await fs.promises.readdir(source.root); } catch { continue; /* This agent has not been used here. */ }
         for (const entry of linked) { if (over()) return; await this.scanFiles(source, entry, names).catch(() => {}); }
       }
       if (over()) return;
@@ -396,26 +459,38 @@ class Conversations {
   }
   // Each agent names these folders a little differently. The folder inside each file settles which conversations really belong.
   // Pi and dsh wrap the path in two dashes. Claude Code turns every character but a plain letter or digit into a dash, so a folder named in Chinese ends in dashes that are its name, not a wrapper.
-  *filesIn(source, roots, names) {
-    if (source.folders) { for (const { name, cwd } of source.folders(roots, names)) for (const found of source.files(path.join(source.root, name))) yield { ...found, cwd }; return; }
+  async *filesIn(source, roots, names) {
+    const pause = pauser();
+    if (source.folders) {
+      for (const { name, cwd } of source.folders(roots, names)) {
+        await pause();
+        for (const found of await source.files(path.join(source.root, name))) yield { ...found, cwd };
+      }
+      return;
+    }
     const encoded = roots.map(encodeFolder);
     for (const name of names) {
       const plain = encodeFolder(name).replace(/^-+(?=-)/, "");
-      if (encoded.some(e => plain === e || plain.startsWith(`${e}-`))) yield* source.files(path.join(source.root, name));
+      if (!encoded.some(e => plain === e || plain.startsWith(`${e}-`))) continue;
+      await pause();
+      yield* await source.files(path.join(source.root, name));
     }
   }
   // Where a conversation happened, for an agent whose log does not say and whose folder does.
   placeAt(rec, cwd, project) { if (cwd && !rec.cwd) Object.assign(rec, { cwd, startedIn:rec.startedIn || cwd, here:rec.here || project.id }); }
-  // Two folders can share one name here, as 线性代数 and 物理学习 both become four dashes. A conversation another project has taken, or that happens in another project's folder, stays there.
+  // Two folders can share one name here, as 线性代数 and 物理学习 both become four dashes. Live following reads each conversation for its assigned project.
   // One pasted from another project's line still happens in this folder, so it is still read here.
   ownedElsewhere(project, rec) { const owner = rec?.readBy || rec?.projectId || rec?.here; return Boolean(owner && owner !== project.id); }
   // A deleted project leaves its conversations behind. They are nobody's now, so a project linked to their folder can take them, read from the start.
-  releaseGone() {
+  async releaseGone() {
     const ids = new Set(this.service.store.projects.map(p => p.id));
     if (!ids.size) return;
-    for (const rec of Object.values(this.records)) {
+    const pause = pauser();
+    for (const [key, rec] of Object.entries(this.records)) {
+      await pause();
       const owners = [rec.readBy, rec.projectId, rec.here].filter(Boolean);
       if (!owners.length || owners.some(id => ids.has(id)) || this.service.isSessionRunning(rec.agent, rec.id)) continue;
+      if (key !== this.key(rec.agent, rec.id)) { delete this.records[key]; this.dirty = true; continue; }
       for (const field of ["readBy", "here", "foreign", "projectId", "slug", "stepId", "appStep", "updated", "seq", "piCheckpoint", "settled", "agStamp", "explicitIdle", "heardAt"]) delete rec[field];
       Object.assign(rec, { offset:0, size:0, doneTurns:{}, openItems:{}, lastSay:"", skipUntil:0, elsewhere:false, active:false });
       this.dirty = true;
@@ -425,17 +500,19 @@ class Conversations {
   // The service binds such a log to its run instead (claimUnnamed); one whose first Ask is not written yet waits for the next look.
   takenByRun(source, id, cwd, full) { return Boolean(source.head && this.service.awaitsName?.(source.agent) && this.service.claimUnnamed(source.agent, id, cwd, source.head(full))); }
   async scanFiles(source, { project, roots }, names) {
-    const since = this.sinceOf(project);
-    for (const { id, full, cwd } of this.filesIn(source, roots, names)) {
+    const since = this.sinceOf(project), pause = pauser();
+    for await (const { id, full, cwd } of this.filesIn(source, roots, names)) {
       this.lookAt = Date.now();
-      let stat; try { stat = fs.statSync(full); } catch { continue; }
+      await pause();
+      const stat = await statOrNull(full);
+      if (!stat) continue;
       const known = this.records[this.key(source.agent, id)];
       if (this.ownedElsewhere(project, known) || this.isIgnored(source.agent, id, known)) continue;
       if (!known?.slug && this.takenByRun(source, id, cwd, full)) continue;
       // Already read for another project with a folder of the same name, and found to have happened here: read it again for this one.
       if (known?.foreign && !known.slug && roots.some(root => inside(known.foreign, root))) Object.assign(known, { offset:0, size:0, seq:undefined, doneTurns:{}, openItems:{}, foreign:"", elsewhere:false });
       if (known && known.file && known.file !== full) { known.file = full; known.offset = 0; known.size = 0; }
-      if (known && (known.size === stat.size || this.service.isSessionRunning(source.agent, id))) { if (known.size === stat.size) known.mtime = Math.max(stat.mtimeMs, this.waitsOnHelpers(known) && source.helpers ? source.helpers(full) : 0); continue; }
+      if (known && (known.size === stat.size || this.service.isSessionRunning(source.agent, id))) { if (known.size === stat.size) known.mtime = Math.max(stat.mtimeMs, this.waitsOnHelpers(known) && source.helpers ? await source.helpers(full) : 0); continue; }
       // A conversation untouched since before this project was linked stays out of it.
       if (!known && stat.mtimeMs < since) continue;
       const rec = known || this.recordOf(source.agent, id);
@@ -446,8 +523,19 @@ class Conversations {
     }
   }
   // ---------- Bringing in what was said before ----------
+  // A manual import can keep a copy in another linked project. The original binding still owns live following.
+  syncCopyProject(project, agent, id, primary = this.records[this.key(agent, id)]) {
+    if (this.records[this.key(agent, id, project)] || (primary?.projectId !== project.id && this.ownedElsewhere(project, primary))) return project;
+  }
+  canSync(project, agent, id) {
+    const primary = this.records[this.key(agent, id)];
+    if (primary?.startedHere || this.isIgnored(agent, id, primary) || this.service.isSessionRunning(agent, id)) return false;
+    const rec = this.records[this.key(agent, id, this.syncCopyProject(project, agent, id, primary))];
+    return !rec?.penechoRun && (!rec?.slug || Boolean(rec.syncCopy && rec.syncIncomplete));
+  }
   // Only when someone asks. Each conversation not already here becomes its own line, latest first, and no agent is woken or asked anything.
-  async syncRecent(project) {
+  // With several code folders each folder gets its own 50, so a busy folder's newest conversations never crowd the others out; a folder asked for alone is the only one looked in.
+  async syncRecent(project, { folder = "" } = {}) {
     this.flush();
     this.syncWaiting = (this.syncWaiting || 0) + 1;
     try { while (this.busy && !this.stuck()) await new Promise(resolve => setTimeout(resolve, 25)); }
@@ -455,50 +543,61 @@ class Conversations {
     if (this.busy) this.giveUp();
     const look = this.begin();
     this.syncing = true;
-    let added = 0, elsewhere = [];
+    let added = 0;
     const warnings = [];
     try {
       // The latest ones, however old: newest first, until 50 are in. The folders as they are now, not as they were a minute ago: one linked just before is looked in too.
       this.rootsCache.delete(project.id);
-      this.releaseGone();
-      // Each agent is looked in on its own: one that fails says so, and the others are still brought in.
-      const since = 0, entry = { project, roots:await this.rootsOf(project).catch(() => [project.docsPath, ...(project.codePaths || [])].filter(Boolean)) };
-      const found = [
-        this.recentFiles(entry, since, warnings),
-        await this.recentCodex(entry, since, warnings).catch(error => { warnings.push(`Codex: ${error.message}`); return []; }),
-        await this.recentOpencode(entry, since, warnings).catch(error => { warnings.push(`OpenCode: ${error.message}`); return []; }),
-        (() => { try { return this.recentAntigravity(entry, since); } catch (error) { warnings.push(`Antigravity: ${error.message}`); return []; } })(),
-      ].flat().sort((a, b) => b.at - a.at);
-      for (const item of found) {
-        if (added >= SYNC_MOST) break;
-        const known = this.records[this.key(item.agent, item.id)];
-        if (known?.slug || this.isIgnored(item.agent, item.id, known)) continue;
-        // An earlier look may have read past all of this, because it was from before the project was linked.
-        const rec = this.recordOf(item.agent, item.id, { resync:true, offset:0, size:0, seq:undefined, doneTurns:{}, openItems:{}, updated:undefined, elsewhere:false, agStamp:undefined, explicitIdle:false, heardAt:0 });
-        try { await item.read(rec, since); } catch (error) { warnings.push(`${item.agent} conversation ${item.id}: ${error.message}`); }
-        if (rec.slug) added++;
+      await this.releaseGone();
+      for (const { roots } of await this.syncGroups(project, folder)) {
+        // Each agent is looked in on its own: one that fails says so, and the others are still brought in.
+        const since = 0, entry = { project, roots }, taken = added;
+        const found = [
+          await this.recentFiles(entry, since, warnings),
+          await this.recentCodex(entry, since, warnings).catch(error => { warnings.push(`Codex: ${error.message}`); return []; }),
+          await this.recentOpencode(entry, since, warnings).catch(error => { warnings.push(`OpenCode: ${error.message}`); return []; }),
+          await (async () => this.recentAntigravity(entry, since))().catch(error => { warnings.push(`Antigravity: ${error.message}`); return []; }),
+        ].flat().sort((a, b) => b.at - a.at);
+        for (const item of found) {
+          if (added - taken >= SYNC_MOST) break;
+          if (!this.canSync(project, item.agent, item.id)) continue;
+          const copyProject = this.syncCopyProject(project, item.agent, item.id);
+          const known = this.records[this.key(item.agent, item.id, copyProject)];
+          const newLine = !known?.slug;
+          // An earlier look may have read past all of this, because it was from before the project was linked.
+          const rec = newLine ? this.recordOf(item.agent, item.id, { resync:true, offset:0, size:0, seq:undefined, doneTurns:{}, openItems:{}, updated:undefined, elsewhere:false, agStamp:undefined, explicitIdle:false, heardAt:0 }, copyProject) : known;
+          if (rec.slug && this.service.store.isDeleted(project, rec.slug)) continue;
+          try {
+            await item.read(rec, since);
+            if (rec.syncIncomplete) { delete rec.syncIncomplete; this.dirty = true; }
+          } catch (error) {
+            if (rec.syncCopy) { rec.syncIncomplete = true; this.dirty = true; }
+            warnings.push(`${item.agent} conversation ${item.id}: ${error.message}`);
+          }
+          if (newLine && rec.slug) added++;
+          if (this.moved(look)) break;
+        }
         if (this.moved(look)) break;
       }
       await this.settle(project).catch(() => {});
       this.flush();
-      // Nothing new, but these folders may have conversations another project already took. Say which, rather than that there are none.
-      if (!added) {
-        const owners = new Set(Object.values(this.records).filter(r => r.slug && r.projectId && r.projectId !== project.id && r.cwd && entry.roots.some(root => inside(r.cwd, root))).map(r => r.projectId));
-        elsewhere = this.service.store.projects.filter(p => owners.has(p.id)).map(p => p.name);
-      }
     } finally { if (look === this.lookId) this.syncing = false; this.end(look); }
-    return { added, most:SYNC_MOST, elsewhere, ...(warnings.length ? { warnings } : {}) };
+    // Each folder looks in the same agents, so one that fails says so once.
+    const said = [...new Set(warnings)];
+    return { added, most:SYNC_MOST, elsewhere:[], ...(said.length ? { warnings:said } : {}) };
   }
-  recentFiles({ project, roots }, since, warnings = []) {
-    const found = [];
+  async recentFiles({ project, roots }, since, warnings = []) {
+    const found = [], pause = pauser();
     for (const source of this.fileAgents) {
-      let names; try { names = fs.readdirSync(source.root); } catch { continue; }
+      let names; try { names = await fs.promises.readdir(source.root); } catch { continue; }
       // An agent whose folder cannot be walked leaves the others in.
       try {
-        for (const { id, full, cwd } of this.filesIn(source, roots, names)) {
-          let stat; try { stat = fs.statSync(full); } catch { continue; }
+        for await (const { id, full, cwd } of this.filesIn(source, roots, names)) {
+          await pause();
+          const stat = await statOrNull(full);
+          if (!stat) continue;
           const known = this.records[this.key(source.agent, id)];
-          if (stat.mtimeMs < since || this.service.isSessionRunning(source.agent, id) || this.ownedElsewhere(project, known) || this.isIgnored(source.agent, id, known)) continue;
+          if (stat.mtimeMs < since || !this.canSync(project, source.agent, id)) continue;
           if (!known?.slug && this.takenByRun(source, id, cwd, full)) continue;
           found.push({ agent:source.agent, id, at:stat.mtimeMs, read:rec => { this.placeAt(rec, cwd, project); return this.readWhole(source, project, roots, rec, stat, since, full); } });
         }
@@ -509,7 +608,8 @@ class Conversations {
   // All of it now, rather than a piece at each look. If it fails part way, the rest stays out rather than coming twice.
   async readWhole(source, project, roots, rec, stat, since, full) {
     rec.file = full;
-    for (let before = -1; rec.offset < stat.size && rec.offset !== before;) { before = rec.offset; await this.readFile(source, project, roots, rec, stat, since); }
+    const pause = pauser();
+    for (let before = -1; rec.offset < stat.size && rec.offset !== before;) { before = rec.offset; await this.readFile(source, project, roots, rec, stat, since); await pause(); }
   }
   async recentCodex(entry, since, warnings = []) {
     if (!this.codexOverride && !this.service.agents.available().some(a => a.id === "codex" && a.available)) return [];
@@ -524,13 +624,12 @@ class Conversations {
       for (const thread of Array.isArray(page?.data) ? page.data : []) {
         try {
           if (!thread || typeof thread.id !== "string" || !thread.id || typeof thread.cwd !== "string" || !thread.cwd) continue;
-          const known = this.records[this.key("codex", thread.id)];
-          if (!entry.roots.some(root => inside(thread.cwd, root)) || (Number(thread.updatedAt) || 0) * 1000 < since || this.service.isSessionRunning("codex", thread.id) || this.ownedElsewhere(entry.project, known) || this.isIgnored("codex", thread.id, known)) continue;
+          if (!entry.roots.some(root => inside(thread.cwd, root)) || (Number(thread.updatedAt) || 0) * 1000 < since || !this.canSync(entry.project, "codex", thread.id)) continue;
           if (!found.has(thread.id)) found.set(thread.id, { agent:"codex", id:thread.id, at:Number(thread.updatedAt) * 1000, read:rec => this.readCodex(client, entry, thread, rec, since) });
         } catch { continue; }
       }
-      // Codex lists the latest first, so once 50 not yet here are found, no older one could be among the 50 a sync brings in.
-      if ([...found.keys()].filter(id => !this.records[this.key("codex", id)]?.slug).length >= SYNC_MOST) break;
+      // Codex lists the latest first. Once we have a batch of eligible threads, leave older pages for the next sync.
+      if (found.size >= SYNC_MOST) break;
       cursor = page.nextCursor;
       if (cursor && cursors.has(cursor)) { warnings.push("Codex history listing repeated a page; sync again to retry the remaining conversations."); break; }
       if (cursor) cursors.add(cursor);
@@ -548,8 +647,7 @@ class Conversations {
         try {
           if (!session || typeof session.id !== "string" || !session.id || typeof session.directory !== "string" || !session.directory) continue;
           const updated = Number(session.updated) || 0;
-          const known = this.records[this.key("opencode", session.id)];
-          if (session.parent || found.has(session.id) || !roots.some(root => inside(session.directory, root)) || updated < since || this.service.isSessionRunning("opencode", session.id) || this.ownedElsewhere(project, known) || this.isIgnored("opencode", session.id, known)) continue;
+          if (session.parent || found.has(session.id) || !roots.some(root => inside(session.directory, root)) || updated < since || !this.canSync(project, "opencode", session.id)) continue;
           found.set(session.id, { agent:"opencode", id:session.id, at:updated, read:rec => this.readOpencode(client, project, session, folder, rec, updated, since) });
         } catch { continue; }
       }
@@ -558,7 +656,9 @@ class Conversations {
   }
   // Pictures sent before PenEcho kept them are only counted in the Topic, as "[2 pictures]". The transcript still has them, so each one is looked for once.
   async fillPictures(project) {
+    const pause = pauser();
     for (const rec of Object.values(this.records)) {
+      await pause();
       const source = this.fileAgents.find(s => s.agent === rec.agent);
       if (!source || this.service.store.isDeleted(project, rec.slug) || rec.picturesFilled || rec.projectId !== project.id || !rec.slug || !rec.file) continue;
       rec.picturesFilled = true; this.dirty = true;
@@ -566,6 +666,7 @@ class Conversations {
       try {
         if (!this.service.hasCountedPictures(project, rec.slug) || !fs.existsSync(rec.file)) continue;
         for await (const line of wholeFile(source, rec.file)) {
+          await pause();
           if (!line.includes('"image"')) continue;
           for (const change of source.line(line)?.changes || []) if (change.pictures) this.service.fillCountedPictures(project, rec.slug, change.me, change.pictures);
         }
@@ -575,7 +676,9 @@ class Conversations {
   // Pictures sent in Codex were only named before, as "[Attached: codex-clipboard-….png]". Codex still has them, so each conversation is looked at once.
   async fillCodexPictures(project) {
     if (!this.codexOverride && !this.service.agents.available().some(a => a.id === "codex" && a.available)) return;
+    const pause = pauser();
     for (const rec of Object.values(this.records)) {
+      await pause();
       if (rec.agent !== "codex" || rec.picturesFilled || rec.projectId !== project.id || !rec.slug || this.service.store.isDeleted(project, rec.slug)) continue;
       rec.picturesFilled = true; this.dirty = true;
       try {
@@ -603,15 +706,22 @@ class Conversations {
     const { lines, next } = source.read(rec.file, rec.offset, stat.size, READ_LIMIT);
     if (next === rec.offset) return;
     rec.mtime = stat.mtimeMs; this.dirty = true;
-    const changes = [];
+    const changes = [], pause = pauser(), seenAway = new Map();
+    let knownRoots = null;
+    const awayFrom = cwd => {
+      let away = seenAway.get(cwd);
+      if (away === undefined) { knownRoots ||= insideRootList(roots); away = !insideIn(insideKey(cwd), knownRoots); seenAway.set(cwd, away); }
+      return away;
+    };
     let byteAt = rec.offset;
     for (const line of lines) {
+      await pause();
       const atByte = byteAt; byteAt += Buffer.byteLength(line) + 1;
       if (!line.trim()) continue;
       const row = source.line(line);
       if (!row) continue;
       if (row.title) { rec.title = row.title; continue; }
-      const away = Boolean(row.cwd && !roots.some(root => inside(row.cwd, root)));
+      const away = Boolean(row.cwd && awayFrom(row.cwd));
       // Where it happened instead, so a project linked to that folder can still take it.
       if (away) rec.foreign = row.cwd;
       else if (row.cwd) rec.here = project.id;
@@ -752,20 +862,32 @@ class Conversations {
     if (!client) return;
     // Paginate with a per-tick cap and continuation cursor so a busy project with >60 threads never starves another project.
     let cursor = this.codexCursor || "";
-    const cursors = new Set(cursor ? [cursor] : []);
+    const cursors = new Set(cursor ? [cursor] : []), pause = pauser();
+    const linkedRoots = linked.map(entry => ({ entry, roots:insideRootList(entry.roots) })), matches = new Map();
+    const matchAt = cwd => {
+      const key = insideKey(cwd);
+      let hit = matches.get(key);
+      if (!hit) { hit = { key, entry:linkedRoots.find(x => insideIn(key, x.roots))?.entry || null, owners:new Map() }; matches.set(key, hit); }
+      return hit;
+    };
+    const ownerAt = (hit, owner) => {
+      if (!hit.owners.has(owner)) hit.owners.set(owner, linkedRoots.find(x => x.entry.project.id === owner && insideIn(hit.key, x.roots))?.entry || null);
+      return hit.owners.get(owner);
+    };
     for (let pages = 0; pages < CODEX_SCAN_PAGES; pages++) {
       let page;
       try { page = await this.listCodexQuick(client, cursor); }
       catch (error) { this.codexCursor = ""; throw error; }
       for (const thread of Array.isArray(page?.data) ? page.data : []) {
         this.lookAt = Date.now();
+        await pause();
         // One malformed or unreadable thread stays out of this look; the threads after it, in every project, are still read.
         try {
           if (!thread || typeof thread.id !== "string" || !thread.id || typeof thread.cwd !== "string" || !thread.cwd) continue;
-          const known = this.records[this.key("codex", thread.id)], here = ({ roots }) => roots.some(root => inside(thread.cwd, root));
+          const known = this.records[this.key("codex", thread.id)], hit = matchAt(thread.cwd);
           // The project that already has it reads it, wherever else its folder is linked.
           const owner = known?.readBy || known?.projectId;
-          const entry = (owner && linked.find(e => e.project.id === owner && here(e))) || linked.find(here);
+          const entry = (owner && ownerAt(hit, owner)) || hit.entry;
           if (!entry || this.ownedElsewhere(entry.project, known) || this.isIgnored("codex", thread.id, known)) continue;
           const updated = (Number(thread.updatedAt) || 0) * 1000, since = this.sinceOf(entry.project);
           if (updated < since || known?.updated === thread.updatedAt || this.service.isSessionRunning("codex", thread.id)) continue;
@@ -815,7 +937,9 @@ class Conversations {
       throw Error("The conversation's original timestamps could not be read. Restore its Codex history file and sync again.");
     }
     let found = null;
+    const pause = pauser();
     for (const turn of turns) {
+      await pause();
       // A turn still running in another app reads as interrupted from here. Only its own end, or a later turn, says it is over, or the rest of it would never be read.
       const started = secondsToMs(turn.startedAt) ?? recovered.get(turn.id), finished = turn.status !== "inProgress" && (turn.status !== "interrupted" || turn !== turns[turns.length - 1]);
       // An earlier version took a running turn for finished. The rest of it is still to read, and what was asked in it has been heard.
@@ -826,6 +950,7 @@ class Conversations {
       rec.turnOpen = !finished;
       const open = rec.openItems ||= {};
       for (const item of turn.items || []) {
+        await pause();
         const state = `${item.status || ""}|${item.type}`;
         if (carriedOn && item.type === "userMessage") open[item.id] = state;
         if (open[item.id] === state) continue;
@@ -885,12 +1010,14 @@ class Conversations {
     const client = this.opencodeClient();
     if (!client) return;
     let all = null;
+    const pause = pauser();
     for (const entry of linked) {
       const { project, roots } = entry, since = this.sinceOf(project), seen = new Set();
       for (const folder of [project.docsPath, ...project.codePaths].filter(p => p && fs.existsSync(p))) {
         const sessions = client.everywhere ? all ||= await client.list().catch(() => []) : await client.list(folder).catch(() => []);
         for (const session of Array.isArray(sessions) ? sessions : []) {
           this.lookAt = Date.now();
+          await pause();
           try {
             if (!session || typeof session.id !== "string" || !session.id || typeof session.directory !== "string" || !session.directory) continue;
             if (seen.has(session.id) || !roots.some(root => inside(session.directory, root))) continue;
@@ -913,13 +1040,21 @@ class Conversations {
   async readOpencodeOwned(client, project, session, folder, known, updated, since) {
     const full = await client.read(session.id, folder, { after:known?.settled || 0 });
     // A helper one conversation started is part of that conversation, not one of its own.
-    if (full?.info?.parentID) { this.recordOf("opencode", session.id, { updated, parent:full.info.parentID }); this.helperWorked("opencode", full.info.parentID, updated); return; }
-    const rec = known || this.recordOf("opencode", session.id), messages = full?.messages || [], changes = [], open = rec.openItems ||= {};
+    const rec = known || this.recordOf("opencode", session.id);
+    if (full?.info?.parentID) {
+      Object.assign(rec, { updated, parent:full.info.parentID });
+      this.dirty = true;
+      if (!rec.syncCopy) this.helperWorked("opencode", full.info.parentID, updated);
+      return;
+    }
+    const messages = full?.messages || [], changes = [], open = rec.openItems ||= {};
     rec.startedIn ||= session.directory;
     Object.assign(rec, { updated, cwd:session.directory, lastAt:this.syncing ? 0 : Math.max(rec.lastAt || 0, updated) });
     rec.via ||= "OpenCode";
     this.dirty = true;
+    const pause = pauser();
     for (const message of messages) {
+      await pause();
       const info = message.info || {}, id = info.id, at = Number(info.time?.created) || 0, finished = info.role === "user" || Boolean(info.time?.completed);
       if (!id || rec.doneTurns[id]) continue;
       if (at < since || at <= (rec.skipUntil || 0)) { if (finished) rec.doneTurns[id] = 1; continue; }
@@ -944,7 +1079,17 @@ class Conversations {
   async scanAntigravity(linked) {
     if (!linked.length) return;
     const dbStamp = antigravityDbStamp(this.env, this.home), dbChanged = dbStamp !== this.agDbStamp, now = Date.now();
-    for (const entry of listAntigravityConversations(this.env, this.home)) {
+    const pause = pauser();
+    // The same workspace folders repeat across thousands of conversations: each one is matched once per look.
+    const linkedRoots = linked.map(entry => ({ entry, roots:insideRootList(entry.roots) })), matches = new Map();
+    const matchAt = folder => {
+      const key = insideKey(folder);
+      let hit = matches.get(key);
+      if (!hit) { hit = { key, entry:linkedRoots.find(x => insideIn(key, x.roots))?.entry || null }; matches.set(key, hit); }
+      return hit;
+    };
+    for (const entry of await listAntigravityConversations(this.env, this.home)) {
+      await pause();
       const known = this.records[this.key("antigravity", entry.id)];
       if (entry.parent) {
         if (entry.parent !== "__subagent__" && known?.updated !== entry.updated) {
@@ -955,8 +1100,13 @@ class Conversations {
       }
       if (!entry.file) continue;
       const owner = known?.readBy || known?.projectId;
-      let match = owner ? linked.find(e => e.project.id === owner && entry.folders.some(f => e.roots.some(r => inside(f, r)))) : null;
-      if (!match) for (const f of entry.folders) { match = linked.find(e => e.roots.some(r => inside(f, r))); if (match) break; }
+      let match = null;
+      if (owner) for (const x of linkedRoots) {
+        if (x.entry.project.id !== owner || !entry.folders.some(f => insideIn(matchAt(f).key, x.roots))) continue;
+        match = x.entry;
+        break;
+      }
+      if (!match) for (const f of entry.folders) { match = matchAt(f).entry; if (match) break; }
       if (!match || this.ownedElsewhere(match.project, known) || this.isIgnored("antigravity", entry.id, known) || this.service.isSessionRunning("antigravity", entry.id)) continue;
       const since = this.sinceOf(match.project);
       if (entry.updated < since && !known?.slug && !entry.busy) continue;
@@ -968,7 +1118,7 @@ class Conversations {
       if (idleOld) continue;
       // Unchanged since it was last read: skip it before taking its shared lock. Locking 85 idle conversations every 3 s wrote
       // 170 lock files into the docs folders, and each moved the folder's watcher so every page look made the whole state again.
-      if (!this.syncing && known?.agStamp && known.agStamp === antigravityStamp(entry)) {
+      if (!this.syncing && known?.agStamp && known.agStamp === antigravityStamp(entry, (await statOrNull(entry.file)) || null)) {
         if (this.agChecked.size >= MOST_SETTLED) this.agChecked.clear();
         this.agChecked.set(entry.id, now);
         continue;
@@ -979,13 +1129,12 @@ class Conversations {
     }
     this.agDbStamp = dbStamp;
   }
-  recentAntigravity({ project, roots }, since) {
-    const found = [];
-    for (const entry of listAntigravityConversations(this.env, this.home)) {
+  async recentAntigravity({ project, roots }, since) {
+    const found = [], pause = pauser();
+    for (const entry of await listAntigravityConversations(this.env, this.home)) {
+      await pause();
       if (entry.parent || !entry.file || !entry.folders.some(f => roots.some(r => inside(f, r)))) continue;
-      if (entry.updated < since || this.service.isSessionRunning("antigravity", entry.id)) continue;
-      const known = this.records[this.key("antigravity", entry.id)];
-      if (this.ownedElsewhere(project, known) || this.isIgnored("antigravity", entry.id, known)) continue;
+      if (entry.updated < since || !this.canSync(project, "antigravity", entry.id)) continue;
       found.push({ agent:"antigravity", id:entry.id, at:entry.updated, read:(rec, from) => this.readAntigravity(project, roots, entry, rec, from) });
     }
     return found;
@@ -995,12 +1144,13 @@ class Conversations {
     return this.shared.run(project, rec, () => this.readAntigravityOwned(project, roots, entry, rec, since));
   }
   async readAntigravityOwned(project, roots, entry, known, since) {
-    const stat = fs.statSync(entry.file, { throwIfNoEntry:false });
+    const stat = await statOrNull(entry.file);
     if (!stat) return;
     const stamp = antigravityStamp(entry, stat);
     if (!this.syncing && known && known.agStamp === stamp) return;
     const rec = known || this.recordOf("antigravity", entry.id, { offset:0, size:0 });
-    const matchedCwd = entry.folders.find(f => roots.some(r => inside(f, r))) || entry.folders[0] || "";
+    const knownRoots = insideRootList(roots);
+    const matchedCwd = entry.folders.find(f => insideAny(f, knownRoots)) || entry.folders[0] || "";
     if (rec.file && rec.file !== entry.file) rec.offset = 0;
     if (stat.size < (rec.offset || 0)) rec.offset = 0;
     if (matchedCwd) { rec.startedIn ||= matchedCwd; rec.cwd = matchedCwd; }
@@ -1009,14 +1159,15 @@ class Conversations {
     rec.updated = entry.updated;
     rec.turnOpen = Boolean(entry.busy);
     this.dirty = true;
-    const changes = [];
+    const changes = [], pause = pauser();
     for (let before = -1; (rec.offset || 0) < stat.size && rec.offset !== before;) {
+      await pause();
       const start = rec.offset || 0;
       before = start;
       const bytes = Math.min(stat.size - start, READ_LIMIT);
-      const buf = Buffer.allocUnsafe(bytes), fd = fs.openSync(entry.file, "r");
+      const buf = Buffer.allocUnsafe(bytes), fh = await fs.promises.open(entry.file, "r");
       let got = 0;
-      try { got = fs.readSync(fd, buf, 0, bytes, start); } finally { fs.closeSync(fd); }
+      try { got = (await fh.read(buf, 0, bytes, start)).bytesRead; } finally { await fh.close().catch(() => {}); }
       const raw = buf.subarray(0, got), cut = raw.lastIndexOf(10);
       let slice = null, next = start;
       if (cut >= 0) { slice = raw.subarray(0, cut + 1); next = start + cut + 1; }
@@ -1026,6 +1177,7 @@ class Conversations {
       if (!slice) break;
       let lineAt = 0;
       while (lineAt < slice.length) {
+        await pause();
         const nl = slice.indexOf(10, lineAt), end = nl >= 0 ? nl : slice.length;
         const line = slice.subarray(lineAt, end).toString("utf8");
         const stepOffset = start + lineAt;
@@ -1100,7 +1252,9 @@ class Conversations {
     return Date.now() - last < limit;
   }
   async settle(project, { fromTick = false } = {}) {
+    const pause = pauser();
     for (const rec of Object.values(this.records)) {
+      await pause();
       // One conversation that cannot be settled now stays as it is; the others, and the stale ones after them, are still settled.
       try {
         if (rec.projectId !== project.id || !rec.slug || this.service.store.isDeleted(project, rec.slug)) continue;
@@ -1122,8 +1276,9 @@ class Conversations {
   // or was away when the conversation ended, so the end could not be written. Each look finishes such a Work as that end would have.
   // Only for a conversation this PenEcho follows, once it is quiet, nothing here runs on the line, and the file has not changed for a minute.
   async settleStale(project, { fromTick = false } = {}) {
-    const now = Date.now(), watch = this.service.store.watch;
+    const now = Date.now(), watch = this.service.store.watch, pause = pauser();
     for (const rec of Object.values(this.records)) {
+      await pause();
       let key;
       try {
         if (rec.active || rec.projectId !== project.id || !rec.slug || !rec.stepId || this.isActive(rec) || this.service.store.isDeleted(project, rec.slug)) continue;
@@ -1146,7 +1301,7 @@ class Conversations {
       try { doc = file.doc || (file.doc = F.parseLine(file.text)); step = doc.steps.find(s => s.id === rec.stepId); } catch { continue; }
       // Also a Work stopped as cut off that went on and finished since: its end was never written either.
       if (!step || step.done || (doc.status !== "working" && !this.service.cutOffStep?.(project, rec))) {
-        const mayContinueLater = step && !step.done && doc.status === "stopped" && doc.front.why === INTERRUPTED_WHY;
+        const mayContinueLater = step && !step.done && doc.status === "stopped" && RECOVERABLE_STOP_WHYS.has(doc.front.why);
         if (!mayContinueLater) {
           if (this.staleSettled.size >= MOST_SETTLED) this.staleSettled.clear();
           this.staleSettled.set(sKey, { hash:file.hash, slug:rec.slug, stepId:rec.stepId, mtime:file.mtime, at:now, mark });

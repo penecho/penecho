@@ -1,6 +1,6 @@
 /* The Lines thread as a panel beside an open Canvas: one line and its box. See embed.js. */
 html.is-embed, html.is-embed body { background: var(--paper); }
-html.is-embed .rail, html.is-embed #projbar, html.is-embed .lp-side, html.is-embed .lp-back, html.is-embed [data-act="toggle-projects"], html.is-embed [data-act="line-side"], html.is-embed .lp-fold { display: none !important; }
+html.is-embed .rail, html.is-embed #projbar, html.is-embed .lp-side, html.is-embed [data-act="toggle-projects"], html.is-embed [data-act="line-side"], html.is-embed .lp-fold { display: none !important; }
 html.is-embed .shell { width: 100%; }
 html.is-embed .lp { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 html.is-embed .lp-head { flex: none; min-height: 44px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--paper); }

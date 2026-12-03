@@ -294,38 +294,58 @@ function createHarness({ hashStart = '#p/line/alpha', embed = null, hosted = fal
   };
 }
 
-test('clicking .lp-out iterates strictly within that Work .lp-outs section in displayed order and supports .md Copy', async t => {
+test('clicking .lp-page-cards and .lp-out iterates strictly within their Work sections in displayed order and supports .md Copy', async t => {
   const h = createHarness();
   t.after(() => h.cleanup());
 
   const work1 = h.$('#item-work-1');
+  const pageCards = h.$$('.lp-page-cards [data-act="open-page"]', work1);
   const cards = h.$$('.lp-outs .lp-out', work1);
-  assert.equal(cards.length, 6); // missing.md is filtered by outputThere
+  assert.equal(pageCards.length, 2); // standalone HTML pages render as live visual preview cards
+  assert.equal(cards.length, 4); // artifact, beta line, code proto, summary.md (missing.md filtered by outputThere)
 
-  // Click Page 1 (viewer-backed index 0 of [p1, p2, summary.md])
-  h.click(cards[1]);
+  // Click Page 1 (viewer-backed index 0 of [p1, p2])
+  h.click(pageCards[0]);
   assert.equal(h.run('fvShown()'), true);
   assert.deepEqual(Array.from(h.run('fvList(project()).map(x => x.key)')), [
     'files/alpha/p1.explorer.html',
     'files/alpha/p2.explorer.html',
-    'files/alpha/summary.md',
   ]);
-  assert.equal(h.$('#lightbox .fv-count').textContent, '1 / 3');
-  assert.equal(cards[1].classList.contains('fv-on'), true);
+  assert.equal(h.$('#lightbox .fv-count').textContent, '1 / 2');
+  assert.equal(pageCards[0].classList.contains('fv-on'), true);
 
-  // Step forward via Next button through p2 -> summary.md -> wrap to p1
+  // Step forward via Next button to p2 and wrap back to p1
   h.click(h.$('#lightbox .fv-nav.next'));
   assert.equal(h.FV.key, 'files/alpha/p2.explorer.html');
-  assert.equal(h.$('#lightbox .fv-count').textContent, '2 / 3');
-  assert.equal(cards[1].classList.contains('fv-on'), false);
-  assert.equal(cards[3].classList.contains('fv-on'), true);
+  assert.equal(h.$('#lightbox .fv-count').textContent, '2 / 2');
+  assert.equal(pageCards[0].classList.contains('fv-on'), false);
+  assert.equal(pageCards[1].classList.contains('fv-on'), true);
 
-  h.click(h.$('#lightbox .fv-nav.next'));
+  // ArrowRight wraps back to Page 1; ArrowLeft goes back to Page 2
+  h.dispatchDocKey('ArrowRight');
+  assert.equal(h.FV.key, 'files/alpha/p1.explorer.html');
+  assert.equal(h.$('#lightbox .fv-count').textContent, '1 / 2');
+
+  h.dispatchDocKey('ArrowLeft');
+  assert.equal(h.FV.key, 'files/alpha/p2.explorer.html');
+  assert.equal(h.$('#lightbox .fv-count').textContent, '2 / 2');
+
+  // Clicking backdrop closes and restores focus to Page 2 card
+  h.dispatchBackdropDown();
+  await new Promise(r => setTimeout(r, 15));
+  assert.equal(h.run('fvShown()'), false);
+  assert.equal(h.document.activeElement, pageCards[1]);
+  assert.equal(pageCards[1].classList.contains('fv-on'), false);
+  assert.equal(h.c.FV.scope, null);
+
+  // Clicking the .md card directly in .lp-outs opens scoped .fv for Work 1 outputs (not unscoped showViewer)
+  h.click(cards[3]);
   await turn();
+  assert.equal(h.run('fvShown()'), true);
   assert.equal(h.FV.key, 'files/alpha/summary.md');
-  assert.equal(h.$('#lightbox .fv-count').textContent, '3 / 3');
+  assert.deepEqual(Array.from(h.run('fvList(project()).map(x => x.key)')), ['files/alpha/summary.md']);
   assert.match(h.$('#lightbox .fv-doc-in').innerHTML, /Compared/);
-  assert.equal(cards[5].classList.contains('fv-on'), true);
+  assert.equal(cards[3].classList.contains('fv-on'), true);
 
   // Copy Markdown button copies the full Markdown source in .fv
   const copyBtn = h.$('#lightbox .fv-side [data-act="fv-copy"]');
@@ -336,56 +356,32 @@ test('clicking .lp-out iterates strictly within that Work .lp-outs section in di
   assert.equal(h.$('#toast span').textContent, 'Copied the Markdown');
   assert.equal(h.run('fvShown()'), true);
 
-  // ArrowRight wraps back to Page 1; ArrowLeft goes back to summary.md
-  h.dispatchDocKey('ArrowRight');
-  assert.equal(h.FV.key, 'files/alpha/p1.explorer.html');
-  assert.equal(h.$('#lightbox .fv-count').textContent, '1 / 3');
-
-  h.dispatchDocKey('ArrowLeft');
-  await turn();
-  assert.equal(h.FV.key, 'files/alpha/summary.md');
-  assert.equal(h.$('#lightbox .fv-count').textContent, '3 / 3');
-
   // Escape closes and restores focus to the current .lp-out card (summary.md), clearing FV.scope
   h.dispatchDocKey('Escape');
   assert.equal(h.run('fvShown()'), false);
   assert.equal(h.FV.scope, null);
   assert.equal(h.FV.home, null);
-  assert.equal(h.document.activeElement, cards[5]);
-  assert.equal(cards[5].classList.contains('fv-on'), false);
-
-  // Clicking the .md card directly in .lp-outs ALSO opens scoped .fv at 3 / 3 (not unscoped showViewer)
-  h.click(cards[5]);
-  await turn();
-  assert.equal(h.run('fvShown()'), true);
-  assert.equal(h.$('#lightbox .fv-count').textContent, '3 / 3');
-  h.dispatchDocKey('ArrowLeft');
-  assert.equal(h.c.FV.key, 'files/alpha/p2.explorer.html');
-  assert.equal(h.$('#lightbox .fv-count').textContent, '2 / 3');
-
-  // Clicking backdrop closes and restores focus to Page 2 card
-  h.dispatchBackdropDown();
-  await new Promise(r => setTimeout(r, 15));
-  assert.equal(h.run('fvShown()'), false);
   assert.equal(h.document.activeElement, cards[3]);
-  assert.equal(h.c.FV.scope, null);
+  assert.equal(cards[3].classList.contains('fv-on'), false);
 
   // Non-viewer cards keep their own actions
   h.click(cards[0]);
   assert.deepEqual(h.windowOpened[0], ['https://claude.ai/artifact/AbCdEf123456', '_blank', 'noopener']);
-  h.click(cards[4]);
-  assert.equal(h.postRequests[0].body.path, '/repo/app/docs/proto.html');
   h.click(cards[2]);
+  assert.equal(h.postRequests[0].body.path, '/repo/app/docs/proto.html');
+  h.click(cards[1]);
   assert.equal(h.c.S.route.line, 'beta');
 });
 
-test('single-item .lp-outs hides prev/next/counter and ignores ArrowLeft/ArrowRight', t => {
+test('single-item .lp-page-cards hides prev/next/counter and ignores ArrowLeft/ArrowRight', t => {
   const h = createHarness({ hashStart:'#p/line/solo' });
   t.after(() => h.cleanup());
 
   const cards = h.$$('#item-work-1 .lp-outs .lp-out');
-  assert.equal(cards.length, 3); // artifact + 1 explorer page + line
-  h.click(cards[1]);
+  const pageCards = h.$$('#item-work-1 .lp-page-cards [data-act="open-page"]');
+  assert.equal(cards.length, 2); // artifact + line
+  assert.equal(pageCards.length, 1); // 1 standalone HTML explorer page
+  h.click(pageCards[0]);
   assert.equal(h.run('fvShown()'), true);
   assert.deepEqual(Array.from(h.run('fvList(project()).map(x => x.key)')), ['files/solo/only.explorer.html']);
   assert.equal(h.$('#lightbox .fv-nav'), null);
@@ -397,18 +393,18 @@ test('single-item .lp-outs hides prev/next/counter and ignores ArrowLeft/ArrowRi
 
   h.click(h.$('#lightbox .fv-x'));
   assert.equal(h.run('fvShown()'), false);
-  assert.equal(h.document.activeElement, cards[1]);
+  assert.equal(h.document.activeElement, pageCards[0]);
 });
 
-test('Work 2 .lp-outs is separate from Work 1, and Canvases & files + Home previews stay intact without scope leak', async t => {
+test('Work 2 .lp-page-cards is separate from Work 1, and Canvases & files + Home previews stay intact without scope leak', async t => {
   const h = createHarness();
   t.after(() => h.cleanup());
 
-  // Set restrictive Canvases & files filter first — must NOT affect .lp-outs!
+  // Set restrictive Canvases & files filter first — must NOT affect Work 2 outputs!
   h.run("Object.assign(flState(), { kind:'canvas', q:'nomatch' })");
 
   // Work 2 has only 1 output -> no nav arrows, does NOT mix Work 1 outputs
-  const work2Card = h.$('#item-work-2 .lp-outs .lp-out');
+  const work2Card = h.$('#item-work-2 .lp-page-cards [data-act="open-page"]');
   h.click(work2Card);
   assert.equal(h.run('fvShown()'), true);
   assert.deepEqual(Array.from(h.run('fvList(project()).map(x => x.key)')), ['files/alpha/work2.explorer.html']);
@@ -473,22 +469,18 @@ test('fvRefresh updates nav count, live mtime, .fv-on after redraw, and Back/pag
   t.after(() => h.cleanup());
 
   const work1 = h.$('#item-work-1');
-  const cards = h.$$('.lp-outs .lp-out', work1);
-  h.click(cards[1]);
-  assert.equal(h.$('#lightbox .fv-count').textContent, '1 / 3');
+  const pageCards = h.$$('.lp-page-cards [data-act="open-page"]', work1);
+  h.click(pageCards[0]);
+  assert.equal(h.$('#lightbox .fv-count').textContent, '1 / 2');
 
   // Redraw Work 1 via refreshLine -> fvRefresh restores .fv-on
   work1.dataset.h = 'stale';
   h.run('refreshLine(); fvRefresh();');
-  const freshCard = h.$('#item-work-1 .lp-outs .lp-out[data-path="files/alpha/p1.explorer.html"]');
+  const freshCard = h.$('#item-work-1 .lp-page-cards [data-act="open-page"][data-path="files/alpha/p1.explorer.html"]');
   assert.equal(freshCard.classList.contains('fv-on'), true);
 
-  // Deleting sibling items updates counter and hides nav when 1 remains
+  // Deleting sibling item updates counter and hides nav when 1 remains
   h.c.S.data.p.files = h.c.S.data.p.files.filter(f => f.path !== 'files/alpha/p2.explorer.html');
-  h.run('flItems.cache = null; fvRefresh();');
-  assert.equal(h.$('#lightbox .fv-count').textContent, '1 / 2');
-
-  h.c.S.data.p.files = h.c.S.data.p.files.filter(f => f.path !== 'files/alpha/summary.md');
   h.run('flItems.cache = null; fvRefresh();');
   assert.equal(h.$('#lightbox .fv-nav'), null);
   assert.equal(h.$('#lightbox .fv-count'), null);
@@ -501,13 +493,11 @@ test('fvRefresh updates nav count, live mtime, .fv-on after redraw, and Back/pag
   assert.deepEqual(savedBack.scope.keys, [
     'files/alpha/p1.explorer.html',
     'files/alpha/p2.explorer.html',
-    'files/alpha/summary.md',
   ]);
 
   // Restore files and test hashchange Back from Doc restores scoped viewer
   h.c.S.data.p.files.push(
-    { path:'files/alpha/p2.explorer.html', kind:'page', by:'claude', line:'alpha', step:'work-1', mtime:Date.now(), size:2048 },
-    { path:'files/alpha/summary.md', kind:'document', by:'claude', line:'alpha', step:'work-1', mtime:Date.now(), size:512 }
+    { path:'files/alpha/p2.explorer.html', kind:'page', by:'claude', line:'alpha', step:'work-1', mtime:Date.now(), size:2048 }
   );
   h.run('flItems.cache = null;');
   h.dispatchDocKey('Escape');
@@ -521,7 +511,7 @@ test('fvRefresh updates nav count, live mtime, .fv-on after redraw, and Back/pag
   await h.backTo('#p/line/alpha');
   assert.equal(h.run('fvShown()'), true);
   assert.equal(h.c.FV.key, 'files/alpha/summary.md');
-  assert.equal(h.$('#lightbox .fv-count').textContent, '3 / 3');
+  assert.deepEqual(Array.from(h.run('fvList(project()).map(x => x.key)')), ['files/alpha/summary.md']);
   h.dispatchDocKey('Escape');
 
   // Canvases & files -> From the line -> Browser Back still restores Canvases & files viewer

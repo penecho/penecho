@@ -47,12 +47,13 @@ test("the empty canvas leads with examples and every entry point opens the same 
   assert.ok(document.querySelector("#canvasWelcomeExampleList + #canvasWelcomeExamplesAll"), "All 20 examples sits under the eight");
   for (const id of ["exampleSaved", "exampleSavedActions", "exampleSavedClose", "canvasAiHint", "canvasAiHintDone"]) assert.ok(document.querySelector(`#${id}`), id);
   const entries = [...document.querySelectorAll("[data-open-examples]")];
-  assert.ok(entries.some((entry) => entry.closest("#canvasMoreMenu")?.id === "canvasMoreMenu" && entry.getAttribute("role") === "menuitem"));
-  assert.ok(entries.some((entry) => entry.closest(".studio-navigator-foot")));
+  assert.ok(entries.length > 0);
+  assert.ok(entries.every((entry) => entry.closest(".studio-navigator-foot")), "the streamlined More menu leaves Examples to the Studio navigator");
+  assert.equal(document.querySelector("#canvasMoreMenu [data-open-examples]"), null, "the 1.5.1 More menu no longer duplicates Examples");
   assert.equal(document.querySelector("#examplesDialog").tagName, "DIALOG");
   const coach = document.querySelector("#exampleCoach");
   assert.equal(coach.getAttribute("aria-modal"), "false", "the coachmark never blocks the canvas");
-  for (const id of ["examplesDialogClose", "exampleCoachAll", "exampleCoachHide", "exampleDoneNext", "exampleDoneOwn", "exampleDoneClose"])
+  for (const id of ["examplesDialogClose", "exampleCoachAll", "exampleCoachHide", "exampleCoachRun", "exampleCoachSetup", "exampleDoneNext", "exampleDoneOwn", "exampleDoneClose"])
     assert.ok(document.querySelector(`#${id}`).getAttribute("data-pe-button"), id);
 });
 
@@ -135,19 +136,36 @@ test("a click on an example card opens it, including inside the grouped dialog",
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [["open", "code-bug"]]);
 });
 
-test("an AI example with no model ends in its saved result; with a model it asks the model (N1)", () => {
+test("an AI example with no model ends in its saved result; with a model it runs directly on Canvas AI", () => {
   const ready = functionSource(moduleSource, "exampleModelReady");
   assert.match(ready, /route === "instant"\) return true/);
   assert.match(ready, /hasSelectedAiConnection\(\)/);
   const opening = functionSource(moduleSource, "openExampleCanvas");
-  assert.match(opening, /if \(!live && saved\) await showExampleSavedResult\(scenario, session, saved\);/);
+  assert.match(opening, /if \(scenario\.route === "instant"\) await exampleCanvasesActionStarted\(scenario\.action, \{ box \}\);/);
+  assert.match(opening, /else if \(!live && saved\) await showExampleSavedResult\(scenario, session, saved\);/);
   assert.match(opening, /else if \(scenario\.route === "agent" && live\) await runExampleOnLine\(scenario, session\);/);
   const started = functionSource(moduleSource, "exampleCanvasesActionStarted");
   assert.ok(started.indexOf("exampleModelReady") < started.indexOf('session.status = "running"'), "no try is recorded without a model");
-  assert.match(functionSource(moduleSource, "openExampleAiSetup"), /#settingsNavConnections/);
+  const runCurrent = functionSource(moduleSource, "exampleCanvasesRunCurrent");
+  assert.match(runCurrent, /executeAssistAction\(\{ id:scenario\.action \}, target\)/, "Canvas AI examples run directly even with Suggestions off");
+  const onLine = functionSource(moduleSource, "runExampleOnLine");
+  assert.match(onLine, /projectLinesSaveExampleAsk/, "Lines examples save an unsent Ask instead of auto-running immediately");
+  const setupFn = functionSource(moduleSource, "openExampleAiSetup");
+  assert.match(setupFn, /window\.projectLinesOpenSettings\(target\)/, "opens Settings over Canvas via projectLinesOpenSettings");
+  assert.match(setupFn, /route === "agent" \? "setup" : "providers"/, "routes Canvas AI to #providers and Lines to #setup");
+  assert.match(setupFn, /#settingsNavConnections/, "keeps standalone fallback");
+  const savedRender = functionSource(moduleSource, "renderExampleSaved");
+  assert.match(savedRender, /data-example-setup="providers"/, "Canvas AI saved bar offers Canvas AI setup");
+  assert.match(savedRender, /toAskAIHTML/, "Lines saved bar offers agent setup");
+  const badge = functionSource(moduleSource, "exampleBadgeLabel");
+  assert.match(badge, /"Canvas AI"/);
+  assert.match(badge, /"Lines"/);
+  assert.doesNotMatch(moduleSource, /PenEcho Agent/, "retired PenEcho Agent copy is removed");
   const { document } = parseHTML(html);
   const setup = document.querySelector("#exampleCoachSetup");
   assert.ok(setup && setup.hasAttribute("hidden") && setup.getAttribute("data-pe-button") === "primary");
+  const run = document.querySelector("#exampleCoachRun");
+  assert.ok(run && run.hasAttribute("hidden") && run.getAttribute("data-pe-button") === "primary");
 });
 
 test("an agent example is ready when an agent is on this computer, not the retired Agent panel", () => {
@@ -164,8 +182,17 @@ test("an agent example is ready when an agent is on this computer, not the retir
   assert.equal(context.exampleModelReady({ route:"agent" }), true);
 });
 
-test("each of the eight that needs AI or an agent ships a saved result", () => {
-  for (const scenario of EXAMPLES.first().filter((item) => item.route !== "instant")) {
+test("linesExample survives shell navigation and in-place canvas switching as a one-shot parameter", () => {
+  const shellSource = read("public/lines/canvas-shell.js");
+  const bridgeSource = read("src/client/app/project-lines-bridge.js");
+  assert.match(shellSource, /example:q\.get\('linesExample'\) \|\| ''/, "canvas-shell normalizeTarget keeps linesExample from URL");
+  assert.match(shellSource, /if \(target\.example\) q\.set\('linesExample', target\.example\);/, "buildIframeSrc passes linesExample on cold start");
+  assert.match(shellSource, /const storedTarget = \{ \.\.\.target, example:'' \};/, "targetCache and history never persist one-shot linesExample");
+  assert.match(bridgeSource, /const example = String\(next\.example \|\| ""\);[\s\S]{0,160}PenEchoExamples\?\.open\(example, \{ here:true \}\)/, "projectLinesSwitch opens the requested example");
+});
+
+test("every non-instant example ships a bilingual saved result", () => {
+  for (const scenario of EXAMPLES.SCENARIOS.filter((item) => item.route !== "instant")) {
     const saved = EXAMPLES.savedResult(scenario.id);
     assert.ok(saved && fs.existsSync(path.join(ROOT, "public", saved)), `${scenario.id} has ${saved}`);
     if (saved.endsWith(".json")) {
@@ -177,5 +204,5 @@ test("each of the eight that needs AI or an agent ships a saved result", () => {
       assert.match(page, /lang === "zh"/, `${saved} has Chinese words`);
     }
   }
-  assert.deepEqual(EXAMPLES.first().filter((item) => item.route === "instant").map((item) => EXAMPLES.savedResult(item.id)), ["", "", ""], "the instant three need none");
+  assert.deepEqual(EXAMPLES.SCENARIOS.filter((item) => item.route === "instant").map((item) => EXAMPLES.savedResult(item.id)), ["", "", ""], "the instant three need none");
 });

@@ -10,7 +10,7 @@
 <h3 align="center">Pas un agent IA de plus. Une meilleure façon de travailler avec les vôtres.</h3>
 
 <p align="center">
-  Dessinez ce que vous voulez dire, suivez chaque tâche comme une ligne et laissez un agent relire le travail d’un autre.<br>
+  Plusieurs agents travaillent ensemble sur une même Line, avec revue en un clic, une vraie réduction des tokens, un Orchestrator économe et un Canvas IA interactif.<br>
   Fonctionne avec les agents que vous utilisez déjà. Open source, gratuit sur votre ordinateur, sans compte.
 </p>
 
@@ -39,12 +39,56 @@
 
 ---
 
+## Pourquoi PenEcho Lines
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. Plusieurs agents sur une même Line et revue en un clic</strong><br><br>
+      Laissez un agent concevoir, un autre implémenter et un troisième relire en un clic. <em>Send fixes</em> renvoie les remarques directement sur la même Line, sans copier le contexte d’une fenêtre de chat à l’autre.
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. Une vraie réduction des tokens, preuves à l’appui</strong><br><br>
+      Décide automatiquement quand repartir de zéro avec un contexte compact ou poursuivre une session chaude, en réduisant environ de moitié les tokens des tâches longues et en montrant pourquoi chaque travail a économisé des tokens.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. Un Orchestrator économe</strong><br><br>
+      Découpe les gros chantiers, confie chaque partie à l’agent le plus rentable selon les notes sur tâches réelles et le prix des modèles, et apprend de chaque exécution terminée pour garder la qualité à moindre coût.
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. Canvas IA interactif et modèles</strong><br><br>
+      Générez des designs UI, des présentations PPT de 5 diapositives, des diagrammes et des prototypes cliquables à partir de modèles intégrés, ou annotez des images sur le Canvas pour que vos agents voient vos tracés avec votre prompt et mettent à jour sur place.
+    </td>
+  </tr>
+</table>
+
+Fonctionne avec Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp et le moteur intégré de PenEcho.
+
+---
+
+## Voir en 3 minutes
+
+<p align="center">
+  <a href="https://penecho.ai/lines.html#film">
+    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="Film PenEcho Lines : plusieurs agents sur une même Line, revue en un clic, envoi des corrections, économies de tokens prouvées, l’Orchestrator économe et le Canvas IA interactif" width="100%">
+  </a>
+</p>
+<p align="center"><a href="https://penecho.ai/lines.html#film">▶ Regarder le film complet</a></p>
+
+<p align="center">
+  <img src="../assets/penecho-lines-architecture.svg" alt="Comment une tâche arrive à vos agents : directement à un agent, ou découpée par l’Orchestrator entre plusieurs agents qui partagent le même historique de projet." width="880">
+</p>
+
+---
+
 <a name="quick-start"></a>
 <a name="install"></a>
 
 ## Installer
 
-<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.0-2563eb" alt="Release v1.5.0"></a>
+<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-2563eb" alt="Release v1.5.1"></a>
 <img src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-64748b" alt="macOS, Windows, Linux">
 <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-64748b" alt="AGPL-3.0"></a>
 
@@ -56,7 +100,7 @@
 
 Choisissez un code d’accès, ouvrez un dossier de projet et ajoutez vos agents dans **Réglages → Agents**. Utilisez les abonnements d’agents que vous payez déjà, votre propre clé API ou les modèles PenEcho.
 
-Nouveau dans la 1.5.0 : Lines, revue en un clic, Orchestrator avec notes réelles, économies de tokens prouvées et partage de Canvas en direct. Voir le [journal des modifications](../../CHANGELOG.md#150).
+Nouveau dans la 1.5.1 : 20 modèles de design UI et 13 modèles PPT de 5 diapositives (4 palettes de couleurs chacun) avec vitrines interactives dans une galerie `+` repensée de Démarrage rapide, navigateur de bureau intégré par Line, Orchestrator activé par défaut et projets à plusieurs dossiers de code, page d’accueil Projets unifiée avec exemples Canvas interactifs instantanés, zone de notification Windows et recherche de mises à jour dans Réglages, arrêt par Work, Copier vers un projet et avatars d’agents dans le rail des Lines, LaTeX dans les résultats Work, détection de Windows DeepSeek Harness avec choix ACP/stream-json pour Antigravity, mode Vue et barre supérieure épurée du Canvas, et chargement accéléré des grands projets. Voir le [journal des modifications](../../CHANGELOG.md#151).
 
 ### Lancer depuis les sources
 
@@ -70,85 +114,6 @@ npm start        # PenEcho s’ouvre sur http://localhost:3888
 ```
 
 Pour lancer l’application de bureau depuis les sources, exécutez `npm run desktop:deps` une fois, puis `npm run desktop`. `npm run check` lance toutes les vérifications et tous les tests.
-
----
-
-## Voir en 3 minutes
-
-Une vraie tâche de bout en bout : un agent construit, un autre relit, les corrections repartent et vous avez le dernier mot.
-
-<p align="center">
-  <a href="https://penecho.ai/lines.html#film">
-    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="Film PenEcho Lines : entourez une capture, choisissez un agent, revue en un clic, envoyez les corrections, prêt 5 sur 5, l’Orchestrator choisit les agents selon leur historique" width="100%">
-  </a>
-</p>
-<p align="center"><a href="https://penecho.ai/lines.html#film">▶ Regarder le film complet</a></p>
-
-<p align="center">
-  <img src="../assets/penecho-lines-architecture.svg" alt="Comment une tâche arrive à vos agents : PenEcho envoie une tâche directe à un agent, ou une tâche via l’Orchestrator découpée entre plusieurs agents. Les agents travaillent dans le dossier du projet et partagent le même historique Markdown : MEMORY.md, lines et works." width="880">
-</p>
-
-Confiez une tâche directement à un agent, ou passez-la à l’Orchestrator qui la découpe et choisit un agent pour chaque partie. Tous les agents travaillent dans votre dossier et conservent le même historique en Markdown simple.
-
----
-
-## Ce que vous obtenez
-
-<table width="100%">
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Des agents qui collaborent sur une tâche</strong><br>
-      Un agent développe, un autre relit en un clic et <em>Send fixes</em> renvoie les remarques sur la même Line.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Économies de tokens prouvées</strong><br>
-      Continue ou repart à zéro selon ce qui coûte le moins, et affiche ce que chaque tâche a économisé.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Un Orchestrator qui apprend</strong><br>
-      Découpe les gros chantiers, choisit les agents d’après leurs résultats réels et note chaque rendu pour s’affiner.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Tous vos agents synchronisés</strong><br>
-      Les sessions Claude Code, Codex, Kimi, OpenCode et autres se synchronisent. Reprenez n’importe laquelle avec l’agent de votre choix.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Des centaines de tâches sur un écran</strong><br>
-      Ask, En cours, Besoin de vous, À relire, Terminé. Voyez d’un coup d’œil ce qui vous attend.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Dessinez ce que vous voulez dire</strong><br>
-      Entourez une capture, esquissez un prototype, créez diagrammes et diapositives. Les agents voient vos tracés avec vos mots.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Du Markdown simple qui vous appartient</strong><br>
-      Chaque Line est un fichier Markdown dans votre dossier, avec un seul <code>MEMORY.md</code> par projet. Lisible partout.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Partagez avec un seul lien</strong><br>
-      Partagez un projet ou un Canvas par lien. Vos collègues l’ouvrent dans leur navigateur pour relire et annoter.
-    </td>
-  </tr>
-</table>
-
-Fonctionne avec Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp et le moteur intégré de PenEcho.
-
----
-
-## Canvas AI
-
-Écrivez, esquissez ou entourez un élément, et la réponse apparaît exactement là où vous avez dessiné.
-
-<p align="center">
-  <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_full_demo.webp" alt="Équations, exercices de physique, croquis et labyrinthe résolus sur un PenEcho Canvas" width="720">
-</p>
-<p align="center"><sub><strong>Dessinez et demandez</strong> — écriture manuscrite, équations, croquis et labyrinthes.</sub></p>
 
 ---
 

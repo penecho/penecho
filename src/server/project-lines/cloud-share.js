@@ -359,13 +359,15 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
     omitted.set(file.path, { path:file.path, size:file.size, reason });
     skipped.set(project.id, omitted);
   }
-  function manifest(project, maxBytes = PLUS_BYTES, paid = maxBytes > FREE_BYTES, { withOut = false, capture = null, syncSince, syncStartedAt, knownRemote = null } = {}) {
+  async function manifest(project, maxBytes = PLUS_BYTES, paid = maxBytes > FREE_BYTES, { withOut = false, capture = null, syncSince, syncStartedAt, knownRemote = null } = {}) {
     // Cloud sees the project by layout-1 names (layout.js); what has none stays here.
     // A bounded UI listing is not a sync inventory: omitted files would be
     // mistaken for deletions. Inventory everything, then enforce Cloud's limit
     // explicitly before any round can change either side.
     lastScopes.delete(project.id);
-    const rawWalked = store.walk(project, { limit:Infinity, strict:true, holdFileStat:fileReadFailure });
+    const rawWalked = typeof store.walkAsync === "function" && !Object.hasOwn(store, "walk")
+      ? await store.walkAsync(project, { limit:Infinity, strict:true, holdFileStat:fileReadFailure })
+      : store.walk(project, { limit:Infinity, strict:true, holdFileStat:fileReadFailure });
     const walked = rawWalked.filter(shareable);
     // Only a project's Lines, its knowledge and what its current Lines show or name go to Cloud (PE-581). A scope that cannot be worked
     // out does not authorize sending unscoped files or removing existing Cloud copies of them.
@@ -381,16 +383,26 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
     const raw = listed.reduce((sum, file) => sum + (file.skipped || file.size > MAX_FILE ? 0 : file.size), 0);
     const tooBig = total => failure("TOO_LARGE", `This project is ${mb(total)}. ${paid ? `Your PenEcho Cloud storage holds ${mb(maxBytes)}; a larger plan holds more.` : `A free account keeps up to ${mb(maxBytes)} in Cloud; a paid plan keeps 1 GB or more.`}`, 413);
     if (raw > maxBytes * 2) throw tooBig(raw);
-    const files = listed.map(file => {
+    const files = [];
+    let hashOps = 0, lastYield = Date.now();
+    for (const file of listed) {
+      if (++hashOps >= 150 || Date.now() - lastYield >= 5) {
+        hashOps = 0;
+        await new Promise(resolve => setImmediate(resolve));
+        lastYield = Date.now();
+      }
       // Keep the path in the inventory: omitting it would look like a deletion.
       // Never hash or read bytes that cannot be uploaded.
       const hold = (reason, size = file.size) => {
         holdFile(project, { path:file.path, size }, reason);
         return { path:file.path, size, modified:Math.round(file.mtime), skipped:reason };
       };
-      if (file.skipped || file.size > MAX_FILE) return hold(file.skipped || "too_large");
+      if (file.skipped || file.size > MAX_FILE) { files.push(hold(file.skipped || "too_large")); continue; }
       const id = `${project.id}:${file.path}`, known = hashes.get(id);
-      if (!capture && known && known.size === file.size && known.mtime === file.mtime && (!file.gen || known.gen === file.gen)) return { path:file.path, sha256:known.sha256, size:file.size, modified:Math.round(file.mtime) };
+      if (!capture && known && known.size === file.size && known.mtime === file.mtime && (!file.gen || known.gen === file.gen)) {
+        files.push({ path:file.path, sha256:known.sha256, size:file.size, modified:Math.round(file.mtime) });
+        continue;
+      }
       let full, beforeStat = null, afterStat = null, bytes;
       try {
         full = store.resolve(project, L.fromCloud(file.path));
@@ -399,10 +411,10 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
         try { afterStat = fs.statSync(full); } catch {}
       }
       catch (error) {
-        if (fileReadFailure(error)) { hashes.delete(id); return hold("unreadable"); }
+        if (fileReadFailure(error)) { hashes.delete(id); files.push(hold("unreadable")); continue; }
         throw error;
       }
-      if (bytes.length > MAX_FILE) return hold("too_large", bytes.length);
+      if (bytes.length > MAX_FILE) { files.push(hold("too_large", bytes.length)); continue; }
       const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
       capture?.(sha256, bytes);
       const stableGen = beforeStat && afterStat
@@ -413,8 +425,8 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
       if (stableGen) hashes.set(id, { size:bytes.length, mtime:afterStat.mtimeMs, gen:stableGen, sha256 });
       else if (!file.gen) hashes.set(id, { size:bytes.length, mtime:file.mtime, gen:"", sha256 });
       else hashes.delete(id);
-      return { path:file.path, sha256, size:bytes.length, modified:Math.round(file.mtime) };
-    }).filter(Boolean);
+      files.push({ path:file.path, sha256, size:bytes.length, modified:Math.round(file.mtime) });
+    }
     const total = [...new Map(files.filter(file => !file.skipped).map(file => [file.sha256, file.size])).values()].reduce((sum, size) => sum + size, 0);
     if (total > maxBytes) throw tooBig(total);
     lastScopes.set(project.id, { inScope, files:rawWalked, at:Date.now() });
@@ -538,7 +550,7 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
     progress.set(project.id, { phase:"reading", done:0, total:0, bytes:0, totalBytes:0 });
     try {
       const win = syncWindowOf(project, access);
-      const files = manifest(project, maxBytes, isPlus(who) || maxBytes > FREE_BYTES, { capture, syncSince:win.syncSince, syncStartedAt:win.syncStartedAt });
+      const files = await manifest(project, maxBytes, isPlus(who) || maxBytes > FREE_BYTES, { capture, syncSince:win.syncSince, syncStartedAt:win.syncStartedAt });
       const { remote, published } = await send(project, access, files, read, onPublished ? 0 : undefined);
       access.check();
       if (onPublished) await onPublished(remote, published, read);
@@ -631,7 +643,7 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
     const summaryOpts = keep || state || files ? { ...(state ? { state } : {}), ...(files ? { files } : {}), ...(keep ? { keep } : {}) } : undefined;
     return (summaryOpts ? summarize?.(project, summaryOpts) : summarize?.(project)) || null;
   },
-    localFiles:(project, opts) => {
+    localFiles:async (project, opts) => {
       const win = syncWindowOf(project, opts?.access, { existingRemote:Boolean(opts?.existingRemote) });
       return manifest(project, Infinity, true, { withOut:true, syncSince:win.syncSince, syncStartedAt:win.syncStartedAt, knownRemote:opts?.knownRemote || null });
     },
@@ -901,7 +913,7 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
       try {
         if (sync && project.cloud?.sync) { await syncNow(project); continue; }
         const access = syncAccess(project, { requireEnabled:true });
-        if (signature(manifest(project, limitFor(account()))) === pushed.get(project.id)) continue;
+        if (signature(await manifest(project, limitFor(account()))) === pushed.get(project.id)) continue;
         await push(project, access);
       } catch (error) {
         noteError(project, error, passing(error) ? cutOff(error) : error.message);

@@ -4,11 +4,14 @@ const LINE_STATUS = (() => {
   const lineState = l => states[l.status] || (l.status === 'paused' ? 'error' : 'working');
   const isYours = s => ['ask', 'note', 'canvas', 'meeting'].includes(s.kind);
   const isWork = s => !isYours(s) && s.kind !== 'merge' && s.kind !== 'deliver' && s.kind !== 'orch-review';
+  const isEnd = s => s.kind === 'merge' || s.kind === 'deliver';
   // A Work that finished, or one you stopped, is what the Line finished with, so both can be reviewed. Discarded or carried-on Work has nothing left to read.
   const canReview = s => isWork(s) && typeof s.reviewed === 'boolean' && (s.state === 'done' || (s.state === 'off' && s.off === 'stopped'));
   const nextToReview = l => (l?.stations || []).find(s => canReview(s) && !s.reviewed);
   // A Line is working only while a job is: PenEcho's own run, a conversation in another app, or a Work shown at work. A stopped Work is not working.
   const lineWorking = l => Boolean(l && (l.running || l.elsewhere || (Array.isArray(l.stations) ? l.stations.some(s => isWork(s) && s.state === 'active') : lineState(l) === 'working')));
+  // A Work on an active Line is shown at work. Unlike lineWorking, a run held on a question or a permission is not one: its Work waits, so the Line waits too.
+  const workRunning = l => Boolean(l && !l.archived && !l.closed && Array.isArray(l.stations) && l.stations.some(s => isWork(s) && s.state === 'active'));
   // An Orchestrator background review job is currently running on a Work in this active Line.
   const lineReviewing = l => Boolean(l && !l.archived && !l.closed && Array.isArray(l.stations) && l.stations.some(s => (isWork(s) || s.kind === 'orch-review') && s.reviewing));
   // Needs you: the work is not done until you answer. The agent asked you something, left you prototypes or options to choose from, or stopped for you.
@@ -29,11 +32,11 @@ const LINE_STATUS = (() => {
     return state === 'error' || state === 'working' || lineNeedsYou(l)
       || stations.some(s => isWork(s) && (s.state === 'error' || s.state === 'wait'));
   };
-  // While an unreviewed Work is still under background review, the Line stays working rather than switching to To review.
-  const isReviewPending = l => ['ready', 'landed'].includes(lineState(l)) && !lineNeedsYou(l) && !isTodo(l) && Boolean(nextToReview(l)) && lineReviewing(l);
+  // An active Orchestrator review is a job on the Line, so a finished or working Line stays working while it runs, even when its Works were already marked reviewed. A stopped, needed or Todo Line still says that first.
+  const isReviewPending = l => Boolean(l && !l.archived && !l.closed && ['ready', 'landed', 'working'].includes(lineState(l)) && !lineNeedsYou(l) && !isTodo(l) && lineReviewing(l));
   // To review: finished or stopped Works not yet marked Reviewed while no job is working or reviewing. A line that needs you says that first, so you answer it before you review.
   const toReview = l => ['ready', 'landed'].includes(lineState(l)) && !l.archived && !l.closed && !lineWorking(l) && !lineReviewing(l) && Boolean(nextToReview(l)) && !lineNeedsYou(l) && !isTodo(l);
-  const lineReviewed = l => Boolean(l && !l.archived && !l.closed && ['ready', 'landed'].includes(lineState(l)) && !lineWorking(l) && !lineNeedsYou(l)
+  const lineReviewed = l => Boolean(l && !l.archived && !l.closed && ['ready', 'landed'].includes(lineState(l)) && !lineWorking(l) && !lineReviewing(l) && !lineNeedsYou(l)
     && !isTodo(l) && !nextToReview(l) && (l.stations || []).some(s => canReview(s) || s.finishedAsk));
   // Mark reviewed: always an option unless a job is working in the Line, whenever anything still needs review, Todo, or ending (stopped, waiting on you).
   const canMarkReviewed = l => {
@@ -47,10 +50,10 @@ const LINE_STATUS = (() => {
     return false;
   };
   const toLookAt = l => toReview(l) || lineNeedsYou(l) || isTodo(l);
-  // What a line says about itself. lineState is what it can do.
-  const shownState = l => (lineNeedsYou(l) ? 'wait' : isTodo(l) ? 'todo' : toReview(l) ? 'review' : isReviewPending(l) ? 'working' : lineState(l));
+  // What a line says about itself. lineState is what it can do. A Work still at work comes first: one Work waiting on you while another runs shows working, and waiting once that run ends.
+  const shownState = l => (workRunning(l) ? 'working' : lineNeedsYou(l) ? 'wait' : isTodo(l) ? 'todo' : toReview(l) ? 'review' : isReviewPending(l) ? 'working' : lineState(l));
   const filters = {
-    working:l => lineState(l) === 'working' || isReviewPending(l),
+    working:l => lineState(l) === 'working' || workRunning(l) || isReviewPending(l),
     stopped:l => lineState(l) === 'error',
     you:lineNeedsYou,
     todo:isTodo,
@@ -124,6 +127,6 @@ const LINE_STATUS = (() => {
   }
   // These Work links are served as plain text, including source normally treated as executable by browsers.
   const workSourceFile = name => /\.(?:[cm]?[jt]sx?|css|py|sh|rb|rs|go|java|kt|swift|ya?ml|toml)$/i.test(name);
-  return { lineState, isYours, isWork, canReview, nextToReview, lineWorking, lineReviewing, isReviewPending, canTodo, canMarkTodo, isTodo, toReview, lineReviewed, canMarkReviewed, lineNeedsYou, toLookAt, shownState, filters, matches, markdownLinks, linkedFilePath, workSourceFile, unwrapReplies, askOnly, askVisible };
+  return { lineState, isYours, isWork, isEnd, canReview, nextToReview, lineWorking, workRunning, lineReviewing, isReviewPending, canTodo, canMarkTodo, isTodo, toReview, lineReviewed, canMarkReviewed, lineNeedsYou, toLookAt, shownState, filters, matches, markdownLinks, linkedFilePath, workSourceFile, unwrapReplies, askOnly, askVisible };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LINE_STATUS;

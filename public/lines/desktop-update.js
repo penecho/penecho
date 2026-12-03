@@ -39,9 +39,15 @@ function desktopAboutHTML() {
   else if (s.status === 'error') { note = esc(s.error || 'The update could not be completed.'); act = '<button type="button" class="btn sm" data-act="update-details">Try again</button>'; }
   const notes = s.version && s.status !== 'up-to-date' ? '<button type="button" class="btn sm" data-act="update-details">What’s new</button>' : '';
   const changelogUrl = typeof CHANGELOG_URL === 'string' ? CHANGELOG_URL : 'https://github.com/penecho/penecho/blob/main/CHANGELOG.md';
-  return `<div class="sys-row sys-pref-row sys-update-row"><span class="sys-text"><strong>PenEcho ${esc(s.currentVersion)}</strong><small>${note}</small></span><span class="sys-acts">${notes}${act}<a class="btn sm" href="${changelogUrl}" target="_blank" rel="noopener noreferrer">Changelog</a></span></div>`;
+  const feedbackUrl = typeof FEEDBACK_URL === 'string' ? FEEDBACK_URL : 'https://github.com/penecho/penecho/issues';
+  return `<div class="sys-row sys-pref-row sys-update-row"><span class="sys-text"><strong>PenEcho ${esc(s.currentVersion)}</strong><small>${note}</small></span><span class="sys-acts">${notes}${act}<a class="btn sm" href="${changelogUrl}" target="_blank" rel="noopener noreferrer">Changelog</a><a class="btn sm" href="${feedbackUrl}" target="_blank" rel="noopener noreferrer">Send feedback</a></span></div>`;
 }
-const desktopAboutShown = () => typeof settingsUp === 'function' && settingsUp() && sysTabNow() === 'general';
+// Settings' left panel: Check for updates under App, opening the update window, which checks at once. A found update shows its version.
+function desktopUpdateNavHTML() {
+  if (!desktopUpdateApi) return '';
+  const badge = desktopUpdateFound() ? `<em class="sys-nav-ok">v${esc(desktopUpdateState.version)}</em>` : '';
+  return `<button type="button" id="sysCheckUpdates" data-act="update-details">${ic('retry', 16)}<span>Check for updates</span>${badge}</button>`;
+}
 
 // Every agent still working on this computer, across projects, so a restart is never a surprise.
 function workingBeforeRestart() {
@@ -62,7 +68,7 @@ if (desktopUpdateApi) {
     if (!state) return;
     desktopUpdateState = state;
     railUpdateRender();
-    if (desktopAboutShown()) settingsRender();
+    if (typeof settingsUp === 'function' && settingsUp()) settingsRender();
   };
   desktopUpdateApi.onStateChange(apply);
   void desktopUpdateApi.getState().then(apply, () => {});

@@ -104,7 +104,7 @@ test("one click on Collaborate saves the Canvas, gives it its own editing link a
   assert.equal(h.dialog().querySelector("input[readonly]").value, `${ORIGIN}/canvas/collaborate/collab-token`);
   assert.deepEqual(h.clipboard, [`${ORIGIN}/canvas/collaborate/collab-token`], "the link is copied");
   assert.match(h.status().textContent, /Link copied/);
-  assert.equal(h.button("Open").hidden, false);
+  assert.equal(h.button("OK").hidden, false);
   assert.equal(h.document.getElementById("collaborateCanvasBtn").dataset.collaborating, "true");
   await h.click(h.button("Copy link"));
   assert.deepEqual(h.clipboard, [`${ORIGIN}/canvas/collaborate/collab-token`, `${ORIGIN}/canvas/collaborate/collab-token`]);
@@ -138,14 +138,14 @@ test("without an account, Collaborate starts a link Canvas that Cloud keeps 7 da
   assert.equal(h.dialog().querySelector(".collaborate-storage").hidden, true);
   const expiry = h.dialog().querySelector(".collaborate-expiry");
   assert.equal(expiry.hidden, false);
-  assert.match(expiry.textContent, /Unsaved canvas storage: kept for 7 days after the last change\./);
+  assert.match(expiry.textContent, /Unsaved canvas link: kept for 1 day unless saved\./);
   assert.equal(h.document.getElementById("collaborateCanvasBtn").dataset.collaborating, "true");
   await h.click(h.button("Download PDF"));
   assert.equal(started.at(-1), "pdf");
-  const opened = [];
-  h.window.open = (url, target) => { opened.push([url, target]); return null; };
-  await h.click(h.button("Open"));
-  assert.deepEqual(opened, [[`${ORIGIN}/canvas/collaborate/link-token`, "_blank"]], "Open shows the shared page");
+  await h.click(h.button("OK"));
+  assert.equal(h.dialog(), null, "OK closes the Collaborate modal");
+  h.document.getElementById("collaborateCanvasBtn").click();
+  await settle();
   await h.click(h.button("Stop collaborating"));
   assert.equal(started.at(-1), "end");
   assert.match(h.status().textContent, /People with the link can no longer edit/);
@@ -176,13 +176,13 @@ for (const language of ["en", "zh-CN"]) {
       }
       const assertNotice = () => {
         const notice = h.dialog().querySelector(".collaborate-link-expiry");
-        assert.equal(notice.textContent, zh ? "免费用户和访客的协作链接有效期为 1 天。" : "For free users and guests, collaboration links are valid for 1 day.");
+        assert.equal(notice.textContent, zh ? "协作链接有效期为 1 天。" : "Collaboration links are valid for 1 day.");
         assert.equal(notice.closest("[hidden]"), null, "the policy needs no reveal action, regardless of membership availability");
         assert.equal(h.dialog().querySelector(".live-share-link").nextElementSibling, notice, "link validity is immediately below the link");
         assert.equal(h.dialog().querySelector("input[readonly]").getAttribute("aria-describedby"), notice.id, "screen readers receive the policy with the link");
         const storage = h.dialog().querySelector(".collaborate-expiry");
         assert.equal(notice.nextElementSibling, storage, "storage is secondary to link validity");
-        assert.match(storage.textContent, zh ? /未保存画布：自最后一次修改起保留 7 天。/ : /Unsaved canvas storage: kept for 7 days after the last change\./);
+        assert.match(storage.textContent, zh ? /未保存画布链接：有效期 1 天，保存后可长期保留。/ : /Unsaved canvas link: kept for 1 day unless saved\./);
       };
       await settle();
       await h.click(h.document.getElementById("collaborateCanvasBtn"));

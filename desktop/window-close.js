@@ -39,6 +39,8 @@ function attachWindowCloseGuard({
   isQuitting = () => false,
   resetQuitting = () => {},
   shouldForceUnload = () => false,
+  // Windows: the X hides the window to the notification area while PenEcho keeps running.
+  hideInstead = () => false,
   showDialog,
   showDialogSync,
 }) {
@@ -46,7 +48,12 @@ function attachWindowCloseGuard({
   let closingWindow = false;
   let prompting = false;
 
-  const onClose = () => {
+  const onClose = event => {
+    if (!allowUnload && !isQuitting() && !shouldForceUnload() && hideInstead()) {
+      event?.preventDefault?.();
+      window.hide();
+      return;
+    }
     closingWindow = true;
   };
 
@@ -72,6 +79,9 @@ function attachWindowCloseGuard({
     if (prompting) return;
     const fromQuit = Boolean(isQuitting());
     prompting = true;
+    // Quitting from the tray icon while the window is hidden: the question needs a window you can see.
+    if (typeof window.isMinimized === "function" && window.isMinimized()) window.restore?.();
+    if (typeof window.isVisible === "function" && !window.isVisible()) { window.show?.(); window.focus?.(); }
     Promise.resolve()
       .then(() => showDialog(closeDialogOptions(getLanguage(), { kind:"close" })))
       .then(result => {

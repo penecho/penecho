@@ -1240,4 +1240,12 @@ test("syncRecent preserves historical timestamps on stopped Antigravity imports 
   assert.equal(lDone.status, "done", "completed chat with TimerCondition:'any' timer must settle as done, not stopped");
   assert.match(lDone.result.text, /All six screens are designed and rendered/);
   assert.equal(lDone.lastActivityAt, F.labelTime(F.nowLabel(new Date(Date.parse(doneEndAt)))), "completed line keeps historical Oct 5 lastActivityAt");
+
+  const other = service.store.create({ name:"Also linked to Cloud code", docsPath:path.join(dir, "other-docs"), codePath:code });
+  assert.equal((await service.syncRecent(other)).added, 3);
+  const otherDone = service.stateOf(other).lines.find(line => line.title === lDone.title);
+  assert.equal(otherDone?.status, "done");
+  assert.equal(otherDone?.result.text, lDone.result.text);
+  assert.equal(otherDone?.lastActivityAt, lDone.lastActivityAt);
+  assert.equal((await service.syncRecent(other)).added, 0);
 });

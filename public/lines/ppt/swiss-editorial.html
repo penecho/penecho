@@ -1,0 +1,360 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="zurich-vermilion">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swiss Editorial — Kanton Spatial Systems</title>
+<style>
+:root, html[data-palette="zurich-vermilion"] {
+  --bg: #F8F8F5; --surface: #FFFFFF; --ink: #0E0E0E; --accent: #E0311E;
+  --muted: #474744; --faint: #6A6A66; --accent-text: #C92A18; --on-accent: #FFFFFF; color-scheme: light;
+}
+html[data-palette="grid-cobalt"] {
+  --bg: #F6F8FB; --surface: #FFFFFF; --ink: #0A0D14; --accent: #0047FF;
+  --muted: #434A5A; --faint: #636B7C; --accent-text: #0047FF; --on-accent: #FFFFFF; color-scheme: light;
+}
+html[data-palette="monolith-noir"] {
+  --bg: #0D0D0D; --surface: #171717; --ink: #F6F6F3; --accent: #FF4528;
+  --muted: #B7B7B2; --faint: #8D8D88; --accent-text: #FF5A40; --on-accent: #0D0D0D; color-scheme: dark;
+}
+html[data-palette="ochre-print"] {
+  --bg: #FAF8F2; --surface: #F2EEE3; --ink: #141210; --accent: #C67F00;
+  --muted: #4A453D; --faint: #6B655B; --accent-text: #8A5800; --on-accent: #141210; color-scheme: light;
+}
+html {
+  --line: color-mix(in srgb, var(--ink) 11%, transparent);
+  --line-2: color-mix(in srgb, var(--ink) 30%, transparent);
+  --back: color-mix(in srgb, var(--bg) 90%, var(--ink));
+  --sans: "Helvetica Neue", Helvetica, "Arial Nova", Arial, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { overflow: hidden; background: var(--back); color: var(--ink); font: 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; transition: background-color .3s; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* viewer */
+.stage { position: fixed; inset: 0 0 60px; }
+.stage-scale { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; margin: -360px 0 0 -640px; transform-origin: 50% 50%; overflow: hidden; box-shadow: 0 0 0 1px var(--line-2), 0 30px 80px -34px rgb(0 0 0 / .5); transition: transform .18s ease; }
+.slide { width: 1280px; height: 720px; overflow: hidden; position: relative; display: none; background: var(--bg); color: var(--ink); }
+.slide.on { display: block; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 60px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.bar button { min-width: 32px; height: 32px; font-size: 13px; font-weight: 700; color: var(--muted); display: grid; place-items: center; }
+.bar button:hover { background: var(--line); color: var(--ink); }
+.bar button[aria-current="true"] { background: var(--ink); color: var(--bg); }
+.bar button:disabled { opacity: .3; cursor: default; background: none; }
+.bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.bar i { width: 1px; height: 20px; background: var(--line-2); margin: 0 12px; }
+.bar .dot { min-width: 0; width: 20px; height: 20px; margin: 0 3px; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.bar .dot[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.embed .stage, html.thumb .stage { inset: 0; }
+html.embed .bar, html.thumb .bar { display: none; }
+html.thumb .stage-scale { box-shadow: none; transition: none; }
+
+/* grid: 12 columns of 96px from x=64 */
+.cols { position: absolute; left: 64px; top: 0; bottom: 0; width: 1153px; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: 96px 100%; }
+.rule { position: absolute; left: 64px; width: 1153px; height: 1px; background: var(--ink); }
+.rule.fat { top: 48px; height: 6px; }
+.k { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; line-height: 1.35; }
+.abs { position: absolute; }
+.num { position: absolute; left: 56px; top: 70px; font-size: 136px; font-weight: 700; letter-spacing: -.06em; line-height: .8; color: var(--accent); }
+.ttl { position: absolute; left: 360px; top: 72px; font-size: 46px; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+.note { position: absolute; left: 936px; top: 76px; width: 272px; font-size: 13px; line-height: 1.42; color: var(--muted); }
+svg text { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: .06em; fill: var(--faint); }
+.si { fill: none; stroke: var(--ink); } .sl { fill: none; stroke: var(--line-2); } .sa { fill: none; stroke: var(--accent); }
+.fi { fill: var(--ink); } .fa { fill: var(--accent); } .fs { fill: var(--surface); }
+
+/* 1 · cover */
+.s1 .big { position: absolute; left: 622px; top: 104px; font-size: 452px; font-weight: 700; letter-spacing: -.065em; line-height: .76; color: var(--accent); }
+.s1 .block { position: absolute; left: 64px; top: 128px; width: 96px; height: 96px; background: var(--ink); }
+.s1 h1 { position: absolute; left: 58px; bottom: 110px; font-size: 114px; font-weight: 700; letter-spacing: -.05em; line-height: .9; }
+.s1 .sub { position: absolute; left: 840px; top: 488px; width: 368px; }
+.s1 .sub h2 { font-size: 27px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; }
+.s1 .sub p { font-size: 14.5px; color: var(--muted); margin-top: 12px; }
+.s1 .meta { position: absolute; left: 64px; width: 1152px; display: grid; grid-template-columns: repeat(12, 96px); }
+.s1 .meta span { padding-left: 8px; white-space: nowrap; }
+.s1 .meta.t { top: 68px; } .s1 .meta.b { top: 654px; }
+.s1 .meta b { color: var(--accent-text); }
+
+/* 2 · specimen */
+.spec { position: absolute; left: 64px; top: 232px; width: 1153px; height: 440px; display: grid; grid-template-columns: repeat(3, 384px); grid-template-rows: 220px 220px; border-bottom: 1px solid var(--ink); }
+.spec > div { position: relative; border-top: 1px solid var(--ink); border-left: 1px solid var(--line-2); padding: 12px 16px; }
+.spec .k { display: flex; gap: 10px; }
+.spec .k b { color: var(--accent-text); } .spec .k i { margin-left: auto; font-style: normal; color: var(--faint); }
+.spec svg { position: absolute; left: 16px; bottom: 14px; width: 352px; height: 160px; }
+.spec .type { position: absolute; left: 16px; bottom: 14px; display: flex; align-items: baseline; gap: 20px; }
+.spec .type span { display: grid; justify-items: start; }
+.spec .type b { font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+.spec .type i { font: 700 10px var(--sans); letter-spacing: .06em; color: var(--faint); margin-top: 8px; }
+.spec .tone { position: absolute; left: 16px; right: 16px; bottom: 14px; }
+.spec .tone div { display: flex; height: 112px; border: 1px solid var(--ink); }
+.spec .tone div i:nth-child(1) { flex: 60; background: var(--surface); }
+.spec .tone div i:nth-child(2) { flex: 30; background: var(--ink); }
+.spec .tone div i:nth-child(3) { flex: 10; background: var(--accent); }
+.spec .tone p { display: flex; margin-top: 10px; color: var(--faint); }
+.spec .tone p span { min-width: 0; white-space: nowrap; }
+.spec .tone p span:nth-child(1) { flex: 60 0 0; } .spec .tone p span:nth-child(2) { flex: 30 0 0; } .spec .tone p span:nth-child(3) { flex: 10 0 0; display: flex; justify-content: flex-end; }
+
+/* 3 · thesis */
+.s3 .ttl { font-size: 58px; line-height: .98; letter-spacing: -.045em; }
+.s3 .ttl span { color: var(--accent); }
+.s3 .side { position: absolute; left: 72px; top: 286px; }
+.s3 .side i { display: block; width: 48px; height: 6px; background: var(--accent); margin-bottom: 12px; }
+.s3 .thesis { position: absolute; left: 352px; top: 286px; display: grid; grid-template-columns: repeat(3, 288px); }
+.s3 .thesis div { padding: 0 28px 0 8px; }
+.s3 .thesis .k { color: var(--accent-text); margin-bottom: 10px; }
+.s3 .thesis p { font-size: 15px; line-height: 1.5; }
+.s3 .r2 { top: 516px; height: 2px; }
+.s3 .princ { position: absolute; left: 64px; top: 518px; display: grid; grid-template-columns: repeat(4, 288px); }
+.s3 .princ li { padding: 22px 28px 0 8px; display: grid; grid-template-columns: 56px 1fr; }
+.s3 .princ b { font-size: 60px; font-weight: 700; letter-spacing: -.05em; line-height: .86; color: var(--accent); }
+.s3 .princ h3 { font-size: 20px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+.s3 .princ p { font-size: 13.5px; line-height: 1.42; color: var(--muted); margin-top: 8px; }
+
+/* 4 · allocation */
+.s4 .map { position: absolute; left: 64px; top: 232px; width: 673px; height: 441px; }
+.s4 .map text { font-size: 11px; letter-spacing: .09em; }
+.s4 .map .pc { font-size: 34px; letter-spacing: -.04em; }
+.s4 .map .xl { font-size: 124px; letter-spacing: -.06em; }
+.s4 .map .oa { fill: var(--on-accent); } .s4 .map .ob { fill: var(--bg); } .s4 .map .oi { fill: var(--ink); }
+.s4 .text { position: absolute; left: 840px; top: 226px; width: 368px; }
+.s4 .text strong { display: block; font-size: 64px; font-weight: 700; letter-spacing: -.05em; line-height: .95; }
+.s4 .text strong small { font-size: .45em; letter-spacing: -.02em; margin-left: 6px; }
+.s4 .text > .k { color: var(--faint); margin: 8px 0 20px; }
+.s4 .text li { border-top: 1px solid var(--ink); padding: 14px 0 26px; display: grid; grid-template-columns: 96px 1fr; }
+.s4 .text li .k { color: var(--accent-text); padding-top: 3px; }
+.s4 .text li p { font-size: 14.5px; line-height: 1.42; }
+
+/* 5 · matrix */
+.s5 .legend { position: absolute; left: 936px; top: 74px; display: grid; gap: 7px; }
+.s5 .legend span { display: flex; align-items: center; gap: 10px; }
+.m { width: 12px; height: 12px; border: 1.5px solid var(--ink); flex: none; display: block; }
+.m.ok { background: var(--accent); border-color: var(--accent); }
+.m.rev { background: linear-gradient(135deg, var(--ink) 50%, transparent 50%); }
+.matrix { position: absolute; left: 64px; top: 214px; width: 1153px; display: grid; grid-template-columns: 384px repeat(4, 192px); grid-template-rows: 38px repeat(4, 104px); border-bottom: 1px solid var(--ink); }
+.matrix > * { border-top: 1px solid var(--ink); padding: 12px 12px 0 8px; position: relative; }
+.matrix > .h { border-top: 0; padding-top: 11px; display: flex; gap: 10px; }
+.matrix > .h b { color: var(--accent-text); }
+.matrix .r { display: grid; grid-template-columns: 96px 1fr; padding-left: 0; }
+.matrix .r b { font-size: 44px; font-weight: 700; letter-spacing: -.05em; line-height: .9; padding-left: 8px; }
+.matrix .r h3 { font-size: 23px; font-weight: 700; letter-spacing: -.035em; line-height: 1; padding-left: 8px; }
+.matrix .r p { font-size: 13px; line-height: 1.38; color: var(--muted); margin-top: 8px; padding-left: 8px; }
+.matrix .c { border-left: 1px solid var(--line-2); padding-left: 12px; }
+.matrix .c .k { display: flex; justify-content: space-between; align-items: center; color: var(--faint); }
+.matrix .c h3 { font-size: 15.5px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin-top: 9px; }
+.matrix .c p:last-child { position: absolute; left: 12px; bottom: 11px; font-size: 11.5px; color: var(--muted); }
+.matrix .c.on { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+</style>
+</head>
+<body>
+<main class="stage"><div class="stage-scale" id="scale">
+
+<section class="slide s1 on" data-slide="1" data-slide-title="Kanton Spatial Systems">
+  <div class="cols"></div>
+  <div class="rule fat"></div>
+  <div class="meta t k"><span style="grid-column:1/7">Kanton Spatial Systems</span><span style="grid-column:7/10">Review Nº 07</span><span style="grid-column:10/13">Spring 2027</span></div>
+  <div class="block"></div>
+  <div class="big">01</div>
+  <h1>Kanton<br>Spatial<br>Systems</h1>
+  <div class="sub">
+    <h2>Architecture &amp; Identity Review</h2>
+    <p>One modular grid governing building, signage and screen — presented to the Board of Works for approval of Phase II.</p>
+  </div>
+  <div class="rule" style="top:640px"></div>
+  <div class="meta b k"><span style="grid-column:1/4">Studio Basel-Nord</span><span style="grid-column:4/9">Board of Works · Session 12</span><span style="grid-column:9/12">Atelier Morgenthal &amp; Ilves</span><span style="grid-column:12/13"><b>KSS—07</b></span></div>
+</section>
+
+<section class="slide s2" data-slide="2" data-slide-title="Modular scale">
+  <div class="cols"></div><div class="rule fat"></div>
+  <div class="num">02</div>
+  <h2 class="ttl">Modular scale</h2>
+  <p class="note">A single ratio, 1 : 1.5, sets every size in the system — from a caption to a column bay.</p>
+  <div class="spec">
+    <div><p class="k"><b>A</b>Type<i>×1.5</i></p>
+      <div class="type"><span><b style="font-size:12px">Ra</b><i>12</i></span><span><b style="font-size:18px">Ra</b><i>18</i></span><span><b style="font-size:27px">Ra</b><i>27</i></span><span><b style="font-size:40.5px">Ra</b><i>40.5</i></span><span><b style="font-size:91px">Ra</b><i>91</i></span></div>
+    </div>
+    <div><p class="k"><b>B</b>Proportion<i>1 → 3.375</i></p>
+      <svg viewBox="0 0 352 160" aria-hidden="true">
+        <rect class="fa" x=".5" y="40.5" width="100" height="100"/>
+        <g class="si"><rect x=".5" y="40.5" width="150" height="100"/><rect x=".5" y="40.5" width="225" height="100"/><rect x=".5" y="40.5" width="337.5" height="100"/></g>
+        <path class="sl" d="M.5 140.5 150.5 40.5M.5 140.5 225.5 40.5M.5 140.5 338 40.5"/>
+        <text x="100" y="156" text-anchor="end">1</text><text x="150" y="156" text-anchor="end">1.5</text><text x="225" y="156" text-anchor="end">2.25</text><text x="338" y="156" text-anchor="end">3.375</text>
+      </svg>
+    </div>
+    <div><p class="k"><b>C</b>Space<i>8 → 61 px</i></p>
+      <svg viewBox="0 0 352 160" aria-hidden="true">
+        <path class="si" d="M0 140.5H352"/>
+        <g class="fi"><rect x="0" y="132" width="8" height="8"/><rect x="40" y="128" width="12" height="12"/><rect x="88" y="122" width="18" height="18"/><rect x="204" y="100" width="40" height="40"/><rect x="291" y="79" width="61" height="61"/></g>
+        <rect class="fa" x="146" y="113" width="27" height="27"/>
+        <text x="0" y="156">8</text><text x="40" y="156">12</text><text x="88" y="156">18</text><text x="146" y="156">27</text><text x="204" y="156">40</text><text x="291" y="156">61</text>
+      </svg>
+    </div>
+    <div><p class="k"><b>D</b>Columns<i>12 · 6 · 4 · 3</i></p>
+      <svg viewBox="0 0 352 160" aria-hidden="true">
+        <g class="si">
+          <path d="M.5 14.5h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20zm30 0h20v26h-20z"/>
+          <path d="M.5 52.5h50v26h-50zm60 0h50v26h-50zm60 0h50v26h-50zm60 0h50v26h-50zm60 0h50v26h-50zm60 0h50v26h-50z"/>
+          <path d="M.5 90.5h80v26h-80zm90 0h80v26h-80zm180 0h80v26h-80z"/>
+          <path d="M.5 128.5h110v26h-110zm240 0h110v26h-110z"/>
+        </g>
+        <rect class="fa" x="180" y="90" width="81" height="27"/><rect class="fi" x="120" y="128" width="111" height="27"/>
+      </svg>
+    </div>
+    <div><p class="k"><b>E</b>Root rectangles<i>√2 · √3</i></p>
+      <svg viewBox="0 0 352 160" aria-hidden="true">
+        <rect class="fs" x=".5" y="20.5" width="120" height="120"/>
+        <g class="si"><rect x=".5" y="20.5" width="120" height="120"/><path d="M120.5 20.5H208.3V140.5H120.5"/></g>
+        <path class="sl" d="M170.2 20.5V140.5"/>
+        <path class="sa" d="M.5 140.5 120.5 20.5A169.7 169.7 0 0 1 170.2 140.5M.5 140.5 170.2 20.5A207.8 207.8 0 0 1 208.3 140.5" stroke-width="1.5"/>
+        <text x="120" y="156" text-anchor="end">1</text><text x="170" y="156" text-anchor="end">√2</text><text x="208" y="156" text-anchor="end">√3</text>
+        <text x="240" y="30">A-SERIES</text><text x="240" y="46">SHEETS,</text><text x="240" y="62">SIGN BLANKS,</text><text x="240" y="78">FAÇADE BAYS</text>
+      </svg>
+    </div>
+    <div><p class="k"><b>F</b>Tone<i>60 · 30 · 10</i></p>
+      <div class="tone"><div><i></i><i></i><i></i></div><p class="k"><span>Ground</span><span>Ink</span><span>Signal</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide s3" data-slide="3" data-slide-title="Thesis">
+  <div class="cols"></div><div class="rule fat"></div>
+  <div class="num">03</div>
+  <h2 class="ttl">Structure is the message.<br><span>Ornament is the noise.</span></h2>
+  <div class="side"><i></i><p class="k">Thesis<br>Board paper 07 / III</p></div>
+  <div class="thesis">
+    <div><p class="k">The building</p><p>Kanton Hall is planned on a 1.5 m bay. Every wall, opening and stair lands on it, so the plan can be read from the pavement before a visitor has seen a single sign.</p></div>
+    <div><p class="k">The sign</p><p>Wayfinding inherits the same bay. Panels are cut to its fractions and mounted on its lines, which turns direction-giving into a property of the architecture.</p></div>
+    <div><p class="k">The page</p><p>Print and screen divide that bay by twelve. A ticket, a kiosk and a façade then share one rhythm, and the institution is recognised without a logo in view.</p></div>
+  </div>
+  <div class="rule r2"></div>
+  <ol class="princ">
+    <li><b>1</b><div><h3>Objectivity</h3><p>Information before expression. Nothing is placed without a reason.</p></div></li>
+    <li><b>2</b><div><h3>Economy</h3><p>One typeface, two weights, one signal colour across all media.</p></div></li>
+    <li><b>3</b><div><h3>Rhythm</h3><p>Repetition of a single interval makes the unfamiliar predictable.</p></div></li>
+    <li><b>4</b><div><h3>Legibility</h3><p>Readable at 30 m, at arm’s length and at 320 px wide.</p></div></li>
+  </ol>
+</section>
+
+<section class="slide s4" data-slide="4" data-slide-title="Programme allocation">
+  <div class="cols"></div><div class="rule fat"></div>
+  <div class="num">04</div>
+  <h2 class="ttl">Programme allocation</h2>
+  <p class="note">Share of gross floor area by use, drawn to scale on the seven-column field.</p>
+  <svg class="map" viewBox="0 0 673 441" aria-hidden="true">
+    <defs><pattern id="sHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V8" stroke="var(--ink)" stroke-width="1.5"/></pattern></defs>
+    <rect class="fa" x=".5" y=".5" width="288" height="440"/>
+    <rect class="fi" x="288.5" y=".5" width="384" height="220"/>
+    <rect class="fs" x="288.5" y="220.5" width="192" height="220"/><rect x="288.5" y="220.5" width="192" height="220" fill="url(#sHatch)" opacity=".35"/>
+    <rect class="fs" x="480.5" y="220.5" width="96" height="220"/>
+    <g class="si"><rect x=".5" y=".5" width="672" height="440"/><path d="M288.5 220.5H672.5M480.5 220.5V440.5M576.5 220.5V440.5"/></g>
+    <text class="oa" x="16" y="30">PUBLIC HALL</text><text class="oa" x="16" y="46">5,314 M²</text>
+    <text class="xl oa" x="8" y="424">43</text>
+    <text class="ob" x="304" y="30">STUDIOS</text><text class="ob" x="304" y="46">3,543 M²</text><text class="pc ob" x="302" y="204" style="font-size:72px">29</text>
+    <rect class="fs" x="296" y="228" width="88" height="42"/><text class="oi" x="304" y="246">ARCHIVE</text><text class="oi" x="304" y="262">1,771 M²</text>
+    <rect class="fs" x="296" y="392" width="56" height="42"/><text class="pc oi" x="302" y="424">14</text>
+    <text class="oi" x="490" y="246">ROUTES</text><text class="oi" x="490" y="262">886 M²</text><text class="pc oi" x="488" y="424">7</text>
+    <text class="oi" x="586" y="246">PLANT</text><text class="oi" x="586" y="262">886 M²</text><text class="pc oi" x="584" y="424">7</text>
+  </svg>
+  <div class="text">
+    <strong>12,400<small>m²</small></strong>
+    <p class="k">Gross floor area · Phase II · figures in %</p>
+    <ul>
+      <li><p class="k">Public<br>first</p><p>The hall takes three of seven columns at full height. It is the one room every visitor crosses.</p></li>
+      <li><p class="k">Work<br>above</p><p>Studios stack over the archive, sharing its 1.5 m bay and a single service spine.</p></li>
+      <li><p class="k">Lean<br>core</p><p>Routes and plant are held to 14% together, six points under the cantonal benchmark.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide s5" data-slide="5" data-slide-title="Deliverable index">
+  <div class="cols"></div><div class="rule fat"></div>
+  <div class="num">05</div>
+  <h2 class="ttl">Deliverable index</h2>
+  <div class="legend k"><span><i class="m ok"></i>Approved</span><span><i class="m rev"></i>In review</span><span><i class="m"></i>Scheduled</span></div>
+  <div class="matrix">
+    <div class="h k"></div><div class="h k c"><b>A</b>Define</div><div class="h k c"><b>B</b>Design</div><div class="h k c"><b>C</b>Document</div><div class="h k c"><b>D</b>Deliver</div>
+
+    <div class="r"><b>1</b><div><h3>Identity</h3><p>Name, mark, typeface and the rules that bind them.</p></div></div>
+    <div class="c"><p class="k">1A<i class="m ok"></i></p><h3>Naming audit</h3><p>Signed off 02.27</p></div>
+    <div class="c"><p class="k">1B<i class="m ok"></i></p><h3>Mark &amp; wordmark</h3><p>Signed off 03.27</p></div>
+    <div class="c on"><p class="k">1C<i class="m rev"></i></p><h3>Identity manual</h3><p>Board, Session 12</p></div>
+    <div class="c"><p class="k">1D<i class="m"></i></p><h3>Asset library</h3><p>Due 06.27</p></div>
+
+    <div class="r"><b>2</b><div><h3>Wayfinding</h3><p>Routes, sign family and placement on the bay.</p></div></div>
+    <div class="c"><p class="k">2A<i class="m ok"></i></p><h3>Route survey</h3><p>Signed off 02.27</p></div>
+    <div class="c on"><p class="k">2B<i class="m rev"></i></p><h3>Sign family</h3><p>Board, Session 12</p></div>
+    <div class="c"><p class="k">2C<i class="m"></i></p><h3>Placement plans</h3><p>Due 07.27</p></div>
+    <div class="c"><p class="k">2D<i class="m"></i></p><h3>Fabrication set</h3><p>Due 10.27</p></div>
+
+    <div class="r"><b>3</b><div><h3>Architecture</h3><p>Site grid, façade module and construction detail.</p></div></div>
+    <div class="c"><p class="k">3A<i class="m ok"></i></p><h3>Site grid study</h3><p>Signed off 01.27</p></div>
+    <div class="c"><p class="k">3B<i class="m ok"></i></p><h3>Façade module</h3><p>Signed off 03.27</p></div>
+    <div class="c on"><p class="k">3C<i class="m rev"></i></p><h3>Detail drawings</h3><p>Board, Session 12</p></div>
+    <div class="c"><p class="k">3D<i class="m"></i></p><h3>Mock-up bay</h3><p>Due 09.27</p></div>
+
+    <div class="r"><b>4</b><div><h3>Digital</h3><p>Content model, screen templates and kiosks.</p></div></div>
+    <div class="c"><p class="k">4A<i class="m ok"></i></p><h3>Content model</h3><p>Signed off 03.27</p></div>
+    <div class="c on"><p class="k">4B<i class="m rev"></i></p><h3>Screen templates</h3><p>Board, Session 12</p></div>
+    <div class="c"><p class="k">4C<i class="m"></i></p><h3>Component spec</h3><p>Due 08.27</p></div>
+    <div class="c"><p class="k">4D<i class="m"></i></p><h3>Kiosk rollout</h3><p>Due 11.27</p></div>
+  </div>
+</section>
+
+</div></main>
+<nav class="bar" id="bar" aria-label="Deck controls"></nav>
+<script>
+(() => {
+  const root = document.documentElement, q = new URLSearchParams(location.search);
+  const PALS = [["zurich-vermilion", "#F8F8F5", "#E0311E"], ["grid-cobalt", "#F6F8FB", "#0047FF"], ["monolith-noir", "#0D0D0D", "#FF4528"], ["ochre-print", "#FAF8F2", "#C67F00"]];
+  const slides = [...document.querySelectorAll(".slide")], total = slides.length;
+  const scale = document.getElementById("scale"), bar = document.getElementById("bar");
+  const embed = q.get("embed") === "1", thumb = q.get("thumb") === "1";
+  root.classList.toggle("embed", embed && !thumb); root.classList.toggle("thumb", thumb);
+  let cur = 1;
+  const arrow = (d, label, path) => `<button data-step="${d}" aria-label="${label}"><svg viewBox="0 0 16 16"><path d="${path}"/></svg></button>`;
+  bar.innerHTML = arrow(-1, "Previous slide", "M10 3 5 8l5 5")
+    + slides.map((s, i) => `<button data-go="${i + 1}" aria-label="Slide ${i + 1}: ${s.dataset.slideTitle}">${i + 1}</button>`).join("")
+    + arrow(1, "Next slide", "m6 3 5 5-5 5") + "<i></i>"
+    + PALS.map(p => `<button class="dot" data-pal="${p[0]}" aria-label="${p[0]}" title="${p[0]}" style="--a:${p[1]};--b:${p[2]}"></button>`).join("");
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle("on", i + 1 === cur));
+    const pal = root.dataset.palette;
+    bar.querySelectorAll("[data-go]").forEach(b => b.setAttribute("aria-current", +b.dataset.go === cur));
+    bar.querySelectorAll("[data-pal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pal === pal));
+    bar.querySelector('[data-step="-1"]').disabled = cur === 1;
+    bar.querySelector('[data-step="1"]').disabled = cur === total;
+    try { window.parent?.postMessage({ type: "penecho-slide-state", slide: cur, total, title: slides[cur - 1].dataset.slideTitle, palette: pal }, "*"); } catch {}
+  }
+  function go(n) { n = Math.round(Number(n)); if (!Number.isFinite(n)) return; cur = Math.max(1, Math.min(total, n)); render(); }
+  function setPalette(p) { if (PALS.some(x => x[0] === p)) { root.dataset.palette = p; render(); } }
+  function fit() {
+    const pad = thumb ? 0 : embed ? 16 : 28, chrome = embed || thumb ? 0 : 60;
+    const s = Math.min((innerWidth - pad * 2) / 1280, (innerHeight - chrome - pad * 2) / 720);
+    scale.style.transform = `scale(${Math.max(.05, s)})`;
+  }
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.go) go(b.dataset.go); else if (b.dataset.step) go(cur + +b.dataset.step); else if (b.dataset.pal) setPalette(b.dataset.pal);
+  });
+  addEventListener("keydown", e => {
+    if (thumb || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowRight") go(cur + 1); else if (e.key === "ArrowLeft") go(cur - 1);
+  });
+  addEventListener("message", e => {
+    const m = e?.data; if (!m || typeof m !== "object") return;
+    if ((m.type === "penecho-slide-palette" || m.type === "penecho-ui-palette") && typeof m.palette === "string") setPalette(m.palette);
+    else if (m.type === "penecho-slide-go") go(m.slide);
+    else if (m.type === "penecho-slide-step") go(cur + (Number(m.delta) || 0));
+  });
+  addEventListener("resize", fit);
+  const p = q.get("palette"); if (p && PALS.some(x => x[0] === p)) root.dataset.palette = p;
+  const n = Math.round(Number(q.get("slide"))); if (n >= 1 && n <= total) cur = n;
+  fit(); render();
+})();
+</script>
+</body>
+</html>

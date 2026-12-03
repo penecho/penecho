@@ -1,0 +1,697 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="obsidian-phosphor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aporia Research — Index</title>
+<style>
+:root, html[data-palette="obsidian-phosphor"] {
+  --bg: #0B0D0C; --surface: #131715; --ink: #E9EFEA; --accent: #6EE7B7;
+  --muted: #9AA8A0; --faint: #7C8A83; --on-accent: #0B0D0C; color-scheme: dark;
+}
+html[data-palette="parchment-crimson"] {
+  --bg: #F4EFE6; --surface: #EAE2D3; --ink: #1A1715; --accent: #A62626;
+  --muted: #554C43; --faint: #6B6156; --on-accent: #FFF8EE; color-scheme: light;
+}
+html[data-palette="terminal-amber"] {
+  --bg: #0D0B08; --surface: #18140E; --ink: #F5ECDC; --accent: #F59E0B;
+  --muted: #B5A78F; --faint: #8F826D; --on-accent: #0D0B08; color-scheme: dark;
+}
+html[data-palette="cobalt-archive"] {
+  --bg: #090D16; --surface: #111827; --ink: #E6EEF8; --accent: #60A5FA;
+  --muted: #9FB0C8; --faint: #7B8EA8; --on-accent: #090D16; color-scheme: dark;
+}
+html {
+  --line: color-mix(in srgb, var(--ink) 13%, transparent);
+  --line-2: color-mix(in srgb, var(--ink) 26%, transparent);
+  --grid: color-mix(in srgb, var(--ink) 4%, transparent);
+  --wash: color-mix(in srgb, var(--accent) 10%, transparent);
+  --wash-2: color-mix(in srgb, var(--accent) 22%, transparent);
+  --raise: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  --sw0a: #0B0D0C; --sw0b: #6EE7B7; --sw1a: #F4EFE6; --sw1b: #A62626;
+  --sw2a: #0D0B08; --sw2b: #F59E0B; --sw3a: #090D16; --sw3b: #60A5FA;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  scroll-behavior: smooth; scroll-padding-top: 84px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--serif);
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px);
+  background-size: 96px 100%; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  transition: background-color .35s, color .35s;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+::selection { background: var(--wash-2); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+.mono { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.mono b { color: var(--accent); font-weight: 500; }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 17px; letter-spacing: .01em; }
+.brand svg { width: 26px; height: 26px; }
+.brand em { font-style: normal; color: var(--muted); }
+.nav { display: flex; gap: 4px; margin-left: 12px; }
+.nav button { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; padding: 8px 12px; color: var(--muted); border-bottom: 1px solid transparent; }
+.nav button:hover { color: var(--ink); }
+.nav button[aria-current="page"] { color: var(--accent); border-color: var(--accent); }
+.nav button span { color: var(--faint); margin-right: 6px; }
+.top .clock { margin-left: auto; white-space: nowrap; }
+.pal { display: flex; gap: 6px; }
+.pal button { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.pal button[aria-pressed="true"] { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 56px; align-items: center; padding: 76px 0 56px; }
+.hero h1 { font-size: clamp(38px, 4.8vw, 62px); line-height: 1.06; font-weight: 400; letter-spacing: -.015em; margin: 22px 0 24px; text-wrap: balance; }
+.hero h1 i { color: var(--accent); }
+.hero p { max-width: 54ch; color: var(--muted); font-size: 17px; margin: 0 0 32px; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; padding: 12px 18px; border: 1px solid var(--line-2); transition: background .2s, border-color .2s, color .2s; }
+a.btn { color: inherit; text-decoration: none; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.solid { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.solid:hover { background: transparent; color: var(--accent); }
+.sigil { width: 100%; aspect-ratio: 1; overflow: hidden; }
+.sigil svg { width: 100%; height: 100%; display: block; }
+.sigil .s { fill: none; stroke: var(--ink); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.sigil .f { stroke: var(--line-2); }
+.sigil .a { stroke: var(--accent); }
+.sigil .dot { fill: var(--accent); }
+.sigil text { font: 8px var(--mono); fill: var(--faint); letter-spacing: .1em; }
+.spin { transform-origin: 200px 200px; animation: spin 90s linear infinite; }
+.spin.rev { animation-duration: 140s; animation-direction: reverse; }
+.pulse { animation: pulse 3.2s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .spin, .pulse { animation: none; } }
+.tele { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-width: 1px 0; }
+.tele div { padding: 18px 20px 16px; border-left: 1px solid var(--line); }
+.tele div:first-child { border-left: 0; padding-left: 0; }
+.tele strong { display: block; font: 400 28px/1.2 var(--serif); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tele strong small { font: 12px var(--mono); color: var(--muted); margin-left: 6px; }
+
+/* sections */
+section.blk { padding: 72px 0 0; }
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line-2); }
+.sec-h h2 { font-size: 28px; font-weight: 400; margin: 0; letter-spacing: -.01em; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 36px; padding: 18px 0; }
+.fgroup { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.fgroup > span { margin-right: 8px; }
+.chip { font-family: var(--mono); font-size: 12px; padding: 6px 12px; border: 1px solid var(--line); color: var(--muted); transition: all .15s; }
+.chip:hover { border-color: var(--line-2); color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--wash); border-color: var(--accent); color: var(--accent); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+th button:hover, th[aria-sort] button { color: var(--accent); }
+td { padding: 15px 14px 15px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+tbody tr { transition: background .15s; }
+tbody tr:hover { background: var(--wash); }
+td.id, td.num, td.dt { font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+td.name { font-size: 18px; white-space: nowrap; }
+td.num b { color: var(--ink); font-weight: 500; }
+.tag { font: 11px var(--mono); letter-spacing: .06em; padding: 3px 8px; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }
+.tag.on { border-color: var(--accent); color: var(--accent); }
+.empty td { text-align: center; color: var(--muted); padding: 44px 0; font-style: italic; }
+.empty button { color: var(--accent); font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
+
+/* benchmark */
+.bench { display: grid; grid-template-columns: 300px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.tasks { border-right: 1px solid var(--line); }
+.task { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 8px; width: 100%; text-align: left; padding: 16px 18px 16px 0; border-bottom: 1px solid var(--line); border-left: 2px solid transparent; transition: all .15s; }
+.task:last-child { border-bottom: 0; }
+.task .n { font: 11px var(--mono); color: var(--faint); padding: 5px 0 0 10px; }
+.task .t { font-size: 18px; }
+.task .d { grid-column: 2 / 4; font: 11.5px var(--mono); color: var(--faint); }
+.task .k { font: 11px var(--mono); color: var(--faint); align-self: center; }
+.task:hover { background: var(--wash); }
+.task[aria-selected="true"] { border-left-color: var(--accent); background: var(--wash); }
+.task[aria-selected="true"] .t { color: var(--accent); }
+.chart { padding: 24px 0 26px 36px; --lab: 148px; --val: 64px; min-width: 0; }
+.chart-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 26px; }
+.chart-h h3 { font-size: 22px; font-weight: 400; margin: 0 0 4px; }
+.chart-h p { margin: 0; color: var(--muted); max-width: 46ch; }
+.delta { text-align: right; white-space: nowrap; }
+.delta strong { display: block; font: 400 34px/1 var(--serif); color: var(--accent); font-variant-numeric: tabular-nums; }
+.plot { position: relative; padding: 4px 0 30px; }
+.axis { position: absolute; inset: 0 var(--val) 0 var(--lab); pointer-events: none; }
+.axis i { position: absolute; top: 0; bottom: 22px; width: 1px; background: var(--line); }
+.axis span { position: absolute; bottom: 0; transform: translateX(-50%); font: 10.5px var(--mono); color: var(--faint); }
+.axis .ref { background: none; border-left: 1px dashed var(--muted); transition: left .5s cubic-bezier(.2, .8, .2, 1); }
+.axis .ref em { position: absolute; top: -20px; left: 0; transform: translateX(-50%); font: normal 10.5px var(--mono); color: var(--muted); white-space: nowrap; }
+.bar { display: grid; grid-template-columns: var(--lab) 1fr var(--val); align-items: center; height: 46px; position: relative; }
+.bar .m { font-size: 16px; }
+.bar .m small { display: block; font: 10.5px var(--mono); color: var(--faint); }
+.bar .tr { height: 14px; }
+.bar .tr i { display: block; height: 100%; background: var(--line-2); transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+.bar .v { text-align: right; font: 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar.lead .tr i { background: var(--accent); }
+.bar.lead .m, .bar.lead .v { color: var(--accent); }
+.chart-f { margin-top: 22px; }
+
+/* dispatches */
+.disp { display: grid; grid-template-columns: 90px 110px minmax(0, 1fr) auto; gap: 24px; align-items: baseline; padding: 22px 0; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+.disp h3 { font-size: 21px; font-weight: 400; margin: 0 0 4px; }
+.disp p { margin: 0; color: var(--muted); max-width: 70ch; }
+button.disp:hover h3 { color: var(--accent); }
+button.disp:hover { background: var(--wash); }
+.disp .go { font: 12px var(--mono); color: var(--accent); white-space: nowrap; }
+footer { margin-top: 96px; border-top: 1px solid var(--line); padding: 26px 0 40px; }
+footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+
+/* paper */
+.paper { display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 72px; padding-top: 56px; }
+.toc { position: sticky; top: 92px; align-self: start; }
+.toc ol { list-style: none; margin: 14px 0 26px; padding: 0; border-left: 1px solid var(--line); }
+.toc a { display: flex; gap: 10px; padding: 7px 0 7px 14px; margin-left: -1px; border-left: 1px solid transparent; color: var(--muted); text-decoration: none; font-size: 14.5px; line-height: 1.35; }
+.toc a span { font: 11px/1.7 var(--mono); color: var(--faint); }
+.toc a:hover { color: var(--ink); }
+.toc a.on { color: var(--accent); border-color: var(--accent); }
+.toc .btn { width: 100%; text-align: left; }
+article { position: relative; min-width: 0; }
+article h1 { font-size: clamp(32px, 3.6vw, 44px); line-height: 1.12; font-weight: 400; letter-spacing: -.012em; margin: 18px 0 22px; text-wrap: balance; }
+.authors { color: var(--muted); font-size: 16px; margin: 0 0 6px; }
+.authors sup { font: 10px var(--mono); color: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 36px; }
+.panel { border: 1px solid var(--line-2); background: var(--surface); }
+.tabs { display: flex; border-bottom: 1px solid var(--line-2); }
+.tabs button { font: 12px var(--mono); letter-spacing: .06em; padding: 13px 20px; color: var(--muted); border-right: 1px solid var(--line); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); background: var(--wash); }
+.tabpane { padding: 26px 28px 28px; }
+.tabpane > p { margin: 0; font-size: 16.5px; line-height: 1.7; }
+.eq { font-size: 21px; text-align: center; padding: 14px 0 22px; white-space: nowrap; overflow-x: auto; }
+.eq i { font-style: italic; }
+.eq sub, .eq sup { font-size: .62em; }
+.eq .hl { color: var(--accent); }
+.eq .no { float: right; font: 12px var(--mono); color: var(--faint); padding-top: 8px; }
+.lam { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+.lam output { font: 14px var(--mono); color: var(--accent); min-width: 44px; text-align: right; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 1px; background: var(--line-2); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -6px; background: var(--accent); transform: rotate(45deg); }
+input[type=range]::-moz-range-track { height: 1px; background: var(--line-2); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 0; background: var(--accent); }
+.reads { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+.reads div { padding: 14px 16px 0; border-left: 1px solid var(--line); }
+.reads div:first-child { border: 0; padding-left: 0; }
+.reads strong { display: block; font: 400 26px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); margin-bottom: 18px; }
+.seg button { font: 11.5px var(--mono); padding: 7px 12px; color: var(--muted); border-left: 1px solid var(--line-2); }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.abl { display: grid; grid-template-columns: minmax(0, 220px) 1fr 56px; gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.abl .tr i { display: block; height: 10px; background: var(--line-2); transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+.abl.full .tr i { background: var(--accent); }
+.abl.full span:first-child { color: var(--accent); }
+.abl .v { font: 12.5px var(--mono); text-align: right; color: var(--muted); }
+.abl-note { margin-top: 14px; }
+article h2 { font-size: 26px; font-weight: 400; margin: 60px 0 14px; display: flex; gap: 14px; align-items: baseline; }
+article h2 span { font: 12px var(--mono); color: var(--accent); }
+article section > p { font-size: 17px; line-height: 1.72; margin: 0 0 18px; hanging-punctuation: first; }
+.cite { font: 11.5px var(--mono); color: var(--accent); padding: 0 3px; vertical-align: 1px; border-bottom: 1px dotted var(--accent); }
+.cite:hover, .cite[aria-expanded="true"] { background: var(--wash-2); }
+.pop { position: absolute; z-index: 10; width: 340px; max-width: calc(100% - 8px); background: var(--raise); border: 1px solid var(--accent); padding: 16px 18px; box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--bg) 70%, transparent); font-size: 14.5px; line-height: 1.5; }
+.pop strong { display: block; font-weight: 400; font-size: 16px; margin: 6px 0 4px; }
+.pop p { margin: 0 0 12px; color: var(--muted); }
+.pop button { font: 11.5px var(--mono); color: var(--accent); }
+figure { margin: 30px 0; border: 1px solid var(--line); padding: 22px 22px 16px; background: var(--surface); }
+figure svg { width: 100%; height: auto; display: block; }
+figure text { font: 10px var(--mono); fill: var(--faint); }
+figure .gl { stroke: var(--line); }
+figure .l1 { fill: none; stroke: var(--accent); stroke-width: 1.8; }
+figure .l2 { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+figure .l3 { fill: none; stroke: var(--faint); stroke-width: 1; stroke-dasharray: 3 4; }
+figure .t1 { fill: var(--accent); } figure .t2 { fill: var(--muted); }
+figure .p1 { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+figcaption { margin-top: 12px; font-size: 14px; color: var(--muted); }
+figcaption b { font: 500 11px var(--mono); color: var(--ink); margin-right: 8px; letter-spacing: .06em; }
+.refs { list-style: none; margin: 0; padding: 0; counter-reset: r; }
+.refs li { counter-increment: r; display: grid; grid-template-columns: 40px 1fr; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); transition: background .6s; }
+.refs li::before { content: "[" counter(r) "]"; font: 12px/1.9 var(--mono); color: var(--accent); }
+.refs li.flash { background: var(--wash-2); }
+.refs em { color: var(--ink); }
+.bib { margin-top: 30px; }
+.bib-h { display: flex; justify-content: space-between; align-items: center; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--line-2); }
+.bib-h .btn { padding: 7px 12px; }
+pre { margin: 0; padding: 18px; font: 12.5px/1.65 var(--mono); color: var(--muted); overflow-x: auto; }
+pre b { color: var(--accent); font-weight: 400; }
+
+@media (max-width: 940px) {
+  .wrap { padding: 0 28px; }
+  .top .clock { display: none; }
+  .pal { margin-left: auto; }
+  .hero { grid-template-columns: minmax(0, 1fr) 250px; gap: 32px; padding-top: 52px; }
+  .tele div { padding: 14px 12px; }
+  .tele strong { font-size: 23px; }
+  .c-ctx, .c-st { display: none; }
+  .bench { grid-template-columns: 1fr; }
+  .tasks { border-right: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+  .task { border-left: 0; border-bottom: 2px solid transparent; padding: 14px 10px; grid-template-columns: 1fr; }
+  .task .n, .task .k { display: none; }
+  .task .d { grid-column: 1; }
+  .task[aria-selected="true"] { border-bottom-color: var(--accent); }
+  .chart { padding-left: 0; }
+  .disp { grid-template-columns: 80px minmax(0, 1fr) auto; }
+  .disp .ty { display: none; }
+  .paper { grid-template-columns: 1fr; gap: 0; padding-top: 0; }
+  .toc { top: 60px; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 0; margin: 0 0 36px; }
+  .toc > .mono, .toc .btn { display: none; }
+  .toc ol { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; border: 0; }
+  .toc a { padding: 4px 0; border-left: 0; border-bottom: 1px solid transparent; font-size: 13.5px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand" aria-label="Aporia Research">
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><path d="M19.5 3.7A11.6 11.6 0 1 0 24 9" /><path d="M7 19 13 6l6 13" stroke="var(--accent)" /><circle cx="22" cy="5.6" r="1.2" fill="var(--accent)" stroke="none" /></svg>
+      <span>Aporia <em>Research</em></span>
+    </div>
+    <nav class="nav" aria-label="Primary">
+      <button data-go="index" aria-current="page"><span>01</span>Index</button>
+      <button data-go="paper"><span>02</span>Paper</button>
+    </nav>
+    <span class="mono clock">UTC <b id="clock">00:00:00</b> · cluster nominal</span>
+    <div class="pal" role="group" aria-label="Palette">
+      <button data-pal="obsidian-phosphor" style="--a:var(--sw0a);--b:var(--sw0b)" aria-label="Obsidian phosphor" title="Obsidian phosphor"></button>
+      <button data-pal="parchment-crimson" style="--a:var(--sw1a);--b:var(--sw1b)" aria-label="Parchment crimson" title="Parchment crimson"></button>
+      <button data-pal="terminal-amber" style="--a:var(--sw2a);--b:var(--sw2b)" aria-label="Terminal amber" title="Terminal amber"></button>
+      <button data-pal="cobalt-archive" style="--a:var(--sw3a);--b:var(--sw3b)" aria-label="Cobalt archive" title="Cobalt archive"></button>
+    </div>
+  </div>
+</header>
+
+<main data-view="index">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <span class="mono">AR—00 · Statement of inquiry</span>
+        <h1>We study what a model knows before it <i>knows that it knows.</i></h1>
+        <p>Aporia is an independent laboratory for frontier machine intelligence. We build large models, take them apart, and publish what we find — weights, evaluations and failures included.</p>
+        <div class="cta">
+          <button class="btn solid" data-go="paper">Read TR-2026-014 →</button>
+          <a class="btn" href="#releases">Model releases</a>
+        </div>
+      </div>
+      <div class="sigil" aria-hidden="true">
+        <svg viewBox="0 0 400 400">
+          <circle class="s f" cx="200" cy="200" r="196" />
+          <g class="spin rev"><circle class="s" cx="200" cy="200" r="186" stroke-dasharray="1 7.1" stroke-width="6" /></g>
+          <circle class="s" cx="200" cy="200" r="172" />
+          <g class="spin">
+            <polygon class="s f" points="200,50 317.3,106.5 346.2,233.4 265.1,335.1 134.9,335.1 53.8,233.4 82.7,106.5" />
+            <polygon class="s" points="200,50 265.1,335.1 82.7,106.5 346.2,233.4 53.8,233.4 317.3,106.5 134.9,335.1" />
+            <circle class="dot" cx="200" cy="50" r="3.5" />
+          </g>
+          <g class="spin rev">
+            <ellipse class="s f" cx="200" cy="200" rx="150" ry="58" />
+            <ellipse class="s f" cx="200" cy="200" rx="150" ry="58" transform="rotate(60 200 200)" />
+            <ellipse class="s f" cx="200" cy="200" rx="150" ry="58" transform="rotate(120 200 200)" />
+          </g>
+          <circle class="s" cx="200" cy="200" r="66" />
+          <path class="s a" d="M134 200q66-62 132 0q-66 62-132 0z" />
+          <circle class="s a" cx="200" cy="200" r="21" />
+          <circle class="dot pulse" cx="200" cy="200" r="5" />
+          <path class="s f" d="M200 4v28M200 368v28M4 200h28M368 200h28" />
+          <text x="2" y="10">N 00.0</text><text x="398" y="10" text-anchor="end">Φ 1.618</text><text x="398" y="396" text-anchor="end">S 180.0</text><text x="2" y="396">λ 0.40</text>
+        </svg>
+      </div>
+    </div>
+    <div class="tele">
+      <div><span class="mono">Technical reports</span><strong>142</strong></div>
+      <div><span class="mono">Open-weight models</span><strong>5</strong></div>
+      <div><span class="mono">Evaluation suites</span><strong>31</strong></div>
+      <div><span class="mono">Eval runs · 24 h</span><strong id="runs">18,402</strong></div>
+    </div>
+
+    <section class="blk" id="releases">
+      <div class="sec-h"><h2>Frontier model releases</h2><span class="mono" id="count"></span></div>
+      <div class="filters">
+        <div class="fgroup" id="f-mod"><span class="mono">Modality</span></div>
+        <div class="fgroup" id="f-cls"><span class="mono">Parameters</span></div>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Ref.</th><th>Model</th><th>Modality</th>
+          <th><button data-sort="params">Params ↕</button></th>
+          <th class="c-ctx">Context</th>
+          <th><button data-sort="date">Released ↕</button></th>
+          <th>Access</th><th class="c-st">Status</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+
+    <section class="blk" id="benchmarks">
+      <div class="sec-h"><h2>Benchmark comparison</h2><span class="mono">Held-out · 3 seeds · run 2026-11-21</span></div>
+      <div class="bench">
+        <div class="tasks" id="tasks" role="tablist" aria-label="Tasks"></div>
+        <div class="chart" role="tabpanel">
+          <div class="chart-h">
+            <div><h3 id="b-title"></h3><p id="b-desc"></p></div>
+            <div class="delta"><strong id="b-delta"></strong><span class="mono">pts over Noema-2</span></div>
+          </div>
+          <div class="plot">
+            <div class="axis" id="axis"></div>
+            <div id="bars"></div>
+          </div>
+          <div class="mono chart-f" id="b-foot"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="blk">
+      <div class="sec-h"><h2>Dispatches</h2><span class="mono">From the lab notebook</span></div>
+      <button class="disp" data-go="paper">
+        <span class="mono">2026-11-24</span><span class="mono ty"><b>Technical report</b></span>
+        <span><h3>Elenchic probing: eliciting latent knowledge through structured self-contradiction</h3><p>A model that contradicts itself is telling you where its beliefs live. We turn that into a probe.</p></span>
+        <span class="go">Read →</span>
+      </button>
+      <div class="disp">
+        <span class="mono">2026-11-18</span><span class="mono ty">Release note</span>
+        <span><h3>Noema-3: 340 B parameters, one million tokens of context</h3><p>Weights for the Lite variant follow in January, after the red-team window closes.</p></span>
+        <span class="mono">6 min</span>
+      </div>
+      <div class="disp">
+        <span class="mono">2026-10-02</span><span class="mono ty">Negative result</span>
+        <span><h3>Sparse dictionaries do not survive a change of tokenizer</h3><p>Fourteen thousand features, re-learned from scratch. Eleven percent came back.</p></span>
+        <span class="mono">11 min</span>
+      </div>
+      <div class="disp">
+        <span class="mono">2026-09-12</span><span class="mono ty">Dataset</span>
+        <span><h3>Tessera-Agent: 320 tasks that take forty tool calls to finish</h3><p>Every task has a human trace, a time budget and a single verifiable end state.</p></span>
+        <span class="mono">4 min</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main data-view="paper" hidden>
+  <div class="wrap paper">
+    <aside class="toc">
+      <span class="mono">Contents</span>
+      <ol id="toc">
+        <li><a href="#s0"><span>0</span>Summary</a></li>
+        <li><a href="#s1"><span>1</span>Introduction</a></li>
+        <li><a href="#s2"><span>2</span>Method</a></li>
+        <li><a href="#s3"><span>3</span>Evaluation</a></li>
+        <li><a href="#s4"><span>4</span>Results</a></li>
+        <li><a href="#s5"><span>5</span>Limitations</a></li>
+        <li><a href="#s6"><span>R</span>References</a></li>
+      </ol>
+      <button class="btn" data-copy>Copy BibTeX</button>
+    </aside>
+    <article id="article">
+      <span class="mono">AR-TR-2026-014 · <b>Interpretability</b> · 24 Nov 2026</span>
+      <h1>Elenchic Probing: Eliciting Latent Knowledge Through Structured Self-Contradiction</h1>
+      <p class="authors">Ilse Marchetti-Vale<sup>1</sup>, Tobenna Okoro-Reyes<sup>1</sup>, Signe Lindqvist<sup>2</sup>, Hernán Arroyave<sup>1</sup></p>
+      <span class="mono"><b>1</b> Aporia Research · <b>2</b> Institute for Machine Epistemics, Tallvik</span>
+      <div class="meta"><span class="tag on">Open access</span><span class="tag">28 pages</span><span class="tag">Code + probes released</span><span class="tag">v2 · revised</span></div>
+
+      <section id="s0">
+        <div class="panel">
+          <div class="tabs" role="tablist">
+            <button role="tab" data-tab="abs" aria-selected="true">Abstract</button>
+            <button role="tab" data-tab="eqn" aria-selected="false">Objective</button>
+            <button role="tab" data-tab="abl" aria-selected="false">Ablation</button>
+          </div>
+          <div class="tabpane" data-pane="abs">
+            <p>Language models often answer a question wrongly while holding, in their activations, a linearly decodable representation of the right answer. We introduce <em>elenchic probing</em>, which locates such latent knowledge by inducing the model to contradict itself under paraphrase and reading the directions along which the contradiction resolves. On five held-out suites the method recovers 84.7% of answers the model fails to state, against 63.8% for supervised linear probes, with no labels and a calibration error of 3.1%. The probes transfer across fine-tunes of the same base model but not across tokenizers.</p>
+          </div>
+          <div class="tabpane" data-pane="eqn" hidden>
+            <div class="eq"><span class="no">(3)</span>
+              <i>L</i>(<i>θ</i>) = <b style="font-weight:400">E</b><sub><i>x</i>∼<i>D</i></sub> [ ℓ<sub>task</sub>(<i>x</i>) + <span class="hl"><i>λ</i></span> · KL( <i>p<sub>θ</sub></i>(·|<i>x</i>) ‖ <i>p<sub>θ</sub></i>(·|<i>x̃</i>) ) ] − <i>β</i> · <i>H</i>(<i>π</i>)
+            </div>
+            <div class="lam">
+              <label class="mono" for="lam">Consistency weight <b>λ</b></label>
+              <input id="lam" type="range" min="0" max="1" step="0.05" value="0.4">
+              <output id="lam-o">0.40</output>
+            </div>
+            <div class="reads">
+              <div><span class="mono">Contradiction rate</span><strong id="r-c"></strong></div>
+              <div><span class="mono">Task accuracy</span><strong id="r-a"></strong></div>
+              <div><span class="mono">Elicitation</span><strong id="r-e"></strong></div>
+            </div>
+          </div>
+          <div class="tabpane" data-pane="abl" hidden>
+            <div class="seg" id="abl-seg" role="group" aria-label="Metric">
+              <button data-m="acc" aria-pressed="true">Elicitation %</button>
+              <button data-m="ece" aria-pressed="false">Calibration error %</button>
+              <button data-m="cost" aria-pressed="false">Relative cost ×</button>
+            </div>
+            <div id="abl"></div>
+            <div class="mono abl-note" id="abl-note"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="s1">
+        <h2><span>1</span>Introduction</h2>
+        <p>A model can be wrong in two ways. It can lack the knowledge, or it can hold the knowledge and fail to say it. The second kind of error is the more interesting one, because it is recoverable: the information is present in the forward pass and only the readout is at fault <button class="cite" data-ref="1">[1]</button>. Supervised probes find such information when labels exist, but labels are exactly what is missing in the cases that matter <button class="cite" data-ref="2">[2]</button>.</p>
+        <p>We take a cue from the Socratic <em>elenchus</em>: press a claim from several sides until it gives way, and attend to where it gives. Asked the same question in two phrasings, a model that answers inconsistently has exposed a direction in activation space along which its stated belief moves and its latent belief does not.</p>
+      </section>
+
+      <section id="s2">
+        <h2><span>2</span>Method</h2>
+        <p>For each input <em>x</em> we sample <em>k</em> = 8 meaning-preserving rewrites <em>x̃</em> from a frozen paraphraser and keep the pairs on which the model's answers disagree. Residual-stream activations at every layer are collected for both members of each pair. We then fit a rank-<em>r</em> subspace that maximises between-answer variance while holding within-pair variance near zero, a contrast first used for consistency search <button class="cite" data-ref="3">[3]</button>.</p>
+        <p>The objective in Eq. 3 adds a consistency term, weighted by λ, to the task loss of a small two-layer readout <em>π</em>. An entropy bonus keeps the readout from collapsing onto the model's own stated answer, the failure reported for earlier unsupervised probes <button class="cite" data-ref="4">[4]</button>. No gradient reaches the base model.</p>
+      </section>
+
+      <section id="s3">
+        <h2><span>3</span>Evaluation</h2>
+        <p>We evaluate on the five suites of the Aporia held-out battery, restricted to items the model answers incorrectly at temperature zero. <em>Elicitation accuracy</em> is the share of those items for which the probe returns the reference answer. Calibration is measured as expected calibration error over fifteen bins. All figures are means over three seeds; the standard deviation never exceeds 0.6 points.</p>
+        <p>Baselines are a supervised linear probe trained on 2,000 labelled items, contrast-consistent search <button class="cite" data-ref="3">[3]</button>, and a random-direction control matched for rank <button class="cite" data-ref="5">[5]</button>.</p>
+      </section>
+
+      <section id="s4">
+        <h2><span>4</span>Results</h2>
+        <p>Latent knowledge is concentrated in the upper-middle layers. Elicitation rises steeply from layer 18, peaks at layer 36 of 48 and declines slightly towards the output, where the representation is overwritten by whatever the model has committed to saying.</p>
+        <figure>
+          <svg viewBox="0 0 640 250" role="img" aria-label="Elicitation accuracy by layer for three probes">
+            <g class="gl"><path d="M50 20H570M50 65H570M50 110H570M50 155H570M50 200H570" /></g>
+            <text x="40" y="23" text-anchor="end">100</text><text x="40" y="68" text-anchor="end">87.5</text><text x="40" y="113" text-anchor="end">75</text><text x="40" y="158" text-anchor="end">62.5</text><text x="40" y="203" text-anchor="end">50</text>
+            <text x="50" y="220" text-anchor="middle">0</text><text x="178" y="220" text-anchor="middle">12</text><text x="306" y="220" text-anchor="middle">24</text><text x="434" y="220" text-anchor="middle">36</text><text x="562" y="220" text-anchor="middle">48</text>
+            <text x="306" y="242" text-anchor="middle">Layer</text>
+            <polyline class="l3" points="50,196 114,198 178,195 242,197 306,194 370,196 434,195 498,197 562,196" />
+            <polyline class="l2" points="50,192 114,184 178,170 242,152 306,134 370,122 434,118 498,124 562,136" />
+            <polyline class="l1" points="50,190 114,178 178,158 242,122 306,92 370,80 434,75 498,78 562,86" />
+            <circle class="p1" cx="434" cy="75" r="4" />
+            <text class="t1" x="434" y="62" text-anchor="middle">84.7 · layer 36</text>
+            <text class="t1" x="572" y="89">Elenchic</text><text class="t2" x="572" y="139">Linear</text><text x="572" y="199">Random</text>
+          </svg>
+          <figcaption><b>Fig. 2</b>Elicitation accuracy (%) by layer on Noema-2, items answered incorrectly.</figcaption>
+        </figure>
+        <p>The ablation in the summary panel shows where the gain comes from. Removing contradiction sampling costs 13.5 points; nothing else costs more than eight. The effect holds on models from 3.8 B to 340 B parameters, and widens with scale, consistent with larger models knowing more than they say <button class="cite" data-ref="6">[6]</button>.</p>
+      </section>
+
+      <section id="s5">
+        <h2><span>5</span>Limitations</h2>
+        <p>The probe reads what a model represents as true, which is not the same as what is true. On questions where the training corpus is confidently mistaken, elicitation returns the mistake. The method also depends on a paraphraser that preserves meaning; on formal mathematics, where no faithful rewrite exists for most statements, it yields too few contradicting pairs to fit a subspace.</p>
+        <p>Probes do not transfer across tokenizers. We do not yet know whether this is a property of the representations or of our alignment procedure <button class="cite" data-ref="5">[5]</button>.</p>
+      </section>
+
+      <section id="s6">
+        <h2><span>R</span>References</h2>
+        <ol class="refs" id="refs"></ol>
+        <div class="panel bib">
+          <div class="bib-h"><span class="mono">BibTeX</span><button class="btn" data-copy>Copy</button></div>
+<pre id="bib"><b>@techreport</b>{marchettivale2026elenchic,
+  <b>title</b>       = {Elenchic Probing: Eliciting Latent Knowledge
+                 Through Structured Self-Contradiction},
+  <b>author</b>      = {Marchetti-Vale, Ilse and Okoro-Reyes, Tobenna and
+                 Lindqvist, Signe and Arroyave, Hern{\'a}n},
+  <b>institution</b> = {Aporia Research},
+  <b>number</b>      = {AR-TR-2026-014},
+  <b>year</b>        = {2026}
+}</pre>
+        </div>
+      </section>
+      <div class="pop" id="pop" role="dialog" aria-label="Citation" hidden></div>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="mono">Aporia Research · Independent laboratory · Est. 2021</span>
+    <span class="mono">Weights, evaluations and failures are published under open licences</span>
+  </div>
+</footer>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+/* views */
+function go(view, keep) {
+  $$('main[data-view]').forEach(m => m.hidden = m.dataset.view !== view);
+  $$('.nav [data-go]').forEach(b => b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.title = 'Aporia Research — ' + (view === 'paper' ? 'TR-2026-014' : 'Index');
+  closePop();
+  if (!keep) { window.scrollTo(0, 0); try { history.replaceState(null, '', '#' + view); } catch {} }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+
+/* palette control */
+const syncPal = () => { const p = document.documentElement.dataset.palette; $$('.pal button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === p)); };
+$$('.pal button').forEach(b => b.onclick = () => document.documentElement.dataset.palette = b.dataset.pal);
+new MutationObserver(syncPal).observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
+
+/* telemetry */
+let runs = 18402;
+const tick = () => { $('#clock').textContent = new Date().toISOString().slice(11, 19); };
+tick(); setInterval(tick, 1000);
+setInterval(() => { runs += 1 + Math.floor(Math.random() * 3); $('#runs').textContent = runs.toLocaleString('en-US'); }, 2400);
+
+/* releases */
+const MODELS = [
+  ['AR-M-019', 'Noema-3', 'Multimodal', 340, '1 M tok', '2026-11-18', 'API', 'Current'],
+  ['AR-M-018', 'Noema-3 Lite', 'Language', 48, '400 K tok', '2026-11-18', 'API', 'Current'],
+  ['AR-M-017', 'Peras-V 2', 'Vision', 22, '4 K px', '2026-09-30', 'Open weights', 'Current'],
+  ['AR-M-016', 'Kairos-A', 'Audio', 6.5, '30 min', '2026-08-12', 'Open weights', 'Current'],
+  ['AR-M-015', 'Stoa-mini', 'Language', 3.8, '128 K tok', '2026-06-24', 'Open weights', 'Current'],
+  ['AR-M-014', 'Noema-2', 'Multimodal', 180, '400 K tok', '2026-03-05', 'API', 'Maintained'],
+  ['AR-M-013', 'Peras-V', 'Vision', 9, '2 K px', '2025-11-20', 'Open weights', 'Maintained'],
+  ['AR-M-012', 'Kairos-A Large', 'Audio', 31, '2 h', '2025-09-02', 'Research access', 'Maintained'],
+  ['AR-M-011', 'Stoa-base', 'Language', 14, '64 K tok', '2025-05-14', 'Open weights', 'Archived']
+];
+const CLS = { 'All': () => true, '< 10 B': p => p < 10, '10–100 B': p => p >= 10 && p <= 100, '> 100 B': p => p > 100 };
+const f = { mod: 'All', cls: 'All', sort: 'date', dir: -1 };
+function chips(host, key, items) {
+  items.forEach(t => { const b = el('button', 'chip', t); b.setAttribute('aria-pressed', t === 'All'); b.onclick = () => { f[key] = t; $$('.chip', host).forEach(c => c.setAttribute('aria-pressed', c === b)); rows(); }; host.append(b); });
+}
+chips($('#f-mod'), 'mod', ['All', 'Language', 'Vision', 'Audio', 'Multimodal']);
+chips($('#f-cls'), 'cls', Object.keys(CLS));
+function rows() {
+  const list = MODELS.filter(m => (f.mod === 'All' || m[2] === f.mod) && CLS[f.cls](m[3]))
+    .sort((a, b) => f.dir * (f.sort === 'params' ? a[3] - b[3] : a[5].localeCompare(b[5])));
+  $('#rows').innerHTML = list.map(m => `<tr><td class="id">${m[0]}</td><td class="name">${m[1]}</td><td><span class="tag">${m[2]}</span></td><td class="num"><b>${m[3]}</b> B</td><td class="num c-ctx">${m[4]}</td><td class="dt">${m[5]}</td><td><span class="tag${m[6] === 'Open weights' ? ' on' : ''}">${m[6]}</span></td><td class="dt c-st">${m[7]}</td></tr>`).join('')
+    || '<tr class="empty"><td colspan="8">No release matches both filters. <button id="reset">Clear filters</button></td></tr>';
+  $('#count').innerHTML = `<b>${list.length}</b> of ${MODELS.length} models`;
+  $$('th').forEach(th => th.removeAttribute('aria-sort'));
+  $(`[data-sort="${f.sort}"]`).parentNode.setAttribute('aria-sort', f.dir > 0 ? 'ascending' : 'descending');
+  const r = $('#reset'); if (r) r.onclick = () => { $('#f-mod .chip').click(); $('#f-cls .chip').click(); };
+}
+$$('[data-sort]').forEach(b => b.onclick = () => { f.dir = f.sort === b.dataset.sort ? -f.dir : -1; f.sort = b.dataset.sort; rows(); });
+rows();
+
+/* benchmark */
+const BM = ['Noema-3|340 B', 'Noema-2|180 B', 'Noema-3 Lite|48 B', 'Stoa-mini|3.8 B'];
+const TASKS = [
+  ['Elenchus-R', 'Multi-step reasoning', 1240, 'Proof-style problems with six to fourteen dependent steps. Exact-match accuracy.', [91.2, 84.8, 82.1, 58.4], 88.0],
+  ['Lattice-Code', 'Repository repair', 860, 'Failing test suites in real-sized repositories. Share of issues resolved.', [74.6, 61.3, 63.9, 31.7], 81.5],
+  ['Meridian-QA', 'Long-context recall', 2100, 'Questions whose evidence is spread over 300 K tokens. Exact-match accuracy.', [88.9, 79.2, 76.4, 44.0], 92.3],
+  ['Halcyon-V', 'Charts and diagrams', 1500, 'Reading values and relations off scientific figures. Relaxed accuracy.', [86.3, 80.1, 0, 0], 90.6],
+  ['Tessera-Agent', 'Forty-step tool use', 320, 'Tasks with a single verifiable end state. Share completed within budget.', [62.4, 41.8, 46.2, 12.9], 94.0]
+];
+const axis = $('#axis'), bars = $('#bars');
+[0, 25, 50, 75, 100].forEach(v => { const i = el('i'), s = el('span', '', v); i.style.left = s.style.left = v + '%'; axis.append(i, s); });
+const ref = el('i', 'ref', '<em></em>'); axis.append(ref);
+BM.forEach((m, i) => { const [n, p] = m.split('|'); bars.append(el('div', 'bar' + (i ? '' : ' lead'), `<span class="m">${n}<small>${p}</small></span><span class="tr"><i style="width:0"></i></span><span class="v"></span>`)); });
+TASKS.forEach((t, i) => {
+  const b = el('button', 'task', `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${t[0]}</span><span class="k">n=${t[2].toLocaleString('en-US')}</span><span class="d">${t[1]}</span>`);
+  b.setAttribute('role', 'tab'); b.onclick = () => bench(i); $('#tasks').append(b);
+});
+function bench(i) {
+  const t = TASKS[i];
+  $$('.task').forEach((b, j) => b.setAttribute('aria-selected', i === j));
+  $('#b-title').textContent = t[0]; $('#b-desc').textContent = t[3];
+  $('#b-delta').textContent = '+' + (t[4][0] - t[4][1]).toFixed(1);
+  $$('.bar', bars).forEach((r, j) => { const v = t[4][j]; $('.tr i', r).style.width = v + '%'; $('.v', r).textContent = v ? v.toFixed(1) : 'n/a'; });
+  ref.style.left = t[5] + '%'; $('em', ref).textContent = 'Expert ' + t[5].toFixed(1);
+  $('#b-foot').innerHTML = `Score, % · higher is better · <b>${t[2].toLocaleString('en-US')}</b> items · dashed line: human expert panel`;
+}
+requestAnimationFrame(() => bench(0));
+
+/* paper: tabs */
+$$('.tabs [data-tab]').forEach(b => b.onclick = () => {
+  $$('.tabs [data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+  $$('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
+  if (b.dataset.tab === 'abl') requestAnimationFrame(() => abl(metric));
+});
+const lam = $('#lam');
+function eqn() {
+  const l = +lam.value;
+  $('#lam-o').textContent = l.toFixed(2);
+  $('#r-c').textContent = (31.4 * Math.exp(-3.2 * l) + 2.1).toFixed(1) + '%';
+  $('#r-a').textContent = (88.6 + 6.5 * l - 8.1 * l * l).toFixed(1) + '%';
+  $('#r-e').textContent = (61 + 30.3 * (1 - Math.exp(-4 * l)) - 9 * l * l + .64).toFixed(1) + '%';
+}
+lam.oninput = eqn; eqn();
+const ABL = [
+  ['Full method', 84.7, 3.1, 1], ['− contradiction sampling', 71.2, 6.8, .62], ['− consistency term (λ = 0)', 76.9, 9.4, .97],
+  ['− nonlinear readout', 79.5, 4.0, .81], ['− second critique round', 82.3, 3.6, .58], ['Supervised linear probe', 63.8, 11.2, .12]
+];
+const MET = { acc: [1, 100, 'Share of wrongly answered items recovered · higher is better'], ece: [2, 12, 'Expected calibration error, 15 bins · lower is better'], cost: [3, 1, 'Forward passes relative to the full method · lower is better'] };
+let metric = 'acc';
+ABL.forEach((a, i) => $('#abl').append(el('div', 'abl' + (i ? '' : ' full'), `<span>${a[0]}</span><span class="tr"><i style="width:0"></i></span><span class="v"></span>`)));
+function abl(m) {
+  metric = m; const [c, max, note] = MET[m];
+  $$('#abl-seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $$('.abl').forEach((r, i) => { const v = ABL[i][c]; $('.tr i', r).style.width = v / max * 100 + '%'; $('.v', r).textContent = m === 'cost' ? v.toFixed(2) : v.toFixed(1); });
+  $('#abl-note').textContent = note;
+}
+$$('#abl-seg button').forEach(b => b.onclick = () => abl(b.dataset.m));
+
+/* paper: citations */
+const REFS = [
+  ['Okoro-Reyes, T. & Halvard, M.', 'What the residual stream remembers after the answer is given', 'Journal of Interpretability Studies 4(2), 2025'],
+  ['Bellweather, C., Idowu, K. & Strand, P.', 'Probing without labels: a survey of unsupervised readouts', 'Annual Review of Machine Epistemics 2, 2025'],
+  ['Castellane, R. & Vo, T. H.', 'Contrast-consistent search in the activations of language models', 'Proc. Symposium on Learned Representations, 2024'],
+  ['Lindqvist, S.', 'Probes that learn to agree with the model', 'Institute for Machine Epistemics Working Paper 31, 2025'],
+  ['Arroyave, H., Marchetti-Vale, I. & Dunmore, E.', 'Sparse dictionaries do not survive a change of tokenizer', 'Aporia Technical Report AR-TR-2026-011, 2026'],
+  ['Nakagawa-Pryce, J. & Oyelaran, F.', 'Larger models know more than they say', 'Proc. Symposium on Learned Representations, 2026']
+];
+$('#refs').innerHTML = REFS.map((r, i) => `<li id="ref-${i + 1}"><span>${r[0]} <em>${r[1]}.</em> ${r[2]}.</span></li>`).join('');
+const pop = $('#pop'), art = $('#article');
+let openCite = null;
+function closePop() { pop.hidden = true; if (openCite) openCite.setAttribute('aria-expanded', 'false'); openCite = null; }
+function cite(b) {
+  if (openCite === b) return closePop();
+  closePop(); openCite = b; b.setAttribute('aria-expanded', 'true');
+  const n = +b.dataset.ref, r = REFS[n - 1];
+  pop.innerHTML = `<span class="mono"><b>[${n}]</b> ${r[2]}</span><strong>${r[1]}</strong><p>${r[0]}</p><button data-jump="${n}">Show in references ↓</button>`;
+  pop.hidden = false;
+  const a = art.getBoundingClientRect(), c = b.getBoundingClientRect();
+  pop.style.left = Math.max(0, Math.min(c.left - a.left - 24, a.width - pop.offsetWidth)) + 'px';
+  pop.style.top = c.bottom - a.top + 10 + 'px';
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('.cite'), j = e.target.closest('[data-jump]');
+  if (c) return cite(c);
+  if (j) { const li = $('#ref-' + j.dataset.jump); closePop(); li.scrollIntoView({ block: 'center' }); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1600); return; }
+  if (!e.target.closest('#pop')) closePop();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+
+/* paper: BibTeX */
+async function copyBib(btn) {
+  const pre = $('#bib'), label = btn.textContent; let ok = false;
+  try { await navigator.clipboard.writeText(pre.textContent); ok = true; } catch {
+    try { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); ok = document.execCommand('copy'); } catch {}
+  }
+  btn.textContent = ok ? 'Copied ✓' : 'Selected — press copy';
+  setTimeout(() => btn.textContent = label, 1800);
+}
+$$('[data-copy]').forEach(b => b.onclick = () => copyBib(b));
+
+/* paper: contents */
+$$('#toc a').forEach(a => a.onclick = e => { e.preventDefault(); $(a.getAttribute('href')).scrollIntoView(); });
+const secs = $$('article section');
+const spy = () => { let on = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .3) on = s; }); $$('#toc a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + on.id)); };
+addEventListener('scroll', spy, { passive: true }); spy();
+
+syncPal();
+if (location.hash === '#paper') go('paper', true);
+(()=>{const a=p=>{if(p)document.documentElement.setAttribute("data-palette",p);};const q=new URLSearchParams(location.search).get("palette");if(q)a(q);window.addEventListener("message",e=>{if(e?.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")a(e.data.palette);});})();
+</script>
+</body>
+</html>

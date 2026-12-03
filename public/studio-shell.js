@@ -7,12 +7,96 @@
     en: {
       welcomeActions: "Start with PenEcho",
       welcomeMcp: "Connect your AI via MCP",
+      history: "History",
+      navBack: "Back",
+      navForward: "Forward",
     },
     zh: {
       welcomeActions: "开始使用 PenEcho",
       welcomeMcp: "通过 MCP 连接你的 AI",
+      history: "历史记录",
+      navBack: "后退",
+      navForward: "前进",
     },
   };
+
+  const navHistGroup = document.querySelector("#canvasNavHist");
+  const navBackBtn = document.querySelector("#canvasNavBack");
+  const navForwardBtn = document.querySelector("#canvasNavForward");
+  const navKeyPrefix = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘" : "Ctrl+";
+  let shellNavOverride = null;
+
+  function navApiOf(win) {
+    try {
+      const nav = win?.navigation;
+      return nav && typeof nav.canGoBack === "boolean" ? nav : null;
+    } catch { return null; }
+  }
+
+  function canvasMayGo(dir) {
+    if (shellNavOverride) {
+      const value = dir < 0 ? shellNavOverride.canGoBack : shellNavOverride.canGoForward;
+      if (typeof value === "boolean") return value;
+    }
+    const own = navApiOf(window);
+    const top = window.top && window.top !== window ? navApiOf(window.top) : null;
+    if (!own && !top) return true;
+    return dir < 0 ? Boolean(own?.canGoBack || top?.canGoBack) : Boolean(own?.canGoForward || top?.canGoForward);
+  }
+
+  function syncCanvasNav(override) {
+    if (override && typeof override === "object") {
+      shellNavOverride = {
+        canGoBack: typeof override.canGoBack === "boolean" ? override.canGoBack : shellNavOverride?.canGoBack,
+        canGoForward: typeof override.canGoForward === "boolean" ? override.canGoForward : shellNavOverride?.canGoForward,
+      };
+    }
+    const copy = COPY[language()];
+    if (navHistGroup) navHistGroup.setAttribute("aria-label", copy.history);
+    if (navBackBtn) {
+      navBackBtn.setAttribute("aria-label", copy.navBack);
+      navBackBtn.title = `${copy.navBack} (${navKeyPrefix}[)`;
+      navBackBtn.disabled = !canvasMayGo(-1);
+    }
+    if (navForwardBtn) {
+      navForwardBtn.setAttribute("aria-label", copy.navForward);
+      navForwardBtn.title = `${copy.navForward} (${navKeyPrefix}])`;
+      navForwardBtn.disabled = !canvasMayGo(1);
+    }
+  }
+
+  function goCanvasHistory(dir) {
+    const step = dir < 0 ? -1 : 1;
+    if (!canvasMayGo(step)) return;
+    if (typeof window.PenEchoCanvasNavGo === "function") {
+      window.PenEchoCanvasNavGo(step);
+      return;
+    }
+    history.go(step);
+  }
+
+  if (navHistGroup) {
+    navHistGroup.addEventListener("click", (event) => {
+      const btn = event.target instanceof Element ? event.target.closest("[data-canvas-nav]") : null;
+      if (!btn || btn.disabled) return;
+      goCanvasHistory(Number(btn.dataset.canvasNav) || -1);
+    });
+    const scheduleNavSync = () => setTimeout(() => syncCanvasNav(), 0);
+    const ownNav = navApiOf(window);
+    const topNav = window.top && window.top !== window ? navApiOf(window.top) : null;
+    if (ownNav?.addEventListener) ownNav.addEventListener("currententrychange", scheduleNavSync);
+    if (topNav && topNav !== ownNav && topNav.addEventListener) topNav.addEventListener("currententrychange", scheduleNavSync);
+    window.addEventListener("hashchange", scheduleNavSync);
+    window.addEventListener("popstate", scheduleNavSync);
+    document.addEventListener("keydown", (event) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || (event.key !== "[" && event.key !== "]")) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      goCanvasHistory(event.key === "[" ? -1 : 1);
+    });
+  }
+  window.PenEchoCanvasNav = Object.freeze({ sync: syncCanvasNav });
 
   function language() {
     return String(document.documentElement.lang || "").toLowerCase().startsWith("zh") ? "zh" : "en";
@@ -28,6 +112,7 @@
       const text = copy[element.dataset.shellAria];
       if (text && element.getAttribute("aria-label") !== text) element.setAttribute("aria-label", text);
     }
+    syncCanvasNav();
   }
 
   function clickExisting(selector) {
@@ -74,6 +159,20 @@
       item.hidden = !target || target.hidden;
       item.disabled = Boolean(target?.disabled);
     }
+    const saveToProj = moreMenu.querySelector("#moreSaveToProjectBtn");
+    const openProj = moreMenu.querySelector("#moreOpenProjectsLink");
+    const sepDraft = moreMenu.querySelector("#moreSepDraft");
+    if (sepDraft) {
+      const hasDraft = Boolean((saveToProj && !saveToProj.hidden) || (openProj && !openProj.hidden));
+      sepDraft.hidden = !hasDraft;
+    }
+    // Inside the Lines / Cloud One Window shell, Settings is always visible in the left rail.
+    // Only standalone Canvas pages without a rail keep a Settings entry here.
+    const standaloneSettings = moreMenu.querySelector("#canvasMoreStandaloneSettingsBtn");
+    const sepStandalone = moreMenu.querySelector("#moreSepStandalone");
+    const inRailShell = Boolean(document.body.classList.contains("project-lines-canvas") || window.projectLinesInShell || window.projectLinesRailed);
+    if (standaloneSettings) standaloneSettings.hidden = inRailShell;
+    if (sepStandalone) sepStandalone.hidden = inRailShell;
     const delBtn = moreMenu.querySelector("#moreDeleteCanvasBtn");
     const sepDanger = moreMenu.querySelector("#moreSepDanger");
     if (sepDanger && delBtn) sepDanger.hidden = delBtn.hidden || guest;
@@ -246,13 +345,18 @@
   // Keep the merged manual AI action on the existing runtime path, including
   // stopping an active request and localized accessible labels.
   const aiRun = document.querySelector("#aiToolbarRun");
+  const aiRunLabel = aiRun?.querySelector("#aiToolbarRunLabel");
   const aiOrb = document.querySelector("#aiOrb");
   const embodiment = document.querySelector("#aiEmbodiment");
   function syncAIAction() {
     if (!aiRun || !aiOrb) return;
     aiRun.disabled = aiOrb.disabled;
     const label = aiOrb.getAttribute("aria-label");
-    if (label && aiRun.textContent !== label) aiRun.textContent = label;
+    if (label) {
+      if (aiRunLabel && aiRunLabel.textContent !== label) aiRunLabel.textContent = label;
+      else if (!aiRunLabel && aiRun.textContent !== label) aiRun.textContent = label;
+      aiRun.setAttribute("aria-label", label);
+    }
     const pauseAction = document.querySelector("#canvasAutoPausedNotice");
     if (pauseAction) {
       pauseAction.disabled = aiOrb.disabled;

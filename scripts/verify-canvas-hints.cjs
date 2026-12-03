@@ -112,7 +112,6 @@ const server = require("../server.js");
     assert.equal(await hint.isVisible(),true);
     assert.equal(await hint.locator("kbd").textContent(),"Space","the newest deferred hint replaces the previous one");
     for (const [trigger,panel] of [
-      ['[data-color-control="ai"] .color-orb-trigger',"#aiColorPopover"],
       ["#penSizeTrigger","#penSizePopover"],
       ["#assistToolsBtn",'#smartSuggestLayer > .assist-bar[data-mode="tools"]'],
     ]) {

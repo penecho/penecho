@@ -100,7 +100,7 @@ async function computer() {
 const source = fs.readFileSync(require.resolve("../public/lines/state.js"), "utf8");
 function page() {
   const c = vm.createContext({ S:{ cur:"p", route:{ view:"home" }, data:{} }, HOSTED:false, EMBED:null, pathFor:id => `/projects/${id}`, lineById:() => null, api:async () => { throw new Error("No requests here."); } });
-  vm.runInContext(source.slice(source.indexOf("const stateView ="), source.indexOf("async function loadProjects()")), c);
+  vm.runInContext(source.slice(source.indexOf("const stateView ="), source.indexOf("async function loadProjects(")), c);
   return c;
 }
 const md = (title, words, done = true) => `---\nid: G-1\nstatus: ${done ? "done" : "waiting"}\n---\n\n# ${title}\n\n## Ask · 2026-11-12 09:00\n\n${words}\n${done ? "\n## [x] Work 1 · @codex\n\nDone.\n" : ""}`;

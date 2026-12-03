@@ -1,0 +1,312 @@
+<!doctype html>
+<!-- MIT License · PenEcho Showcase -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth2 PKCE Sign-In Flow — PenEcho Diagram Showcase</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", sans-serif; color: #0f172a; background: #f4f7fb; -webkit-font-smoothing: antialiased; }
+  .shell {
+    position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+    background-color: #f5f7fb;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .topbar {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px; background: rgba(255, 255, 255, .94); border-bottom: 1px solid #e2e8f0;
+    backdrop-filter: blur(8px); z-index: 5;
+  }
+  .tb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .tb-badge {
+    flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+    border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 11.5px; font-weight: 650;
+    border: 1px solid #bfdbfe;
+  }
+  .tb-title { flex: 0 0 auto; margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; white-space: nowrap; }
+  .tb-sub { flex: 1 1 0; min-width: 0; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1024px) { .tb-sub { display: none; } }
+  .tb-right { display: flex; align-items: center; gap: 6px; flex: none; }
+  .tb-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; padding: 0 10px;
+    border-radius: 7px; border: 1px solid #d7e0ec; background: #fff; color: #334155; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background .12s, border-color .12s, color .12s;
+  }
+  .tb-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
+  .tb-btn.is-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .tb-btn.is-primary:hover { background: #1d4ed8; }
+  .tb-btn.is-on { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+  .tb-btn.is-icon { width: 28px; padding: 0; font-size: 14px; }
+  .zoom-val { min-width: 42px; text-align: center; font-size: 11.5px; font-weight: 600; color: #475569; font-variant-numeric: tabular-nums; }
+  .bar-row {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 16px; background: rgba(255, 255, 255, .82); border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap; z-index: 4;
+  }
+  .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dom-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid color-mix(in srgb, var(--tone) 32%, #fff);
+    background: #fff; color: #334155; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    transition: background .12s, border-color .12s, transform .12s;
+  }
+  .dom-pill i { width: 8px; height: 8px; border-radius: 2px; background: var(--tone); display: block; }
+  .dom-pill:hover { background: var(--wash); border-color: var(--tone); }
+  .dom-pill.is-on { background: var(--wash); border-color: var(--tone); color: var(--tone); box-shadow: 0 0 0 1px var(--tone); }
+  .hint-chip { font-size: 11.5px; color: #64748b; display: inline-flex; align-items: center; gap: 5px; }
+  .stage-wrap {
+    position: relative; flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center;
+    padding: 12px 14px; cursor: grab; user-select: none;
+  }
+  .stage-wrap:active { cursor: grabbing; }
+  .canvas-card {
+    position: relative; background: #fff; border: 1px solid #dbe3ed; border-radius: 14px;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .04);
+    padding: 10px 14px; transform-origin: center center; transition: transform .16s cubic-bezier(.22,1,.36,1);
+    max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center;
+  }
+  .canvas-card.is-dragging { transition: none; }
+  .canvas-card svg { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+  .canvas-card svg [data-node-id], .canvas-card svg [data-edge-id], .canvas-card svg [data-message-id] { transition: opacity .18s ease, filter .18s ease; }
+  .canvas-card svg .is-dim { opacity: .22; }
+  .canvas-card svg .is-hi [data-node-box] { stroke-width: 3; filter: drop-shadow(0 4px 10px rgba(37, 99, 235, .24)); }
+  .canvas-card svg path.is-edge-hi { stroke: #2563eb !important; stroke-width: 2.6 !important; }
+  .canvas-card svg [data-message-id].is-hi [data-message-route] { stroke-width: 2.8 !important; }
+  .canvas-card svg [data-message-id].is-hi [data-message-box] { stroke: #2563eb; stroke-width: 2; fill: #eff6ff; }
+  .inspector {
+    position: absolute; right: 18px; bottom: 18px; width: min(320px, calc(100% - 36px));
+    background: rgba(255, 255, 255, .97); border: 1px solid #cbd5e1; border-top: 3px solid var(--ins-tone, #2563eb);
+    border-radius: 12px; box-shadow: 0 14px 36px rgba(15, 23, 42, .16); padding: 13px 15px; z-index: 8;
+    backdrop-filter: blur(10px);
+  }
+  .inspector[hidden] { display: none; }
+  .ins-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .ins-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ins-tone, #2563eb); }
+  .ins-title { margin: 3px 0 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+  .ins-sub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+  .ins-close { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: #64748b; font-size: 16px; cursor: pointer; display: grid; place-items: center; flex: none; }
+  .ins-close:hover { background: #f1f5f9; color: #0f172a; }
+  .ins-list { margin: 10px 0 0; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.45; color: #334155; }
+  .ins-links { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 5px; }
+  .ins-tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; background: #f1f5f9; color: #475569; }
+  .step-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .step-pill { height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid #d7e0ec; background: #fff; color: #334155; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .step-pill.is-on { background: #2563eb; border-color: #2563eb; color: #fff; }
+  @media (max-width: 720px) {
+    .tb-sub { display: none; }
+    .topbar { padding: 8px 12px; }
+    .bar-row { padding: 6px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="tb-left">
+      <span class="tb-badge">Sequence</span>
+      <h1 class="tb-title">OAuth2 PKCE Sign-In Flow</h1>
+      <span class="tb-sub">End-to-end authorization code exchange, PKCE verification, and session issuance.</span>
+    </div>
+    <div class="tb-right">
+      <button type="button" class="tb-btn" id="seqPrev" title="Previous message">←</button><button type="button" class="tb-btn is-primary" id="seqNext">Step call</button>
+      <button type="button" class="tb-btn is-icon" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+      <span class="zoom-val" id="zoomVal">100%</span>
+      <button type="button" class="tb-btn is-icon" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+      <button type="button" class="tb-btn" id="zoomFit">Fit</button>
+    </div>
+  </header>
+  <div class="bar-row">
+    <div class="legend" id="legend"><button type="button" class="dom-pill" data-domain="client" style="--tone:#315eea;--wash:#f2f6ff"><i></i><span>Client</span></button><button type="button" class="dom-pill" data-domain="edge" style="--tone:#7540d5;--wash:#f7f2ff"><i></i><span>Edge Gateway</span></button><button type="button" class="dom-pill" data-domain="auth" style="--tone:#087f88;--wash:#effbfa"><i></i><span>Identity</span></button><button type="button" class="dom-pill" data-domain="store" style="--tone:#c65316;--wash:#fff7ed"><i></i><span>Token Store</span></button></div>
+    <span class="hint-chip" id="hintChip">Click any component to inspect · Drag to pan</span>
+  </div>
+  <main class="stage-wrap" id="stageWrap">
+    <div class="canvas-card" id="canvasCard"><svg xmlns="http://www.w3.org/2000/svg" id="seq" viewBox="0 0 1060 690" width="1060" height="690" role="img" aria-label="OAuth2 PKCE Sign-In Flow" style="font-family:Arial, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;background:white"><style>.semantic-sigil{fill:none;stroke:currentColor;stroke-width:1.25;opacity:.55}.sigil-fill{fill:currentColor;stroke:none}[data-node-id],[data-message-id]{cursor:pointer;outline:none}[data-node-id]:focus [data-node-box],[data-node-id][data-selected] [data-node-box]{stroke-width:3}[data-message-id]:focus [data-message-box],[data-message-id][data-selected] [data-message-box]{stroke:#315eea;stroke-width:2}</style><rect x="12" y="350" width="1036" height="304" rx="4" fill="none" stroke="#a1afbf" stroke-dasharray="6 4"/><line x1="134" x2="134" y1="88" y2="670" stroke="#315eea" opacity=".35" stroke-dasharray="5 5"/><line x1="398" x2="398" y1="88" y2="670" stroke="#7540d5" opacity=".35" stroke-dasharray="5 5"/><line x1="662" x2="662" y1="88" y2="670" stroke="#087f88" opacity=".35" stroke-dasharray="5 5"/><line x1="926" x2="926" y1="88" y2="670" stroke="#c65316" opacity=".35" stroke-dasharray="5 5"/><rect x="392" y="165" width="12" height="382" rx="2" fill="#f7f2ff" stroke="#7540d5"/><rect x="656" y="218" width="12" height="276" rx="2" fill="#effbfa" stroke="#087f88"/><rect x="920" y="271" width="12" height="61" rx="2" fill="#fff7ed" stroke="#c65316"/><g data-message-id="message-0" tabindex="0" role="button" aria-label="1. POST /oauth/token (code, verifier)"><title>POST /oauth/token (code, verifier)</title><path d="M141 165 L391 165" stroke="transparent" stroke-width="14" fill="none"/><path data-message-route="" d="M141 165 L391 165" stroke="#315eea" stroke-width="1.5" fill="none" /><path d="M383 161 L391 165 L383 169 Z" fill="#315eea" stroke="#315eea" stroke-width="1.5"/><rect data-message-box="" x="146" y="118" width="240" height="39" fill="white" rx="3"/><text x="266" y="133" text-anchor="middle" font-size="13" fill="#315eea" font-weight="600">1. POST /oauth/token</text><text x="266" y="151" text-anchor="middle" font-size="13" fill="#315eea" font-weight="600">(code, verifier)</text></g><g data-message-id="message-1" tabindex="0" role="button" aria-label="2. Forward verified request"><title>Forward verified request</title><path d="M405 218 L655 218" stroke="transparent" stroke-width="14" fill="none"/><path data-message-route="" d="M405 218 L655 218" stroke="#7540d5" stroke-width="1.5" fill="none" /><path d="M647 214 L655 218 L647 222 Z" fill="#7540d5" stroke="#7540d5" stroke-width="1.5"/><rect data-message-box="" x="410" y="189" width="240" height="21" fill="white" rx="3"/><text x="530" y="204" text-anchor="middle" font-size="13" fill="#7540d5" font-weight="600">2. Forward verified request</text></g><g data-message-id="message-2" tabindex="0" role="button" aria-label="3. Consume auth code"><title>Consume auth code</title><path d="M669 271 L919 271" stroke="transparent" stroke-width="14" fill="none"/><path data-message-route="" d="M669 271 L919 271" stroke="#087f88" stroke-width="1.5" fill="none" /><path d="M911 267 L919 271 L911 275 Z" fill="#087f88" stroke="#087f88" stroke-width="1.5"/><rect data-message-box="" x="674" y="242" width="240" height="21" fill="white" rx="3"/><text x="794" y="257" text-anchor="middle" font-size="13" fill="#087f88" font-weight="600">3. Consume auth code</text></g><g data-message-id="message-3" tabindex="0" role="button" aria-label="4. PKCE hash + user_id"><title>PKCE hash + user_id</title><path d="M919 324 L669 324" stroke="transparent" stroke-width="14" fill="none"/><path data-message-route="" d="M919 324 L669 324" stroke="#c65316" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/><path d="M677 320 L669 324 L677 328 Z" fill="#c65316" stroke="#c65316" stroke-width="1.5"/><rect data-message-box="" x="674" y="295" width="240" height="21" fill="white" rx="3"/><text x="794" y="310" text-anchor="middle" font-size="13" fill="#c65316" font-weight="600">4. PKCE hash + user_id</text></g><g data-message-id="message-4" tabindex="0" role="button" aria-label="5. Persist refresh token (30d)"><title>Persist refresh token (30d)</title><path d="M669 415 L919 415" stroke="transparent" stroke-width="14" fill="none"/><path data-message-route="" d="M669 415 L919 415" stroke="#087f88" stroke-width="1.5" fill="none" /><path d="M911 411 L919 415 L911 419 Z" fill="#087f88" stroke="#087f88" stroke-width="1.5"/><rect data-message-box="" x="674" y="386" width="240" height="21" fill="white" rx="3"/><text x="794" y="401" text-anchor="middle" font-size="13" fill="#087f88" font-weight="600">5. Persist refresh token (30d)</text></g><g data-message-id="message-5" tabindex="0" role="button" aria-label="6. 200 OK · JWT + HttpOnly cookie"><title>200 OK · JWT + HttpOnly cookie</title><path d="M655 486 L405 486" stroke="transparent" stroke-width="14" fill="none"/><path data-message-route="" d="M655 486 L405 486" stroke="#087f88" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/><path d="M413 482 L405 486 L413 490 Z" fill="#087f88" stroke="#087f88" stroke-width="1.5"/><rect data-message-box="" x="410" y="439" width="240" height="39" fill="white" rx="3"/><text x="530" y="454" text-anchor="middle" font-size="13" fill="#087f88" font-weight="600">6. 200 OK · JWT + HttpOnly</text><text x="530" y="472" text-anchor="middle" font-size="13" fill="#087f88" font-weight="600">cookie</text></g><g data-message-id="message-6" tabindex="0" role="button" aria-label="7. Session ready"><title>Session ready</title><path d="M391 539 L141 539" stroke="transparent" stroke-width="14" fill="none"/><path data-message-route="" d="M391 539 L141 539" stroke="#7540d5" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/><path d="M149 535 L141 539 L149 543 Z" fill="#7540d5" stroke="#7540d5" stroke-width="1.5"/><rect data-message-box="" x="146" y="510" width="240" height="21" fill="white" rx="3"/><text x="266" y="525" text-anchor="middle" font-size="13" fill="#7540d5" font-weight="600">7. Session ready</text></g><g data-message-id="message-7" tabindex="0" role="button" aria-label="8. 401 Unauthorized · Audit log"><title>401 Unauthorized · Audit log</title><path d="M655 628 L141 628" stroke="transparent" stroke-width="14" fill="none"/><path data-message-route="" d="M655 628 L141 628" stroke="#087f88" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/><path d="M149 624 L141 628 L149 632 Z" fill="#087f88" stroke="#087f88" stroke-width="1.5"/><rect data-message-box="" x="278" y="599" width="240" height="21" fill="white" rx="3"/><text x="398" y="614" text-anchor="middle" font-size="13" fill="#087f88" font-weight="600">8. 401 Unauthorized · Audit log</text></g><g data-node-id="app" tabindex="0" role="button" aria-label="Web Client" style="color:#315eea"><title>Web Client</title><rect data-node-box="" x="32" y="16" width="204" height="72" rx="7" fill="#f2f6ff" stroke="#315eea" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(37 20) scale(0.5625)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g><text x="134" y="46" text-anchor="middle" font-size="15" fill="#315eea" font-weight="600">Web Client</text><text x="134" y="72" text-anchor="middle" font-size="12" fill="#526277" font-weight="400">Browser · PKCE</text></g><g data-node-id="gw" tabindex="0" role="button" aria-label="API Gateway" style="color:#7540d5"><title>API Gateway</title><rect data-node-box="" x="296" y="16" width="204" height="72" rx="7" fill="#f7f2ff" stroke="#7540d5" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(301 20) scale(0.5625)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g><text x="398" y="46" text-anchor="middle" font-size="15" fill="#7540d5" font-weight="600">API Gateway</text><text x="398" y="72" text-anchor="middle" font-size="12" fill="#526277" font-weight="400">TLS · Rate Limit</text></g><g data-node-id="auth" tabindex="0" role="button" aria-label="Auth Service" style="color:#087f88"><title>Auth Service</title><rect data-node-box="" x="560" y="16" width="204" height="72" rx="7" fill="#effbfa" stroke="#087f88" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(565 20) scale(0.5625)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g><text x="662" y="46" text-anchor="middle" font-size="15" fill="#087f88" font-weight="600">Auth Service</text><text x="662" y="72" text-anchor="middle" font-size="12" fill="#526277" font-weight="400">OAuth2 · JWT</text></g><g data-node-id="db" tabindex="0" role="button" aria-label="Session Store" style="color:#c65316"><title>Session Store</title><rect data-node-box="" x="824" y="16" width="204" height="72" rx="7" fill="#fff7ed" stroke="#c65316" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(829 20) scale(0.5625)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g><text x="926" y="46" text-anchor="middle" font-size="15" fill="#c65316" font-weight="600">Session Store</text><text x="926" y="72" text-anchor="middle" font-size="12" fill="#526277" font-weight="400">Codes · Refresh</text></g><g data-fragment-label="" style="paint-order:stroke;stroke:white;stroke-width:3px;stroke-linejoin:round"><text x="152" y="370" text-anchor="start" font-size="13" fill="#39516d" font-weight="600">alt  [PKCE challenge matches]</text><line x1="12" x2="1048" y1="565" y2="565" stroke="#a1afbf" stroke-width="1" stroke-dasharray="6 4"/><text x="152" y="584" text-anchor="start" font-size="13" fill="#39516d" font-weight="400">[Mismatch or expired]</text></g></svg></div>
+    <aside class="inspector" id="inspector" hidden>
+      <div class="ins-head">
+        <div>
+          <div class="ins-kicker" id="insKicker"></div>
+          <h2 class="ins-title" id="insTitle"></h2>
+          <p class="ins-sub" id="insSub"></p>
+        </div>
+        <button type="button" class="ins-close" id="insClose" aria-label="Close">×</button>
+      </div>
+      <ul class="ins-list" id="insList"></ul>
+      <div class="ins-links" id="insLinks"></div>
+    </aside>
+  </main>
+</div>
+<script>
+(() => {
+  const DATA = {"version":1,"title":"OAuth2 PKCE Sign-In Flow","description":"End-to-end authorization code exchange, PKCE verification, and session issuance.","domains":[{"id":"client","label":"Client","color":"blue"},{"id":"edge","label":"Edge Gateway","color":"purple"},{"id":"auth","label":"Identity","color":"teal"},{"id":"store","label":"Token Store","color":"orange"}],"participants":[{"id":"app","label":"Web Client","subtitle":"Browser · PKCE","type":"frontend","domain":"client","details":["Generates 256-bit code_verifier locally","Never stores long-lived client secrets"]},{"id":"gw","label":"API Gateway","subtitle":"TLS · Rate Limit","type":"security","domain":"edge","details":["Enforces HTTPS & origin headers","Applies IP + account brute-force limits"]},{"id":"auth","label":"Auth Service","subtitle":"OAuth2 · JWT","type":"backend","domain":"auth","details":["Validates SHA-256 PKCE challenge","Signs EdDSA 15m access tokens"]},{"id":"db","label":"Session Store","subtitle":"Codes · Refresh","type":"database","domain":"store","details":["Single-use auth codes with 60s TTL","Tracks rotating refresh token families"]}],"messages":[{"id":"m1","from":"app","to":"gw","label":"POST /oauth/token (code, verifier)","kind":"call","details":["Includes authorization code and raw PKCE code_verifier"]},{"id":"m2","from":"gw","to":"auth","label":"Forward verified request","kind":"call","details":["Attaches request-id and edge client fingerprint"]},{"id":"m3","from":"auth","to":"db","label":"Consume auth code","kind":"call","details":["Atomic get-and-delete prevents replay attacks"]},{"id":"m4","from":"db","to":"auth","label":"PKCE hash + user_id","kind":"return","details":["Returns stored code_challenge and granted scopes"]},{"id":"m5","from":"auth","to":"db","label":"Persist refresh token (30d)","kind":"call","details":["Stores hashed refresh token bound to device family"]},{"id":"m6","from":"auth","to":"gw","label":"200 OK · JWT + HttpOnly cookie","kind":"return","details":["15m short-lived access JWT + SameSite=Lax refresh cookie"]},{"id":"m7","from":"gw","to":"app","label":"Session ready","kind":"return","details":["Client hydrates workspace state with access token"]},{"id":"m8","from":"auth","to":"app","label":"401 Unauthorized · Audit log","kind":"return","details":["Rejects mismatched verifier and revokes code family"]}],"activations":[{"participant":"gw","from":"m1","to":"m7"},{"participant":"auth","from":"m2","to":"m6"},{"participant":"db","from":"m3","to":"m4"}],"fragments":[{"kind":"alt","label":"PKCE challenge matches","from":"m5","to":"m8","branches":[{"from":"m8","label":"Mismatch or expired"}]}]};
+  const TONES = {"blue":["#315eea","#f2f6ff"],"teal":["#087f88","#effbfa"],"orange":["#c65316","#fff7ed"],"purple":["#7540d5","#f7f2ff"],"green":["#17814a","#f0fbf4"],"slate":["#5d6b80","#f7f9fc"]};
+  const domainTone = id => {
+    const d = (DATA.domains || []).find(x => x.id === id);
+    return (TONES[d?.color] || TONES.slate)[0];
+  };
+  const domainLabel = id => (DATA.domains || []).find(x => x.id === id)?.label || "Component";
+  const stage = document.getElementById("stageWrap");
+  const card = document.getElementById("canvasCard");
+  const svg = card.querySelector("svg");
+  const zoomVal = document.getElementById("zoomVal");
+  const inspector = document.getElementById("inspector");
+  const insKicker = document.getElementById("insKicker");
+  const insTitle = document.getElementById("insTitle");
+  const insSub = document.getElementById("insSub");
+  const insList = document.getElementById("insList");
+  const insLinks = document.getElementById("insLinks");
+  const hintChip = document.getElementById("hintChip");
+
+  // Responsive fit & pan/zoom
+  let zoom = 1, panX = 0, panY = 0, drag = null;
+  function fitSvg() {
+    const vb = svg.viewBox.baseVal;
+    if (!vb || !vb.width || !vb.height) return;
+    const availW = Math.max(260, stage.clientWidth - 48);
+    const availH = Math.max(180, stage.clientHeight - 40);
+    const scale = Math.min(availW / vb.width, availH / vb.height, 1.35);
+    svg.style.width = Math.round(vb.width * scale) + "px";
+    svg.style.height = Math.round(vb.height * scale) + "px";
+  }
+  function applyTransform() {
+    card.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    zoomVal.textContent = Math.round(zoom * 100) + "%";
+  }
+  function setZoom(next) { zoom = Math.max(0.65, Math.min(2.2, next)); applyTransform(); }
+  document.getElementById("zoomIn").onclick = () => setZoom(zoom + 0.15);
+  document.getElementById("zoomOut").onclick = () => setZoom(zoom - 0.15);
+  document.getElementById("zoomFit").onclick = () => { zoom = 1; panX = 0; panY = 0; fitSvg(); applyTransform(); };
+  stage.addEventListener("wheel", e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+  }, { passive: false });
+  stage.addEventListener("pointerdown", e => {
+    if (e.target.closest("[data-node-id],[data-message-id],.inspector,button")) return;
+    drag = { x: e.clientX - panX, y: e.clientY - panY };
+    card.classList.add("is-dragging");
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!drag) return;
+    panX = e.clientX - drag.x;
+    panY = e.clientY - drag.y;
+    applyTransform();
+  });
+  const endDrag = () => { drag = null; card.classList.remove("is-dragging"); };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+  new ResizeObserver(fitSvg).observe(stage);
+  fitSvg();
+
+  function showInspector({ kicker, title, sub, details = [], links = [], tone = "#2563eb" }) {
+    inspector.style.setProperty("--ins-tone", tone);
+    insKicker.textContent = kicker;
+    insTitle.textContent = title;
+    insSub.textContent = sub || "";
+    insSub.hidden = !sub;
+    insList.innerHTML = details.map(t => `<li>${t.replace(/</g,"&lt;")}</li>`).join("");
+    insList.hidden = !details.length;
+    insLinks.innerHTML = links.map(t => `<span class="ins-tag">${t.replace(/</g,"&lt;")}</span>`).join("");
+    insLinks.hidden = !links.length;
+    inspector.hidden = false;
+  }
+  function clearClasses() {
+    svg.querySelectorAll(".is-dim,.is-hi,.is-edge-hi").forEach(el => el.classList.remove("is-dim", "is-hi", "is-edge-hi"));
+    svg.querySelectorAll("[data-selected]").forEach(el => el.removeAttribute("data-selected"));
+  }
+  document.getElementById("insClose").onclick = () => { curMsg = -1; inspector.hidden = true; clearClasses(); document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on")); };
+  
+  hintChip.textContent = "Step through calls in order · Click any arrow or participant";
+  const msgs = DATA.messages || [];
+  const pMap = Object.fromEntries((DATA.participants || []).map(p => [p.id, p]));
+  let curMsg = -1;
+  function selectMsg(idx) {
+    curMsg = ((idx % msgs.length) + msgs.length) % msgs.length;
+    const m = msgs[curMsg];
+    document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on"));
+    clearClasses();
+    svg.querySelectorAll("[data-message-id]").forEach((el, i) => {
+      if (i === curMsg) { el.classList.add("is-hi"); el.setAttribute("data-selected", "1"); }
+      else el.classList.add("is-dim");
+    });
+    svg.querySelectorAll("[data-node-id]").forEach(el => {
+      const pid = el.getAttribute("data-node-id");
+      if (pid === m.from || pid === m.to) el.classList.add("is-hi");
+      else el.classList.add("is-dim");
+    });
+    const fromP = pMap[m.from], toP = pMap[m.to];
+    showInspector({
+      kicker: "Call " + (curMsg + 1) + " / " + msgs.length + " · " + (m.kind || "call"),
+      title: m.label,
+      sub: (fromP?.label || m.from) + " → " + (toP?.label || m.to),
+      details: m.details || [],
+      links: [fromP?.label || m.from, toP?.label || m.to],
+      tone: domainTone(fromP?.domain),
+    });
+  }
+  document.getElementById("seqNext").onclick = () => selectMsg(curMsg + 1);
+  document.getElementById("seqPrev").onclick = () => selectMsg(curMsg <= 0 ? msgs.length - 1 : curMsg - 1);
+  svg.querySelectorAll("[data-message-id]").forEach((el, i) => {
+    el.addEventListener("click", () => selectMsg(i));
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectMsg(i); } });
+  });
+  function focusParticipant(el) {
+    const p = pMap[el.getAttribute("data-node-id")];
+    if (!p) return;
+    curMsg = -1;
+    document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on"));
+    clearClasses();
+    el.classList.add("is-hi"); el.setAttribute("data-selected", "1");
+    svg.querySelectorAll("[data-message-id]").forEach((mEl, i) => {
+      const m = msgs[i];
+      if (m && (m.from === p.id || m.to === p.id)) mEl.classList.add("is-hi");
+      else mEl.classList.add("is-dim");
+    });
+    const touched = msgs.filter(m => m.from === p.id || m.to === p.id).map(m => (m.from === p.id ? "→ " : "← ") + m.label);
+    const links = touched.length > 4 ? [...touched.slice(0, 4), "+" + (touched.length - 4) + " more"] : touched;
+    showInspector({ kicker: domainLabel(p.domain) + " · participant", title: p.label, sub: p.subtitle, details: p.details || [], links, tone: domainTone(p.domain) });
+  }
+  svg.querySelectorAll("[data-node-id]").forEach(el => {
+    el.addEventListener("click", () => focusParticipant(el));
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); focusParticipant(el); } });
+  });
+  document.querySelectorAll(".dom-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const dom = btn.dataset.domain;
+      const on = !btn.classList.contains("is-on");
+      curMsg = -1;
+      document.querySelectorAll(".dom-pill").forEach(b => b.classList.remove("is-on"));
+      clearClasses();
+      if (!on) { inspector.hidden = true; return; }
+      btn.classList.add("is-on");
+      const ids = new Set(DATA.participants.filter(p => p.domain === dom).map(p => p.id));
+      svg.querySelectorAll("[data-node-id]").forEach(el => { if (ids.has(el.getAttribute("data-node-id"))) el.classList.add("is-hi"); else el.classList.add("is-dim"); });
+      svg.querySelectorAll("[data-message-id]").forEach((mEl, i) => {
+        const m = msgs[i];
+        if (m && (ids.has(m.from) || ids.has(m.to))) mEl.classList.add("is-hi");
+        else mEl.classList.add("is-dim");
+      });
+      const list = DATA.participants.filter(p => p.domain === dom).map(p => p.label + (p.subtitle ? " — " + p.subtitle : ""));
+      showInspector({ kicker: "Role filter", title: domainLabel(dom), sub: list.length + " participant" + (list.length === 1 ? "" : "s") + " highlighted", details: list, tone: domainTone(dom) });
+    });
+  });
+  
+})();
+</script>
+</body>
+</html>

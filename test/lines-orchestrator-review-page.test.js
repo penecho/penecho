@@ -68,7 +68,7 @@ function cardHarness() {
     isReviewed:s => Boolean(s.reviewed), canReview:s => s.kind === 'work' && s.state === 'done',
     clockOf:iso => (iso ? '03:40' : ''), nodeWhen:w => w || '', workSubHTML:() => '', outputsHTML:() => '', canvasPages:() => [],
     askItem:() => '', noteItem:() => '', canvasItem:() => '', endItem:() => '', nextToReview:() => null,
-    followedStopTarget:() => null, followedStopButton:() => '', panelExpandButton:() => '',
+    followedStopTarget:() => null, followedStopButton:() => '', workStopButton:() => '', panelExpandButton:() => '',
     project:() => ({ id:'p' }), lineById:(p, id) => (id === line.id ? line : null), stationById:(l, id) => l.stations.find(s => s.id === id),
     sendFeedback:async (l, body) => { sent.push({ line:l.id, ...body }); }, refreshAfterChange() {}, toast:msg => toasts.push(msg),
     pickStep:(l, s, opts) => { picked.push({ line:l.id, step:s.id, opts }); c2.S.lineSel = s; },
@@ -372,7 +372,7 @@ test('PenEcho Auto is not the default, and Start sends preset "auto"', async () 
     ORCH:{ draft:{ text:'Fix it', files:[], flags:{} } }, project:() => ({ id:'p1' }), orchChosen:() => h.c.get('ORCH_AUTO'),
     pathFor:id => `/projects/${id}`, HOSTED:false, orchRequestId:() => 'r1', orchPaint() {}, orchBoxHTML:() => '', makeWords:() => '',
     api:async (url, opts) => { bodies.push({ url, body:opts.body }); return { line:'l1' }; },
-    rememberBoxes() {}, loadOrchestrator:async () => {}, toast() {}, $:() => null, JSON,
+    rememberBoxes() {}, loadOrchestrator:async () => {}, toast() {}, $:() => null, JSON, window:{},
     S:{ route:{ view:'home' } }, ACT:{}, guessTitle:String, takeBox() {}, orchBoxKey:() => 'orch-p1', orchSessionView:{}, defaultOrchSessionView:{}, localStorage:{ length:0, setItem() {}, removeItem() {} },
   });
   vm.runInContext(start, c);
@@ -405,14 +405,14 @@ test("the review's panel shows what the reviewer did under Details, live while i
   const { document } = parseHTML('<html><body><div id="panel"></div></body></html>');
   const src = read('line.js'), live = [];
   const c = vm.createContext({
-    document, console, esc, ic, S:{ lineSel:null, detailsShown:{} },
+    document, console, esc, ic, ACT:{}, S:{ lineSel:null, detailsShown:{} },
     av:id => `<span class="av">${esc(id)}</span>`, agentInfo:id => ({ name:id === 'codex' ? 'Codex' : String(id) }),
     shortWhen:() => 'now', sayHTML:t => `<p>${esc(t)}</p>`, shortPath:t => t, project:() => ({ id:'p', vault:{ path:'/docs' } }),
     apiUrl:u => u, topicApi:(p, l, v) => v, mdSection:() => '', docById:() => null, orchReviewPanelWhere:() => '',
     isOrchReview:s => s.kind === 'orch-review', paintLive:(band, agent, rows, started) => live.push({ agent, rows:rows.length, started }),
     $:(sel, root = document) => root.querySelector(sel), $$:(sel, root = document) => [...root.querySelectorAll(sel)],
   });
-  vm.runInContext(`${slice(src, 'function panelBody(p, l, s) {', '// What the agent made that is not a picture.')}\n${slice(src, 'function toolRow(row, l) {', '// While a Topic is on screen')}`, c);
+  vm.runInContext(`${slice(src, 'function panelBody(p, l, s) {', '// What the agent made that is not a picture')}\n${slice(src, 'function toolRow(row, l) {', '// While a Topic is on screen')}`, c);
   const l = { id:'one', slug:'one', workdir:'/code' }, startedAt = '2026-11-23T06:00:00.000Z';
   const reviewing = { id:'w1--review', kind:'orch-review', state:'active', reviewing:true, agent:'codex', workId:'w1', workLabel:'Work 1', reviewPending:{ startedAt } };
   const a = { running:false, started:0, now:'', reviews:{ 'w1--review':'Running git diff' }, rows:new Map([
@@ -580,6 +580,22 @@ test('Work detail action bar shows quiet Refer + Review split button, picker, li
   assert.equal(c.workReviewButtonHTML(p, line, { ...w2, state:'active' }), '');
   assert.match(lineSrc, /data-act="all-reviewed"/);
   assert.match(lineSrc, /Mark all reviewed/);
+
+  // When every other reviewer preset is excluded from orchestrator assignments, PenEcho Auto is omitted from the picker
+  // and button default, while the excluded preset stays manually selectable.
+  w2.reviewing = false; w2.review = null; w2.orchScore = undefined;
+  settings = { ...settings, reviewer:'auto' };
+  c.S.presets = { presets:[
+    { id:'ag-1', name:'Antigravity', agent:'antigravity', available:true, allowDelegation:true },
+    { id:'claude-1', name:'Claude Code · sonnet', agent:'claude', available:true, allowDelegation:false },
+    { id:'codex-1', name:'Codex', agent:'codex', available:true, allowDelegation:false },
+  ] };
+  host.innerHTML = c.workReviewButtonHTML(p, line, w2);
+  assert.equal(host.querySelector('.rev-main').dataset.reviewer, 'codex-1');
+  assert.equal(host.querySelector('.rev-target').textContent, 'Codex');
+  c.ACT['work-review-pick'](host.querySelector('.rev-pick'));
+  const excludedMenuLabels = Array.from(menus.at(-1).items.filter(x => x.label), x => x.label);
+  assert.deepEqual(excludedMenuLabels, ['Claude Code · sonnet', 'Codex', 'Orchestrator settings…']);
 });
 
 test('active review shows Stop button in card, panel header, and Work rate card; stopped review shows Continue and Send again and calls their endpoints', async () => {
@@ -1072,4 +1088,198 @@ test('auto-assigned review card, rate card, panel, and reviewer settings list mo
     'Codex · gpt-6.2-sol · xhigh effort',
     'Claude Code · claude-opus-5-5 · high effort',
   ]);
+});
+
+test("a finished or stopped review shows the tokens its reviewer used, in a Work's words, on its card and in its panel", () => {
+  const h = cardHarness();
+  const desk = read('desk.js');
+  vm.runInContext(slice(desk, "const tokenNumber = ", "// Saving against resuming"), h.c);
+  vm.runInContext(slice(desk, "function tokenReviewHTML(s, info, line = S.route.line) {", "function tokenLineHTML(l) {"), h.c);
+  const tokens = { inputTokens:63000, outputTokens:980, cacheReadInputTokens:61000, cacheWriteInputTokens:500 };
+  const host = h.drawThread([work({ orchScore:4, orchBy:REVIEW.by, review:{ ...REVIEW, tokens } })]);
+  const card = host.querySelector('#item-work-1--review');
+  assert.equal(card.querySelector('.token-work').textContent, '2k new in · 61k from cache · 980 out');
+  h.document.querySelector('#panel').innerHTML = h.c.orchReviewPanelWhere(h.line, h.c.lineStation(h.line, 'work-1--review'));
+  assert.equal(h.document.querySelector('#panel .where-card .token-work')?.textContent, '2k new in · 61k from cache · 980 out');
+  // Nothing measured, nothing shown.
+  const plain = h.drawThread([work({ orchScore:4, orchBy:REVIEW.by, review:REVIEW })]);
+  assert.equal(plain.querySelector('#item-work-1--review .token-work'), null);
+  const stopped = h.drawThread([work({ reviewStopped:{ by:REVIEW.by, agent:'antigravity', stopWhy:'stopped', reason:'Stopped by you', stoppedAt:REVIEW.at, tokens } })]);
+  assert.equal(stopped.querySelector('#item-work-1--review .token-work').textContent, '2k new in · 61k from cache · 980 out');
+  // Known only from its detail file, the line is words; with the review station's own record it opens the token details, as a Work's does.
+  assert.equal(card.querySelector('.token-work').tagName, 'P');
+  const storedRv = { id:'work-1--review', index:1, kind:'orch-review', isOrchReview:true, workId:'work-1', workLabel:'Work 1', label:'Orchestrator review', state:'done', reviewing:false,
+    review:REVIEW, agent:'antigravity', when:REVIEW.at, files:[], pictures:[], refers:[], detail:'works/one/work-1--review.md',
+    tokens:{ ...tokens, startup:{ status:'review' } }, tokenEvidencePath:'works/one/work-1--review.tokens.json' };
+  const stored = h.drawThread([work({ orchScore:4, orchBy:REVIEW.by, review:REVIEW }), storedRv]);
+  const button = stored.querySelector('#item-work-1--review .token-work');
+  assert.equal(button.tagName, 'BUTTON');
+  assert.equal(button.dataset.act, 'token-proof');
+  assert.equal(button.dataset.line, 'one');
+  assert.equal(button.dataset.step, 'work-1--review');
+  assert.equal(button.textContent, '2k new in · 61k from cache · 980 out');
+  h.document.querySelector('#panel').innerHTML = h.c.orchReviewPanelWhere(h.line, h.c.lineStation(h.line, 'work-1--review'));
+  assert.equal(h.document.querySelector('#panel .where-card .token-work')?.dataset.act, 'token-proof');
+});
+
+test('review menu highlights the 1 most recent eligible reviewer with a different model_Id (allowing the same agent)', async () => {
+  const { document, window } = parseHTML('<html><body><div id="host"></div><button id="anchor"></button></body></html>');
+  const menus = [], store = {};
+  const presets = [
+    { id:'ag-opus-hi', name:'Antigravity · claude-opus-5-5 · high effort', agent:'antigravity', model:'claude-opus-5-5', effort:'high', available:true, allowDelegation:true },
+    { id:'ag-opus-med', name:'Antigravity · claude-opus-5-5 · medium effort', agent:'antigravity', model:'claude-opus-5-5', effort:'medium', available:true, allowDelegation:true },
+    { id:'ag-neon-hi', name:'Antigravity · gemini-4-neon · high effort', agent:'antigravity', model:'gemini-4-neon', effort:'high', available:true, allowDelegation:true },
+    { id:'codex-sol', name:'Codex · gpt-6.2-sol · high effort', agent:'codex', model:'gpt-6.2-sol', effort:'high', available:true, allowDelegation:true },
+    { id:'claude-sonnet', name:'Claude Code · claude-sonnet-5-5 · high effort', agent:'claude', model:'claude-sonnet-5-5', effort:'high', available:true, allowDelegation:true },
+  ];
+  let settings = {
+    review:true,
+    reviewer:'claude-sonnet',
+    reviewers:presets.map(({ id, name, agent, model, effort }) => ({ id, name, agent, model, effort })),
+    recentReviewers:[],
+  };
+  const workA = work({ id:'work-a', label:'Work A', agent:'antigravity', savedAgentId:'ag-opus-hi', model:'claude-opus-5-5' });
+  const workA2 = work({ id:'work-a2', label:'Work A2', agent:'antigravity', savedAgentId:'ag-opus-med', model:'claude-opus-5-5' });
+  const workB = work({ id:'work-b', label:'Work B', agent:'antigravity', savedAgentId:'ag-neon-hi', model:'gemini-4-neon' });
+  const workC = work({ id:'work-c', label:'Work C', agent:'codex', savedAgentId:'codex-sol', model:'gpt-6.2-sol' });
+  const workCross = work({ id:'work-cross', label:'Work Cross', agent:'claude', model:'claude-opus-5-5' });
+  const line = { id:'one', slug:'one', status:'done', archived:false, closed:false, stations:[workA, workA2, workB, workC, workCross] };
+  const p = { id:'p1', lines:[line], landed:[], backlog:[] };
+  const lineSrc = read('line.js');
+  const coreSrc = read('core.js');
+  const reviewBlock = slice(lineSrc, "// The server takes a rating only for a Work that finished or was stopped", "function rateButtonsHTML(l, s, cls = '') {");
+  const compareRow = slice(lineSrc, "const compareRunMenuRow = (a, b) =>", "// The arrow picks who runs it.");
+  const startAct = slice(lineSrc, "const WORK_REVIEW_BUSY = new Set();", "// From a picture to the box");
+  const serverRecent = [];
+  const c = vm.createContext({
+    document, window, console, ACT:{}, HOSTED:false, ORCHSET:{ openAfterLoad:false },
+    S:{ route:{ view:'line', line:'one' }, lineSel:null, presets:{ presets } },
+    AGENTS:{
+      antigravity:{ id:'antigravity', name:'Antigravity', mono:'Ag', color:'#2563eb' },
+      codex:{ id:'codex', name:'Codex', mono:'Cx', color:'#10a37f' },
+      claude:{ id:'claude', name:'Claude Code', mono:'Cl', color:'#d97706' },
+    },
+    agentInfo:id => c.AGENTS[id] || { id, name:String(id), mono:'Ag', color:'#5b6472' },
+    av:id => `<span class="av" data-av="${esc(id)}">${esc(id)}</span>`,
+    esc, ic,
+    localStorage:{ getItem:k => store[k] ?? null, setItem:(k, v) => { store[k] = String(v); } },
+    isWork:s => !['ask', 'note', 'canvas', 'meeting', 'merge', 'deliver', 'orch-review'].includes(s.kind),
+    stepLabel:s => s.label || s.id,
+    orchSettings:() => settings,
+    project:() => p, pathFor:id => `/projects/${id}`,
+    allLines:proj => [...(proj.lines || []), ...(proj.landed || []), ...(proj.backlog || [])],
+    lineById:(_p, id) => (id === line.id ? line : null),
+    stationById:(l, id) => l.stations.find(s => s.id === id),
+    openMenu:(anchor, items, opts) => menus.push({ anchor, items, opts }),
+    closeMenu() {},
+    menuAnchorRect:() => ({ left:0, top:0, width:40, height:28 }),
+    refreshLine() {}, refreshAfterChange() {}, pickStep() {}, go() {}, toast() {},
+    api:async (url, opts) => {
+      const reviewer = opts?.body?.reviewer || 'auto';
+      if (reviewer && reviewer !== 'auto') {
+        const at = serverRecent.indexOf(reviewer);
+        if (at >= 0) serverRecent.splice(at, 1);
+        serverRecent.unshift(reviewer);
+      }
+      return {
+        ok:true, line:line.id, work:opts.body.work, step:`${opts.body.work}--review`,
+        reviewPending:{ by:reviewer, agent:'codex', mode:reviewer === 'auto' ? 'auto' : 'user', presetId:reviewer === 'auto' ? '' : reviewer, manual:true, startedAt:'2026-11-29T10:00:00.000Z' },
+        recentReviewers:[...serverRecent],
+      };
+    },
+    $:(sel, root = document) => root.querySelector(sel),
+    $$:(sel, root = document) => [...root.querySelectorAll(sel)],
+  });
+  for (const chunk of [reviewBlock, compareRow, startAct]) vm.runInContext(chunk, c);
+
+  const openFor = st => {
+    st.reviewing = false;
+    const btn = document.querySelector('#anchor');
+    btn.dataset.line = 'one';
+    btn.dataset.step = st.id;
+    c.ACT['work-review-pick'](btn);
+    return menus.at(-1).items;
+  };
+  const highlightedOf = items => Array.from(items.filter(x => x.cls === 'is-recent-reviewer'));
+
+  // 1. Before any review, nothing is highlighted.
+  assert.deepEqual(highlightedOf(openFor(workC)), []);
+
+  // 2. User reviews with A (ag-opus-hi) then B (ag-neon-hi). Recent order is [B, A].
+  await c.startWorkReview(p, line, workC, 'ag-opus-hi');
+  workC.reviewing = false;
+  await c.startWorkReview(p, line, workC, 'ag-neon-hi');
+  workC.reviewing = false;
+  assert.deepEqual([...settings.recentReviewers], ['ag-neon-hi', 'ag-opus-hi']);
+
+  // A finishes work -> highlights B (same agent Antigravity, different model_Id gemini-4-neon).
+  const forA = openFor(workA);
+  assert.deepEqual(highlightedOf(forA).map(x => [x.label, x.badge]), [['Antigravity · gemini-4-neon · high effort', 'Recent reviewer']]);
+  assert.equal(forA.some(x => x.label && x.label.includes('claude-opus-5-5')), false, 'same model_Id presets are excluded');
+
+  // A2 (same model_Id, different effort) finishes work -> still highlights B.
+  assert.deepEqual(highlightedOf(openFor(workA2)).map(x => x.label), ['Antigravity · gemini-4-neon · high effort']);
+
+  // Different agent (Claude Code) running the same model_Id (claude-opus-5-5) finishes work -> excludes A, highlights B.
+  assert.deepEqual(highlightedOf(openFor(workCross)).map(x => x.label), ['Antigravity · gemini-4-neon · high effort']);
+
+  // B finishes work -> skips B (same model_Id) and highlights A (same agent Antigravity, different model_Id).
+  assert.deepEqual(highlightedOf(openFor(workB)).map(x => [x.label, x.badge]), [['Antigravity · claude-opus-5-5 · high effort', 'Recent reviewer']]);
+
+  // C finishes work -> highlights the last reviewer (B), and only 1 item in the list is highlighted.
+  assert.deepEqual(highlightedOf(openFor(workC)).map(x => [x.label, x.badge]), [['Antigravity · gemini-4-neon · high effort', 'Recent reviewer']]);
+
+  // 3. Picking PenEcho Auto does not overwrite the recent reviewers list.
+  await c.startWorkReview(p, line, workC, 'auto');
+  workC.reviewing = false;
+  assert.deepEqual(highlightedOf(openFor(workC)).map(x => x.label), ['Antigravity · gemini-4-neon · high effort']);
+
+  // 4. User reviews with A next -> recent order becomes [A, B], so C now highlights A, A highlights B, B highlights A.
+  await c.startWorkReview(p, line, workC, 'ag-opus-hi');
+  workC.reviewing = false;
+  assert.deepEqual(highlightedOf(openFor(workC)).map(x => x.label), ['Antigravity · claude-opus-5-5 · high effort']);
+  assert.deepEqual(highlightedOf(openFor(workA)).map(x => x.label), ['Antigravity · gemini-4-neon · high effort']);
+  assert.deepEqual(highlightedOf(openFor(workB)).map(x => x.label), ['Antigravity · claude-opus-5-5 · high effort']);
+
+  // 5. Send review again menu highlights the same single recent reviewer.
+  const resendBtn = document.querySelector('#anchor');
+  resendBtn.dataset.line = 'one';
+  resendBtn.dataset.work = workA.id;
+  c.ACT['review-resend-pick'](resendBtn);
+  assert.deepEqual(highlightedOf(menus.at(-1).items).map(x => [x.label, x.badge]), [['Antigravity · gemini-4-neon · high effort', 'Recent reviewer']]);
+
+  // 6. openMenu renders the .is-recent-reviewer class and .menu-badge remark in the DOM, and CSS styles both.
+  const { document: menuDoc, window: menuWin } = parseHTML('<html><body><button id="a">Review</button></body></html>');
+  const anchorEl = menuDoc.querySelector('#a');
+  anchorEl.getClientRects = () => [{ left:10, top:10, right:80, bottom:38, width:70, height:28 }];
+  anchorEl.getBoundingClientRect = () => ({ left:10, top:10, right:80, bottom:38, width:70, height:28 });
+  menuWin.innerWidth = 1024;
+  menuWin.innerHeight = 768;
+  const menuCtx = vm.createContext({
+    document:menuDoc, window:menuWin, console, esc, ic,
+    av:id => `<span class="av">${esc(id)}</span>`,
+    clamp:(v, lo, hi) => Math.max(lo, Math.min(hi, v)),
+    pageRect:el => el.getBoundingClientRect?.() || { left:10, top:10, right:200, bottom:100, width:190, height:90 },
+    pageViewport:() => ({ width:1024, height:768 }),
+    pagePoint:(x, y) => ({ x, y }),
+    requestAnimationFrame:() => 1, cancelAnimationFrame() {},
+    $:(sel, root = menuDoc) => root.querySelector(sel),
+    $$:(sel, root = menuDoc) => [...root.querySelectorAll(sel)],
+  });
+  vm.runInContext(slice(coreSrc, "let menuGeneration = 0, menuCleanup = null,", "// Zoom between levels"), menuCtx);
+  menuCtx.openMenu(anchorEl, forA, { align:'left', className:'run-menu rev-menu' });
+  const renderedRecent = [...menuDoc.querySelectorAll('#menu button.is-recent-reviewer')];
+  assert.equal(renderedRecent.length, 1, 'exactly one rendered menu row carries .is-recent-reviewer');
+  assert.equal(renderedRecent[0].querySelector('.menu-badge').textContent, 'Recent reviewer');
+  assert.match(renderedRecent[0].textContent, /Antigravity · gemini-4-neon · high effort/);
+  assert.match(read('lines.css'), /\.menu-badge\s*\{/);
+  assert.match(read('line.css'), /\.menu\.rev-menu\s+button\.is-recent-reviewer\s*\{/);
+
+  // 7. Warm-start fallback: if server & localStorage have no recentReviewers yet, derives MRU order from prior manual user reviews on the project.
+  settings.recentReviewers = [];
+  c.saveRecentReviewersCache([]);
+  workA.review = { mode:'user', manual:true, presetId:'ag-neon-hi', at:'2026-11-29T09:00:00.000Z' };
+  workB.review = { mode:'user', manual:true, presetId:'ag-opus-hi', at:'2026-11-29T10:00:00.000Z' };
+  assert.deepEqual(highlightedOf(openFor(workC)).map(x => x.label), ['Antigravity · claude-opus-5-5 · high effort']);
+  assert.deepEqual(highlightedOf(openFor(workA)).map(x => x.label), ['Antigravity · gemini-4-neon · high effort']);
 });

@@ -213,7 +213,8 @@ body[data-theme="studio"] .canvas-welcome:has(> .canvas-welcome-examples:not([hi
 .example-badge { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; margin-top: 6px; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 .example-badge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .example-badge[data-route="instant"] { color: #15803d; background: #e8f6ee; }
-.example-badge:is([data-route="ai"], [data-route="agent"]) { color: var(--pe-accent-label, #3730a3); background: var(--pe-accent-soft, #eef2ff); }
+.example-badge[data-route="ai"] { color: var(--pe-accent-label, #3730a3); background: var(--pe-accent-soft, #eef2ff); }
+.example-badge[data-route="agent"] { color: #0f766e; background: #e6f6f4; }
 @media (max-width: 700px) {
   body[data-theme="studio"] .canvas-welcome-examples { width: 100%; }
   .canvas-welcome-example-list .example-card-preview { height: 56px; }

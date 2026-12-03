@@ -1,0 +1,466 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="boardroom-indigo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northbridge 2030 — Board Strategy Review</title>
+<style>
+:root, html[data-palette="boardroom-indigo"] {
+  --bg: #FFFFFF; --surface: #F4F6FA; --ink: #111827; --accent: #1E3A8A;
+  --muted: #4B5563; --faint: #6B7280; --on-accent: #FFFFFF; --neg: #B42318; color-scheme: light;
+}
+html[data-palette="warm-parchment"] {
+  --bg: #FAF8F4; --surface: #F1ECE2; --ink: #1C1917; --accent: #9A3412;
+  --muted: #57534E; --faint: #736C66; --on-accent: #FFF7ED; --neg: #44546A; color-scheme: light;
+}
+html[data-palette="emerald-advisory"] {
+  --bg: #FFFFFF; --surface: #F2F8F5; --ink: #0F241D; --accent: #047857;
+  --muted: #3F5A50; --faint: #5B7268; --on-accent: #FFFFFF; --neg: #B42318; color-scheme: light;
+}
+html[data-palette="charcoal-gold"] {
+  --bg: #111317; --surface: #1A1E26; --ink: #F3F4F6; --accent: #D4A03C;
+  --muted: #B3B9C5; --faint: #8F98A8; --on-accent: #111317; --neg: #F08A80; color-scheme: dark;
+}
+html {
+  --line: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line-2: color-mix(in srgb, var(--ink) 26%, transparent);
+  --soft: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  --mid: color-mix(in srgb, var(--accent) 42%, var(--bg));
+  --total: color-mix(in srgb, var(--ink) 78%, var(--bg));
+  --neg-soft: color-mix(in srgb, var(--neg) 14%, var(--bg));
+  --backdrop: color-mix(in srgb, var(--ink) 9%, var(--bg));
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--backdrop); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; transition: background-color .3s; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+
+/* stage */
+.stage { position: fixed; inset: 0 0 72px 0; }
+.stage-scale { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform: translate(-50%, -50%); transform-origin: 50% 50%; }
+.stage-scale.ready { transition: transform .22s ease; }
+.is-embed .stage { inset: 0; }
+.is-thumb .stage { inset: 0; }
+.is-embed .deck, .is-thumb .deck { display: none; }
+.slide { width: 1280px; height: 720px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 18px 48px -18px rgba(0,0,0,.28); transition: background-color .3s, color .3s; }
+.is-thumb .slide { border-radius: 0; box-shadow: none; }
+.is-thumb body, html.is-thumb body { background: var(--bg); }
+.js .slide:not(.is-active) { display: none; }
+.js .slide.is-active { animation: in .32s ease both; }
+@keyframes in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .js .slide.is-active { animation: none; } .stage-scale.ready { transition: none; } }
+
+/* deck bar */
+.deck { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px -12px rgba(0,0,0,.3); font: 600 13px var(--sans); }
+.deck button { min-width: 32px; height: 32px; border-radius: 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.deck button:hover { background: var(--surface); color: var(--ink); }
+.deck [data-go][aria-current="true"] { background: var(--accent); color: var(--on-accent); }
+.deck svg { width: 16px; height: 16px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.deck .sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
+.deck .pal { min-width: 22px; width: 22px; height: 22px; border-radius: 50%; margin: 0 2px; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.deck .pal[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* shared slide chrome */
+.kick { display: flex; justify-content: space-between; align-items: center; position: absolute; left: 72px; right: 72px; top: 40px; font: 600 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.kick b { color: var(--accent); font-weight: 700; }
+.title { position: absolute; left: 72px; right: 160px; top: 70px; font: 500 31px/1.2 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+.foot { position: absolute; left: 72px; right: 72px; bottom: 26px; display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); font: 11px/1.3 var(--sans); color: var(--faint); }
+.foot b { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.body { position: absolute; left: 72px; right: 72px; top: 178px; bottom: 76px; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.cap { font: 600 11px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+svg text { font-family: var(--sans); }
+
+/* 1 cover */
+.s1-main { position: absolute; left: 72px; top: 64px; width: 720px; }
+.s1-main .cap { color: var(--muted); }
+.rule { position: relative; height: 1px; background: var(--line-2); margin: 24px 0 30px; width: 640px; }
+.rule i { position: absolute; left: 0; top: -1px; width: 72px; height: 3px; background: var(--accent); }
+.s1 h1 { font: 500 56px/1.06 var(--serif); letter-spacing: -.02em; }
+.s1 h1 em { font-style: italic; color: var(--accent); }
+.s1 .sub { margin-top: 24px; max-width: 600px; font-size: 18px; line-height: 1.5; color: var(--muted); }
+.meta { display: flex; gap: 40px; margin-top: 30px; }
+.meta dt { font: 600 10.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 7px; }
+.meta dd { font-size: 14px; font-weight: 600; }
+.s1-metrics { position: absolute; left: 72px; width: 736px; bottom: 60px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.s1-metrics div { border-top: 1px solid var(--line-2); padding-top: 18px; position: relative; }
+.s1-metrics div::before { content: ""; position: absolute; left: 0; top: -2px; width: 28px; height: 3px; background: var(--accent); }
+.s1-metrics strong { display: block; font: 500 44px/1 var(--serif); letter-spacing: -.02em; }
+.s1-metrics span { display: block; margin-top: 10px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.s1-art { position: absolute; right: 0; top: 0; bottom: 0; width: 400px; background: var(--surface); border-left: 1px solid var(--line); }
+.s1-art svg { width: 100%; height: 100%; display: block; }
+
+/* 2 bridge */
+.s2-chart { position: absolute; left: 0; top: 0; width: 740px; bottom: 0; }
+.legend { display: flex; gap: 22px; align-items: center; font-size: 12px; color: var(--muted); height: 20px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.legend .note { margin-left: auto; color: var(--faint); }
+.s2-chart svg { display: block; margin-top: 12px; width: 740px; height: 420px; overflow: visible; }
+.grid line { stroke: var(--line); }
+.grid text, .xl text { font-size: 11.5px; fill: var(--faint); }
+.xl text { fill: var(--muted); font-size: 12px; }
+.xl .k { font-weight: 700; fill: var(--ink); }
+.vl text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.vl .up { fill: var(--accent); }
+.vl .dn { fill: var(--neg); }
+.conn line { stroke: var(--line-2); stroke-dasharray: 3 3; }
+.b-tot { fill: var(--total); }
+.b-up { fill: var(--accent); }
+.b-dn { fill: var(--neg); }
+.brk { stroke: var(--bg); stroke-width: 4; fill: none; }
+.s2-side { position: absolute; right: 0; top: 0; bottom: 0; width: 352px; background: var(--surface); border-radius: 4px; padding: 24px 26px; }
+.s2-side h3 { font: 600 15px/1.3 var(--sans); }
+.s2-side .legend { margin: 10px 0 14px; height: auto; }
+.reg { padding: 11px 0; border-top: 1px solid var(--line); }
+.reg .r { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; margin-bottom: 8px; }
+.reg .r b { font-weight: 600; }
+.reg .r span { font-size: 12.5px; color: var(--muted); }
+.reg .r em { font-style: normal; font-weight: 700; color: var(--accent); margin-left: 8px; }
+.trk { position: relative; height: 15px; }
+.trk i { position: absolute; left: 0; height: 6px; border-radius: 1px; }
+.trk .a { top: 0; background: var(--line-2); }
+.trk .b { top: 8px; background: var(--accent); }
+.reg.grp { border-top: 1px solid var(--line-2); margin-top: 4px; }
+.reg.grp .r b { font-weight: 800; }
+
+/* 3 SCQA */
+.scqa { position: absolute; left: 0; top: 0; bottom: 0; width: 680px; display: grid; grid-template-rows: 1fr 1fr .82fr 1fr; }
+.scqa > div { display: grid; grid-template-columns: 64px 1fr; align-items: start; border-top: 1px solid var(--line); padding: 16px 0 0; }
+.scqa > div:first-child { border-top: 1px solid var(--line-2); }
+.scqa .l { font: 500 34px/1 var(--serif); color: var(--accent); }
+.scqa .cap { margin-bottom: 6px; }
+.scqa p { font-size: 15.5px; line-height: 1.5; }
+.scqa .q p { font: italic 500 23px/1.3 var(--serif); }
+.scqa .r p b { font-weight: 700; color: var(--accent); }
+.dec { position: absolute; right: 0; top: 0; bottom: 0; width: 404px; background: var(--surface); border-top: 3px solid var(--accent); padding: 26px 28px; display: flex; flex-direction: column; }
+.dec h3 { font: 500 22px/1.25 var(--serif); margin-bottom: 6px; }
+.dec > p { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.dec li { display: grid; grid-template-columns: 30px 1fr; gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); }
+.dec li:first-child { border-top: 0; }
+.dec .n { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 700 13px/28px var(--sans); text-align: center; }
+.dec strong { display: block; font-size: 15px; line-height: 1.35; font-weight: 650; }
+.dec li span { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.dec li span b { color: var(--ink); font-weight: 650; }
+
+/* 4 matrix */
+.s4-plot { position: absolute; left: -8px; top: -6px; width: 612px; height: 470px; }
+.s4-plot svg { width: 612px; height: 470px; display: block; overflow: visible; }
+.q-fill { fill: var(--surface); }
+.q-hi { fill: var(--soft); }
+.q-ax { stroke: var(--line-2); }
+.q-mid { stroke: var(--line-2); stroke-dasharray: 4 4; }
+.q-lab { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; fill: var(--faint); }
+.q-lab.hi { fill: var(--accent); }
+.ax-lab { font-size: 12px; fill: var(--muted); font-weight: 600; }
+.bub-inv { fill: var(--accent); fill-opacity: .9; }
+.bub-bld { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+.bub-hrv { fill: var(--total); fill-opacity: .28; stroke: var(--total); stroke-width: 1.2; }
+.bub-ext { fill: var(--neg-soft); stroke: var(--neg); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.bl { font-size: 12.5px; font-weight: 650; fill: var(--ink); }
+.bl tspan.v { font-weight: 500; fill: var(--muted); font-size: 11.5px; }
+.levers { position: absolute; right: 0; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; }
+.levers > .cap { padding-bottom: 12px; border-bottom: 1px solid var(--line-2); }
+.lev { flex: 1; display: grid; grid-template-columns: 50px 1fr; padding: 16px 0 0; border-bottom: 1px solid var(--line); }
+.lev:last-child { border-bottom: 0; }
+.lev .rk { font: 500 30px/1 var(--serif); color: var(--accent); }
+.lev h3 { font: 650 16px/1.3 var(--sans); }
+.lev p { margin-top: 5px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.lev .m { display: flex; gap: 18px; margin-top: 10px; font-size: 12px; color: var(--faint); }
+.lev .m b { color: var(--ink); font-weight: 700; }
+.lev .m .t { color: var(--accent); }
+
+/* 5 roadmap */
+.rm { position: absolute; inset: 0; display: grid; grid-template-columns: 228px 1fr 176px; grid-template-rows: 30px repeat(3, 1fr) 58px; column-gap: 0; }
+.rm .qh { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid var(--line-2); }
+.rm .qh span { font: 600 11px/30px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding-left: 10px; border-left: 1px solid var(--line); }
+.rm .qh span:first-child { border-left: 0; }
+.rm .hd { font: 600 11px/30px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line-2); }
+.rm .hd.o { padding-left: 18px; }
+.hz { display: flex; flex-direction: column; justify-content: center; padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.hz .h { font: 500 13px/1 var(--serif); color: var(--accent); letter-spacing: .04em; }
+.hz strong { display: block; font: 500 21px/1.15 var(--serif); margin: 6px 0 5px; }
+.hz span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.ln { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 28px; row-gap: 7px; align-content: center; border-bottom: 1px solid var(--line); background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc(100% / 6) 100%; padding: 0 6px; }
+.bar { margin: 0 4px; border-radius: 3px; font-size: 12px; font-weight: 600; line-height: 28px; padding: 0 10px; white-space: nowrap; overflow: hidden; }
+.h1 .bar { background: var(--accent); color: var(--on-accent); }
+.h2 .bar { background: var(--soft); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+.h3 .bar { background: transparent; color: var(--ink); border: 1px dashed var(--accent); line-height: 26px; }
+.ow { display: flex; align-items: center; gap: 10px; padding-left: 18px; border-bottom: 1px solid var(--line); }
+.ow .av { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font: 700 12px/32px var(--sans); text-align: center; }
+.ow b { display: block; font-size: 13px; font-weight: 650; line-height: 1.25; }
+.ow span { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+.gl { font: 600 11px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); display: flex; align-items: center; padding-left: 18px; }
+.gates { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 6px; }
+.gate { grid-column: span 2; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-right: 0; text-align: right; }
+.gate span { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.gate span b { display: block; color: var(--ink); font-size: 14px; font-weight: 700; }
+.gate i { flex: none; width: 14px; height: 14px; background: var(--accent); transform: rotate(45deg) translateX(3px); border-radius: 2px; }
+.gt { display: flex; align-items: center; padding-left: 18px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.gt b { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="stage-scale" id="scale">
+
+<section class="slide s1 is-active" data-slide="1" data-slide-title="Northbridge 2030 — Board Strategy Review">
+  <div class="s1-main">
+    <p class="cap">Board of Directors · Strategy Review · March 2027</p>
+    <div class="rule"><i></i></div>
+    <h1>Northbridge 2030:<br>from scale to <em>sustained margin</em></h1>
+    <p class="sub">A value-creation plan to lift adjusted EBITDA from $412M to $587M by FY2029 while funding the shift to a services-led model.</p>
+    <dl class="meta">
+      <div><dt>Prepared for</dt><dd>Northbridge Industrial Group</dd></div>
+      <div><dt>Prepared by</dt><dd>Halden &amp; Wren Advisory</dd></div>
+      <div><dt>Classification</dt><dd>Board confidential</dd></div>
+    </dl>
+  </div>
+  <div class="s1-metrics num">
+    <div><strong>+$175M</strong><span>Adjusted EBITDA uplift by FY2029</span></div>
+    <div><strong>+430 bps</strong><span>Group margin, from 13.1% to 17.4%</span></div>
+    <div><strong>18 mo</strong><span>To full run-rate across three horizons</span></div>
+  </div>
+  <aside class="s1-art" aria-hidden="true">
+    <svg viewBox="0 0 400 720">
+      <g style="stroke:var(--line)"><line x1="40" y1="200" x2="360" y2="200"/><line x1="40" y1="290" x2="360" y2="290"/><line x1="40" y1="380" x2="360" y2="380"/><line x1="40" y1="470" x2="360" y2="470"/></g>
+      <line x1="40" y1="560" x2="360" y2="560" style="stroke:var(--line-2)"/>
+      <rect x="67" y="437" width="26" height="123" style="fill:var(--total)"/>
+      <rect x="107" y="362" width="26" height="75" style="fill:var(--mid)"/>
+      <rect x="147" y="317" width="26" height="45" style="fill:var(--mid)"/>
+      <rect x="187" y="281" width="26" height="36" style="fill:var(--mid)"/>
+      <rect x="227" y="223" width="26" height="58" style="fill:var(--mid)"/>
+      <rect x="267" y="223" width="26" height="21" style="fill:var(--neg)" fill-opacity=".7"/>
+      <rect x="307" y="244" width="26" height="316" style="fill:var(--accent)"/>
+      <g style="stroke:var(--line-2)" stroke-dasharray="2 3"><line x1="93" y1="437" x2="107" y2="437"/><line x1="133" y1="362" x2="147" y2="362"/><line x1="173" y1="317" x2="187" y2="317"/><line x1="213" y1="281" x2="227" y2="281"/><line x1="253" y1="223" x2="267" y2="223"/><line x1="293" y1="244" x2="307" y2="244"/></g>
+      <text x="80" y="425" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--ink)">412</text>
+      <text x="320" y="232" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--accent)">587</text>
+      <text x="80" y="584" text-anchor="middle" font-size="11" style="fill:var(--faint)" letter-spacing="1">FY26</text>
+      <text x="320" y="584" text-anchor="middle" font-size="11" style="fill:var(--faint)" letter-spacing="1">FY29</text>
+    </svg>
+  </aside>
+</section>
+
+<section class="slide s2" data-slide="2" data-slide-title="Value-creation bridge">
+  <div class="kick"><span>Northbridge Industrial Group</span><span><b>01</b> · Value creation</span></div>
+  <h2 class="title">Pricing, sourcing and services lift adjusted EBITDA by $175M to $587M by FY2029</h2>
+  <div class="body">
+    <div class="s2-chart">
+      <div class="legend"><span><i style="background:var(--total)"></i>Total</span><span><i style="background:var(--accent)"></i>Increase</span><span><i style="background:var(--neg)"></i>Decrease</span><span class="note">Adjusted EBITDA, $M · axis starts at 300</span></div>
+      <svg viewBox="0 0 740 420" role="img" aria-label="EBITDA bridge from 412 to 587 million dollars">
+        <g class="grid">
+          <line x1="40" y1="268.6" x2="730" y2="268.6"/><line x1="40" y1="177.1" x2="730" y2="177.1"/><line x1="40" y1="85.7" x2="730" y2="85.7"/>
+          <text x="30" y="272.6" text-anchor="end">400</text><text x="30" y="181.1" text-anchor="end">500</text><text x="30" y="89.7" text-anchor="end">600</text><text x="30" y="364" text-anchor="end">300</text>
+        </g>
+        <rect class="b-tot" x="59" y="257.6" width="60" height="102.4"/>
+        <rect class="b-up" x="158" y="195.4" width="60" height="62.2"/>
+        <rect class="b-up" x="256" y="157.9" width="60" height="37.5"/>
+        <rect class="b-up" x="355" y="127.8" width="60" height="30.1"/>
+        <rect class="b-up" x="454" y="80.3" width="60" height="47.5"/>
+        <rect class="b-dn" x="552" y="80.3" width="60" height="17.4"/>
+        <rect class="b-tot" x="651" y="97.7" width="60" height="262.3"/>
+        <path class="brk" d="M55 342 l10 -5 l10 5 l10 -5 l10 5 l10 -5 l10 5 l8 -4"/>
+        <path class="brk" d="M647 342 l10 -5 l10 5 l10 -5 l10 5 l10 -5 l10 5 l8 -4"/>
+        <line x1="40" y1="360" x2="730" y2="360" style="stroke:var(--line-2)"/>
+        <g class="conn"><line x1="119" y1="257.6" x2="158" y2="257.6"/><line x1="218" y1="195.4" x2="256" y2="195.4"/><line x1="316" y1="157.9" x2="355" y2="157.9"/><line x1="415" y1="127.8" x2="454" y2="127.8"/><line x1="514" y1="80.3" x2="552" y2="80.3"/><line x1="612" y1="97.7" x2="651" y2="97.7"/></g>
+        <g class="vl"><text x="89" y="248">412</text><text class="up" x="188" y="186">+68</text><text class="up" x="286" y="148">+41</text><text class="up" x="385" y="118">+33</text><text class="up" x="484" y="71">+52</text><text class="dn" x="582" y="71">–19</text><text x="681" y="88">587</text></g>
+        <g class="xl" text-anchor="middle">
+          <text x="89" y="382" class="k">FY26</text><text x="89" y="398">baseline</text>
+          <text x="188" y="382">Pricing</text><text x="188" y="398">excellence</text>
+          <text x="286" y="382">Strategic</text><text x="286" y="398">sourcing</text>
+          <text x="385" y="382">Footprint</text><text x="385" y="398">consolidation</text>
+          <text x="484" y="382">Services</text><text x="484" y="398">growth</text>
+          <text x="582" y="382">Portfolio</text><text x="582" y="398">exits</text>
+          <text x="681" y="382" class="k">FY29</text><text x="681" y="398">target</text>
+        </g>
+      </svg>
+    </div>
+    <div class="s2-side">
+      <h3>EBITDA margin by region</h3>
+      <div class="legend"><span><i style="background:var(--line-2)"></i>FY26</span><span><i style="background:var(--accent)"></i>FY29 target</span></div>
+      <div class="reg"><div class="r"><b>North America</b><span class="num">14.2% → 18.9%<em>+470</em></span></div><div class="trk"><i class="a" style="width:59.2%"></i><i class="b" style="width:78.8%"></i></div></div>
+      <div class="reg"><div class="r"><b>Europe</b><span class="num">11.6% → 16.1%<em>+450</em></span></div><div class="trk"><i class="a" style="width:48.3%"></i><i class="b" style="width:67.1%"></i></div></div>
+      <div class="reg"><div class="r"><b>Asia-Pacific</b><span class="num">16.8% → 20.4%<em>+360</em></span></div><div class="trk"><i class="a" style="width:70%"></i><i class="b" style="width:85%"></i></div></div>
+      <div class="reg"><div class="r"><b>Latin America</b><span class="num">9.4% → 13.8%<em>+440</em></span></div><div class="trk"><i class="a" style="width:39.2%"></i><i class="b" style="width:57.5%"></i></div></div>
+      <div class="reg grp"><div class="r"><b>Group</b><span class="num">13.1% → 17.4%<em>+430</em></span></div><div class="trk"><i class="a" style="width:54.6%"></i><i class="b" style="width:72.5%"></i></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Source: Northbridge management accounts FY22–26; Halden &amp; Wren analysis. Margin change in basis points. Illustrative figures.</span><b>02</b></div>
+</section>
+
+<section class="slide s3" data-slide="3" data-slide-title="Executive brief">
+  <div class="kick"><span>Northbridge Industrial Group</span><span><b>02</b> · Executive brief</span></div>
+  <h2 class="title">Northbridge should re-weight toward services now, while the core can still fund the shift</h2>
+  <div class="body">
+    <div class="scqa">
+      <div><span class="l">S</span><div><p class="cap">Situation</p><p>Core equipment revenue of $3.1B grew 2.4% a year over FY22–26. Northbridge holds a top-two position in four of its six categories.</p></div></div>
+      <div><span class="l">C</span><div><p class="cap">Complication</p><p>Installed-base customers now buy uptime, not machines. New service entrants took 6 points of share since FY24, and group margin is flat at 13.1%.</p></div></div>
+      <div class="q"><span class="l">Q</span><div><p>How does Northbridge add 400+ bps of margin without starving the core?</p></div></div>
+      <div class="r"><span class="l">R</span><div><p class="cap">Resolution</p><p>Fund a services-led model from three self-financing levers — <b>pricing, sourcing and footprint</b> — and exit two sub-scale units to free <b>$240M</b> of capital.</p></div></div>
+    </div>
+    <div class="dec">
+      <h3>Decisions requested of the Board today</h3>
+      <p>Each decision is gated and reversible at the next quarterly review.</p>
+      <ol>
+        <li><span class="n">1</span><div><strong>Approve the FY27 transformation budget</strong><span><b>$96M</b> one-off opex over six quarters, released in tranches against delivered run-rate.</span></div></li>
+        <li><span class="n">2</span><div><strong>Authorise sale processes for Coatings and Rail Components</strong><span>Expected proceeds <b>$240–280M</b>; signing targeted by Q3 FY27.</span></div></li>
+        <li><span class="n">3</span><div><strong>Appoint a Chief Transformation Officer</strong><span>Reports to the CEO with a single scorecard; first Board readout in <b>90 days</b>.</span></div></li>
+      </ol>
+    </div>
+  </div>
+  <div class="foot"><span>Source: Northbridge customer survey (n = 412 plant managers, Q4 FY26); market share model; Halden &amp; Wren analysis.</span><b>03</b></div>
+</section>
+
+<section class="slide s4" data-slide="4" data-slide-title="Strategic portfolio matrix">
+  <div class="kick"><span>Northbridge Industrial Group</span><span><b>03</b> · Portfolio</span></div>
+  <h2 class="title">Two units earn the right to invest; two should be exited within 18 months</h2>
+  <div class="body">
+    <div class="s4-plot">
+      <svg viewBox="0 0 612 470" role="img" aria-label="Portfolio matrix of seven business units">
+        <rect class="q-fill" x="60" y="10" width="260" height="205"/>
+        <rect class="q-hi" x="320" y="10" width="260" height="205"/>
+        <rect class="q-fill" x="320" y="215" width="260" height="205"/>
+        <rect class="q-fill" x="60" y="215" width="260" height="205" fill-opacity=".55"/>
+        <line class="q-mid" x1="320" y1="10" x2="320" y2="420"/><line class="q-mid" x1="60" y1="215" x2="580" y2="215"/>
+        <line class="q-ax" x1="60" y1="10" x2="60" y2="420"/><line class="q-ax" x1="60" y1="420" x2="580" y2="420"/>
+        <text class="q-lab" x="74" y="32">HARVEST FOR CASH</text>
+        <text class="q-lab hi" x="566" y="32" text-anchor="end">INVEST TO GROW</text>
+        <text class="q-lab" x="74" y="406">EXIT</text>
+        <text class="q-lab" x="566" y="406" text-anchor="end">BUILD OR PARTNER</text>
+        <text class="ax-lab" x="320" y="446" text-anchor="middle">Market attractiveness →</text>
+        <text class="ax-lab" x="40" y="215" text-anchor="middle" transform="rotate(-90 40 215)">Competitive position →</text>
+        <text x="60" y="466" font-size="11" style="fill:var(--faint)">Bubble area = FY26 revenue</text>
+        <circle class="bub-hrv" cx="216" cy="100" r="32.6"/>
+        <circle class="bub-hrv" cx="292" cy="190" r="23.6"/>
+        <circle class="bub-inv" cx="393" cy="76" r="25.6"/>
+        <circle class="bub-inv" cx="455" cy="133" r="27.4"/>
+        <circle class="bub-bld" cx="507" cy="264" r="10.4"/>
+        <circle class="bub-ext" cx="174" cy="305" r="15.9"/>
+        <circle class="bub-ext" cx="258" cy="354" r="14.3"/>
+        <text class="bl" x="176" y="96" text-anchor="end">Industrial Pumps<tspan class="v" x="176" dy="15">$880M</tspan></text>
+        <text class="bl" x="262" y="230" text-anchor="end">Fluid Controls<tspan class="v" x="262" dy="15">$460M</tspan></text>
+        <text class="bl" x="426" y="70">Automation Systems<tspan class="v" x="426" dy="15">$540M</tspan></text>
+        <text class="bl" x="490" y="132">Field Services<tspan class="v" x="490" dy="15">$620M</tspan></text>
+        <text class="bl" x="489" y="260" text-anchor="end">Digital Monitoring<tspan class="v" x="489" dy="15">$90M</tspan></text>
+        <text class="bl" x="198" y="301">Coatings<tspan class="v" x="198" dy="15">$210M</tspan></text>
+        <text class="bl" x="236" y="350" text-anchor="end">Rail Components<tspan class="v" x="236" dy="15">$170M</tspan></text>
+      </svg>
+    </div>
+    <div class="levers">
+      <p class="cap">Transformation levers, in priority order</p>
+      <div class="lev"><span class="rk">01</span><div><h3>Scale Field Services and Digital Monitoring</h3><p>Convert the 38,000-unit installed base to multi-year uptime contracts with remote monitoring.</p><div class="m num"><span>Impact <b class="t">+$52M</b></span><span>Confidence <b>High</b></span><span>Owner <b>President, Services</b></span></div></div></div>
+      <div class="lev"><span class="rk">02</span><div><h3>Reprice the core equipment book</h3><p>Close a 3.1-point price realisation gap through value-based list prices and discount governance.</p><div class="m num"><span>Impact <b class="t">+$68M</b></span><span>Confidence <b>High</b></span><span>Owner <b>CCO</b></span></div></div></div>
+      <div class="lev"><span class="rk">03</span><div><h3>Exit Coatings and Rail Components</h3><p>Both trail their category leaders by more than 5 margin points and lack a credible path to scale.</p><div class="m num"><span>Proceeds <b class="t">$240M+</b></span><span>Confidence <b>Medium</b></span><span>Owner <b>CFO</b></span></div></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Note: attractiveness blends market growth, profit pool and cyclicality; position blends relative share, cost and service capability.</span><b>04</b></div>
+</section>
+
+<section class="slide s5" data-slide="5" data-slide-title="18-month execution roadmap">
+  <div class="kick"><span>Northbridge Industrial Group</span><span><b>04</b> · Execution</span></div>
+  <h2 class="title">An 18-month roadmap banks quick wins first and builds the services engine in parallel</h2>
+  <div class="body">
+    <div class="rm">
+      <div class="hd">Horizon</div>
+      <div class="qh"><span>Q1 FY27</span><span>Q2 FY27</span><span>Q3 FY27</span><span>Q4 FY27</span><span>Q1 FY28</span><span>Q2 FY28</span></div>
+      <div class="hd o">Accountable</div>
+
+      <div class="hz"><span class="h">H1</span><strong>Protect the core</strong><span>Self-funding, 0–12 months</span></div>
+      <div class="ln h1"><span class="bar" style="grid-column:1/3">Price realisation, waves 1–2</span><span class="bar" style="grid-column:1/5">Strategic sourcing across 14 categories</span><span class="bar" style="grid-column:3/7">Plant consolidation, 9 sites to 6</span></div>
+      <div class="ow"><span class="av">MA</span><div><b>Maya Adeyemi</b><span>Chief Commercial Officer</span></div></div>
+
+      <div class="hz"><span class="h">H2</span><strong>Build services</strong><span>New growth, 6–18 months</span></div>
+      <div class="ln h2"><span class="bar" style="grid-column:1/4">Field Services operating model</span><span class="bar" style="grid-column:3/7">Digital Monitoring platform launch</span><span class="bar" style="grid-column:4/7">Uptime contract conversion</span></div>
+      <div class="ow"><span class="av">IS</span><div><b>Ingrid Solberg</b><span>President, Services</span></div></div>
+
+      <div class="hz"><span class="h">H3</span><strong>Shape the portfolio</strong><span>Capital redeployment</span></div>
+      <div class="ln h3"><span class="bar" style="grid-column:1/4">Coatings sale process</span><span class="bar" style="grid-column:2/5">Rail Components sale process</span><span class="bar" style="grid-column:4/7">Services bolt-on acquisitions</span></div>
+      <div class="ow"><span class="av">TM</span><div><b>Theo Marchetti</b><span>Chief Financial Officer</span></div></div>
+
+      <div class="gl">Board gates</div>
+      <div class="gates num">
+        <div class="gate"><span><b>+$45M</b>run-rate</span><i></i></div>
+        <div class="gate"><span><b>+$110M</b>run-rate</span><i></i></div>
+        <div class="gate"><span><b>+$175M</b>run-rate</span><i></i></div>
+      </div>
+      <div class="gt"><span>CTO reports to the Board <b>every quarter</b></span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Run-rate EBITDA is cumulative and net of one-off costs. Gate release requires CFO sign-off on delivered savings.</span><b>05</b></div>
+</section>
+
+</div></div>
+
+<nav class="deck" aria-label="Deck controls">
+  <button type="button" data-step="-1" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button type="button" data-go="1">1</button><button type="button" data-go="2">2</button><button type="button" data-go="3">3</button><button type="button" data-go="4">4</button><button type="button" data-go="5">5</button>
+  <button type="button" data-step="1" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <span class="sep"></span>
+  <button type="button" class="pal" data-pal="boardroom-indigo" aria-label="Boardroom Indigo" style="--a:#FFFFFF;--b:#1E3A8A"></button>
+  <button type="button" class="pal" data-pal="warm-parchment" aria-label="Warm Parchment" style="--a:#FAF8F4;--b:#9A3412"></button>
+  <button type="button" class="pal" data-pal="emerald-advisory" aria-label="Emerald Advisory" style="--a:#FFFFFF;--b:#047857"></button>
+  <button type="button" class="pal" data-pal="charcoal-gold" aria-label="Charcoal Gold" style="--a:#111317;--b:#D4A03C"></button>
+</nav>
+
+<script>
+(() => {
+  const root = document.documentElement, q = new URLSearchParams(location.search);
+  const PALETTES = ['boardroom-indigo', 'warm-parchment', 'emerald-advisory', 'charcoal-gold'];
+  const slides = [...document.querySelectorAll('.slide')], total = slides.length;
+  const scale = document.getElementById('scale');
+  const thumb = q.get('thumb') === '1', embed = !thumb && q.get('embed') === '1';
+  root.classList.add('js');
+  if (thumb) root.classList.add('is-thumb'); else if (embed) root.classList.add('is-embed');
+  let cur = 1;
+  const post = () => {
+    try { window.parent?.postMessage({ type: 'penecho-slide-state', slide: cur, total, title: slides[cur - 1].dataset.slideTitle, palette: root.dataset.palette }, '*'); } catch {}
+  };
+  const sync = () => {
+    document.querySelectorAll('.deck [data-go]').forEach(b => b.setAttribute('aria-current', +b.dataset.go === cur));
+    document.querySelectorAll('.deck [data-pal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === root.dataset.palette));
+  };
+  function setPalette(p, quiet) {
+    if (!PALETTES.includes(p)) return;
+    root.dataset.palette = p; sync(); if (!quiet) post();
+  }
+  function go(n, quiet) {
+    n = Math.round(Number(n));
+    if (!Number.isFinite(n)) return;
+    cur = Math.max(1, Math.min(total, n));
+    slides.forEach((s, i) => s.classList.toggle('is-active', i === cur - 1));
+    sync(); if (!quiet) post();
+  }
+  function fit() {
+    const pad = thumb ? 0 : embed ? 20 : 32, bar = thumb || embed ? 0 : 72;
+    const s = Math.max(0.05, Math.min((innerWidth - pad * 2) / 1280, (innerHeight - bar - pad * 2) / 720));
+    scale.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  document.querySelectorAll('.deck [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll('.deck [data-step]').forEach(b => b.onclick = () => go(cur + Number(b.dataset.step)));
+  document.querySelectorAll('.deck [data-pal]').forEach(b => b.onclick = () => setPalette(b.dataset.pal));
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  });
+  addEventListener('message', e => {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if ((d.type === 'penecho-slide-palette' || d.type === 'penecho-ui-palette') && typeof d.palette === 'string') setPalette(d.palette);
+    else if (d.type === 'penecho-slide-go') go(d.slide);
+    else if (d.type === 'penecho-slide-step') go(cur + (Number(d.delta) || 0));
+  });
+  addEventListener('resize', fit);
+  setPalette(q.get('palette') || root.dataset.palette, true);
+  go(q.get('slide') || 1, true);
+  fit();
+  requestAnimationFrame(() => scale.classList.add('ready'));
+  post();
+})();
+</script>
+</body>
+</html>

@@ -255,11 +255,11 @@ test("an orchestrator's run gets the brief and a pass that opens only its projec
   assert.match(run.prompt, /review for them/);
   assert.doesNotMatch(run.prompt, /roundtable/i);
   // PE-1097, PE-1190: short work stays with it, the solo brief stays compact, PenEcho picks who does a part, and wait/rate rules arrive lazily.
-  assert.match(run.prompt, /Delegating to sub-agents means creating PenEcho Lines via `\$PENECHO_ORCH_HELPER` \(agents \/ decide \/ create-line\), not using your built-in internal Agent\/subagent tool\./);
-  assert.match(run.prompt, /The person named agents or models, or asked for several agents \(views, a comparison, a round table, parts side by side\): do that, naming each part's agent/);
-  assert.match(run.prompt, /anything done in about 5 minutes: do it yourself, with no decide call/);
-  assert.match(run.prompt, /Longer work: first decide, then do\..*role:"decision".*naming no agent: PenEcho picks one about as good as you at under half your cost, and you keep the parts nobody fits/);
-  assert.match(run.prompt, /Keep a change with its tests, parts under 5 minutes, and work that hangs on what you hold/);
+  assert.match(run.prompt, /In PenEcho, "sub-agents" means PenEcho Sub-Lines via `\$PENECHO_ORCH_HELPER` \(agents \/ decide \/ create-line\): use them for any user-requested sub-agent\/multi-agent task or delegated part \(even short asks\), never your built-in Agent\/subagent tool \(private read-only search only\)\./);
+  assert.match(run.prompt, /The person asked for sub-agents, named agents\/models, or several\/all agents \(views, comparison, round table, side by side\): run PenEcho Sub-Lines, naming each part's agent/);
+  assert.match(run.prompt, /simple fix done in about 5 minutes: do it yourself, with no decide call/);
+  assert.match(run.prompt, /Longer or multi-part work.*first decide, then do\..*role:"decision".*naming no agent: PenEcho picks one about as good as you at under half your cost, and you keep the parts nobody fits/);
+  assert.match(run.prompt, /Keep one change together with its tests under the same owner \(hand both to a sub-agent together\); keep only tiny \(<5 min\) or tightly coupled work yourself/);
   assert.match(run.prompt, /How to do it and how much to test is theirs/);
   // Nothing is priced or rated here, so auto-pick finds nobody, while still noting the 2 delegated presets in agents.
   assert.match(run.prompt, /Decision: nobody free is rated above you\. Execution: nobody free fits auto-pick, so it stays with you\. 2 delegated presets are available in agents when the person asks for specific, multiple, or all agents\./);
@@ -454,6 +454,46 @@ test("allocation statistics distinguish preset IDs, measured usage, model varian
   assert.equal(orch.prices()[0].source, "provider");
   assert.deepEqual(orch.stats(project, { days:7, kind:"docs" }).ratings.map(r => r.work).sort(), ["work-1","work-3"]);
   assert.equal(orch.stats(project, { kind:"chat" }).ratings.length, 0);
+});
+
+test("a line's cost adds its Works at their own models' saved prices, counts unpriced ones apart and follows a price change", () => {
+  const { createOrchestrator } = require("../src/server/project-lines/orchestrator.js");
+  const directory = fs.mkdtempSync(path.join(temp, "line-cost-"));
+  const orch = createOrchestrator({ service:{ stateOf:() => ({ lines:[] }) }, directory }), project = { id:"p" };
+  const work = (id, model, tokens) => ({ id, kind:"work", state:"done", resolvedModel:model, tokens });
+  // 600k fresh at 2, 300k read at 0.5, 100k written at 4, 50k out at 10: 1.2 + 0.15 + 0.4 + 0.5.
+  const big = { inputTokens:1000000, outputTokens:50000, cacheReadInputTokens:300000, cacheWriteInputTokens:100000 };
+  const stations = [{ id:"ask", kind:"ask", state:"done" }, work("w1", "model", big), work("w2", "other-model", { inputTokens:10, outputTokens:10 }), work("w3", "model", null)];
+  assert.deepEqual(orch.lineCost(project, "line", stations), { usd:0, unpriced:2 }, "no price saved yet: both measured Works are unpriced");
+  orch.setPrice({ model:"model", input:2, output:10, cached:0.5, cacheWrite:4 });
+  assert.deepEqual(orch.lineCost(project, "line", stations), { usd:2.25, unpriced:1 });
+  orch.setPrice({ model:"model", input:4, output:10, cached:0.5, cacheWrite:4 });
+  assert.equal(orch.lineCost(project, "line", stations).usd, 3.45, "a new price is read at once");
+  assert.equal(orch.lineCost(project, "line", [{ id:"ask", kind:"ask" }, work("w3", "model", null)]), null, "nothing measured");
+});
+
+test("the sidebar's Line carries its cost, and a price change makes it again", async t => {
+  const { Service } = require("../src/server/project-lines/service.js");
+  const { createOrchestrator } = require("../src/server/project-lines/orchestrator.js");
+  const Tokens = require("../src/server/project-lines/token-evidence.js");
+  const directory = fs.mkdtempSync(path.join(temp, "line-cost-service-"));
+  const service = new Service({ directory:path.join(directory, "state"), agents:{ available:() => [], desktop:() => null }, autoWatch:false, recoverOnStart:false, folderWatch:{ enabled:false } });
+  t.after(() => service.close());
+  service.orchestrator = createOrchestrator({ service, directory:path.join(directory, "state") });
+  const project = service.store.create({ name:"Cost", docsPath:path.join(directory, "docs") });
+  const line = await service.createTopic(project, { title:"Measure", text:"Count tokens", start:false });
+  const detail = F.detailPath(line.slug, "work-1");
+  fs.mkdirSync(path.dirname(path.join(project.docsPath, detail)), { recursive:true });
+  fs.writeFileSync(path.join(project.docsPath, "lines", `${line.slug}.md`), F.initialLine({ title:"Measure", status:"working", steps:[F.workStep({ who:"codex", done:true, took:"2s" })] }));
+  fs.writeFileSync(path.join(project.docsPath, detail), "# Work 1\n\nDone.\n");
+  const ev = Tokens.create({ workId:`${line.slug}/work-1`, taskId:"t1", taskMode:"new" });
+  Tokens.observe(ev, Tokens.startAttempt(ev, { agent:"codex", model:"gpt-5" }), { type:"message_end", message:{ role:"assistant", id:"r1", model:"gpt-5", usage:{ input:1000000, output:100000, cacheRead:0, cacheWrite:0 } } }, { agent:"pi" });
+  fs.writeFileSync(path.join(project.docsPath, detail.replace(/\.md$/, ".tokens.json")), JSON.stringify(ev));
+  service.changed(project);
+  const cost = () => service.stateOf(project).lines.find(l => l.slug === line.slug).cost;
+  assert.deepEqual(cost(), { usd:0, unpriced:1 });
+  service.orchestrator.setPrice({ model:"gpt-5", input:1, output:10 });
+  assert.deepEqual(cost(), { usd:2 });
 });
 
 test("plan weighs each preset's record and price against the coordinator's, and the brief carries it (PE-660)", () => {
@@ -1418,7 +1458,7 @@ test("legacy Code assignments merge and both forms of Review keep activity witho
   const day = new Date(now).toISOString().slice(0, 10);
   const [code, ...extra] = orch.agentDays(project, { from:day, to:day });
   assert.deepEqual(extra, []);
-  assert.deepEqual([code.kind, code.works, code.scoreCount, code.good, code.bad, code.followups], ["code", 3, 3, 1, 0, 0]);
+  assert.deepEqual([code.kind, code.works, code.scoreCount, Math.round(code.scoreSum * 10) / 10, code.good, code.bad, code.followups], ["code", 3, 3, 14.7, 0, 0, 0]);
   assert.equal(orch.index().works, 3);
 });
 
@@ -1652,8 +1692,8 @@ test("decide starts every briefed part side by side and waits for them in the sa
   await until(() => runs().some(r => r.line === parent.line), "the coordinator started");
   const told = runs().find(r => r.line === parent.line).prompt;
   // PE-1065, PE-1097 & PE-1190: the lean brief keeps the handoff bar and moves wait/check/rate rules onto the first delegation reply.
-  assert.match(told, /hand over the parts that stand on their own with decide .*Send independent parts together and do yours meanwhile; send ordered ones one after another/);
-  assert.match(told, /Keep a change with its tests, parts under 5 minutes, and work that hangs on what you hold/);
+  assert.match(told, /hand over self-contained parts with decide .*Split independent deliverables .* to run side by side while you do yours; send ordered ones one after another/);
+  assert.match(told, /Keep one change together with its tests under the same owner \(hand both to a sub-agent together\); keep only tiny \(<5 min\) or tightly coupled work yourself/);
   assert.doesNotMatch(told, /ten minutes|under ten|does not decide it|third to a half|Wait for Works to settle/);
   const args = { do:"decide", route:"split", why:"Two independent checks run side by side while I write the summary.", wait:20, parts:[
     { task:"summary", kind:"docs", agent:"self" },
@@ -1846,47 +1886,81 @@ test("brief stays under 2.5 KB and names who could take a part, Light/chat uses 
   assert.equal(allPlan.agents.length, 24);
   assert.equal(allPlan.more, undefined);
 
-  // Light / chat asks get the 2-line brief (< 350 bytes); short follow-ups & explicit delegation requests keep the full brief.
-  for (const lightAsk of ["hello", "hi", "ping", "what do you think about this?", "remove this send fix button"]) {
+  // Light / chat asks get the compact brief (< 650 bytes) that still carries the PenEcho Sub-Lines rule without relying on keyword matching; short follow-ups & standard/heavy work keep the full brief.
+  for (const lightAsk of ["hello", "hi", "ping", "what do you think about this?", "remove this send fix button", "summon all sub agents and just reply model ID and effort"]) {
     assert.equal(orch.briefMode(doc, { askText:lightAsk }), "light", lightAsk);
     const shortBrief = orch.brief(project, "job", doc, { askText:lightAsk });
-    assert.ok(Buffer.byteLength(shortBrief) < 350, `${lightAsk}: ${Buffer.byteLength(shortBrief)} bytes`);
+    assert.ok(Buffer.byteLength(shortBrief) < 650, `${lightAsk}: ${Buffer.byteLength(shortBrief)} bytes`);
+    assert.match(shortBrief, /In PenEcho, "sub-agents" means PenEcho Sub-Lines/);
+    assert.match(shortBrief, /private read-only search only/);
     assert.match(shortBrief, /no decide call needed/);
   }
-  for (const fullAsk of ["build it", "fix that", "what do you think? ask two agents to compare", "refactor auth middleware"]) {
+  for (const fullAsk of ["build it", "fix that", "refactor auth middleware"]) {
     assert.equal(orch.briefMode(doc, { askText:fullAsk }), "full", fullAsk);
   }
 
-  // Resumed sessions skip duplicate brief unless upgrading from Light -> Full.
+  // Resumed sessions skip duplicate brief only when they already received the current tier:
+  // - "full" skips everything; current Light tag ("light:v2") skips Light follow-ups and upgrades on Full asks;
+  // - legacy "light" (pre-rule Light brief) receives the updated Light brief once so resumed sessions get the PenEcho Sub-Lines rule.
+  const currentLightTag = orch.briefTag("light");
+  assert.equal(currentLightTag, "light:v2");
   assert.equal(orch.brief(project, "job", doc, { askText:"build it", resumedBrief:"full" }), "");
-  assert.equal(orch.brief(project, "job", doc, { askText:"hello", resumedBrief:"light" }), "");
-  assert.match(orch.brief(project, "job", doc, { askText:"Refactor the auth middleware", resumedBrief:"light" }), /Longer work: first decide, then do/);
+  assert.equal(orch.brief(project, "job", doc, { askText:"hello", resumedBrief:currentLightTag }), "");
+  assert.equal(orch.brief(project, "job", doc, { askText:"what do you think? ask two agents to compare", resumedBrief:currentLightTag }), "");
+  assert.match(orch.brief(project, "job", doc, { askText:"Refactor the auth middleware", resumedBrief:currentLightTag }), /first decide, then do/);
+  const legacyCompare = orch.brief(project, "job", doc, { askText:"what do you think? ask two agents to compare", resumedBrief:"light" });
+  assert.match(legacyCompare, /In PenEcho, "sub-agents" means PenEcho Sub-Lines/);
+  assert.match(legacyCompare, /agents; decide; create-line/);
+  assert.match(orch.brief(project, "job", doc, { askText:"hello", resumedBrief:"light" }), /In PenEcho, "sub-agents" means PenEcho Sub-Lines/);
+  assert.match(orch.brief(project, "job", doc, { askText:"Refactor the auth middleware", resumedBrief:"light" }), /first decide, then do/);
 
   // End-to-end resumed conversation test via real Service:
   // 1) Full Work 1 -> resumed Work 2 skips orchestrator brief.
-  // 2) Light Work 1 ("hello") -> resumed Work 2 ("Refactor the auth middleware") upgrades and sends full brief.
+  // 2) Light Work 1 ("hello") -> stores "light:v2", skips duplicate on Light follow-up, resends Light brief if session only had legacy "light", and upgrades to full on non-Light follow-up.
   const env = setup();
   t.after(() => env.lines.close());
   const fullLine = await env.orchestrator.start(env.project, { goal:"Refactor the auth middleware", preset:env.fast.id });
   await until(() => lineDoc(env.service, env.project, fullLine.line).status === "done", "fullLine Work 1 done");
   const w1Run = runs().find(r => r.line === fullLine.line);
-  assert.match(w1Run.prompt, /Longer work: first decide, then do/);
+  assert.match(w1Run.prompt, /first decide, then do/);
   const beforeW2 = runs().length;
   await env.service.request(env.project, { topic:fullLine.line, text:"build it", preset:env.fast.id, taskMode:"continue" });
   await until(() => runs().length > beforeW2 && lineDoc(env.service, env.project, fullLine.line).status === "done", "fullLine Work 2 done");
   const w2Run = runs().at(-1);
-  assert.doesNotMatch(w2Run.prompt, /You are this project's orchestrator|Longer work: first decide, then do/, "resumed session does not resend full brief");
+  assert.doesNotMatch(w2Run.prompt, /You are this project's orchestrator|first decide, then do/, "resumed session does not resend full brief");
 
   const lightLine = await env.orchestrator.start(env.project, { goal:"hello", preset:env.fast.id });
   await until(() => lineDoc(env.service, env.project, lightLine.line).status === "done", "lightLine Work 1 done");
   const lw1 = runs().find(r => r.line === lightLine.line);
   assert.match(lw1.prompt, /no decide call needed/);
-  assert.doesNotMatch(lw1.prompt, /Longer work: first decide, then do/);
+  assert.match(lw1.prompt, /In PenEcho, "sub-agents" means PenEcho Sub-Lines/);
+  assert.doesNotMatch(lw1.prompt, /first decide, then do/);
+  const lightSessionKey = env.service.key(env.project, lightLine.line);
+  const savedLightSessions = Object.values(env.service.sessions[lightSessionKey] || {});
+  assert.ok(savedLightSessions.some(s => s.orchBrief === "light:v2"), "new Light session persists versioned light:v2 tag");
+
+  // Follow-up Light ask on a session that already got light:v2 skips duplicating the brief.
   const beforeLw2 = runs().length;
-  await env.service.request(env.project, { topic:lightLine.line, text:"Refactor the auth middleware", preset:env.fast.id, taskMode:"continue" });
+  await env.service.request(env.project, { topic:lightLine.line, text:"what do you think? ask two agents to compare", preset:env.fast.id, taskMode:"continue" });
   await until(() => runs().length > beforeLw2 && lineDoc(env.service, env.project, lightLine.line).status === "done", "lightLine Work 2 done");
   const lw2 = runs().at(-1);
-  assert.match(lw2.prompt, /Longer work: first decide, then do/, "resumed Light session upgrades to full brief on non-Light follow-up");
+  assert.doesNotMatch(lw2.prompt, /You are on an Orchestrator Line/, "resumed light:v2 session does not duplicate Light brief");
+
+  // Simulate an existing pre-upgrade session that only ever received legacy "light" (without the PenEcho Sub-Lines rule):
+  for (const s of Object.values(env.service.sessions[lightSessionKey] || {})) if (s?.orchBrief === "light:v2") s.orchBrief = "light";
+  const beforeLw3 = runs().length;
+  await env.service.request(env.project, { topic:lightLine.line, text:"what do you think? ask two agents to compare", preset:env.fast.id, taskMode:"continue" });
+  await until(() => runs().length > beforeLw3 && lineDoc(env.service, env.project, lightLine.line).status === "done", "lightLine Work 3 done");
+  const lw3 = runs().at(-1);
+  assert.match(lw3.prompt, /In PenEcho, "sub-agents" means PenEcho Sub-Lines/, "resumed legacy Light session receives updated PenEcho Sub-Lines brief");
+  assert.ok(Object.values(env.service.sessions[lightSessionKey] || {}).some(s => s.orchBrief === "light:v2"), "legacy Light session upgrades stored tag to light:v2");
+
+  // Non-Light follow-up still upgrades to Full brief.
+  const beforeLw4 = runs().length;
+  await env.service.request(env.project, { topic:lightLine.line, text:"Refactor the auth middleware", preset:env.fast.id, taskMode:"continue" });
+  await until(() => runs().length > beforeLw4 && lineDoc(env.service, env.project, lightLine.line).status === "done", "lightLine Work 4 done");
+  const lw4 = runs().at(-1);
+  assert.match(lw4.prompt, /first decide, then do/, "resumed Light session upgrades to full brief on non-Light follow-up");
 });
 
 test("Windows orchestrator brief uses PowerShell stdin piping and orch-call strips a UTF-8 BOM from stdin", async t => {
@@ -1896,7 +1970,8 @@ test("Windows orchestrator brief uses PowerShell stdin piping and orch-call stri
   const winFull = env.orchestrator.brief(env.project, "job", doc, { askText:"Refactor auth middleware", platform:"win32" });
   assert.match(winFull, /'\{"do":"<call>", \.\.\.\}' \| node "\$env:PENECHO_ORCH_HELPER"/);
   const winLight = env.orchestrator.brief(env.project, "job", doc, { askText:"hello", platform:"win32" });
-  assert.match(winLight, /'\{"do":"plan"\}' \| node "\$env:PENECHO_ORCH_HELPER"/);
+  assert.match(winLight, /'\{"do":"<call>", \.\.\.\}' \| node "\$env:PENECHO_ORCH_HELPER"/);
+  assert.match(winLight, /In PenEcho, "sub-agents" means PenEcho Sub-Lines via `\$env:PENECHO_ORCH_HELPER`/);
   const macFull = env.orchestrator.brief(env.project, "job", doc, { askText:"Refactor auth middleware", platform:"darwin" });
   assert.match(macFull, /node "\$PENECHO_ORCH_HELPER" '\{"do":"<call>", \.\.\.\}'/);
 
@@ -1953,14 +2028,20 @@ test("brief clarifies PenEcho Line delegation and subNow reports delegated prese
     { id:"p4", name:"Disabled", agent:"opencode", model:"deepseek-flash", effort:"high", available:true, allowDelegation:false },
   ]);
   const macText = multi.orch.brief(multi.project, "job", doc, { agent:"claude", askText:"Ask all sub-agents to report their id", platform:"darwin" });
-  assert.match(macText, /Delegating to sub-agents means creating PenEcho Lines via `\$PENECHO_ORCH_HELPER` \(agents \/ decide \/ create-line\), not using your built-in internal Agent\/subagent tool\./);
+  assert.match(macText, /In PenEcho, "sub-agents" means PenEcho Sub-Lines via `\$PENECHO_ORCH_HELPER` \(agents \/ decide \/ create-line\): use them for any user-requested sub-agent\/multi-agent task or delegated part \(even short asks\), never your built-in Agent\/subagent tool \(private read-only search only\)\./);
   assert.match(macText, /Decision: nobody free is rated above you\. Execution: nobody free fits auto-pick, so it stays with you\. 3 delegated presets are available in agents when the person asks for specific, multiple, or all agents\./);
 
-  // Windows and built-in PenEcho runner reference their own helper syntax.
+  // Windows and built-in PenEcho runner reference their own helper syntax in both full and light briefs (no keyword matching needed).
   const winText = multi.orch.brief(multi.project, "job", doc, { agent:"claude", askText:"Ask all sub-agents to report their id", platform:"win32" });
-  assert.match(winText, /Delegating to sub-agents means creating PenEcho Lines via `\$env:PENECHO_ORCH_HELPER` \(agents \/ decide \/ create-line\), not using your built-in internal Agent\/subagent tool\./);
+  assert.match(winText, /In PenEcho, "sub-agents" means PenEcho Sub-Lines via `\$env:PENECHO_ORCH_HELPER` \(agents \/ decide \/ create-line\): use them for any user-requested sub-agent\/multi-agent task or delegated part \(even short asks\), never your built-in Agent\/subagent tool \(private read-only search only\)\./);
+  const winLightProbe = multi.orch.brief(multi.project, "job", doc, { agent:"claude", askText:"summon all sub agents and just reply model ID and effort", platform:"win32" });
+  assert.equal(multi.orch.briefMode(doc, { askText:"summon all sub agents and just reply model ID and effort" }), "light");
+  assert.match(winLightProbe, /'\{"do":"<call>", \.\.\.\}' \| node "\$env:PENECHO_ORCH_HELPER"/);
+  assert.match(winLightProbe, /In PenEcho, "sub-agents" means PenEcho Sub-Lines via `\$env:PENECHO_ORCH_HELPER` \(agents \/ decide \/ create-line\): use them for any user-requested sub-agent\/multi-agent task or delegated part \(even short asks\), never your built-in Agent\/subagent tool \(private read-only search only\)\./);
   const builtInText = multi.orch.brief(multi.project, "job", doc, { agent:"penecho", askText:"Ask all sub-agents to report their id", platform:"darwin" });
-  assert.match(builtInText, /Delegating to sub-agents means creating PenEcho Lines via `orchestrate` \(agents \/ decide \/ create-line\), not using your built-in internal Agent\/subagent tool\./);
+  assert.match(builtInText, /In PenEcho, "sub-agents" means PenEcho Sub-Lines via `orchestrate` \(agents \/ decide \/ create-line\): use them for any user-requested sub-agent\/multi-agent task or delegated part \(even short asks\), never your built-in Agent\/subagent tool \(private read-only search only\)\./);
+  const builtInLight = multi.orch.brief(multi.project, "job", doc, { agent:"penecho", askText:"summon all sub agents and just reply model ID and effort", platform:"darwin" });
+  assert.match(builtInLight, /In PenEcho, "sub-agents" means PenEcho Sub-Lines via `orchestrate` \(agents \/ decide \/ create-line\): use them for any user-requested sub-agent\/multi-agent task or delegated part \(even short asks\), never your built-in Agent\/subagent tool \(private read-only search only\)\./);
 
   // Singular preset count.
   const one = makeOrch([

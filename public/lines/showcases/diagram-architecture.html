@@ -1,0 +1,307 @@
+<!doctype html>
+<!-- MIT License · PenEcho Showcase -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Realtime Collaborative Workspace — PenEcho Diagram Showcase</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", sans-serif; color: #0f172a; background: #f4f7fb; -webkit-font-smoothing: antialiased; }
+  .shell {
+    position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+    background-color: #f5f7fb;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .topbar {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px; background: rgba(255, 255, 255, .94); border-bottom: 1px solid #e2e8f0;
+    backdrop-filter: blur(8px); z-index: 5;
+  }
+  .tb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .tb-badge {
+    flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+    border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 11.5px; font-weight: 650;
+    border: 1px solid #bfdbfe;
+  }
+  .tb-title { flex: 0 0 auto; margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; white-space: nowrap; }
+  .tb-sub { flex: 1 1 0; min-width: 0; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1024px) { .tb-sub { display: none; } }
+  .tb-right { display: flex; align-items: center; gap: 6px; flex: none; }
+  .tb-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; padding: 0 10px;
+    border-radius: 7px; border: 1px solid #d7e0ec; background: #fff; color: #334155; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background .12s, border-color .12s, color .12s;
+  }
+  .tb-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
+  .tb-btn.is-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .tb-btn.is-primary:hover { background: #1d4ed8; }
+  .tb-btn.is-on { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+  .tb-btn.is-icon { width: 28px; padding: 0; font-size: 14px; }
+  .zoom-val { min-width: 42px; text-align: center; font-size: 11.5px; font-weight: 600; color: #475569; font-variant-numeric: tabular-nums; }
+  .bar-row {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 16px; background: rgba(255, 255, 255, .82); border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap; z-index: 4;
+  }
+  .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dom-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid color-mix(in srgb, var(--tone) 32%, #fff);
+    background: #fff; color: #334155; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    transition: background .12s, border-color .12s, transform .12s;
+  }
+  .dom-pill i { width: 8px; height: 8px; border-radius: 2px; background: var(--tone); display: block; }
+  .dom-pill:hover { background: var(--wash); border-color: var(--tone); }
+  .dom-pill.is-on { background: var(--wash); border-color: var(--tone); color: var(--tone); box-shadow: 0 0 0 1px var(--tone); }
+  .hint-chip { font-size: 11.5px; color: #64748b; display: inline-flex; align-items: center; gap: 5px; }
+  .stage-wrap {
+    position: relative; flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center;
+    padding: 12px 14px; cursor: grab; user-select: none;
+  }
+  .stage-wrap:active { cursor: grabbing; }
+  .canvas-card {
+    position: relative; background: #fff; border: 1px solid #dbe3ed; border-radius: 14px;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .04);
+    padding: 10px 14px; transform-origin: center center; transition: transform .16s cubic-bezier(.22,1,.36,1);
+    max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center;
+  }
+  .canvas-card.is-dragging { transition: none; }
+  .canvas-card svg { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+  .canvas-card svg [data-node-id], .canvas-card svg [data-edge-id], .canvas-card svg [data-edge-label], .canvas-card svg [data-message-id] { transition: opacity .18s ease, filter .18s ease; }
+  .canvas-card svg .is-dim { opacity: .22; }
+  .canvas-card svg .is-hi [data-node-box] { stroke-width: 3; filter: drop-shadow(0 4px 10px rgba(37, 99, 235, .24)); }
+  .canvas-card svg path.is-edge-hi { stroke: #2563eb !important; stroke-width: 2.6 !important; }
+  .canvas-card svg [data-message-id].is-hi [data-message-route] { stroke-width: 2.8 !important; }
+  .canvas-card svg [data-message-id].is-hi [data-message-box] { stroke: #2563eb; stroke-width: 2; fill: #eff6ff; }
+  .inspector {
+    position: absolute; right: 18px; bottom: 18px; width: min(320px, calc(100% - 36px));
+    background: rgba(255, 255, 255, .97); border: 1px solid #cbd5e1; border-top: 3px solid var(--ins-tone, #2563eb);
+    border-radius: 12px; box-shadow: 0 14px 36px rgba(15, 23, 42, .16); padding: 13px 15px; z-index: 8;
+    backdrop-filter: blur(10px);
+  }
+  .inspector[hidden] { display: none; }
+  .ins-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .ins-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ins-tone, #2563eb); }
+  .ins-title { margin: 3px 0 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+  .ins-sub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+  .ins-close { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: #64748b; font-size: 16px; cursor: pointer; display: grid; place-items: center; flex: none; }
+  .ins-close:hover { background: #f1f5f9; color: #0f172a; }
+  .ins-list { margin: 10px 0 0; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.45; color: #334155; }
+  .ins-links { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 5px; }
+  .ins-tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; background: #f1f5f9; color: #475569; }
+  .step-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .step-pill { height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid #d7e0ec; background: #fff; color: #334155; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .step-pill.is-on { background: #2563eb; border-color: #2563eb; color: #fff; }
+  @media (max-width: 720px) {
+    .tb-sub { display: none; }
+    .topbar { padding: 8px 12px; }
+    .bar-row { padding: 6px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="tb-left">
+      <span class="tb-badge">Architecture</span>
+      <h1 class="tb-title">Realtime Collaborative Workspace</h1>
+      <span class="tb-sub">Low-latency canvas sync, edge security, and sandboxed AI agent workers.</span>
+    </div>
+    <div class="tb-right">
+      <button type="button" class="tb-btn" id="resetSel">Reset</button>
+      <button type="button" class="tb-btn is-icon" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+      <span class="zoom-val" id="zoomVal">100%</span>
+      <button type="button" class="tb-btn is-icon" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+      <button type="button" class="tb-btn" id="zoomFit">Fit</button>
+    </div>
+  </header>
+  <div class="bar-row">
+    <div class="legend" id="legend"><button type="button" class="dom-pill" data-domain="edge" style="--tone:#315eea;--wash:#f2f6ff"><i></i><span>Edge &amp; Client</span></button><button type="button" class="dom-pill" data-domain="core" style="--tone:#7540d5;--wash:#f7f2ff"><i></i><span>Core Services</span></button><button type="button" class="dom-pill" data-domain="async" style="--tone:#c65316;--wash:#fff7ed"><i></i><span>Event &amp; AI Pipeline</span></button><button type="button" class="dom-pill" data-domain="data" style="--tone:#087f88;--wash:#effbfa"><i></i><span>Storage &amp; State</span></button></div>
+    <span class="hint-chip" id="hintChip">Click any component to inspect · Drag to pan</span>
+  </div>
+  <main class="stage-wrap" id="stageWrap">
+    <div class="canvas-card" id="canvasCard"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1594 521" width="1594" height="521" role="img" aria-label="Realtime Collaborative Workspace" style="font-family:Arial, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;background:white"><style>.semantic-sigil{fill:none;stroke:currentColor;stroke-width:1.25;opacity:.55}.sigil-fill{fill:currentColor;stroke:none}[data-node-id]:focus{outline:none}[data-node-id]:focus [data-node-box],[data-node-id][data-selected] [data-node-box]{stroke-width:3}</style><defs><marker id="arch-arrow" viewBox="0 0 10 8" markerWidth="8" markerHeight="7" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 L10 4 L0 8 Z" fill="context-stroke"/></marker></defs><g data-group-id="g_edge"><rect x="24" y="308" width="515" height="148" rx="10" fill="#f2f6ff" fill-opacity=".65" stroke="#315eea" stroke-width="1.2" stroke-dasharray="6 5"/><text x="38" y="333" text-anchor="start" fill="#315eea" font-size="14" font-weight="600">Client &amp; Edge</text></g><g data-group-id="g_core"><rect x="671" y="204" width="200" height="252" rx="10" fill="#f7f2ff" fill-opacity=".65" stroke="#7540d5" stroke-width="1.2" stroke-dasharray="6 5"/><text x="685" y="229" text-anchor="start" fill="#7540d5" font-size="14" font-weight="600">Application Tier</text></g><g data-group-id="g_async"><rect x="1050" y="308" width="502" height="148" rx="10" fill="#fff7ed" fill-opacity=".65" stroke="#c65316" stroke-width="1.2" stroke-dasharray="6 5"/><text x="1064" y="333" text-anchor="start" fill="#c65316" font-size="14" font-weight="600">Async Workers</text></g><g data-group-id="g_data"><rect x="1050" y="28" width="206" height="252" rx="10" fill="#effbfa" fill-opacity=".65" stroke="#087f88" stroke-width="1.2" stroke-dasharray="6 5"/><text x="1064" y="53" text-anchor="start" fill="#087f88" font-size="14" font-weight="600">Persistence</text></g><path data-edge-id="e_0" data-from="client" data-to="gateway" d="M 202 394 L 339 394" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#arch-arrow)" /><path data-edge-id="e_1" data-from="gateway" data-to="api" d="M 517 394 L 551 394 Q 557 394 557 388 L 557 296 Q 557 290 563 290 L 693 290" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#arch-arrow)" /><path data-edge-id="e_2" data-from="gateway" data-to="sync" d="M 517 394 L 693 394" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#arch-arrow)" marker-start="url(#arch-arrow)"/><path data-edge-id="e_3" data-from="api" data-to="db" d="M 849 290 L 883 290 Q 889 290 889 284 L 889 120 Q 889 114 895 114 L 1072 114" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#arch-arrow)" /><path data-edge-id="e_4" data-from="sync" data-to="cache" d="M 849 394 L 893 394 Q 899 394 899 388 L 899 327 Q 899 321 905 321 L 1026 321 Q 1032 321 1032 315 L 1032 224 Q 1032 218 1038 218 L 1072 218" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#arch-arrow)" /><path data-edge-id="e_5" data-from="sync" data-to="bus" d="M 849 394 L 1072 394" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#arch-arrow)" /><path data-edge-id="e_6" data-from="bus" data-to="worker" d="M 1228 394 L 1358 394" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#arch-arrow)" /><path data-edge-id="e_7" data-from="worker" data-to="api" d="M 1530 394 L 1564 394 Q 1570 394 1570 400 L 1570 462 Q 1570 468 1564 468 L 655 468 Q 649 468 649 462 L 649 296 Q 649 290 655 290 L 693 290" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#arch-arrow)" /><path data-edge-id="e_8" data-from="sync" data-to="db" d="M 849 394 L 893 394 Q 899 394 899 388 L 899 282 Q 899 276 905 276 L 1016 276 Q 1022 276 1022 270 L 1022 120 Q 1022 114 1028 114 L 1072 114" fill="none" stroke="#65748a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arch-arrow)" /><g data-node-id="client" tabindex="0" role="button" aria-label="Canvas Client" style="cursor:pointer;color:#315eea"><title>Canvas Client</title><rect data-node-box="" x="46" y="356" width="156" height="76" rx="7" fill="#f2f6ff" stroke="#315eea" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(52 361) scale(0.625)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g><text x="124" y="389" text-anchor="middle" fill="#315eea" font-size="16" font-weight="600">Canvas Client</text><text x="124" y="413" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Web · Offline CRDT</text></g><g data-node-id="gateway" tabindex="0" role="button" aria-label="Edge Gateway" style="cursor:pointer;color:#315eea"><title>Edge Gateway</title><rect data-node-box="" x="339" y="356" width="178" height="76" rx="7" fill="#f2f6ff" stroke="#315eea" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(345 361) scale(0.625)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g><text x="428" y="389" text-anchor="middle" fill="#315eea" font-size="16" font-weight="600">Edge Gateway</text><text x="428" y="413" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">TLS · JWT · Rate Limit</text></g><g data-node-id="api" tabindex="0" role="button" aria-label="Workspace API" style="cursor:pointer;color:#7540d5"><title>Workspace API</title><rect data-node-box="" x="693" y="252" width="156" height="76" rx="7" fill="#f7f2ff" stroke="#7540d5" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(699 257) scale(0.625)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g><text x="771" y="285" text-anchor="middle" fill="#7540d5" font-size="16" font-weight="600">Workspace API</text><text x="771" y="309" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">REST · Permissions</text></g><g data-node-id="sync" tabindex="0" role="button" aria-label="Realtime Sync" style="cursor:pointer;color:#7540d5"><title>Realtime Sync</title><rect data-node-box="" x="693" y="356" width="156" height="76" rx="7" fill="#f7f2ff" stroke="#7540d5" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(699 361) scale(0.625)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g><text x="771" y="389" text-anchor="middle" fill="#7540d5" font-size="16" font-weight="600">Realtime Sync</text><text x="771" y="413" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">CRDT · WebSockets</text></g><g data-node-id="bus" tabindex="0" role="button" aria-label="Event Stream" style="cursor:pointer;color:#c65316"><title>Event Stream</title><rect data-node-box="" x="1072" y="356" width="156" height="76" rx="7" fill="#fff7ed" stroke="#c65316" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(1078 361) scale(0.625)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g><text x="1150" y="389" text-anchor="middle" fill="#c65316" font-size="16" font-weight="600">Event Stream</text><text x="1150" y="413" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Ordered Partitions</text></g><g data-node-id="worker" tabindex="0" role="button" aria-label="AI Agent Worker" style="cursor:pointer;color:#c65316"><title>AI Agent Worker</title><rect data-node-box="" x="1358" y="356" width="172" height="76" rx="7" fill="#fff7ed" stroke="#c65316" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(1364 361) scale(0.625)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+          </g><text x="1444" y="389" text-anchor="middle" fill="#c65316" font-size="16" font-weight="600">AI Agent Worker</text><text x="1444" y="413" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Sandboxed Execution</text></g><g data-node-id="db" tabindex="0" role="button" aria-label="Primary Store" style="cursor:pointer;color:#087f88"><title>Primary Store</title><rect data-node-box="" x="1072" y="76" width="156" height="76" rx="7" fill="#effbfa" stroke="#087f88" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1078 81) scale(0.625)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g><text x="1150" y="109" text-anchor="middle" fill="#087f88" font-size="16" font-weight="600">Primary Store</text><text x="1150" y="133" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">ACID · Snapshots</text></g><g data-node-id="cache" tabindex="0" role="button" aria-label="Presence Cache" style="cursor:pointer;color:#087f88"><title>Presence Cache</title><rect data-node-box="" x="1072" y="180" width="162" height="76" rx="7" fill="#effbfa" stroke="#087f88" stroke-width="1.5"/><g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1078 185) scale(0.625)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g><text x="1153" y="213" text-anchor="middle" fill="#087f88" font-size="16" font-weight="600">Presence Cache</text><text x="1153" y="237" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Pub/Sub · Ephemeral</text></g><g data-edge-label="e_0"><rect x="226" y="397" width="89" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="270.5" y="413" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">HTTPS / WSS</text></g><g data-edge-label="e_1"><rect x="571" y="262" width="68" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="605" y="278" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Auth RPC</text></g><g data-edge-label="e_2"><rect x="571" y="397" width="68" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="605" y="413" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Live Ops</text></g><g data-edge-label="e_3"><rect x="912.5" y="117" width="96" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="960.5" y="133" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Read / Write</text></g><g data-edge-label="e_4"><rect x="930" y="324" width="61" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="960.5" y="340" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Pub/Sub</text></g><g data-edge-label="e_5"><rect x="909" y="366" width="103" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="960.5" y="382" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Canvas Events</text></g><g data-edge-label="e_6"><rect x="1252" y="397" width="82" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="1293" y="413" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Agent Jobs</text></g><g data-edge-label="e_7"><rect x="912.5" y="471" width="96" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="960.5" y="487" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Commit Patch</text></g><g data-edge-label="e_8"><rect x="919.5" y="279" width="82" height="25" rx="3" fill="white" fill-opacity=".97"/><text x="960.5" y="295" text-anchor="middle" fill="#526277" font-size="12" font-weight="400">Checkpoint</text></g></svg></div>
+    <aside class="inspector" id="inspector" hidden>
+      <div class="ins-head">
+        <div>
+          <div class="ins-kicker" id="insKicker"></div>
+          <h2 class="ins-title" id="insTitle"></h2>
+          <p class="ins-sub" id="insSub"></p>
+        </div>
+        <button type="button" class="ins-close" id="insClose" aria-label="Close">×</button>
+      </div>
+      <ul class="ins-list" id="insList"></ul>
+      <div class="ins-links" id="insLinks"></div>
+    </aside>
+  </main>
+</div>
+<script>
+(() => {
+  const DATA = {"version":1,"title":"Realtime Collaborative Workspace","description":"Low-latency canvas sync, edge security, and sandboxed AI agent workers.","direction":"RIGHT","domains":[{"id":"edge","label":"Edge & Client","color":"blue"},{"id":"core","label":"Core Services","color":"purple"},{"id":"async","label":"Event & AI Pipeline","color":"orange"},{"id":"data","label":"Storage & State","color":"teal"}],"groups":[{"id":"g_edge","label":"Client & Edge","domain":"edge"},{"id":"g_core","label":"Application Tier","domain":"core"},{"id":"g_async","label":"Async Workers","domain":"async"},{"id":"g_data","label":"Persistence","domain":"data"}],"nodes":[{"id":"client","label":"Canvas Client","subtitle":"Web · Offline CRDT","domain":"edge","group":"g_edge","type":"frontend","details":["Optimistic local edits at 60fps","IndexedDB offline queue with auto-merge","Binary delta frames over WSS"]},{"id":"gateway","label":"Edge Gateway","subtitle":"TLS · JWT · Rate Limit","domain":"edge","group":"g_edge","type":"security","details":["Terminates TLS 1.3 at edge PoPs","Verifies short-lived session tokens","Per-workspace burst rate limiting"]},{"id":"api","label":"Workspace API","subtitle":"REST · Permissions","domain":"core","group":"g_core","type":"backend","details":["RBAC document ACL checks","Handles snapshots, exports & webhooks","P99 latency under 45 ms"]},{"id":"sync","label":"Realtime Sync","subtitle":"CRDT · WebSockets","domain":"core","group":"g_core","type":"backend","details":["Fan-out cursor presence & stroke ops","Compacts operation logs every 250 ops","Graceful reconnect with vector clocks"]},{"id":"bus","label":"Event Stream","subtitle":"Ordered Partitions","domain":"async","group":"g_async","type":"messagebus","details":["Partitioned by workspace ID","At-least-once delivery with idempotency keys","7-day replay buffer for audit & recovery"]},{"id":"worker","label":"AI Agent Worker","subtitle":"Sandboxed Execution","domain":"async","group":"g_async","type":"cloud","details":["Runs diagram & layout tools in isolation","Streams structured patches back to Sync","Strict CPU, memory & egress quotas"]},{"id":"db","label":"Primary Store","subtitle":"ACID · Snapshots","domain":"data","group":"g_data","type":"database","details":["Multi-AZ relational metadata store","Point-in-time recovery (30 days)","Encrypted content-addressed blobs"]},{"id":"cache","label":"Presence Cache","subtitle":"Pub/Sub · Ephemeral","domain":"data","group":"g_data","type":"database","details":["Sub-millisecond room membership","Cross-node WebSocket broadcast bus","TTL-backed active cursor state"]}],"edges":[{"id":"e1","from":"client","to":"gateway","label":"HTTPS / WSS","kind":"call"},{"id":"e2","from":"gateway","to":"api","label":"Auth RPC","kind":"call"},{"id":"e3","from":"gateway","to":"sync","label":"Live Ops","kind":"call","bidirectional":true},{"id":"e4","from":"api","to":"db","label":"Read / Write","kind":"data"},{"id":"e5","from":"sync","to":"cache","label":"Pub/Sub","kind":"data"},{"id":"e6","from":"sync","to":"bus","label":"Canvas Events","kind":"data"},{"id":"e7","from":"bus","to":"worker","label":"Agent Jobs","kind":"call"},{"id":"e8","from":"worker","to":"api","label":"Commit Patch","kind":"return"},{"id":"e9","from":"sync","to":"db","label":"Checkpoint","kind":"optional"}]};
+  const TONES = {"blue":["#315eea","#f2f6ff"],"teal":["#087f88","#effbfa"],"orange":["#c65316","#fff7ed"],"purple":["#7540d5","#f7f2ff"],"green":["#17814a","#f0fbf4"],"slate":["#5d6b80","#f7f9fc"]};
+  const domainTone = id => {
+    const d = (DATA.domains || []).find(x => x.id === id);
+    return (TONES[d?.color] || TONES.slate)[0];
+  };
+  const domainLabel = id => (DATA.domains || []).find(x => x.id === id)?.label || "Component";
+  const stage = document.getElementById("stageWrap");
+  const card = document.getElementById("canvasCard");
+  const svg = card.querySelector("svg");
+  const zoomVal = document.getElementById("zoomVal");
+  const inspector = document.getElementById("inspector");
+  const insKicker = document.getElementById("insKicker");
+  const insTitle = document.getElementById("insTitle");
+  const insSub = document.getElementById("insSub");
+  const insList = document.getElementById("insList");
+  const insLinks = document.getElementById("insLinks");
+  const hintChip = document.getElementById("hintChip");
+
+  // Responsive fit & pan/zoom
+  let zoom = 1, panX = 0, panY = 0, drag = null;
+  function fitSvg() {
+    const vb = svg.viewBox.baseVal;
+    if (!vb || !vb.width || !vb.height) return;
+    const availW = Math.max(260, stage.clientWidth - 48);
+    const availH = Math.max(180, stage.clientHeight - 40);
+    const scale = Math.min(availW / vb.width, availH / vb.height, 1.35);
+    svg.style.width = Math.round(vb.width * scale) + "px";
+    svg.style.height = Math.round(vb.height * scale) + "px";
+  }
+  function applyTransform() {
+    card.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    zoomVal.textContent = Math.round(zoom * 100) + "%";
+  }
+  function setZoom(next) { zoom = Math.max(0.65, Math.min(2.2, next)); applyTransform(); }
+  document.getElementById("zoomIn").onclick = () => setZoom(zoom + 0.15);
+  document.getElementById("zoomOut").onclick = () => setZoom(zoom - 0.15);
+  document.getElementById("zoomFit").onclick = () => { zoom = 1; panX = 0; panY = 0; fitSvg(); applyTransform(); };
+  stage.addEventListener("wheel", e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+  }, { passive: false });
+  stage.addEventListener("pointerdown", e => {
+    if (e.target.closest("[data-node-id],[data-message-id],.inspector,button")) return;
+    drag = { x: e.clientX - panX, y: e.clientY - panY };
+    card.classList.add("is-dragging");
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!drag) return;
+    panX = e.clientX - drag.x;
+    panY = e.clientY - drag.y;
+    applyTransform();
+  });
+  const endDrag = () => { drag = null; card.classList.remove("is-dragging"); };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+  new ResizeObserver(fitSvg).observe(stage);
+  fitSvg();
+
+  function showInspector({ kicker, title, sub, details = [], links = [], tone = "#2563eb" }) {
+    inspector.style.setProperty("--ins-tone", tone);
+    insKicker.textContent = kicker;
+    insTitle.textContent = title;
+    insSub.textContent = sub || "";
+    insSub.hidden = !sub;
+    insList.innerHTML = details.map(t => `<li>${t.replace(/</g,"&lt;")}</li>`).join("");
+    insList.hidden = !details.length;
+    insLinks.innerHTML = links.map(t => `<span class="ins-tag">${t.replace(/</g,"&lt;")}</span>`).join("");
+    insLinks.hidden = !links.length;
+    inspector.hidden = false;
+  }
+  function clearClasses() {
+    svg.querySelectorAll(".is-dim,.is-hi,.is-edge-hi").forEach(el => el.classList.remove("is-dim", "is-hi", "is-edge-hi"));
+    svg.querySelectorAll("[data-selected]").forEach(el => el.removeAttribute("data-selected"));
+  }
+  document.getElementById("insClose").onclick = () => { activeDomain = ""; inspector.hidden = true; clearClasses(); document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on")); };
+  
+  let activeDomain = "";
+  function syncEdgeLabels(hitEdgeIds) {
+    svg.querySelectorAll("[data-edge-label]").forEach(el => {
+      const eid = el.getAttribute("data-edge-label");
+      if (!hitEdgeIds.has(eid)) el.classList.add("is-dim");
+    });
+  }
+  function focusNode(id) {
+    const node = DATA.nodes.find(n => n.id === id);
+    if (!node) return;
+    activeDomain = "";
+    document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on"));
+    clearClasses();
+    const relEdges = DATA.edges.filter(e => e.from === id || e.to === id);
+    const relNodes = new Set([id, ...relEdges.flatMap(e => [e.from, e.to])]);
+    svg.querySelectorAll("[data-node-id]").forEach(el => {
+      const nid = el.getAttribute("data-node-id");
+      if (nid === id) { el.classList.add("is-hi"); el.setAttribute("data-selected", "1"); }
+      else if (!relNodes.has(nid)) el.classList.add("is-dim");
+    });
+    const hitEdgeIds = new Set();
+    svg.querySelectorAll("[data-edge-id]").forEach(el => {
+      const from = el.getAttribute("data-from"), to = el.getAttribute("data-to");
+      if (from === id || to === id) { el.classList.add("is-edge-hi"); hitEdgeIds.add(el.getAttribute("data-edge-id")); }
+      else el.classList.add("is-dim");
+    });
+    syncEdgeLabels(hitEdgeIds);
+    const links = relEdges.map(e => e.from === id ? "→ " + (DATA.nodes.find(n => n.id === e.to)?.label || e.to) + (e.label ? " (" + e.label + ")" : "") : "← " + (DATA.nodes.find(n => n.id === e.from)?.label || e.from) + (e.label ? " (" + e.label + ")" : ""));
+    showInspector({ kicker: domainLabel(node.domain) + " · " + (node.type || "service"), title: node.label, sub: node.subtitle, details: node.details || [], links, tone: domainTone(node.domain) });
+  }
+  svg.querySelectorAll("[data-node-id]").forEach(el => {
+    el.addEventListener("click", () => focusNode(el.getAttribute("data-node-id")));
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); focusNode(el.getAttribute("data-node-id")); } });
+  });
+  document.querySelectorAll(".dom-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const dom = btn.dataset.domain;
+      if (activeDomain === dom) { activeDomain = ""; btn.classList.remove("is-on"); clearClasses(); inspector.hidden = true; return; }
+      activeDomain = dom;
+      document.querySelectorAll(".dom-pill").forEach(b => b.classList.toggle("is-on", b === btn));
+      clearClasses();
+      const inDom = new Set(DATA.nodes.filter(n => n.domain === dom).map(n => n.id));
+      svg.querySelectorAll("[data-node-id]").forEach(el => {
+        if (inDom.has(el.getAttribute("data-node-id"))) el.classList.add("is-hi");
+        else el.classList.add("is-dim");
+      });
+      const hitEdgeIds = new Set();
+      svg.querySelectorAll("[data-edge-id]").forEach(el => {
+        const hit = inDom.has(el.getAttribute("data-from")) || inDom.has(el.getAttribute("data-to"));
+        if (hit) { el.classList.add("is-edge-hi"); hitEdgeIds.add(el.getAttribute("data-edge-id")); } else el.classList.add("is-dim");
+      });
+      syncEdgeLabels(hitEdgeIds);
+      const list = DATA.nodes.filter(n => n.domain === dom).map(n => n.label + (n.subtitle ? " — " + n.subtitle : ""));
+      showInspector({ kicker: "Domain filter", title: domainLabel(dom), sub: list.length + " components highlighted", details: list, tone: domainTone(dom) });
+    });
+  });
+  document.getElementById("resetSel").onclick = () => { activeDomain = ""; document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on")); clearClasses(); inspector.hidden = true; };
+  
+})();
+</script>
+</body>
+</html>

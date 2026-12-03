@@ -110,7 +110,7 @@ test("the line's state lists a Work's outputs, and only a listed prototype page 
   const work = await stationOf(), detail = path.join(p.docsPath, work.detail);
   const text = await until(() => { const now = fs.readFileSync(detail, "utf8"); return /\nended: /.test(now) && now; }, "the detail file");
   write(path.join(p.docsPath, `files/${slug}/plan.md`), "# Plan");
-  fs.writeFileSync(detail, `${text.trimEnd()}\n\n## Result\n\nThe [plan](../../files/${slug}/plan.md) and the [prototype](${path.join(code, "docs/design/idea/index.html")}).\n`);
+  fs.writeFileSync(detail, F.setResult(text, `The [plan](../../files/${slug}/plan.md) and the [prototype](${path.join(code, "docs/design/idea/index.html")}).`));
   const shown = await until(async () => { const now = await stationOf(); return now.outputs?.length === 2 && now; }, "the outputs in the state", 5000);
   assert.deepEqual(shown.outputs.map(o => [o.kind, o.title, Boolean(o.code)]), [["document", "plan", false], ["page", "The idea", true]]);
   const page = shown.outputs[1].path;

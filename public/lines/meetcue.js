@@ -59,11 +59,11 @@ ACT['open-meeting'] = el => {
   location.hash = `meetcue/${id}`;
 };
 
-// ---------- The rail: MeetCue directly below My Canvases ----------
+// ---------- The rail: MeetCue under Projects in the scrollable list ----------
 function railMeetcueHTML() {
   mcFollowAccount();
   const on = Boolean(mcAt());
-  return `<div class="rail-item rail-meetcue"><button type="button" class="rail-row ${on ? 'on' : ''}" data-act="open-meetcue" ${on ? 'aria-current="page"' : ''} title="MeetCue">${mcGlyph(22)}<span class="rail-name">MeetCue</span></button></div>`;
+  return `<div class="rail-item rail-meetcue"><button type="button" class="rail-row ${on ? 'on' : ''}" data-act="open-meetcue" ${on ? 'aria-current="page"' : ''} title="MeetCue"><span class="pglyph rail-mark" style="--s:22px">${ic('meetcue', 17)}</span><span class="rail-name">MeetCue</span></button></div>`;
 }
 
 // Signing in or out changes what MeetCue answers, so it is asked again. The rail is redrawn whenever the account is read.
@@ -604,7 +604,7 @@ function mcOpenLine(projectId, slug, step = '') {
 }
 ACT['meetcue-add'] = el => {
   const id = el.dataset.m, g = railGroups(), listed = new Set([...g.pinned, ...g.recent]);
-  const projects = [...g.pinned, ...g.recent, ...S.projects.filter(p => !p.archived && !p.myCanvases && !listed.has(p)).sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0))].filter(p => !p.missing);
+  const projects = [...g.pinned, ...g.recent, ...S.projects.filter(p => !p.archived && !p.myCanvases && !p.quickLines && !listed.has(p)).sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0))].filter(p => !p.missing);
   if (!projects.length) { openMenu(el, [{ label:'New project', icon:'plus', fn:() => ACT['new-project']() }], { align:'right' }); return; }
   const byProject = new Map(mcLinksFor(id).map(x => [x.projectId, x]));
   openMenu(el, [{ head:'Add as a line in' }, ...projects.map(p => {
@@ -764,9 +764,9 @@ async function useInMeetcue(id, files) {
   } catch (error) { toast(mcSay(error)); }
 }
 // One line, chosen from its own menu.
-const meetcueLineItems = (p, l) => mcLinked() && !p.myCanvases && l.topicPath ? [{ label:'Send this line to MeetCue', icon:'meetcue', fn:() => useInMeetcue(p.id, [l.topicPath]) }] : [];
+const meetcueLineItems = (p, l) => mcLinked() && !p.myCanvases && !p.quickLines && l.topicPath ? [{ label:'Send this line to MeetCue', icon:'meetcue', fn:() => useInMeetcue(p.id, [l.topicPath]) }] : [];
 // Offered once MeetCue is connected: in a project's menu in the rail.
-const meetcueMenuItems = s => mcLinked() && !s.myCanvases ? [{ label:'Use in MeetCue', icon:'meetcue', fn:() => useInMeetcue(s.id) }] : [];
+const meetcueMenuItems = s => mcLinked() && !s.myCanvases && !s.quickLines ? [{ label:'Use in MeetCue', icon:'meetcue', fn:() => useInMeetcue(s.id) }] : [];
 
 // ---------- The page itself, drawn by render() in main.js ----------
 function renderMeetcue(view) {

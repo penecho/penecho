@@ -1,0 +1,369 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="garnet-crimson">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian Computational Biology Lab — Seminar Deck</title>
+<style>
+:root, html[data-palette="garnet-crimson"] { --bg: #FAF9F6; --surface: #F1EFE9; --ink: #18181B; --accent: #991B1B; color-scheme: light; }
+html[data-palette="scholar-cobalt"] { --bg: #F8FAFC; --surface: #EDF2F7; --ink: #111827; --accent: #1D4ED8; color-scheme: light; }
+html[data-palette="botanical-folio"] { --bg: #F7F9F7; --surface: #EAEFEA; --ink: #152018; --accent: #1E6B45; color-scheme: light; }
+html[data-palette="nocturne-lab"] { --bg: #0D1017; --surface: #161B26; --ink: #EAEFF7; --accent: #60A5FA; color-scheme: dark; }
+html {
+  --muted: color-mix(in srgb, var(--ink) 80%, var(--bg));
+  --faint: color-mix(in srgb, var(--ink) 68%, var(--bg));
+  --acc-ink: color-mix(in srgb, var(--accent) 84%, var(--ink));
+  --line: color-mix(in srgb, var(--ink) 15%, transparent);
+  --line-2: color-mix(in srgb, var(--ink) 32%, transparent);
+  --wash: color-mix(in srgb, var(--accent) 11%, transparent);
+  --band: color-mix(in srgb, var(--accent) 20%, transparent);
+  --bar: color-mix(in srgb, var(--ink) 40%, var(--surface));
+  --serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+body { font-family: var(--sans); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: color-mix(in srgb, var(--ink) 9%, var(--bg)); color: var(--ink); -webkit-font-smoothing: antialiased; transition: background-color .3s; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+.viewport { position: fixed; inset: 0; overflow: hidden; }
+.stage-scale { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; will-change: transform; }
+.stage-scale.ready { transition: transform .18s ease; }
+.slide { display: none; width: 1280px; height: 720px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 28px 64px -32px rgba(0,0,0,.35); }
+.slide.active { display: block; animation: sin .3s ease both; }
+@keyframes sin { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .slide.active { animation: none; } .stage-scale.ready { transition: none; } }
+.deckbar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 28px; background: var(--bg); border-top: 1px solid var(--line); z-index: 10; }
+.deckbar .grp { display: flex; align-items: center; gap: 6px; }
+.deckbar button { min-width: 30px; height: 30px; border: 1px solid transparent; border-radius: 15px; font: 500 13px var(--sans); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; transition: color .15s, border-color .15s; }
+.deckbar button:hover { color: var(--ink); border-color: var(--line-2); }
+.deckbar button[aria-current="true"] { color: var(--ink); border-color: var(--ink); }
+.deckbar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.deckbar .pal button { width: 22px; min-width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.deckbar .pal button[aria-pressed="true"] { outline: 1px solid var(--ink); outline-offset: 2px; }
+.deckbar .sep { width: 1px; height: 22px; background: var(--line-2); }
+html.is-embed .deckbar, html.is-thumb .deckbar { display: none; }
+html.is-thumb body { background: var(--bg); }
+html.is-thumb .slide { border-radius: 0; box-shadow: none; animation: none; }
+
+h1, h2, h3, p, dl, dd, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; }
+svg text { font-family: var(--sans); }
+.mono { font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.mono b { color: var(--acc-ink); font-weight: 600; }
+.kick { position: absolute; left: 72px; right: 72px; top: 36px; display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line-2); }
+.foot { position: absolute; left: 72px; right: 72px; bottom: 26px; display: flex; justify-content: space-between; }
+.ttl { position: absolute; left: 72px; right: 72px; top: 78px; font-size: 29px; line-height: 1.2; letter-spacing: -.005em; }
+.ttl i { color: var(--acc-ink); }
+.fr { position: absolute; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); display: flex; flex-direction: column; }
+.fr .hd { padding: 14px 20px 12px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+.fr .hd span { font: 400 17px/1.2 var(--serif); }
+.fr svg { display: block; width: 100%; flex: none; }
+.fr figcaption { padding: 10px 20px 14px; font: 13px/1.5 var(--sans); color: var(--muted); border-top: 1px solid var(--line); margin-top: auto; }
+.fr figcaption b { color: var(--ink); font-weight: 600; }
+.ax { fill: none; stroke: var(--ink); stroke-width: 1.1; }
+.gr { fill: none; stroke: var(--line); stroke-width: 1; }
+.tk { fill: none; stroke: var(--line-2); stroke-width: 1; }
+.lb { font-size: 12px; fill: var(--muted); }
+.lb-i { font-size: 13px; fill: var(--ink); }
+.lb-a { font-size: 12px; fill: var(--acc-ink); font-weight: 600; }
+
+/* 1 cover */
+.s1 .chip { position: absolute; left: 72px; top: 56px; padding: 9px 14px; border: 1px solid var(--accent); }
+.s1 .chip span { color: var(--acc-ink); }
+.s1 h1 { position: absolute; left: 72px; top: 148px; width: 640px; font-size: 60px; line-height: 1.07; letter-spacing: -.015em; }
+.s1 .sub { position: absolute; left: 72px; top: 352px; width: 600px; font: italic 25px/1.4 var(--serif); color: var(--muted); }
+.s1 .rule { position: absolute; left: 72px; top: 330px; width: 64px; height: 3px; background: var(--accent); }
+.s1 .meta { position: absolute; left: 72px; bottom: 52px; width: 660px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; border-top: 1px solid var(--line-2); padding-top: 20px; }
+.s1 .meta div > .mono { display: block; margin-bottom: 8px; }
+.s1 .meta strong { font: 400 18px/1.3 var(--serif); display: block; }
+.s1 .fig { position: absolute; right: 72px; top: 56px; width: 440px; }
+.s1 .fig svg { display: block; width: 440px; height: 520px; }
+.s1 .fig .mono { display: block; margin-top: 14px; text-transform: none; letter-spacing: .04em; }
+.g-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.g-e { fill: none; stroke: var(--line-2); stroke-width: 1.1; }
+.g-f { fill: none; stroke: var(--line); stroke-width: 1; }
+.g-d { fill: none; stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 3 4; }
+.g-a { fill: none; stroke: var(--accent); stroke-width: 2; }
+.g-n { fill: var(--bg); stroke: var(--ink); stroke-width: 1.2; }
+.g-h { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.g-core { fill: var(--bg); }
+.g-t { font: 500 11px var(--mono); fill: var(--muted); letter-spacing: .06em; }
+
+/* 2 plots */
+.s2 .fr.a { left: 72px; top: 134px; width: 640px; height: 524px; }
+.s2 .fr.b { left: 728px; top: 134px; width: 480px; height: 524px; }
+.bar { fill: var(--bar); }
+.bar.top { fill: var(--accent); }
+.wh { fill: none; stroke: var(--ink); stroke-width: 1.3; }
+
+/* 3 hypotheses */
+.s3 .rq { position: absolute; left: 72px; right: 72px; top: 84px; height: 156px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2), inset 5px 0 0 var(--accent); padding: 22px 36px 0 40px; }
+.s3 .rq p { font: 30px/1.3 var(--serif); margin-top: 14px; letter-spacing: -.005em; }
+.s3 .hy { position: absolute; left: 72px; right: 72px; top: 258px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.s3 .hy > div { height: 194px; padding: 20px 24px 0; box-shadow: inset 0 0 0 1px var(--line-2); display: flex; flex-direction: column; }
+.s3 .hy .n { display: flex; align-items: baseline; gap: 14px; }
+.s3 .hy .n b { font: 600 32px/1 var(--serif); color: var(--acc-ink); }
+.s3 .hy p { font: 17px/1.5 var(--serif); margin-top: 14px; }
+.s3 .hy .tst { margin-top: auto; padding: 12px 0 16px; border-top: 1px solid var(--line); text-transform: none; letter-spacing: .04em; font-size: 12px; }
+.s3 .pp { position: absolute; left: 72px; right: 72px; top: 472px; height: 174px; display: grid; grid-template-columns: 1fr 400px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--accent); }
+.s3 .pp .tx { padding: 0 32px; display: flex; flex-direction: column; justify-content: center; }
+.s3 .pp .tx p { font: 18px/1.55 var(--serif); margin-top: 12px; }
+.s3 .pp .tx p em { font-style: italic; }
+.s3 .pp .eq { border-left: 1px solid var(--accent); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; }
+.s3 .pp .eq div { font: italic 32px/1 var(--serif); }
+.s3 .pp .eq > span { font: 500 12px/1 var(--mono); letter-spacing: .06em; color: var(--muted); }
+.s3 sup { font-size: .6em; line-height: 0; }
+.s3 sub { font-size: .6em; line-height: 0; }
+
+/* 4 method */
+.s4 .pipe { position: absolute; left: 72px; top: 132px; width: 1136px; height: 206px; }
+.s4 .pipe svg { display: block; width: 1136px; height: 206px; }
+.p-box { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.p-hot { fill: var(--wash); stroke: var(--accent); stroke-width: 1.6; }
+.p-ar { fill: none; stroke: var(--ink); stroke-width: 1.3; }
+.p-n { font: 500 11px var(--mono); letter-spacing: .1em; fill: var(--faint); }
+.p-h { font: 400 22px var(--serif); fill: var(--ink); }
+.p-t { font-size: 14px; fill: var(--muted); }
+.p-o { font: 500 12px var(--mono); fill: var(--acc-ink); letter-spacing: .04em; }
+.s4 .cols { position: absolute; left: 72px; right: 72px; top: 366px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.s4 .cols h3 { font-size: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
+.s4 .cols h3 .mono { text-transform: none; letter-spacing: .04em; }
+.s4 .row { display: grid; grid-template-columns: 170px 1fr; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.s4 .row dt { font: 500 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.s4 .row dd { font: 16px/1.35 var(--sans); }
+.s4 .row dd i { font-family: var(--serif); }
+
+/* 5 table */
+.s5 .tb { position: absolute; left: 72px; top: 134px; width: 770px; }
+.s5 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.s5 th { font: 500 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--ink); }
+.s5 th:first-child, .s5 td:first-child { text-align: left; padding-left: 14px; }
+.s5 td { font: 16px/1 var(--sans); text-align: right; padding: 0 14px 0 0; height: 46px; border-bottom: 1px solid var(--line); }
+.s5 tr:last-child td { border-bottom: 0; }
+.s5 td small { font-size: 12px; color: var(--faint); margin-left: 4px; }
+.s5 td:first-child { font: 17px/1 var(--serif); }
+.s5 td b { font-weight: 700; color: var(--ink); }
+.s5 tr.us td { background: var(--wash); }
+.s5 tr.us td:first-child { box-shadow: inset 4px 0 0 var(--accent); font-weight: 600; }
+.s5 .note { margin-top: 12px; font: 13px/1.5 var(--sans); color: var(--muted); }
+.s5 .take { position: absolute; left: 72px; bottom: 56px; width: 770px; padding: 20px 28px; background: var(--wash); box-shadow: inset 4px 0 0 var(--accent); }
+.s5 .take p { font: 20px/1.45 var(--serif); margin-top: 10px; }
+.s5 .side { position: absolute; left: 872px; right: 72px; top: 134px; bottom: 56px; box-shadow: inset 0 0 0 1px var(--line-2); background: var(--surface); padding: 22px 26px 0; }
+.s5 .side h3 { font-size: 22px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); margin-bottom: 4px; }
+.s5 .side .it { display: grid; grid-template-columns: 34px 1fr; padding: 11px 0; border-bottom: 1px solid var(--line); font: 14.5px/1.45 var(--sans); }
+.s5 .side .it:last-child { border-bottom: 0; }
+.s5 .side .it b { font: 600 12px/1.6 var(--mono); color: var(--acc-ink); }
+.s5 .side h3.f { margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="viewport" id="viewport">
+<div class="stage-scale" id="stage-scale">
+<section class="slide s1" data-slide="1" data-slide-title="Cover — Learning fold stability from few labels">
+  <div class="chip mono"><span>Lab Talk</span> &nbsp;·&nbsp; Computational Biology Seminar Series</div>
+  <h1>Learning Fold Stability from Few Labels</h1>
+  <div class="rule"></div>
+  <p class="sub">A scaling study of sequence models under sparse supervision</p>
+  <div class="meta">
+    <div><span class="mono">Presented by</span><strong>Ines Varga &amp; Tomás Okafor</strong></div>
+    <div><span class="mono">Laboratory</span><strong>Meridian Computational Biology Lab</strong></div>
+    <div><span class="mono">Seminar 14</span><strong>11 March 2027 · Room B</strong></div>
+    <div><span class="mono">Report</span><strong>MCBL-TR-2027-04</strong></div>
+  </div>
+  <figure class="fig">
+    <svg viewBox="0 0 440 520" aria-hidden="true">
+<circle class="g-ring" cx="220" cy="262" r="186"/><circle class="g-ring" cx="220" cy="262" r="92"/><circle class="g-ring" cx="220" cy="262" r="139" style="stroke-dasharray:2 5"/>
+<path class="g-e" d="M220 76L329.3 111.5"/><path class="g-e" d="M329.3 111.5L396.9 204.5"/><path class="g-e" d="M396.9 204.5L396.9 319.5"/><path class="g-e" d="M396.9 319.5L329.3 412.5"/><path class="g-e" d="M329.3 412.5L220 448"/><path class="g-e" d="M220 448L110.7 412.5"/><path class="g-e" d="M110.7 412.5L43.1 319.5"/><path class="g-e" d="M43.1 319.5L43.1 204.5"/><path class="g-e" d="M43.1 204.5L110.7 111.5"/><path class="g-e" d="M110.7 111.5L220 76"/><path class="g-e" d="M220 170L307.5 233.6"/><path class="g-e" d="M307.5 233.6L274.1 336.4"/><path class="g-e" d="M274.1 336.4L165.9 336.4"/><path class="g-e" d="M165.9 336.4L132.5 233.6"/><path class="g-e" d="M132.5 233.6L220 170"/><path class="g-e" d="M220 76L220 170"/><path class="g-f" d="M329.3 111.5L220 170"/><path class="g-f" d="M220 262L220 170"/><path class="g-e" d="M396.9 204.5L307.5 233.6"/><path class="g-f" d="M396.9 319.5L307.5 233.6"/><path class="g-f" d="M220 262L307.5 233.6"/><path class="g-e" d="M329.3 412.5L274.1 336.4"/><path class="g-f" d="M220 448L274.1 336.4"/><path class="g-f" d="M220 262L274.1 336.4"/><path class="g-e" d="M110.7 412.5L165.9 336.4"/><path class="g-f" d="M43.1 319.5L165.9 336.4"/><path class="g-f" d="M220 262L165.9 336.4"/><path class="g-e" d="M43.1 204.5L132.5 233.6"/><path class="g-f" d="M110.7 111.5L132.5 233.6"/><path class="g-f" d="M220 262L132.5 233.6"/><path class="g-d" d="M220 76L220 448"/><path class="g-d" d="M396.9 319.5L43.1 204.5"/><path class="g-a" d="M220 76L220 170"/><path class="g-a" d="M220 170L220 262"/><path class="g-a" d="M220 262L274.1 336.4"/><path class="g-a" d="M274.1 336.4L329.3 412.5"/><circle class="g-n" cx="220" cy="76" r="5.5"/><circle class="g-n" cx="329.3" cy="111.5" r="5.5"/><circle class="g-n" cx="396.9" cy="204.5" r="5.5"/><circle class="g-n" cx="396.9" cy="319.5" r="5.5"/><circle class="g-n" cx="329.3" cy="412.5" r="5.5"/><circle class="g-n" cx="220" cy="448" r="5.5"/><circle class="g-n" cx="110.7" cy="412.5" r="5.5"/><circle class="g-n" cx="43.1" cy="319.5" r="5.5"/><circle class="g-n" cx="43.1" cy="204.5" r="5.5"/><circle class="g-n" cx="110.7" cy="111.5" r="5.5"/><circle class="g-n" cx="220" cy="170" r="6.5"/><circle class="g-n" cx="307.5" cy="233.6" r="6.5"/><circle class="g-n" cx="274.1" cy="336.4" r="6.5"/><circle class="g-n" cx="165.9" cy="336.4" r="6.5"/><circle class="g-n" cx="132.5" cy="233.6" r="6.5"/><circle class="g-h" cx="220" cy="76" r="8"/><circle class="g-h" cx="220" cy="170" r="8"/><circle class="g-h" cx="274.1" cy="336.4" r="8"/><circle class="g-h" cx="329.3" cy="412.5" r="8"/><circle class="g-h" cx="220" cy="262" r="12"/><circle class="g-core" cx="220" cy="262" r="4"/>
+<text class="g-t" x="236" y="80" text-anchor="start">R12</text><text class="g-t" x="343.3" y="430.5" text-anchor="start">R103</text><text class="g-t" x="234" y="162" text-anchor="start">R47</text><text class="g-t" x="288.1" y="330.4" text-anchor="start">R71</text>
+
+    </svg>
+    <span class="mono">Fig. 0 — Residue-contact graph, schematic</span>
+  </figure>
+</section>
+
+<section class="slide s2" data-slide="2" data-slide-title="Scaling curve and ablation">
+  <div class="kick"><span class="mono"><b>§ 2</b> &nbsp;Results</span><span class="mono">Seminar 14 · Meridian Computational Biology Lab</span></div>
+  <h2 class="ttl">Error follows a power law in size; <i>the structural prior carries the gain</i></h2>
+  <figure class="fr a">
+    <div class="hd"><span>Scaling with encoder size</span><span class="mono">Fig. 1</span></div>
+    <svg viewBox="0 0 640 380" aria-hidden="true">
+<g transform="translate(32 34)">
+<path class="gr" d="M64 54.5H536"/><text class="lb" x="54" y="58.5" text-anchor="end">0.6</text><path class="gr" d="M64 115.5H536"/><text class="lb" x="54" y="119.5" text-anchor="end">0.5</text><path class="gr" d="M64 176.5H536"/><text class="lb" x="54" y="180.5" text-anchor="end">0.4</text><path class="gr" d="M64 237.5H536"/><text class="lb" x="54" y="241.5" text-anchor="end">0.3</text><path class="gr" d="M118.6 24V268"/><path class="tk" d="M118.6 268v6"/><text class="lb" x="118.6" y="290" text-anchor="middle">10 M</text><path class="gr" d="M300 24V268"/><path class="tk" d="M300 268v6"/><text class="lb" x="300" y="290" text-anchor="middle">100 M</text><path class="gr" d="M481.4 24V268"/><path class="tk" d="M481.4 268v6"/><text class="lb" x="481.4" y="290" text-anchor="middle">1 B</text>
+<path class="ax" d="M64 24V268H536"/>
+<path style="fill:var(--band)" d="M87.6,28.9 L115,64 L142.5,93.1 L169.9,117 L197.3,136.6 L224.8,152.7 L252.2,165.9 L279.6,176.5 L307.1,185.1 L334.5,191.9 L362,197.2 L389.4,201.3 L416.8,204.4 L444.3,206.5 L471.7,207.9 L499.1,208.6 L526.6,208.7 L526.6,263.4 L499.1,259.2 L471.7,254.7 L444.3,249.8 L416.8,244.3 L389.4,238.2 L362,231.3 L334.5,223.4 L307.1,214.3 L279.6,203.7 L252.2,191.2 L224.8,176.5 L197.3,159.1 L169.9,138.3 L142.5,113.6 L115,84 L87.6,48.5Z"/>
+<path style="fill:none;stroke:var(--accent);stroke-width:2.4" d="M87.6,38.7 L115,74 L142.5,103.3 L169.9,127.6 L197.3,147.8 L224.8,164.6 L252.2,178.5 L279.6,190.1 L307.1,199.7 L334.5,207.7 L362,214.3 L389.4,219.8 L416.8,224.3 L444.3,228.1 L471.7,231.3 L499.1,233.9 L526.6,236"/>
+<path class="wh" d="M101 65.4V33.6M97 65.4h8M97 33.6h8"/><circle style="fill:var(--bg);stroke:var(--ink);stroke-width:1.8" cx="101" cy="49.5" r="5"/>
+<path class="wh" d="M217.3 181.1V151.8M213.3 181.1h8M213.3 151.8h8"/><circle style="fill:var(--bg);stroke:var(--ink);stroke-width:1.8" cx="217.3" cy="166.4" r="5"/>
+<path class="wh" d="M331.9 214.3V189.9M327.9 214.3h8M327.9 189.9h8"/><circle style="fill:var(--bg);stroke:var(--ink);stroke-width:1.8" cx="331.9" cy="202.1" r="5"/>
+<path class="wh" d="M447.5 243.2V221.2M443.5 243.2h8M443.5 221.2h8"/><circle style="fill:var(--bg);stroke:var(--ink);stroke-width:1.8" cx="447.5" cy="232.2" r="5"/>
+<path class="wh" d="M502.1 243.9V219.5M498.1 243.9h8M498.1 219.5h8"/><circle style="fill:var(--bg);stroke:var(--ink);stroke-width:1.8" cx="502.1" cy="231.7" r="5"/>
+<text class="lb-a" x="340" y="150">α = 0.42 ± 0.03</text><path class="tk" d="M338 154L316 190"/>
+<text class="lb" x="300" y="318" text-anchor="middle">Encoder parameters (log scale)</text><text class="lb" transform="translate(10 146) rotate(-90)" text-anchor="middle">Validation error</text>
+<circle style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6" cx="70" cy="6" r="4.5"/><text class="lb" x="80" y="10">Measured, 5 seeds</text><path style="stroke:var(--accent);stroke-width:2.4" d="M222 6h22"/><text class="lb" x="252" y="10">Power-law fit</text><rect style="fill:var(--band)" x="358" y="0" width="22" height="12"/><text class="lb" x="388" y="10">95% interval</text>
+</g>
+    </svg>
+    <figcaption><b>Figure 1.</b> Normalised validation error at 800 labels. Points are 5-seed means with 95% bootstrap intervals; the line is the fit ε(N) = ε<sub>∞</sub> + a·N<sup>−α</sup>.</figcaption>
+  </figure>
+  <figure class="fr b">
+    <div class="hd"><span>Component ablation</span><span class="mono">Fig. 2</span></div>
+    <svg viewBox="0 0 480 380" aria-hidden="true">
+<path class="gr" d="M206 36V340"/><text class="lb" x="206" y="362" text-anchor="middle">0</text><path class="gr" d="M316 36V340"/><text class="lb" x="316" y="362" text-anchor="middle">0.5</text><path class="gr" d="M426 36V340"/><text class="lb" x="426" y="362" text-anchor="middle">1.0</text>
+<path class="ax" d="M206 36V340"/>
+<text class="lb-i" x="196" y="71" text-anchor="end">Full model</text><rect class="bar top" x="206" y="52" width="178.2" height="28"/><path class="wh" d="M381.6 66H386.8M381.6 61v10M386.8 61v10"/><text class="lb-i" x="394.8" y="71" style="font-weight:700">0.81<tspan style="font-weight:400;fill:var(--muted)" dx="7"></tspan></text>
+<text class="lb-i" x="196" y="133" text-anchor="end">− contrastive pretraining</text><rect class="bar" x="206" y="114" width="154" height="28"/><path class="wh" d="M355.6 128H364.4M355.6 123v10M364.4 123v10"/><text class="lb-i" x="372.4" y="133" style="font-weight:700">0.70<tspan style="font-weight:400;fill:var(--muted)" dx="7">−0.11</tspan></text>
+<text class="lb-i" x="196" y="195" text-anchor="end">− structural prior</text><rect class="bar" x="206" y="176" width="162.8" height="28"/><path class="wh" d="M365.5 190H372.1M365.5 185v10M372.1 185v10"/><text class="lb-i" x="380.1" y="195" style="font-weight:700">0.74<tspan style="font-weight:400;fill:var(--muted)" dx="7">−0.07</tspan></text>
+<text class="lb-i" x="196" y="257" text-anchor="end">− augmentation</text><rect class="bar" x="206" y="238" width="169.4" height="28"/><path class="wh" d="M372.8 252H378.0M372.8 247v10M378.0 247v10"/><text class="lb-i" x="386.0" y="257" style="font-weight:700">0.77<tspan style="font-weight:400;fill:var(--muted)" dx="7">−0.04</tspan></text>
+<text class="lb-i" x="196" y="319" text-anchor="end">− length curriculum</text><rect class="bar" x="206" y="300" width="173.8" height="28"/><path class="wh" d="M377.6 314H382.0M377.6 309v10M382.0 309v10"/><text class="lb-i" x="390.0" y="319" style="font-weight:700">0.79<tspan style="font-weight:400;fill:var(--muted)" dx="7">−0.02</tspan></text>
+
+    </svg>
+    <figcaption><b>Figure 2.</b> Spearman ρ on held-out fold families when one component is removed (mean ± 95% CI).</figcaption>
+  </figure>
+  <div class="foot"><span class="mono">Results</span><span class="mono">2 / 5</span></div>
+</section>
+
+<section class="slide s3" data-slide="3" data-slide-title="Research question and hypotheses">
+  <div class="kick"><span class="mono"><b>§ 1</b> &nbsp;Framework</span><span class="mono">Seminar 14 · Meridian Computational Biology Lab</span></div>
+  <div class="rq"><span class="mono"><b>Research question</b></span><p>How many labelled stability measurements does a pretrained sequence model need before extra supervision stops paying for itself?</p></div>
+  <div class="hy">
+    <div><div class="n"><b>H1</b><span class="mono">Label efficiency</span></div><p>Pretraining cuts the labels needed to reach ρ = 0.75 by at least tenfold.</p><span class="mono tst">Test · label-budget sweep, Fig. 1</span></div>
+    <div><div class="n"><b>H2</b><span class="mono">Structural prior</span></div><p>A structural prior lowers the error floor, not only the rate of decay.</p><span class="mono tst">Test · ablation, Fig. 2</span></div>
+    <div><div class="n"><b>H3</b><span class="mono">Transfer</span></div><p>Gains persist on fold families unseen in pretraining and fine-tuning.</p><span class="mono tst">Test · held-out folds, Table 1</span></div>
+  </div>
+  <div class="pp">
+    <div class="tx"><span class="mono"><b>Key insight</b> &nbsp;·&nbsp; Proposition 1, diminishing label returns</span><p>If the representation has intrinsic dimension <em>d</em>, excess error shrinks as <em>n</em><sup>−α</sup> until <em>n</em> ≈ <em>d</em>², after which the floor ε<sub>∞</sub> dominates.</p></div>
+    <div class="eq"><div>ε(<i>n</i>) = ε<sub>∞</sub> + <i>c</i> · <i>n</i><sup>−α</sup></div><span>α ≈ 0.42 · fitted on 5 encoders</span></div>
+  </div>
+  <div class="foot"><span class="mono">Framework</span><span class="mono">3 / 5</span></div>
+</section>
+
+<section class="slide s4" data-slide="4" data-slide-title="Methodology and protocol">
+  <div class="kick"><span class="mono"><b>§ 3</b> &nbsp;Method</span><span class="mono">Seminar 14 · Meridian Computational Biology Lab</span></div>
+  <h2 class="ttl">Four stages from raw sequences to held-out evidence</h2>
+  <div class="pipe"><svg viewBox="0 0 1136 206" aria-hidden="true">
+    <text class="p-o" x="594" y="22">THIS WORK</text>
+    <rect class="p-box" x="0" y="36" width="244" height="112"/><rect class="p-box" x="297" y="36" width="244" height="112"/><rect class="p-hot" x="594" y="36" width="244" height="112"/><rect class="p-box" x="891" y="36" width="245" height="112"/>
+    <path class="p-ar" d="M252 92H289M282 87l7 5-7 5M549 92H586M579 87l7 5-7 5M846 92H883M876 87l7 5-7 5"/>
+    <text class="p-n" x="18" y="62">STAGE 1</text><text class="p-h" x="18" y="92">Curate</text><text class="p-t" x="18" y="116">Cluster by fold family,</text><text class="p-t" x="18" y="135">split 70 / 15 / 15</text>
+    <text class="p-n" x="315" y="62">STAGE 2</text><text class="p-h" x="315" y="92">Pretrain</text><text class="p-t" x="315" y="116">Masked-residue objective</text><text class="p-t" x="315" y="135">on 38 M unlabeled sequences</text>
+    <text class="p-n" x="612" y="62">STAGE 3</text><text class="p-h" x="612" y="92">Adapt</text><text class="p-t" x="612" y="116">Few-label fine-tuning with</text><text class="p-t" x="612" y="135">a structural prior</text>
+    <text class="p-n" x="909" y="62">STAGE 4</text><text class="p-h" x="909" y="92">Evaluate</text><text class="p-t" x="909" y="116">Held-out fold families,</text><text class="p-t" x="909" y="135">5 seeds, bootstrap CI</text>
+    <path class="tk" d="M18 148v16M315 148v16M612 148v16M909 148v16"/>
+    <text class="p-o" x="18" y="184">→ StabiliSet-12k</text><text class="p-o" x="315" y="184">→ Encoder E₀</text><text class="p-o" x="612" y="184">→ Predictor f<tspan dy="4" style="font-size:10px">θ</tspan></text><text class="p-o" x="909" y="184">→ ρ · RMSE · AUROC</text>
+  </svg></div>
+  <div class="cols">
+    <div><h3>Experimental protocol <span class="mono">6 settings</span></h3><dl>
+      <div class="row"><dt>Splits</dt><dd>70 / 15 / 15, disjoint fold families</dd></div>
+      <div class="row"><dt>Label budget</dt><dd><i>n</i> ∈ {50, 200, 800, 3 200}</dd></div>
+      <div class="row"><dt>Optimiser</dt><dd>AdamW, rate 3·10<sup>−4</sup>, cosine decay</dd></div>
+      <div class="row"><dt>Replicates</dt><dd>5 independent seeds per cell</dd></div>
+      <div class="row"><dt>Metrics</dt><dd>Spearman ρ, RMSE, AUROC at ΔΔG &gt; 1</dd></div>
+      <div class="row"><dt>Uncertainty</dt><dd>Bootstrap 95% CI, 2 000 resamples</dd></div>
+    </dl></div>
+    <div><h3>Dataset parameters <span class="mono">StabiliSet-12k</span></h3><dl>
+      <div class="row"><dt>Proteins</dt><dd>214 across 31 fold families</dd></div>
+      <div class="row"><dt>Variants</dt><dd>12 480 single-site mutants</dd></div>
+      <div class="row"><dt>Length</dt><dd>48–512 residues</dd></div>
+      <div class="row"><dt>Assay noise</dt><dd>σ = 0.4 kcal/mol, 11 assays</dd></div>
+      <div class="row"><dt>Unlabeled pool</dt><dd>38 M sequences, 90% identity cut</dd></div>
+      <div class="row"><dt>Release</dt><dd>Open data, MIT-licensed code</dd></div>
+    </dl></div>
+  </div>
+  <div class="foot"><span class="mono">Method</span><span class="mono">4 / 5</span></div>
+</section>
+
+<section class="slide s5" data-slide="5" data-slide-title="Benchmark table and limitations">
+  <div class="kick"><span class="mono"><b>§ 4</b> &nbsp;Evaluation</span><span class="mono">Seminar 14 · Meridian Computational Biology Lab</span></div>
+  <h2 class="ttl">Table 1 · Held-out fold families, 800 labels</h2>
+  <div class="tb">
+    <table>
+      <thead><tr><th>Method</th><th>Spearman <span style="text-transform:none">ρ</span> ↑</th><th>RMSE ↓</th><th>AUROC ↑</th><th>Params</th></tr></thead>
+      <tbody>
+        <tr><td>Profile-Ridge</td><td>0.52<small>±.03</small></td><td>1.42<small>±.05</small></td><td>0.78<small>±.02</small></td><td>0.1 M</td></tr>
+        <tr><td>ConvFold-L</td><td>0.63<small>±.02</small></td><td>1.18<small>±.04</small></td><td>0.84<small>±.02</small></td><td>34 M</td></tr>
+        <tr><td>GraphStab</td><td>0.71<small>±.02</small></td><td>1.01<small>±.03</small></td><td>0.88<small>±.02</small></td><td>61 M</td></tr>
+        <tr><td>SeqAttn-150M</td><td>0.74<small>±.02</small></td><td>0.94<small>±.03</small></td><td>0.90<small>±.01</small></td><td>150 M</td></tr>
+        <tr><td>ContrastNet-B</td><td>0.77<small>±.02</small></td><td>0.89<small>±.03</small></td><td>0.92<small>±.01</small></td><td>340 M</td></tr>
+        <tr class="us"><td>Ours (structural prior)</td><td><b>0.81</b><small>±.01</small></td><td><b>0.82</b><small>±.02</small></td><td><b>0.94</b><small>±.01</small></td><td>150 M</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Mean ± 95% CI over 5 seeds. Bold marks the best result in each column.</p>
+  </div>
+  <div class="take"><span class="mono"><b>Takeaway</b></span><p>The prior adds +0.04 ρ over the strongest baseline at less than half its size; the interval excludes zero.</p></div>
+  <aside class="side">
+    <h3>Limitations</h3>
+    <div class="it"><b>L1</b><span>Single assay family; transfer to binding affinity is untested.</span></div>
+    <div class="it"><b>L2</b><span>Single-site variants only, so epistasis is out of scope.</span></div>
+    <div class="it"><b>L3</b><span>Pretraining corpus overlaps weakly with 6% of test families.</span></div>
+    <h3 class="f">Future work</h3>
+    <div class="it"><b>F1</b><span>Extend to double mutants and measure epistatic error.</span></div>
+    <div class="it"><b>F2</b><span>Active selection of the next 100 labels per protein.</span></div>
+    <div class="it"><b>F3</b><span>Calibrated uncertainty for wet-lab triage.</span></div>
+  </aside>
+  <div class="foot"><span class="mono">Evaluation</span><span class="mono">5 / 5</span></div>
+</section>
+</div>
+</div>
+<nav class="deckbar" id="deckbar" aria-label="Deck controls">
+  <div class="grp">
+    <button data-step="-1" aria-label="Previous slide"><svg viewBox="0 0 14 14"><path d="M9 2 4 7l5 5"/></svg></button>
+    <button data-go="1" aria-label="Slide 1">1</button><button data-go="2" aria-label="Slide 2">2</button><button data-go="3" aria-label="Slide 3">3</button><button data-go="4" aria-label="Slide 4">4</button><button data-go="5" aria-label="Slide 5">5</button>
+    <button data-step="1" aria-label="Next slide"><svg viewBox="0 0 14 14"><path d="m5 2 5 5-5 5"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp pal"><button data-pal="garnet-crimson" aria-label="garnet-crimson" title="garnet-crimson" style="--a:#FAF9F6;--b:#991B1B"></button><button data-pal="scholar-cobalt" aria-label="scholar-cobalt" title="scholar-cobalt" style="--a:#F8FAFC;--b:#1D4ED8"></button><button data-pal="botanical-folio" aria-label="botanical-folio" title="botanical-folio" style="--a:#F7F9F7;--b:#1E6B45"></button><button data-pal="nocturne-lab" aria-label="nocturne-lab" title="nocturne-lab" style="--a:#0D1017;--b:#60A5FA"></button></div>
+</nav>
+<script>
+(() => {
+  const PAL = ["garnet-crimson","scholar-cobalt","botanical-folio","nocturne-lab"], TOTAL = 5, root = document.documentElement;
+  const q = new URLSearchParams(location.search);
+  const embed = q.get("embed") === "1", thumb = q.get("thumb") === "1";
+  root.classList.toggle("is-embed", embed); root.classList.toggle("is-thumb", thumb);
+  const slides = [...document.querySelectorAll(".slide")];
+  const ss = document.getElementById("stage-scale"), bar = document.getElementById("deckbar");
+  let cur = 0, pal = PAL[0];
+  const clampSlide = n => Math.min(TOTAL, Math.max(1, Math.round(Number(n)) || 1));
+  function fit() {
+    const pad = thumb ? 0 : embed ? 16 : 28, bh = (embed || thumb) ? 0 : bar.offsetHeight;
+    const s = Math.max(.1, Math.min((innerWidth - pad * 2) / 1280, (innerHeight - bh - pad * 2) / 720));
+    const x = (innerWidth - 1280 * s) / 2, y = (innerHeight - bh - 720 * s) / 2;
+    ss.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+  }
+  function post() {
+    const el = slides[cur];
+    window.parent?.postMessage({ type: "penecho-slide-state", slide: cur + 1, total: TOTAL, title: el.dataset.slideTitle, palette: pal }, "*");
+  }
+  function paint() {
+    slides.forEach((el, i) => el.classList.toggle("active", i === cur));
+    document.querySelectorAll("[data-go]").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === cur + 1)));
+    document.querySelectorAll("[data-pal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pal === pal)));
+  }
+  function setPalette(p) {
+    if (!PAL.includes(p)) return;
+    pal = p; root.dataset.palette = p; paint(); post();
+  }
+  function go(n) { cur = clampSlide(n) - 1; paint(); post(); }
+  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll("[data-pal]").forEach(b => b.onclick = () => setPalette(b.dataset.pal));
+  document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + 1 + Number(b.dataset.step)));
+  addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") go(cur + 2); else if (e.key === "ArrowLeft") go(cur);
+  });
+  addEventListener("message", e => {
+    const d = e && e.data; if (!d || typeof d !== "object") return;
+    if (d.type === "penecho-slide-palette" || d.type === "penecho-ui-palette") setPalette(d.palette);
+    else if (d.type === "penecho-slide-go") go(d.slide);
+    else if (d.type === "penecho-slide-step") go(cur + 1 + (Number(d.delta) || 0));
+  });
+  addEventListener("resize", fit);
+  const qp = q.get("palette"); if (PAL.includes(qp)) pal = qp; root.dataset.palette = pal;
+  cur = thumb && !q.get("slide") ? 0 : clampSlide(q.get("slide") || 1) - 1;
+  paint(); fit(); post();
+  requestAnimationFrame(() => requestAnimationFrame(() => ss.classList.add("ready")));
+})();
+</script>
+</body>
+</html>

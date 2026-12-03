@@ -160,4 +160,4 @@ function wantsOf({ full = "", parts = "" } = {}) {
   return { full:list.includes("*") ? "*" : [...new Set(list)].slice(0, 24).sort(), parts:PARTS.filter(part => String(parts || "").split(",").includes(part)) };
 }
 
-module.exports = { PARTS, fileOwner, filesShown, isDeckFile, isDeckLine, isQuiet, lightLine, lightStarts, lightState, sentWhole, wantsOf };
+module.exports = { PARTS, fileOwner, filesShown, isDeckFile, isDeckLine, isQuiet, isSentWhole, lightLine, lightStarts, lightState, sentWhole, wantsOf };

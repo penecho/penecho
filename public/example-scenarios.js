@@ -162,7 +162,7 @@
       title: { en: "Photo to study notes", zh: "照片变学习笔记" },
       description: { en: "Snap the board after class and get organized notes.", zh: "课后拍下板书，得到整理好的笔记。" },
       coach: { en: "Tap Organize as Note. PenEcho reads the photo and writes study notes with the key formulas and the diagram.", zh: "点击“整理为笔记”。PenEcho 会读取照片，整理出包含关键公式和图示的学习笔记。" },
-      tip: { en: "Notes keep the original photo and are saved to the Library under Notes & cards.", zh: "笔记会保留原始照片，并保存在资料库的“笔记与卡片”中。" },
+      tip: { en: "Your note card stays editable right beside the original photo on the canvas.", zh: "笔记卡片会保留原始照片，并留在画布旁随时可编辑。" },
       learned: { en: "A photo of the board becomes notes you can search and review.", zh: "一张板书照片就能变成可搜索、可复习的笔记。" },
       // A lecture blackboard (QED: e⁻μ⁻ scattering). Re-encoded without metadata.
       image: { src: "examples/qed-blackboard.jpg", preview: "examples/qed-blackboard-preview.jpg", name: "qed-blackboard.jpg", width: 1321, height: 1400 },
@@ -176,10 +176,10 @@
       seconds: 15,
       category: "study",
       title: { en: "Keep what matters", zh: "留住重点" },
-      description: { en: "Save a formula as a knowledge card in your Library.", zh: "把公式保存为知识卡片，收进资料库。" },
-      coach: { en: "Organize as Note keeps your handwriting and files the card in the Library.", zh: "“整理为笔记”会保留你的手写内容，并把卡片收进资料库。" },
-      tip: { en: "Find cards later in the Library under Notes & cards.", zh: "之后可在资料库的“笔记与卡片”中找到它们。" },
-      learned: { en: "The canvas is for thinking; the Library is for keeping.", zh: "画布用来思考，资料库用来保存。" },
+      description: { en: "Turn a handwritten formula into a clean knowledge card.", zh: "把公式整理成一张整洁的知识卡片。" },
+      coach: { en: "Tap Organize as Note. Canvas AI keeps your handwriting and turns it into a clean knowledge card.", zh: "点击“整理为笔记”。Canvas AI 会保留你的手写内容，并整理成一张知识卡片。" },
+      tip: { en: "Note cards keep formulas, key points and Q&A right on your canvas.", zh: "知识卡片会把公式、要点和问答保留在画布上，方便随时复习。" },
+      learned: { en: "Quick sketches turn into tidy cards you can review anytime.", zh: "随手写下的重点可以立刻整理成便于复习的卡片。" },
       preview: "chain rule",
       strokes: () => [
         ...text("Chain rule", 0, 0, 40, 801),
@@ -195,7 +195,7 @@
       category: "study",
       title: { en: "Understand a topic", zh: "看懂一个主题" },
       description: { en: "Messy notes become one clear visual explanation.", zh: "凌乱的笔记变成一张清晰的可视化讲解。" },
-      coach: { en: "PenEcho Agent can see your notes. Send the prompt to get a visual explanation.", zh: "PenEcho Agent 能看到你的笔记。发送提示即可获得可视化讲解。" },
+      coach: { en: "Your notes and prompt are ready on this Canvas's Line. Click Run in Notes & AI to build a visual explanation.", zh: "笔记和提示已保存到此画布的工作线。在「笔记与 AI」中点击运行即可生成可视化讲解。" },
       prompt: {
         en: "Turn my handwritten notes on this canvas into one visual explanation: the big picture first, then the parts, and answer every question mark.",
         zh: "把画布上的手写笔记整理成一张可视化讲解：先讲整体，再讲各部分，并回答所有带问号的问题。",
@@ -273,15 +273,15 @@
       action: "agent",
       seconds: 60,
       category: "code",
-      title: { en: "Diagrams with PenEcho Agent", zh: "让 PenEcho Agent 画图" },
+      title: { en: "Three diagrams on a Line", zh: "用工作线生成三张专业图" },
       description: { en: "One request, three diagrams: architecture, sequence and workflow.", zh: "一句话，三张图：架构图、时序图和流程图。" },
-      coach: { en: "Send this prompt, or say it your own way. The Agent reads your notes and draws all three.", zh: "发送这条提示，或用你自己的话说。Agent 会读取笔记并画出三张图。" },
-      // Small on purpose: at most four boxes each, so the Agent draws quickly.
+      coach: { en: "Your notes and prompt are ready on this Canvas's Line. Click Run in Notes & AI to draw all three diagrams.", zh: "笔记和提示已保存到此画布的工作线。在「笔记与 AI」中点击运行即可生成三张图。" },
+      // Small on purpose: at most four boxes each, so the Line finishes quickly.
       prompt: {
-        en: "Draw three very simple professional diagrams from my notes on this canvas, side by side: 1) an architecture diagram: Web app → API → Database; 2) a sequence diagram with User, Web app and API: sign in, check password, return token; 3) a workflow: Sign in → Password valid? → yes: Home, no: Try again. At most 4 boxes each, short labels.",
-        zh: "根据画布上的笔记，并排画三张非常简单的专业图：1）架构图：网页应用 → API → 数据库；2）时序图，参与者为用户、网页应用和 API：登录、校验密码、返回令牌；3）流程图：登录 → 密码正确？→ 是：进入首页，否：重试。每张图最多 4 个框，标签简短。",
+        en: "Draw three very simple professional diagrams from my notes on this canvas: 1) an architecture diagram: Web app → API → Database; 2) a sequence diagram with User, Web app and API: sign in, check password, return token; 3) a workflow: Sign in → Password valid? → yes: Home, no: Try again. At most 4 boxes each, short labels.",
+        zh: "根据画布上的笔记，画三张非常简单的专业图：1）架构图：网页应用 → API → 数据库；2）时序图，参与者为用户、网页应用和 API：登录、校验密码、返回令牌；3）流程图：登录 → 密码正确？→ 是：进入首页，否：重试。每张图最多 4 个框，标签简短。",
       },
-      learned: { en: "Ask once in plain words; the Agent draws diagrams you can edit and export.", zh: "用平常的话说一次，Agent 就能画出可编辑、可导出的图。" },
+      learned: { en: "Ask once in plain words on a Line to get editable, exportable diagrams.", zh: "在工作线里用平常的话说一次，就能得到可编辑、可导出的图。" },
       preview: "Web → API → DB",
       strokes: () => [
         ...text("Login system", 0, 0, 36, 751),
@@ -298,11 +298,11 @@
       action: "agent",
       seconds: 60,
       title: { en: "Wireframe to working prototype", zh: "线框图变可用原型" },
-      description: { en: "Sketch a screen and the Agent builds a working widget.", zh: "画出一个界面，Agent 会把它做成可用的组件。" },
-      coach: { en: "Send this prompt, or describe it your own way. The Agent reads your sketch.", zh: "发送这条提示，或用你自己的话描述。Agent 会读取你的草图。" },
+      description: { en: "Sketch a screen and run a Line to build a working widget.", zh: "画出一个界面，在工作线里把它做成可用的组件。" },
+      coach: { en: "Your sketch and prompt are ready on this Canvas's Line. Click Run in Notes & AI to build the widget.", zh: "草图和提示已保存到此画布的工作线。在「笔记与 AI」中点击运行即可生成可用组件。" },
       prompt: {
-        en: "Build a working focus timer widget from my sketch on this canvas: a 25-minute countdown with Start, Pause and Reset, placed next to the sketch.",
-        zh: "根据画布上的草图做一个可用的专注计时器组件：25 分钟倒计时，带开始、暂停和重置按钮，放在草图旁边。",
+        en: "Build a working focus timer widget from my sketch on this canvas: a 25-minute countdown with Start, Pause and Reset.",
+        zh: "根据画布上的草图做一个可用的专注计时器组件：25 分钟倒计时，带开始、暂停和重置按钮。",
       },
       learned: { en: "A sketch and a sentence become something that works.", zh: "一张草图加一句话，就能变成能用的东西。" },
       preview: "[ 25:00 ]",
@@ -322,11 +322,11 @@
       action: "agent",
       seconds: 60,
       title: { en: "Show a class in 3D", zh: "给学生看立体模型" },
-      description: { en: "A teacher sketches a molecule; the Agent builds a 3D model to rotate.", zh: "老师画出分子草图，Agent 做出可旋转的三维模型。" },
-      coach: { en: "Send this prompt. The Agent builds a 3D model your students can rotate on the canvas.", zh: "发送这条提示。Agent 会做出学生可以在画布上旋转的三维模型。" },
+      description: { en: "A teacher sketches a molecule; a Line builds a 3D model to rotate.", zh: "老师画出分子草图，在工作线里做出可旋转的三维模型。" },
+      coach: { en: "Your sketch and prompt are ready on this Canvas's Line. Click Run in Notes & AI to build the 3D model.", zh: "草图和提示已保存到此画布的工作线。在「笔记与 AI」中点击运行即可生成三维模型。" },
       prompt: {
-        en: "Make a simple 3D model of a water molecule (H2O) from my sketch on this canvas that my students can rotate: one oxygen and two hydrogen atoms, labelled, with the 104.5° bond angle. Keep it simple and place it next to my sketch.",
-        zh: "根据画布上的草图做一个学生可以旋转的简单水分子（H2O）三维模型：一个氧原子和两个氢原子并加标签，标出 104.5° 键角。保持简单，放在草图旁边。",
+        en: "Make a simple 3D model of a water molecule (H2O) from my sketch on this canvas that my students can rotate: one oxygen and two hydrogen atoms, labelled, with the 104.5° bond angle. Keep it simple.",
+        zh: "根据画布上的草图做一个学生可以旋转的简单水分子（H2O）三维模型：一个氧原子和两个氢原子并加标签，标出 104.5° 键角。保持简单。",
       },
       learned: { en: "A rough sketch becomes a 3D model a whole class can explore.", zh: "一张草图就能变成全班都能探索的三维模型。" },
       preview: "H2O",
@@ -350,11 +350,11 @@
       action: "agent",
       seconds: 60,
       title: { en: "Explain to a patient in 3D", zh: "用立体模型向患者讲解" },
-      description: { en: "A doctor notes the heart's parts; the Agent builds a 3D heart to rotate.", zh: "医生写下心脏结构，Agent 做出可旋转的三维心脏。" },
-      coach: { en: "Send this prompt. The Agent builds a 3D model you can turn while you explain.", zh: "发送这条提示。Agent 会做出讲解时可以转动的三维模型。" },
+      description: { en: "A doctor notes the heart's parts; a Line builds a 3D heart to rotate.", zh: "医生写下心脏结构，在工作线里做出可旋转的三维心脏。" },
+      coach: { en: "Your notes and prompt are ready on this Canvas's Line. Click Run in Notes & AI to build the 3D heart.", zh: "笔记和提示已保存到此画布的工作线。在「笔记与 AI」中点击运行即可生成三维心脏模型。" },
       prompt: {
-        en: "Make a simple 3D model of the human heart from my notes on this canvas that I can rotate while explaining to a patient: the four chambers labelled (left and right atrium and ventricle) and arrows for the blood flow. Keep it simple and place it next to my notes.",
-        zh: "根据画布上的笔记做一个简单的人体心脏三维模型，方便我向患者讲解时旋转：标出四个腔室（左右心房和心室），并用箭头表示血流方向。保持简单，放在笔记旁边。",
+        en: "Make a simple 3D model of the human heart from my notes on this canvas that I can rotate while explaining to a patient: the four chambers labelled (left and right atrium and ventricle) and arrows for the blood flow. Keep it simple.",
+        zh: "根据画布上的笔记做一个简单的人体心脏三维模型，方便我向患者讲解时旋转：标出四个腔室（左右心房和心室），并用箭头表示血流方向。保持简单。",
       },
       learned: { en: "Explanations land better when people can turn the model themselves.", zh: "让对方亲手转动模型，讲解更容易被理解。" },
       preview: "heart",
@@ -376,7 +376,7 @@
       title: { en: "Meeting notes to a work note", zh: "会议记录变工作笔记" },
       description: { en: "Messy meeting notes become a tidy note with to-dos.", zh: "凌乱的会议记录变成带待办的整洁笔记。" },
       coach: { en: "Tap Organize as Note. Meeting notes become a work note with a date and to-dos.", zh: "点击“整理为笔记”。会议记录会变成带日期和待办的工作笔记。" },
-      tip: { en: "Notes keep your handwriting and are saved to the Library under Notes & cards.", zh: "笔记会保留你的手写内容，并保存在资料库的“笔记与卡片”中。" },
+      tip: { en: "Your meeting note stays editable on the canvas beside your handwritten scribbles.", zh: "整理好的工作笔记会留在手写记录旁，随时可以编辑和勾选待办。" },
       learned: { en: "Quick scribbles become notes you can find and act on later.", zh: "随手的记录会变成之后能找到、能执行的笔记。" },
       preview: "- ship demo",
       strokes: () => [
@@ -395,10 +395,10 @@
       seconds: 45,
       title: { en: "From an idea to the next step", zh: "从想法到下一步" },
       description: { en: "Rough to-dos become a plan with steps, dependencies and decisions.", zh: "零散的待办变成有步骤、依赖和决策的计划。" },
-      coach: { en: "Send this prompt. The Agent turns your notes into a plan you can discuss and refine.", zh: "发送这条提示。Agent 会把笔记变成可以讨论、继续完善的计划。" },
+      coach: { en: "Your notes and prompt are ready on this Canvas's Line. Click Run in Notes & AI to turn them into a plan.", zh: "笔记和提示已保存到此画布的工作线。在「笔记与 AI」中点击运行即可整理成计划。" },
       prompt: {
-        en: "Turn my notes on this canvas into one clear plan view: the steps in order, what depends on what, the open decision, and the next action. Keep it short and place it next to my notes.",
-        zh: "把画布上的笔记整理成一张清晰的计划图：按顺序列出步骤、依赖关系、待定的决策和下一步行动。保持简短，放在笔记旁边。",
+        en: "Turn my notes on this canvas into one clear plan view: the steps in order, what depends on what, the open decision, and the next action. Keep it short.",
+        zh: "把画布上的笔记整理成一张清晰的计划图：按顺序列出步骤、依赖关系、待定的决策和下一步行动。保持简短。",
       },
       learned: { en: "Notes become a plan with steps, dependencies and the next action.", zh: "笔记会变成有步骤、依赖和下一步行动的计划。" },
       preview: "Launch v1.5",
@@ -418,10 +418,10 @@
       seconds: 45,
       title: { en: "Numbers to a chart", zh: "数字变图表" },
       description: { en: "Jot down a few numbers and get a chart with the trend.", zh: "随手写几个数字，就能得到带趋势说明的图表。" },
-      coach: { en: "Send this prompt. The Agent turns the numbers in your notes into a chart.", zh: "发送这条提示。Agent 会把笔记里的数字变成图表。" },
+      coach: { en: "Your numbers and prompt are ready on this Canvas's Line. Click Run in Notes & AI to build the chart.", zh: "数字和提示已保存到此画布的工作线。在「笔记与 AI」中点击运行即可生成图表。" },
       prompt: {
-        en: "Make a simple bar chart from the numbers in my notes on this canvas (Q1 120, Q2 150, Q3 90, Q4 170), mark the highest and lowest quarter, and add one sentence about the trend. Place it next to my notes.",
-        zh: "用画布笔记里的数字（Q1 120、Q2 150、Q3 90、Q4 170）做一张简单的柱状图，标出最高和最低的季度，并用一句话说明趋势。放在笔记旁边。",
+        en: "Make a simple bar chart from the numbers in my notes on this canvas (Q1 120, Q2 150, Q3 90, Q4 170), mark the highest and lowest quarter, and add one sentence about the trend.",
+        zh: "用画布笔记里的数字（Q1 120、Q2 150、Q3 90、Q4 170）做一张简单的柱状图，标出最高和最低的季度，并用一句话说明趋势。",
       },
       learned: { en: "Numbers you jot down become a chart and a sentence about the trend.", zh: "随手记下的数字会变成图表和一句趋势说明。" },
       preview: "Q1 120 Q2 150",
@@ -490,10 +490,10 @@
       seconds: 60,
       title: { en: "Sketch a game, then play it", zh: "画个游戏，马上就玩" },
       description: { en: "A tic-tac-toe sketch becomes a game you can play.", zh: "一张井字棋草图变成可以玩的游戏。" },
-      coach: { en: "Send this prompt. The Agent turns your sketch into a game you can play right here.", zh: "发送这条提示。Agent 会把草图变成可以直接在这里玩的游戏。" },
+      coach: { en: "Your sketch and prompt are ready on this Canvas's Line. Click Run in Notes & AI to build a playable game.", zh: "草图和提示已保存到此画布的工作线。在「笔记与 AI」中点击运行即可生成可玩的游戏。" },
       prompt: {
-        en: "Turn my tic-tac-toe sketch on this canvas into a small playable game: two players take turns, the winning line is highlighted, and a Restart button starts a new round. Place it next to my sketch.",
-        zh: "把画布上的井字棋草图做成一个可以玩的小游戏：两名玩家轮流落子，高亮获胜的连线，并有“重新开始”按钮开始新一局。放在草图旁边。",
+        en: "Turn my tic-tac-toe sketch on this canvas into a small playable game: two players take turns, the winning line is highlighted, and a Restart button starts a new round.",
+        zh: "把画布上的井字棋草图做成一个可以玩的小游戏：两名玩家轮流落子，高亮获胜的连线，并有“重新开始”按钮开始新一局。",
       },
       learned: { en: "A sketch and one sentence are enough to make something playable.", zh: "一张草图加一句话，就能做出可以玩的东西。" },
       preview: "# X O",
@@ -508,27 +508,47 @@
 
   const BY_ID = new Map(SCENARIOS.map((scenario, index) => [scenario.id, { scenario, index }]));
 
+  // Saved results shipped with PenEcho (public/examples/results), so every non-instant example ends in a real result
+  // even when no Canvas AI model or local CLI agent is connected yet.
+  const SAVED_RESULTS = Object.freeze({
+    "kids-homework": "examples/results/kids-homework.html",
+    "proof-check": "examples/results/proof-check.html",
+    "photo-note": "examples/results/photo-note.json",
+    "knowledge-card": "examples/results/knowledge-card.json",
+    "visual-explorer": "examples/results/visual-explorer.html",
+    "code-bug": "examples/results/code-bug.html",
+    "agent-diagrams": "examples/results/agent-diagrams.html",
+    prototype: "examples/results/prototype.html",
+    "class-3d": "examples/results/class-3d.html",
+    "patient-3d": "examples/results/patient-3d.html",
+    "work-note": "examples/results/work-note.json",
+    plan: "examples/results/plan.html",
+    chart: "examples/results/chart.html",
+    illustration: "examples/results/illustration.html",
+    "animate-sketch": "examples/results/animate-sketch.html",
+    "finish-drawing": "examples/results/finish-drawing.html",
+    "tic-tac-toe": "examples/results/tic-tac-toe.html",
+  });
+
   // The eight shown first on an empty Canvas: the ones that finish best, each ending in a result with or without AI.
-  // Their card words are shorter than the examples dialog's. An example that needs AI or an agent ships its own saved
-  // result, shown at once when neither is here (public/examples/results).
+  // Their card words are shorter than the examples dialog's.
   const FIRST = Object.freeze([
     { id: "functions", title: { en: "Graph a function", zh: "绘制函数图像" }, description: { en: "Write f(x), get a live graph.", zh: "写下 f(x)，得到实时图像。" } },
     { id: "surface-3d", title: { en: "See it in 3D", zh: "立体查看" }, description: { en: "A formula in x and y becomes a surface.", zh: "含 x 和 y 的公式变成曲面。" } },
     { id: "diagram", title: { en: "Sketch to diagram", zh: "草图变图表" }, description: { en: "Rough boxes become a clean diagram.", zh: "粗略的方框变成整洁的图表。" } },
-    { id: "kids-homework", title: { en: "Check homework", zh: "检查作业" }, description: { en: "Three sums, one slip, marked and fixed.", zh: "三道算术题错了一道，标出并改正。" }, saved: "examples/results/kids-homework.html" },
-    { id: "photo-note", title: { en: "Photo to study notes", zh: "照片变学习笔记" }, description: { en: "A board photo becomes organized notes.", zh: "板书照片变成整理好的笔记。" }, saved: "examples/results/photo-note.json" },
-    { id: "class-3d", title: { en: "Show a class in 3D", zh: "给学生看立体模型" }, description: { en: "A sketched molecule becomes a 3D model.", zh: "分子草图变成三维模型。" }, saved: "examples/results/class-3d.html" },
-    { id: "prototype", title: { en: "Wireframe to prototype", zh: "线框图变原型" }, description: { en: "A drawn screen becomes a page that works.", zh: "画出的界面变成能用的页面。" }, saved: "examples/results/prototype.html" },
-    { id: "work-note", title: { en: "Meeting notes to a work note", zh: "会议记录变工作笔记" }, description: { en: "Messy notes become decisions and tasks.", zh: "凌乱的记录变成决定和待办。" }, saved: "examples/results/work-note.json" },
+    { id: "kids-homework", title: { en: "Check homework", zh: "检查作业" }, description: { en: "Three sums, one slip, marked and fixed.", zh: "三道算术题错了一道，标出并改正。" }, saved: SAVED_RESULTS["kids-homework"] },
+    { id: "photo-note", title: { en: "Photo to study notes", zh: "照片变学习笔记" }, description: { en: "A board photo becomes organized notes.", zh: "板书照片变成整理好的笔记。" }, saved: SAVED_RESULTS["photo-note"] },
+    { id: "class-3d", title: { en: "Show a class in 3D", zh: "给学生看立体模型" }, description: { en: "A sketched molecule becomes a 3D model.", zh: "分子草图变成三维模型。" }, saved: SAVED_RESULTS["class-3d"] },
+    { id: "prototype", title: { en: "Wireframe to prototype", zh: "线框图变原型" }, description: { en: "A drawn screen becomes a page that works.", zh: "画出的界面变成能用的页面。" }, saved: SAVED_RESULTS.prototype },
+    { id: "work-note", title: { en: "Meeting notes to a work note", zh: "会议记录变工作笔记" }, description: { en: "Messy notes become decisions and tasks.", zh: "凌乱的记录变成决定和待办。" }, saved: SAVED_RESULTS["work-note"] },
   ].map((card) => Object.freeze(card)));
-  const FIRST_BY_ID = new Map(FIRST.map((card) => [card.id, card]));
 
   // The eight, each with its card words and saved result.
   function first() {
     return FIRST.map((card) => ({ ...BY_ID.get(card.id).scenario, card }));
   }
   function savedResult(id) {
-    return FIRST_BY_ID.get(id)?.saved || "";
+    return SAVED_RESULTS[id] || "";
   }
 
   function get(id) {

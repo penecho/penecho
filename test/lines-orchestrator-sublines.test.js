@@ -136,17 +136,27 @@ test('the sidebar opens its existing review plan lazily for parents and keeps th
     const host = document.createElement('nav'); host.id = 'railList';
     host.innerHTML = c.railLines(summary);
     document.body.append(host);
-    return id => {
+    const pick = id => {
       const anchor = host.querySelector(`[data-line="${id}"]`).nextElementSibling;
       c.ACT['rail-line-menu'](anchor);
       return h.openedMenus.at(-1).items;
     };
+    pick.opts = () => h.openedMenus.at(-1)?.opts;
+    pick.row = id => host.querySelector(`.rail-line[data-line="${id}"]`);
+    return pick;
   };
 
   const h = createHarness({ lines:[parent, leaf] });
   const menu = railMenu(h, [parent, leaf]);
   assert.ok(!menu('leaf').some(i => i.label === 'Mark reviewed…'));
   const actions = menu('root');
+  assert.equal(actions[0].label, 'Rename');
+  // Right-click opens that same menu at the pointer, like other apps' Line menus.
+  const point = { x:320, y:180 };
+  h.c.ACT['rail-line-menu'](menu.row('root'), { point });
+  assert.deepEqual(menu.opts().point, point);
+  assert.equal(menu.opts().align, 'left');
+  assert.equal(h.openedMenus.at(-1).items[0].label, 'Rename');
   assert.equal(actions.find(i => i.label === 'Mark reviewed').disabled, true);
   const tree = actions.find(i => i.label === 'Mark reviewed…');
   assert.equal(tree.disabled, false);
@@ -301,7 +311,7 @@ test('sub-Line .lp-parent-bar sits outside .lp-meta and handles active, archived
   assert.deepEqual([...h.document.querySelectorAll('#lpSubLines .lp-sub-row')].map(r => r.dataset.line), ['grand']);
 });
 
-test('Back button preserves lineOrigin across Orchestrator -> Parent -> Sub-Line -> Back -> Back and all 4 entry paths', () => {
+test('Back preserves lineOrigin across Orchestrator -> Parent -> Sub-Line -> Back -> Back and all 4 entry paths', () => {
   const parent = makeLine({ id:'parent', code:'PE-751', title:'MCP Companion Page Redesign', orchestratorRef:'PE-751' });
   const child = makeLine({ id:'child', code:'PE-752', title:'Header layout', orchestratedBy:'PE-751', stations:[work('work-1')] });
   const h = createHarness({ lines:[parent, child] });
@@ -310,13 +320,10 @@ test('Back button preserves lineOrigin across Orchestrator -> Parent -> Sub-Line
   h.c.go({ view:'orchestrator' });
   h.document.querySelector('#view').scrollTop = 240;
   h.c.ACT['open-line']({ dataset:{ line:'parent' } });
-  assert.equal(h.document.querySelector('.lp-back').textContent.trim(), 'Orchestrator');
   h.document.querySelector('#lpScroll').scrollTop = 135;
 
   const subRow = h.document.querySelector('#lpSubLines .lp-sub-row[data-line="child"]');
   h.c.ACT['open-line'](subRow);
-  assert.equal(h.document.querySelector('.lp-back').textContent.trim(), 'PE-751');
-  assert.equal(h.document.querySelector('.lp-back').title, 'Back to MCP Companion Page Redesign');
 
   // Selecting a Work on the sub-Line preserves lineOrigin.
   h.c.S.route = { view:'line', line:'child', step:'work-1' };
@@ -328,7 +335,6 @@ test('Back button preserves lineOrigin across Orchestrator -> Parent -> Sub-Line
   assert.equal(h.c.S.route.view, 'line');
   assert.equal(h.c.S.route.line, 'parent');
   assert.equal(h.document.querySelector('#lpScroll').scrollTop, 135);
-  assert.equal(h.document.querySelector('.lp-back').textContent.trim(), 'Orchestrator');
 
   // Second Back returns to Orchestrator tab with its original scroll!
   h.c.ACT['line-back']();
@@ -338,7 +344,6 @@ test('Back button preserves lineOrigin across Orchestrator -> Parent -> Sub-Line
   // Path 2: Project Home -> Sub-Line -> Back goes to Home while .lp-parent-bar links to Parent.
   h.c.go({ view:'home' });
   h.c.ACT['open-line']({ dataset:{ line:'child' } });
-  assert.equal(h.document.querySelector('.lp-back').textContent.trim(), 'PenEcho');
   assert.equal(h.document.querySelector('#lpParentBar [data-act="open-line"]').dataset.line, 'parent');
   h.c.ACT['line-back']();
   assert.equal(h.c.S.route.view, 'home');
@@ -346,7 +351,6 @@ test('Back button preserves lineOrigin across Orchestrator -> Parent -> Sub-Line
   // Path 4: Orchestrator tab -> Sub-Line directly -> Back returns to Orchestrator.
   h.c.go({ view:'orchestrator' });
   h.c.ACT['open-line']({ dataset:{ line:'child' } });
-  assert.equal(h.document.querySelector('.lp-back').textContent.trim(), 'Orchestrator');
   h.c.ACT['line-back']();
   assert.equal(h.c.S.route.view, 'orchestrator');
 });
@@ -488,15 +492,13 @@ test('PE-922: ticking a sub-Line that needs you ends it with the bulk Mark revie
   await applying;
 });
 
-test('HOSTED suppresses orchestratorOrigin back link while keeping lineOrigin parent return', () => {
+test('HOSTED suppresses orchestratorOrigin return while keeping lineOrigin parent return', () => {
   const parent = makeLine({ id:'parent', code:'PE-751', title:'Parent', orchestratorRef:'PE-751' });
   const child = makeLine({ id:'child', code:'PE-752', title:'Child', orchestratedBy:'PE-751' });
   const h = createHarness({ lines:[parent, child], hosted:true });
   h.locationObj.hash = '#p/orchestrator';
   h.c.go({ view:'line', line:'parent' });
-  assert.equal(h.document.querySelector('.lp-back').textContent.trim(), 'PenEcho', 'no Orchestrator back on Cloud');
   h.c.ACT['open-line'](h.document.querySelector('#lpSubLines .lp-sub-row[data-line="child"]'));
-  assert.equal(h.document.querySelector('.lp-back').textContent.trim(), 'PE-751', 'lineOrigin still works on Cloud');
   h.c.ACT['line-back']();
   assert.equal(h.c.S.route.line, 'parent');
 });

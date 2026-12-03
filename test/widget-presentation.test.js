@@ -299,7 +299,8 @@ test('presentation fits both page axes on entry, with manual zoom and cleanup',(
  const properties=new Map();
  widget.styleRule={style:{setProperty:(k,v)=>properties.set(k,v),removeProperty:k=>properties.delete(k)}};
  h.api.setWidgetMaximized(widget,true);
- assert.equal(Number(properties.get('--widget-page-scale')),(900-52-20)/320);
+ assert.ok(Math.abs(Number(properties.get('--widget-page-scale'))-(900-20)/320)<1e-12);
+ assert.equal(properties.get('--widget-presentation-frame-top'),'0px');
  h.api.setWidgetPresentationZoom(widget,50);
  assert.equal(Number(properties.get('--widget-page-scale')),1400/480*.5);
  widget.shell.clientWidth=520;
@@ -334,7 +335,7 @@ test('content changes grow the scroll track without resizing the layout viewport
  widget.presentationScrollContent={height:2200,viewportHeight:1100,width:900,viewportWidth:900};
  h.api.updateWidgetPresentationScroll(widget);
  const height=properties.get('--widget-presentation-frame-height');
- const scale=(900-52-20)/1100;
+ const scale=(900-20)/1100;
  assert.equal(height,'1100px');assert.ok(Math.abs(parseFloat(widget.presentationScrollExtent.style.height)-2200*scale)<1e-9);
  widget.presentationScrollContent.height=2800;h.api.updateWidgetPresentationScroll(widget);
  assert.equal(properties.get('--widget-presentation-frame-height'),height);
@@ -344,13 +345,34 @@ test('content changes grow the scroll track without resizing the layout viewport
  assert.equal(widget.contentH,1100);
 });
 
+test('a page taller than its Canvas box fills the window instead of stopping above an empty band',()=>{
+ const h=harness(),{widget}=widgetFixture(),properties=new Map();
+ widget.h=widget.contentH=500;widget.w=widget.contentW=1400;
+ widget.styleRule.style.setProperty=(k,v)=>properties.set(k,v);
+ h.api.setWidgetMaximized(widget,true);
+ const available=900-20;
+ assert.equal(widget.presentationZoom,100);
+ assert.equal(properties.get('--widget-presentation-frame-height'),'500px');
+ widget.presentationScrollContent={height:1200,viewportHeight:500,width:1400,viewportWidth:1400};
+ h.api.updateWidgetPresentationScroll(widget);
+ assert.equal(properties.get('--widget-presentation-frame-height'),`${available}px`);
+ assert.equal(widget.presentationScrollMetrics.outside,0);
+ assert.equal(parseFloat(widget.presentationScrollExtent.style.height),available+700);
+ // The taller frame reports its new viewport; the frame keeps its height.
+ widget.presentationScrollContent={height:1200,viewportHeight:available,width:1400,viewportWidth:1400};
+ h.api.updateWidgetPresentationScroll(widget);
+ assert.equal(properties.get('--widget-presentation-frame-height'),`${available}px`);
+ assert.equal(parseFloat(widget.presentationScrollExtent.style.height),1200);
+ assert.equal(widget.contentH,500);assert.equal(widget.h,500);
+});
+
 test('viewport graphs fit a short presentation without changing saved Canvas dimensions',()=>{
  const h=harness(),{widget}=widgetFixture(),properties=new Map();
  widget.h=widget.contentH=1100;widget.w=widget.contentW=900;widget.presentationViewport=true;
  widget.shell.clientHeight=500;
  widget.styleRule.style.setProperty=(k,v)=>properties.set(k,v);
  h.api.setWidgetMaximized(widget,true);
- const scale=1400/900,available=500-52-20;
+ const scale=1400/900,available=500-20;
  assert.ok(Math.abs(parseFloat(properties.get('--widget-presentation-frame-height'))-available/scale)<1e-9);
  assert.equal(widget.presentationScrollMetrics.outside,0);
  assert.ok(Math.abs(parseFloat(widget.presentationScrollExtent.style.height)-available)<1e-9);
@@ -366,7 +388,7 @@ for(const style of ['card','note','html'])test(`${style} defaults to showing the
  const geometry=[widget.w,widget.h,widget.contentW,widget.contentH],frame=widget.frame;
  widget.styleRule.style.setProperty=(k,v)=>properties.set(k,v);
  h.api.setWidgetMaximized(widget,true);
- const available=900-52-20,fit=available/3000*900/1400*100;
+ const available=900-20,fit=available/3000*900/1400*100;
  assert.ok(widget.presentationZoom<50);
  assert.ok(Math.abs(widget.presentationZoom-fit)<1e-9);
  assert.equal(properties.get('--widget-presentation-frame-height'),'3000px');
@@ -383,7 +405,7 @@ for(const style of ['card','note','html'])test(`${style} defaults to showing the
  assert.equal(widget.presentationAutoFit,true);
  widget.shell.clientHeight=500;widget.shell.clientWidth=700;
  h.api.updateWidgetPresentationScroll(widget);
- assert.ok(Math.abs(Number(properties.get('--widget-page-scale'))-(500-52-20)/3000)<1e-9);
+ assert.ok(Math.abs(Number(properties.get('--widget-page-scale'))-(500-20)/3000)<1e-9);
  assert.ok(widget.presentationScrollMetrics.outside<1e-9);
  h.api.setWidgetMaximized(widget,false);
  h.api.setWidgetMaximized(widget,true);
@@ -403,4 +425,62 @@ test('short and narrow notes fit the full card without stretching its authored h
  assert.equal(properties.get('--widget-presentation-frame-height'),'300px');
  assert.equal(widget.presentationScrollMetrics.outside,0);
  assert.equal(parseFloat(widget.presentationScrollExtent.style.height),120);
+});
+
+test('widget toolbar exposes a maximize button that enters interactive maximized presentation even when canvas preference is saved',()=>{
+ const runtimeSource=fs.readFileSync(path.join(__dirname,'../src/client/app/canvas-runtime.js'),'utf8');
+ const start=runtimeSource.indexOf('  function addWidgetToolSpecs(');
+ const end=runtimeSource.indexOf('\n  function objectToolbarMinimumWidth(',start);
+ const addToolsCode=runtimeSource.slice(start,end);
+ const navEnterStart=source.indexOf('  function canvasLassoToolActive(');
+ const navEnterEnd=source.indexOf('\n  function canvasWidgetInteractionChromeTarget(',navEnterStart);
+ const navEnterCode=source.slice(navEnterStart,navEnterEnd);
+
+ for(const mode of ['pen','select','hand']){
+  const {widget}=widgetFixture();
+  const state={mode,viewMode:false,spacePan:false,widgets:[widget],interactingWidgetId:null,widgetInteractionInPlace:false,widgetInteractionReturnTool:null,pending:null,pendingWidget:null,imageEdit:null,animationEdit:null};
+  const maximizedCalls=[];
+  const ctx={
+   state,window:{},document:{activeElement:null,querySelector:()=>null},
+   view:{classList:{toggle(){}}},
+   localStorage:{getItem:()=>'canvas',setItem(){}},
+   visibleWidgets:()=>state.widgets,
+   widgetBox:w=>w,
+   widgetCopySourceLabel:()=>'Copy',
+   widgetAssistChipWidth:()=>72,
+   widgetAssistHeaderSuggestions:()=>[],
+   widgetHeaderRefineCandidate:()=>null,
+   activeWidgetRefinement:()=>null,
+   t:k=>k,
+   syncCanvasPlacedInputRegions(){},
+   syncWidgetHostStates(){},
+   resetCanvasCursor(){},
+   requestInteractionLayerRender(){},
+   setWidgetMaximized(w,flag){maximizedCalls.push([w.id,flag]);w.maximized=flag;return true;},
+   widgetInteractionPresentation:()=>'canvas',
+   setCanvasMode(){},setCanvasViewTool(){},
+   handObjectToolbarTargetAtPoint:()=>null,clientPoint:()=>({x:0,y:0}),
+  };
+  vm.createContext(ctx);
+  vm.runInContext(`${navEnterCode}\n${addToolsCode}`,ctx);
+  const specs=[];
+  ctx.addWidgetToolSpecs(specs,widget,{copy:true,download:true,header:true,decisions:false,objectToolbarKey:'widget:widget-1:toolbar'});
+  const maxSpec=specs.find(spec=>spec.kind==='maximize');
+  assert.ok(maxSpec,`maximize button exists in ${mode} mode`);
+  assert.equal(maxSpec.label,'widgetMaximize');
+  maxSpec.activate();
+  assert.equal(state.interactingWidgetId,widget.id,`maximized widget enters interaction in ${mode} mode`);
+  assert.equal(ctx.canvasWidgetInteractive(widget),true,`maximized widget is interactable in ${mode} mode`);
+  assert.deepEqual(maximizedCalls.at(-1),[widget.id,true],'maximize button maximizes regardless of saved canvas preference');
+ }
+});
+
+test('maximized widget omits a top bar and floats its zoom buttons at top center below the Canvas top bar',()=>{
+ const styleCss=fs.readFileSync(path.join(__dirname,'../public/style.css'),'utf8');
+ const studioCss=fs.readFileSync(path.join(__dirname,'../public/studio-shell.css'),'utf8');
+ assert.match(styleCss,/#viewport \.canvas-widget\.widget-maximized \{[^}]*grid-template-rows:\s*auto;/);
+ assert.match(styleCss,/#viewport \.canvas-widget\.widget-maximized \.canvas-widget-frame \{[^}]*pointer-events:\s*auto;\s*touch-action:\s*auto;\s*cursor:\s*auto;[^}]*grid-area:\s*1 \/ 1;/);
+ assert.match(styleCss,/#viewport \.canvas-widget\.widget-maximized > \.widget-presentation-toolbar \{[^}]*position:\s*fixed;[^}]*top:\s*calc\(var\(--canvas-top-bar, 0px\) \+ 8px\);[^}]*left:\s*calc\(var\(--penecho-canvas-page-viewport-width, 100vw\) \/ 2\);[^}]*transform:\s*translateX\(-50%\);/);
+ assert.match(styleCss,/#viewport \.canvas-widget\.widget-maximized > \.widget-presentation-toolbar > \.widget-presentation-title \{\s*display:\s*none;\s*\}/);
+ assert.match(studioCss,/body\[data-theme="studio"\] #viewport \.canvas-widget\.widget-maximized > \.widget-presentation-toolbar \{[^}]*border:\s*1px solid var\(--studio-line\);[^}]*border-radius:\s*10px;/);
 });

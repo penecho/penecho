@@ -165,9 +165,14 @@ test("PenEcho chooses continue or a fresh start by itself, from the conversation
   assert.match(C.autoMode({previous:prev,agent:"claude",size:120000,endedAt:now-5*min,now}).why,/Long conversation \(120000 input tokens, over 80k\)/);
   assert.equal(C.autoMode({previous:codexPrev,agent:"codex",size:110000,endedAt:now-10*min,now}).mode,"continue");
   assert.equal(C.autoMode({previous:codexPrev,agent:"codex",size:120000,endedAt:now-10*min,now}).mode,"new","Codex's limit is 120k");
-  const otherPrev={who:"antigravity",done:true};
-  assert.equal(C.autoMode({previous:otherPrev,agent:"antigravity",size:59000,endedAt:now-10*min,now}).mode,"continue");
-  assert.equal(C.autoMode({previous:otherPrev,agent:"antigravity",size:60000,endedAt:now-10*min,now}).mode,"new","the others' limit is 60k");
+  const geminiPrev={who:"antigravity",done:true};
+  assert.equal(C.autoMode({previous:geminiPrev,agent:"antigravity",size:139000,endedAt:now-10*min,now}).mode,"continue");
+  assert.equal(C.autoMode({previous:geminiPrev,agent:"antigravity",size:140000,endedAt:now-10*min,now}).mode,"new","Gemini's limit is 140k");
+  assert.equal(C.autoMode({previous:geminiPrev,agent:"antigravity",model:"gemini-4-neon",size:139000,endedAt:now-10*min,now}).mode,"continue");
+  assert.equal(C.autoMode({previous:geminiPrev,agent:"antigravity",model:"claude-opus-5-5",size:80000,endedAt:now-10*min,now}).mode,"new","Claude model on Antigravity keeps Claude's 80k limit");
+  const otherPrev={who:"dsh",done:true};
+  assert.equal(C.autoMode({previous:otherPrev,agent:"dsh",size:59000,endedAt:now-10*min,now}).mode,"continue");
+  assert.equal(C.autoMode({previous:otherPrev,agent:"dsh",size:60000,endedAt:now-10*min,now}).mode,"new","the others' limit is 60k");
   assert.equal(C.autoMode({previous:prev,agent:"claude",size:30000,endedAt:now-59*min,now}).mode,"continue","Claude's cache holds to the hour");
   assert.equal(auto(30000,1,"codex"),"new","after another agent's Work it starts fresh, even when short and warm");
   assert.equal(auto(null,5),"continue");assert.equal(auto(null,90),"new");

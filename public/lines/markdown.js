@@ -1,23 +1,63 @@
 // A Markdown reader that shows structure better than plain rendering, and always keeps the source one click away.
 // ---------- LaTeX ----------
 // Formulas stay as TeX in the page and MathJax draws them, loaded the first time one is on screen. Anything that looks like LaTeX is read as LaTeX: $…$, $$…$$, \(…\), \[…\], equation and align blocks, and a whole document pasted as it is.
-const MATH_ENVS = 'equation|align|gather|multline|eqnarray|displaymath';
+const MATH_ENVS = 'equation|align|alignat|flalign|gather|multline|eqnarray|displaymath|split|cases|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix';
+const MATH_ENV_OPEN = new RegExp(`^\\\\begin\\{(${MATH_ENVS})(\\*?)\\}`);
+const MATH_ENV_INLINE = new RegExp(`\\\\begin\\{(${MATH_ENVS})(\\*?)\\}([\\s\\S]*?)\\\\end\\{\\1\\2\\}`, 'g');
 const MATH_BLOCK = new RegExp(`^\\s*(\\$\\$|\\\\\\[|\\\\begin\\{(?:${MATH_ENVS})\\*?\\})`);
-const mathSpan = (tex, display) => `<span class="mx${display ? ' mx-d' : ''}" data-tex="${esc(String(tex).trim())}">${esc(String(tex).trim())}</span>`;
+const mathSpan = (tex, display) => {
+  const trimmed = String(tex).trim();
+  return `<span class="mx${display ? ' mx-d' : ''}" data-tex="${esc(trimmed).replace(/\n/g, '&#10;')}">${esc(trimmed)}</span>`;
+};
 const LOGOS = { LaTeX:'<span class="tex-logo">L<sup>a</sup>T<sub>e</sub>X</span>', TeX:'<span class="tex-logo">T<sub>e</sub>X</span>' };
-// What an equation or align block becomes inside $$…$$, where MathJax wants aligned and gathered.
-const ENV_INSIDE = { align:'aligned', eqnarray:'aligned', gather:'gathered', multline:'gathered' };
+// Unwrap equation/displaymath (MathJax 3 rejects displaymath); keep AMS environments intact so \tag and \nonumber work.
 function envToDisplay(env, star, body) {
   if (env === 'equation' || env === 'displaymath') return body;
-  const inner = ENV_INSIDE[env] || env + star;
-  return `\\begin{${inner}}${body}\\end{${inner}}`;
+  return `\\begin{${env}${star}}${body}\\end{${env}${star}}`;
+}
+function findMathClose(line, close, from = 0) {
+  let idx = line.indexOf(close, from);
+  while (idx >= 0) {
+    let slashes = 0;
+    for (let k = idx - 1; k >= 0 && line[k] === '\\'; k--) slashes++;
+    if (slashes % 2 === 0) return idx;
+    idx = line.indexOf(close, idx + 1);
+  }
+  return -1;
+}
+function consumeMathBlock(lines, start) {
+  const L = lines[start];
+  if (!MATH_BLOCK.test(L)) return null;
+  const open = L.trim();
+  const env = open.match(MATH_ENV_OPEN);
+  const close = open.startsWith('$$') ? '$$' : open.startsWith('\\[') ? '\\]' : `\\end{${env[1]}${env[2]}}`;
+  const bodyStart = env ? env[0].length : 2;
+  const sameLineClose = findMathClose(open, close, bodyStart);
+  if (sameLineClose >= 0) {
+    if (open.slice(sameLineClose + close.length).trim()) return null;
+    let tex = open.slice(bodyStart, sameLineClose);
+    if (env) tex = envToDisplay(env[1], env[2], tex);
+    return { tex, end: start, tail: '' };
+  }
+  const parts = [open.slice(bodyStart)];
+  for (let j = start + 1; j < lines.length; j++) {
+    const closeIdx = findMathClose(lines[j], close);
+    if (closeIdx >= 0) {
+      parts.push(lines[j].slice(0, closeIdx));
+      let tex = parts.join('\n');
+      if (env) tex = envToDisplay(env[1], env[2], tex);
+      return { tex, end: j, tail: lines[j].slice(closeIdx + close.length).trim() };
+    }
+    parts.push(lines[j]);
+  }
+  return null;
 }
 // A LaTeX document pasted as it is: its body, sections, emphasis and lists become Markdown, and its formulas are left for MathJax. Plain Markdown is returned untouched.
 function texPrep(src) {
   let s = String(src ?? '');
   if (!/\\(documentclass|begin\{document\}|(sub)*section\*?\{|maketitle|usepackage|begin\{(itemize|enumerate)\})/.test(s)) return s;
   const held = [], hold = t => `\u0001${held.push(t) - 1}\u0001`;
-  s = s.replace(new RegExp(`\\\\begin\\{(${MATH_ENVS})(\\*?)\\}([\\s\\S]*?)\\\\end\\{\\1\\2\\}`, 'g'), (_, env, star, body) => hold(`\n$$${envToDisplay(env, star, body)}$$\n`))
+  s = s.replace(MATH_ENV_INLINE, (_, env, star, body) => hold(`\n$$${envToDisplay(env, star, body)}$$\n`))
     .replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$\n]+\$/g, m => hold(m));
   const body = s.match(/\\begin\{document\}([\s\S]*?)(?:\\end\{document\}|$)/);
   if (body) s = body[1];
@@ -31,10 +71,20 @@ function texPrep(src) {
 }
 // Holds every formula in some words, so the rest can be escaped or read as Markdown.
 function holdMath(s, hold, display = true) {
-  return s.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, a, b) => hold(mathSpan(a ?? b, display)))
-    .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => hold(mathSpan(t, false)))
-    .replace(/(^|[^\\$\w])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g, (_, pre, t) => pre + hold(mathSpan(t, false)))
+  return s.replace(/\$\$((?:\\[\s\S]|(?!\$\$)[^\\])+?)\$\$|\\\[((?:\\[\s\S]|[^\\])+?)\\\]/g, (_, a, b) => hold(mathSpan(a ?? b, display)))
+    .replace(MATH_ENV_INLINE, (_, env, star, body) => hold(mathSpan(envToDisplay(env, star, body), display)))
+    .replace(/\\\(((?:\\[\s\S]|[^\\])+?)\\\)/g, (_, t) => hold(mathSpan(t, false)))
+    .replace(/(^|[^\\$\w])\$(?!\s)((?:\\.|[^$\\\n])+?)(?<!\s)\$(?!\d)/g, (_, pre, t) => pre + hold(mathSpan(t, false)))
     .replace(/\\(LaTeX|TeX)\b(\{\})?/g, (_, k) => hold(LOGOS[k]));
+}
+// Split a Markdown table row without breaking pipes inside inline code or math spans.
+function splitTableCells(line) {
+  const held = [], hold = raw => `\u0000${held.push(raw) - 1}\u0000`;
+  const s = String(line ?? '').trim().replace(/^\|/, '').replace(/(^|[^\\])((?:\\\\)*)\|$/, '$1$2')
+    .replace(/`([^`\n]+)`/g, m => hold(m))
+    .replace(/\$\$(?:\\[\s\S]|(?!\$\$)[^\\])+?\$\$|\\\[(?:\\[\s\S]|[^\\])+?\\\]|\\\((?:\\[\s\S]|[^\\])+?\\\)/g, m => hold(m))
+    .replace(/(^|[^\\$\w])(\$(?!\s)(?:\\.|[^$\\\n])+?(?<!\s)\$(?!\d))/g, (_, pre, m) => pre + hold(m));
+  return s.split(/(?<!\\)\|/).map(c => c.replace(/\\\|/g, '|').replace(/\u0000(\d+)\u0000/g, (_, n) => held[+n]).trim());
 }
 // Formulas in words that are not Markdown, such as the words under a stop on the map.
 function texInline(text) {
@@ -43,30 +93,49 @@ function texInline(text) {
 }
 const MathTex = {
   loading: null,
+  queue: Promise.resolve(),
   load() {
-    if (window.MathJax?.tex2svg) return Promise.resolve();
+    if (window.MathJax?.tex2svgPromise || window.MathJax?.tex2svg) return Promise.resolve();
     if (this.loading) return this.loading;
-    window.MathJax = { startup:{ typeset:false }, svg:{ fontCache:'none' } };
+    window.MathJax = {
+      tex: { macros: { bm: ['\\boldsymbol{#1}', 1] } },
+      startup: { typeset: false },
+      svg: { fontCache: 'none' },
+    };
     this.loading = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = 'vendor/mathjax-3.2.2/es5/tex-svg.js'; s.async = true;
+      s.src = 'vendor/mathjax-3.2.2/es5/tex-svg-full.js'; s.async = true;
       s.onload = () => Promise.resolve(window.MathJax?.startup?.promise).then(resolve, reject);
       s.onerror = reject;
       document.head.append(s);
     });
     return this.loading;
   },
+  async renderOne(el) {
+    if (el.dataset.done || !el.isConnected) return;
+    el.dataset.done = '1';
+    const tex = el.dataset.tex ?? '';
+    const opts = { display: el.classList.contains('mx-d') };
+    try {
+      const mj = window.MathJax;
+      const svg = typeof mj?.tex2svgPromise === 'function'
+        ? await mj.tex2svgPromise(tex, opts)
+        : mj.tex2svg(tex, opts);
+      if (!el.isConnected) return;
+      el.textContent = '';
+      el.append(svg);
+      el.title = tex;
+    } catch {
+      if (el.isConnected) el.classList.add('mx-bad');
+    }
+  },
   run(root = document) {
     const list = [...root.querySelectorAll('.mx:not([data-done])')];
-    if (!list.length) return;
-    this.load().then(() => {
-      for (const el of list) {
-        if (el.dataset.done || !el.isConnected) continue;
-        el.dataset.done = '1';
-        try { const svg = window.MathJax.tex2svg(el.dataset.tex, { display:el.classList.contains('mx-d') }); el.textContent = ''; el.append(svg); el.title = el.dataset.tex; }
-        catch { el.classList.add('mx-bad'); }
-      }
+    if (!list.length) return Promise.resolve();
+    this.queue = this.queue.then(() => this.load()).then(async () => {
+      for (const el of list) await this.renderOne(el);
     }).catch(() => { this.loading = null; });
+    return this.queue;
   },
 };
 // Whatever draws a page, the formulas on it are drawn once it is there.
@@ -79,7 +148,7 @@ if (mathWatch && typeof document !== 'undefined') {
 function parseMd(src, { breaks = false } = {}) {
   const lines = String(src ?? '').replace(/\r\n?/g, '\n').split('\n'), out = [];
   let i = 0;
-  const isStart = L => /^(<!--|#{1,4}\s|```|>\s?|\s*([-*]|\d+[.)])\s+|!\[[^\]]*\]\([^)]+\)\s*$|(-{3,}|\*{3,})\s*$)/.test(L) || /^\|.*\|\s*$/.test(L) || MATH_BLOCK.test(L);
+  const isStart = idx => /^(<!--|#{1,4}\s|```|>\s?|\s*([-*]|\d+[.)])\s+|!\[[^\]]*\]\([^)]+\)\s*$|(-{3,}|\*{3,})\s*$)/.test(lines[idx]) || /^\|.*\|\s*$/.test(lines[idx]) || Boolean(consumeMathBlock(lines, idx));
   if (lines[0] === '---') {
     let j = 1; const meta = [];
     while (j < lines.length && lines[j] !== '---') { const m = lines[j].match(/^([\w ]+):\s*(.*)$/); if (m) meta.push([m[1], m[2].replace(/^"(.*)"$/, '$1')]); j++; }
@@ -95,15 +164,11 @@ function parseMd(src, { breaks = false } = {}) {
       while (j < lines.length && !lines[j].startsWith('```')) code.push(lines[j++]);
       out.push({ t: 'code', lang: m[1], code: code.join('\n'), a: i, b: j }); i = j + 1; continue;
     }
-    if (MATH_BLOCK.test(L)) {
-      // A formula on lines of its own, up to whatever closes it.
-      const open = L.trim(), env = (open.match(/^\\begin\{([a-z]+)(\*?)\}/) || []), close = open.startsWith('$$') ? '$$' : open.startsWith('\\[') ? '\\]' : `\\end{${env[1]}${env[2]}}`;
-      let j = i, text = env[1] ? open : open.slice(2);
-      const closed = () => env[1] ? text.includes(close) : text.trimEnd().endsWith(close) && text.trim().length >= close.length;
-      while (!closed() && ++j < lines.length) text += '\n' + lines[j];
-      let tex = env[1] ? text.slice(open.indexOf('}') + 1, text.lastIndexOf(close)) : text.slice(0, text.lastIndexOf(close));
-      if (env[1]) tex = envToDisplay(env[1], env[2], tex);
-      out.push({ t: 'math', tex, a: i, b: Math.min(j, lines.length - 1) }); i = j + 1; continue;
+    const math = consumeMathBlock(lines, i);
+    if (math) {
+      out.push({ t: 'math', tex: math.tex, a: i, b: math.end });
+      if (math.tail) out.push({ t: 'p', text: math.tail, a: math.end, b: math.end });
+      i = math.end + 1; continue;
     }
     if ((m = L.match(/^(#{1,4})\s+(.*)$/))) { out.push({ t: 'h', lvl: m[1].length, text: m[2], a: i, b: i }); i++; continue; }
     if (/^(-{3,}|\*{3,})\s*$/.test(L)) { out.push({ t: 'hr', a: i, b: i }); i++; continue; }
@@ -114,9 +179,8 @@ function parseMd(src, { breaks = false } = {}) {
       out.push({ t: 'quote', kind: cm ? cm[1].toLowerCase() : null, title: cm ? cm[2] : null, lines: cm ? q.slice(1) : q, a: i, b: j - 1 }); i = j; continue;
     }
     if (/^\|.*\|\s*$/.test(L) && /^\|?[\s:|-]+\|?\s*$/.test(lines[i + 1] || '')) {
-      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-      const head = cells(L), rows = []; let j = i + 2;
-      while (j < lines.length && /^\|.*\|\s*$/.test(lines[j])) rows.push(cells(lines[j++]));
+      const head = splitTableCells(L), rows = []; let j = i + 2;
+      while (j < lines.length && /^\|.*\|\s*$/.test(lines[j])) rows.push(splitTableCells(lines[j++]));
       out.push({ t: 'table', head, rows, a: i, b: j - 1 }); i = j; continue;
     }
     if ((m = L.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/))) { out.push({ t: 'figure', alt: m[1], src: m[2], a: i, b: i }); i++; continue; }
@@ -135,7 +199,7 @@ function parseMd(src, { breaks = false } = {}) {
       out.push({ t: 'list', ordered, items, a: i, b: end }); i = j; continue;
     }
     let j = i; const para = [];
-    while (j < lines.length && lines[j].trim() && (j === i || !isStart(lines[j]))) para.push(lines[j++]);
+    while (j < lines.length && lines[j].trim() && (j === i || !isStart(j))) para.push(lines[j++]);
     out.push({ t: 'p', text: para.join(breaks ? '\n' : ' '), a: i, b: j - 1 }); i = j;
   }
   return out;
@@ -147,23 +211,20 @@ const MD_STEP_HEAD = /^(?:(?:Ask|Note|Canvas)(?:\s*·\s*.*)?|(?:\[[ xX]\]\s+)?(?
 function toggleTaskInMd(text, index, checked, expected = '') {
   if (!Number.isInteger(index) || index < 0) return String(text ?? '');
   const lines = String(text ?? '').split('\n');
+  const cleanLines = lines.map(raw => raw.replace(/\r$/, ''));
   const found = [];
-  let fence = false, comment = false, mathClose = '', inList = false;
+  let fence = false, comment = false, inList = false;
   for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i], line = raw.replace(/\r$/, '');
+    const raw = lines[i], line = cleanLines[i];
     if (comment) { if (line.includes('-->')) comment = false; continue; }
-    if (mathClose) { if (line.includes(mathClose)) mathClose = ''; continue; }
     if (!fence && /^<!--/.test(line)) { if (!line.includes('-->')) comment = true; inList = false; continue; }
     if (/^```/.test(line)) { fence = !fence; inList = false; continue; }
     if (fence) continue;
     if (!line.trim()) { inList = false; continue; }
     if (inList && /^\s{2,}/.test(line) && !/^\s*(?:[-*]|\d+[.)])\s+/.test(line)) continue;
-    if (!inList && MATH_BLOCK.test(line)) {
-      const open = line.trim(), env = open.match(/^\\begin\{([a-z]+)(\*?)\}/);
-      const close = open.startsWith('$$') ? '$$' : open.startsWith('\\[') ? '\\]' : `\\end{${env[1]}${env[2]}}`;
-      const rest = env ? open.slice(open.indexOf('}') + 1) : open.slice(2);
-      if (!rest.includes(close)) mathClose = close;
-      continue;
+    if (!inList) {
+      const math = consumeMathBlock(cleanLines, i);
+      if (math) { i = math.end; continue; }
     }
     if (/^\s*(?:[-*]|\d+[.)])\s+/.test(line)) {
       inList = true;
@@ -262,9 +323,12 @@ ACT['preview-work-file'] = async el => {
     openLightbox(p, path);
   }
 };
-function inlineMd(text, p, l) {
+function inlineMd(text, p, { breaks = false } = {}) {
   const slots = [];
   const hold = html => { slots.push(html); return `\u0000${slots.length - 1}\u0000`; };
+  const emphasize = escaped => escaped
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(（])\*([^*\s\n](?:[^*\n]*[^*\s\n])?)\*(?=$|[\s.,;:!?)\]）】])/g, '$1<em>$2</em>');
   let s = String(text);
   s = s.replace(/`([^`]+)`/g, (_, c) => hold(`<code>${esc(c)}</code>`));
   s = holdMath(s, hold);
@@ -272,33 +336,33 @@ function inlineMd(text, p, l) {
     s = replaceMarkdownLinks(s, link => {
       if (link.image) return s.slice(link.start, link.end);
       const html = /^https?:\/\//i.test(link.href)
-        ? `<a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.name)}</a>`
+        ? `<a href="${esc(link.href)}" target="_blank" rel="noopener">${emphasize(esc(link.name))}</a>`
         : workFileAnchor(link.name, link.href, p, MDC.doc) || esc(link.name);
       return hold(html.replace(/\u0000(\d+)\u0000/g, (_, n) => slots[+n] || ''));
     });
   }
   s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => hold(`<img class="md-inline-img" alt="${esc(alt)}" src="${esc(assetUrl(p, mdPath(src)))}">`));
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
-    if (/^https?:/.test(href)) return hold(`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`);
+    if (/^https?:/.test(href)) return hold(`<a href="${esc(href)}" target="_blank" rel="noopener">${emphasize(esc(label))}</a>`);
     const path = mdPath(href), d = p && docByPath(p, path);
     if (d) return hold(`<button type="button" class="doc-ref" data-act="open-doc" data-doc="${esc(d.path)}">${ic('doc', 14)}<span>${esc(label)}</span></button>`);
     return hold(`<button type="button" class="file-ref" data-act="open-asset" data-path="${esc(path)}">${ic(FILE_ICON(path), 15)}<span>${esc(label)}</span></button>`);
   });
-  s = esc(s);
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  s = emphasize(esc(s));
   s = s.replace(/(^|[\s(])@([a-z][\w-]{1,30})\b/gi, (_, a, id) => `${a}<span class="mention">${av(id.toLowerCase(), 18)}${esc(agentInfo(id.toLowerCase()).name)}</span>`);
   s = s.replace(/\b([A-Z]{2}-\d{1,5})\b/g, (m, code) => {
     const line = p && allLines(p).find(x => x.code === code);
     if (line && MDC.previewLinks) return `<button type="button" class="line-ref" data-act="preview-work-file" data-path="${esc(line.topicPath)}">${code}</button>`;
     return line ? `<button type="button" class="line-ref" data-act="open-line" data-line="${esc(line.id)}">${code}</button>` : code;
   });
+  if (breaks) s = s.replace(/\n/g, '<br>');
   return s.replace(/\u0000(\d+)\u0000/g, (_, n) => slots[+n]);
 }
 
 function blockHTML(b, p, opts) {
   const src = `data-a="${b.a}" data-b="${b.b}"`;
   if (b.t === 'p') {
-    return `<p class="md-p" ${src}>${inlineMd(b.text, p).replace(/\n/g, '<br>')}</p>`;
+    return `<p class="md-p" ${src}>${inlineMd(b.text, p, { breaks: true })}</p>`;
   }
   if (b.t === 'math') return `<div class="md-math" ${src}>${mathSpan(b.tex, true)}</div>`;
   if (b.t === 'h') return `<h${b.lvl + 1} class="md-h${b.lvl}" ${src}>${inlineMd(b.text, p)}</h${b.lvl + 1}>`;

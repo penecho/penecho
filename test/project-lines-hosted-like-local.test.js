@@ -215,8 +215,9 @@ test("what penecho.ai still leaves to a computer is listed once; approving a ste
   assert.deepEqual([...off.system].sort(), ["project-archive", "project-delete", "project-rename", "project-share"]);
   for (const act of ["project-archive", "project-restore"]) assert.ok(!off.acts.includes(act), act);
   assert.ok(!off.parts.some(part => part.includes('aria-label="Archive"')), "the Archive row shows");
-  // Still a computer's: Git, folders, pasting into an agent app, and slides from data.
-  for (const act of ["merge-line", "box-branch", "project-folder", "unsent-context", "open-desktop", "cmp-ppt", "build-topics", "carry-on"]) assert.ok(off.acts.includes(act), act);
+  // Still a computer's: Git, folders, pasting into an agent app, embedded browser, and slides from data.
+  for (const act of ["merge-line", "box-branch", "project-folder", "unsent-context", "open-desktop", "cmp-ppt", "build-topics", "carry-on", "browser-open", "browser-open-menu", "browser-toggle"]) assert.ok(off.acts.includes(act), act);
+  for (const part of [".lb-icon-btn", "#lpBrowser", "#orchBrowserSlot"]) assert.ok(off.parts.includes(part), part);
   assert.ok(!off.parts.includes(".lp-thread-adds"), "Add meeting below a line's thread (its New canvas is hidden by itself)");
   assert.ok(!off.views.includes("topics"));
   // The Orchestrator is here for a project that lives on a computer only (owner, 2026-11-22).
@@ -450,4 +451,137 @@ test("the shared composer picks pictures, draws with touch, undoes, removes and 
   assert.equal(body.text, "");
   assert.equal(headers["x-penecho-csrf"], "csrf");
   assert.equal((await sharp(Buffer.from(body.pictures[0].data, "base64")).metadata()).format, "png");
+});
+
+test("Statistics stays on local projects and local My Canvases, and is removed from all Cloud projects (including Cloud My Canvases)", () => {
+  const { document } = require("./helpers/dom.js").parseHTML('<html><body><div id="projbar"></div><div id="view"></div></body></html>');
+  const now = Date.now();
+  const sampleLine = { id:"l1", slug:"l1", title:"Line 1", status:"done", lastActivityAt:now, stations:[
+    { id:"w1", kind:"work", label:"Work 1", agent:"claude", state:"done", startedAt:now - 60000, endedAt:now - 30000 },
+  ] };
+  let current = { id:"local-proj", name:"Local", lines:[sampleLine], landed:[], backlog:[], pictures:[], notes:[], files:[] };
+  const c = vm.createContext({
+    document, $:selector => document.querySelector(selector), $$:selector => [...document.querySelectorAll(selector)],
+    addEventListener() {}, requestAnimationFrame() {},
+    LINE_STATUS:require("../public/lines/line-status.js"),
+    WORK_PRICING:require("../public/lines/work-pricing.js"),
+    ACT:{}, SEND:{}, ICONS:{}, HOSTED:null,
+    esc:String, ic:() => "", av:() => "", agentInfo:id => ({ id, name:id, mono:id.slice(0, 2), color:"#5b6472" }),
+    FILE_ICON:() => "file", fvBackTo() {}, fvPendingTry() {},
+    composerHTML:() => "", panoHTML:() => '<div id="pano"></div>',
+    projectsToggleHTML:() => "",
+  });
+  for (const name of ["state.js", "pages.js", "desk.js", "stats.js"]) vm.runInContext(read(name), c, { filename:name });
+  vm.runInContext([
+    constant(hosted, "HOSTED_OFF"),
+    constant(hosted, "viewHere"),
+  ].join("\n"), c);
+  const fns = vm.runInContext("({ S, HOSTED_OFF, viewHere, statsAvailable, statsOnBar, moreViews })", c);
+  assert.ok(fns.HOSTED_OFF.views.includes("stats"), "HOSTED_OFF.views removes stats on Cloud");
+
+  c.project = () => current;
+  fns.S.cur = current.id;
+  fns.S.route = { view:"home" };
+  fns.S.data[current.id] = current;
+
+  const checkProject = (proj, hostedMode, expectStats, label) => {
+    current = proj;
+    c.HOSTED = hostedMode;
+    fns.S.cur = proj.id;
+    fns.S.data[proj.id] = proj;
+    fns.S.statsInMore = false;
+    fns.S.route = { view:"home" };
+    const bare = Boolean(proj.myCanvases && proj.lines.length === 0);
+    assert.equal(fns.statsAvailable(proj), expectStats, `${label}: statsAvailable`);
+    assert.equal(fns.statsOnBar(proj), expectStats && proj.lines.length > 0, `${label}: statsOnBar`);
+    assert.equal(fns.moreViews().some(([k]) => k === "stats"), expectStats && !bare && proj.lines.length === 0, `${label}: More menu before overflow`);
+    if (expectStats && !bare) {
+      fns.S.statsInMore = true;
+      assert.equal(fns.moreViews().some(([k]) => k === "stats"), true, `${label}: folds into More when allowed`);
+      fns.S.statsInMore = false;
+    } else {
+      fns.S.statsInMore = true;
+      assert.equal(fns.moreViews().some(([k]) => k === "stats"), false, `${label}: not in More when disabled or bare`);
+      fns.S.statsInMore = false;
+    }
+    const bar = document.querySelector("#projbar");
+    delete bar.dataset.projbarSig;
+    c.renderProjbar();
+    assert.equal(Boolean(bar.querySelector('[data-view="stats"]')), expectStats && proj.lines.length > 0, `${label}: projbar tab`);
+    const chart = c.homeChartHTML(proj);
+    if (proj.lines.length > 0) assert.ok(chart.includes("hmChartCard"), `${label}: Home chart renders`);
+    assert.equal(chart.includes('data-view="stats"'), expectStats && proj.lines.length > 0, `${label}: Home chart button`);
+  };
+
+  // Regular local projects keep Statistics.
+  checkProject({ id:"local-proj", name:"Local", projectTopics:false, lines:[sampleLine], landed:[], backlog:[], pictures:[], notes:[], files:[] }, null, true, "local project");
+  checkProject({ id:"local-empty", name:"Local empty", projectTopics:false, lines:[], landed:[], backlog:[], pictures:[], notes:[], files:[] }, null, true, "local project empty");
+  // Local My Canvases keeps Statistics (shown on bar/More/Home chart once it has lines; direct route allowed when empty).
+  checkProject({ id:"my-canvases", name:"My Canvases", projectTopics:false, myCanvases:true, lines:[], landed:[], backlog:[], pictures:[], notes:[], files:[] }, null, true, "local My Canvases empty");
+  checkProject({ id:"my-canvases", name:"My Canvases", projectTopics:false, myCanvases:true, lines:[sampleLine], landed:[], backlog:[], pictures:[], notes:[], files:[] }, null, true, "local My Canvases with lines");
+  // Cloud projects (cloud-made, synced from computer, Cloud My Canvases, shared) never show Statistics.
+  checkProject({ id:"cloud-proj", name:"Cloud", projectTopics:false, lines:[sampleLine], landed:[], backlog:[], pictures:[], notes:[], files:[] }, { key:"cloud-proj", onComputer:false, shared:false }, false, "cloud-made project");
+  checkProject({ id:"synced-proj", name:"Synced", projectTopics:false, lines:[sampleLine], landed:[], backlog:[], pictures:[], notes:[], files:[] }, { key:"synced-proj", onComputer:true, shared:false }, false, "cloud synced project");
+  checkProject({ id:"my-canvases", name:"My Canvases", projectTopics:false, myCanvases:true, lines:[sampleLine], landed:[], backlog:[], pictures:[], notes:[], files:[] }, { key:"my-canvases", onComputer:false, system:true, shared:false }, false, "cloud My Canvases");
+  checkProject({ id:"shared-proj", name:"Shared", projectTopics:false, lines:[sampleLine], landed:[], backlog:[], pictures:[], notes:[], files:[] }, { key:"shared-proj", onComputer:false, shared:true, read:true }, false, "cloud shared project");
+
+  // Direct hosted #proj/stats URL falls back away from stats on first route.
+  const routeCtx = vm.createContext({
+    HOSTED:{ key:"cloud-proj" },
+    location:{ hash:"#cloud-proj/stats" },
+    decodeURIComponent,
+  });
+  vm.runInContext([constant(hosted, "HOSTED_OFF"), extract(hosted, "hostedFirstRoute")].join("\n"), routeCtx);
+  assert.deepEqual(JSON.parse(JSON.stringify(routeCtx.hostedFirstRoute())), { view:"home" });
+
+  // main.js renderPage guards direct navigation to stats on Cloud only (never blocking local My Canvases).
+  const mainSrc = read("main.js");
+  assert.match(mainSrc, /if \(r\.view === 'stats' && \(\(typeof statsAvailable === 'function' && !statsAvailable\(p\)\) \|\| HOSTED\)\)/);
+});
+
+test("Hosted sidebar Get PenEcho App card can be dismissed, persists, and syncs with parent dashboard", () => {
+  const { document } = require("./helpers/dom.js").parseHTML('<html><body><div id="app"></div></body></html>');
+  const store = new Map();
+  const storage = { getItem:k => (store.has(k) ? store.get(k) : null), setItem:(k, v) => store.set(k, String(v)) };
+  const told = [];
+  const listeners = {};
+  const c = vm.createContext({
+    document, $:s => document.querySelector(s), localStorage:storage, esc:String,
+    ACT:{}, HOSTED:{ key:"cloud-proj", shared:false },
+    hostedTell:m => told.push(m),
+    addEventListener:(type, fn) => { (listeners[type] ||= []).push(fn); },
+  });
+  vm.runInContext([
+    constant(hosted, "HOSTED_APP_CTA_DISMISSED_KEY"),
+    ...["hostedIsChinese", "hostedDownloadAppDismissed", "hostedDismissDownloadApp", "hostedDownloadAppHTML"].map(n => extract(hosted, n)),
+  ].join("\n"), c);
+
+  // Visible by default with sibling dismiss button (never nested inside <a>).
+  document.querySelector("#app").innerHTML = c.hostedDownloadAppHTML();
+  assert.ok(document.querySelector("#hostedDownloadAppWrap"));
+  const link = document.querySelector("#hostedDownloadApp");
+  const btn = document.querySelector('[data-act="hosted-app-dismiss"]');
+  assert.ok(link && btn, "both card link and dismiss button render");
+  assert.equal(link.contains(btn), false, "dismiss button is not nested inside anchor");
+  assert.equal(btn.getAttribute("aria-label"), "Dismiss");
+
+  // Chinese locale uses Chinese dismiss label.
+  store.set("penecho-site-language", "zh-CN");
+  document.querySelector("#app").innerHTML = c.hostedDownloadAppHTML();
+  assert.equal(document.querySelector('[data-act="hosted-app-dismiss"]').getAttribute("aria-label"), "关闭");
+
+  // Dismissing persists to localStorage, removes card, and notifies parent dashboard.
+  c.hostedDismissDownloadApp();
+  assert.equal(store.get("penecho-rail-download-app-dismissed"), "1");
+  assert.equal(document.querySelector("#hostedDownloadAppWrap"), null);
+  assert.deepEqual(JSON.parse(JSON.stringify(told)), [{ dismissAppCta:true }]);
+  assert.equal(c.hostedDownloadAppHTML(), "", "subsequent renders stay dismissed");
+
+  // Dismiss initiated by parent dashboard (tellParent:false) removes card without echoing postMessage back.
+  store.delete("penecho-rail-download-app-dismissed");
+  document.querySelector("#app").innerHTML = c.hostedDownloadAppHTML();
+  assert.ok(document.querySelector("#hostedDownloadAppWrap"));
+  c.hostedDismissDownloadApp({ tellParent:false });
+  assert.equal(document.querySelector("#hostedDownloadAppWrap"), null);
+  assert.equal(told.length, 1);
 });

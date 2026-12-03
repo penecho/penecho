@@ -10,7 +10,7 @@
 <h3 align="center">Not another AI agent. A better way to work with yours.</h3>
 
 <p align="center">
-  Draw what you mean, follow every job as a line, and let one agent check another's work.<br>
+  Multiple agents seamlessly on one Line with one-click review, real token reduction, a cost-efficient Orchestrator, and an interactive AI Canvas.<br>
   Works with the agents you already use. Open source, free on your computer, no account needed.
 </p>
 
@@ -39,11 +39,55 @@
 
 ---
 
+## Why PenEcho Lines
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. Multiple agents on one Line &amp; one-click review</strong><br><br>
+      Let one agent design, another implement, and another review in one click. <em>Send fixes</em> hands findings right back on the same Line—no copying context across chat windows.
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. Real token reduction, with proof</strong><br><br>
+      Automatically decides when to start fresh with compact context or continue a warm session—cutting long-task token usage roughly in half and showing why every job saved tokens.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. Cost-efficient Orchestrator</strong><br><br>
+      Splits big jobs, assigns each part to the best-value agent using real-task ratings and model pricing, and learns from every completed run to keep quality high at lower cost.
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. Interactive AI Canvas &amp; Templates</strong><br><br>
+      Generate UI designs, 5-slide PPT decks, diagrams, and clickable prototypes from built-in templates—or annotate images on Canvas so your agents see your marks alongside your prompt and update in place.
+    </td>
+  </tr>
+</table>
+
+Works with Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp, and PenEcho's built-in runner.
+
+---
+
+## See it in 3 minutes
+
+<p align="center">
+  <a href="https://penecho.ai/lines.html#film">
+    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="PenEcho Lines film: multiple agents on one Line, one-click review, send fixes, token savings with proof, cost-efficient Orchestrator, and interactive AI Canvas" width="100%">
+  </a>
+</p>
+<p align="center"><a href="https://penecho.ai/lines.html#film">▶ Watch the full film</a></p>
+
+<p align="center">
+  <img src="docs/assets/penecho-lines-architecture.svg" alt="How a job reaches your agents: direct to one agent, or split by the Orchestrator across multiple agents sharing one project record." width="880">
+</p>
+
+---
+
 <a name="quick-start"></a>
 
 ## Install
 
-<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.0-2563eb" alt="Release v1.5.0"></a>
+<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-2563eb" alt="Release v1.5.1"></a>
 <img src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-64748b" alt="macOS, Windows, Linux">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-64748b" alt="AGPL-3.0"></a>
 
@@ -55,7 +99,7 @@
 
 Choose an access code, open a project folder, and add your agents in **Settings → Agents**. Use the agent plans you already pay for, your own API key, or PenEcho models.
 
-New in 1.5.0: Lines, one-click review, the Orchestrator with real ratings, token savings with proof, and live Canvas sharing. See the [changelog](CHANGELOG.md#150).
+New in 1.5.1: 20 UI Design & 13 5-slide PPT templates (4 color palettes each) with live showcases in a redesigned Quick Start gallery, embedded desktop browser per Line, default-on Orchestrator & multi-folder projects, unified Projects homepage with instant interactive Canvas examples, Windows system tray & in-Settings update check, per-Work Stop, Copy to project & agent avatars in Line rails, LaTeX in Work results, Windows DeepSeek Harness detection with an Antigravity ACP/stream-json picker, Canvas View mode & streamlined top bar, and faster loading on large projects. See the [changelog](CHANGELOG.md#151).
 
 ### Run from source
 
@@ -69,85 +113,6 @@ npm start        # PenEcho opens at http://localhost:3888
 ```
 
 For the desktop app from source, run `npm run desktop:deps` once, then `npm run desktop`. `npm run check` runs every check and test.
-
----
-
-## See it in 3 minutes
-
-One real job from start to finish: one agent builds, another reviews, the fixes go back, and you make the last call.
-
-<p align="center">
-  <a href="https://penecho.ai/lines.html#film">
-    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="PenEcho Lines film: circle a screenshot, pick an agent, one-click review, send fixes, ready 5 out of 5, the Orchestrator picks agents by their record" width="100%">
-  </a>
-</p>
-<p align="center"><a href="https://penecho.ai/lines.html#film">▶ Watch the full film</a></p>
-
-<p align="center">
-  <img src="docs/assets/penecho-lines-architecture.svg" alt="How a job reaches your agents: PenEcho sends a direct job to one agent, or an Orchestrator job that is split into parts for several agents. Agents work in the project folder and keep the same Markdown record: MEMORY.md, lines and works." width="880">
-</p>
-
-Send a job straight to one agent, or hand it to the Orchestrator, which splits it and picks an agent for each part. Every agent works in your folder and keeps the same plain Markdown record.
-
----
-
-## What you get
-
-<table width="100%">
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Agents work together on one job</strong><br>
-      One agent builds, another reviews in one click, and <em>Send fixes</em> hands findings back on the same Line.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Token savings, with proof</strong><br>
-      Continues or starts fresh, whichever costs less, and shows what every job saved.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>An Orchestrator that learns</strong><br>
-      Splits big jobs, picks agents by their real record, and rates every result so picks improve over time.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Every agent, synced</strong><br>
-      Sessions from Claude Code, Codex, Kimi, OpenCode and more sync in. Continue any of them with any agent.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Hundreds of jobs on one screen</strong><br>
-      Ask, Working, Needs you, To review, Done. See at a glance what waits for you.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Draw what you mean</strong><br>
-      Circle a screenshot, sketch a prototype, make diagrams and slides. Agents see your marks with your words.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Plain Markdown you own</strong><br>
-      Every Line is a Markdown file in your folder, with one <code>MEMORY.md</code> for the project. Read it anywhere.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Share with one link</strong><br>
-      Share a project or a Canvas with a link. Teammates open it in a browser to review and draw notes.
-    </td>
-  </tr>
-</table>
-
-Works with Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp, and PenEcho's built-in runner.
-
----
-
-## Canvas AI
-
-Write, sketch, or circle something, and the answer lands right where you drew.
-
-<p align="center">
-  <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_full_demo.webp" alt="Equations, physics problems, sketches and a maze solved on a PenEcho Canvas" width="720">
-</p>
-<p align="center"><sub><strong>Sketch and ask</strong> — handwriting, equations, drawings, and mazes.</sub></p>
 
 ---
 

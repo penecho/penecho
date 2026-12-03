@@ -3508,7 +3508,7 @@ function currentJeVisionConfig() {
 const { NoteLibrary } = require("./note-library.js");
 const noteLibrary = new NoteLibrary(path.join(STATE_DIRECTORY || CLOUD_STATE_DIRECTORY, "notes-and-cards"), () => cloudConnector);
 const syncNotes = () => noteLibrary.syncCloud().catch(error => log({ type:"notes-cloud-sync-failed", code:String(error.code || error.status || "sync_failed") }));
-const noteSyncTimer = setInterval(syncNotes, 30000);
+const noteSyncTimer = setInterval(syncNotes, 3 * 60 * 1000);
 noteSyncTimer.unref();
 // Project folders and the agents that work in them belong to this computer. They are never served to a hosted page or another network.
 const projectLinesHostError = req => isLanClient(req.socket.remoteAddress) && isAllowedCliHost(requestHost(req)?.hostname) ? null : "Projects are available only from the computer or network running PenEcho.";
@@ -3556,7 +3556,7 @@ const projectLines = createProjectLines({
     async browse(rootId, relative, { approved }) {
       const listing = await CANVAS_AGENT_PROJECT_STORE.browseHostRoot(rootId, relative, { approved });
       const selected = await CANVAS_AGENT_PROJECT_STORE.resolveRootSelection(rootId, relative, { host:true, approved });
-      const rootPath = selected.root?.path || "", last = [...(projectLines?.service.store.projects || [])].filter(p => !p.myCanvases && !p.example).sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0))[0];
+      const rootPath = selected.root?.path || "", last = [...(projectLines?.service.store.projects || [])].filter(p => !p.myCanvases && !p.quickLines && !p.example).sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0))[0];
       let recent = null;
       const real = value => { try { return fs.realpathSync(value); } catch { return path.resolve(value); } };
       if (last && rootPath) { const parent = real(path.dirname(last.docsPath)), rel = path.relative(real(rootPath), parent); if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) recent = { path:rel.split(path.sep).join("/"), name:path.basename(parent) }; }
@@ -3583,24 +3583,29 @@ const projectLines = createProjectLines({
 if (projectLines.service.releaseRuntime && !projectLines.service.runtimeBusy) activatePenechoProxy();
 // One stateless call for an agent on this computer to put a picture on a Canvas (POST /api/draw); ~/.penecho/draw.json says where. Tests write their own file.
 const drawRoutes = require("./draw.js").createDraw({ service:projectLines.service, stateDirectory:STATE_DIRECTORY || CLOUD_STATE_DIRECTORY, origin:() => `http://127.0.0.1:${server.address()?.port}`, home:USER_HOME, drawFile:process.env.PENECHO_DRAW_FILE || (process.env.NODE_ENV === "test" ? path.join(STATE_DIRECTORY || os.tmpdir(), "penecho-draw.json") : null) });
+const DesktopLink = require("./desktop-link.js");
 const browserRoutes = require("./browser.js").createBrowser({ stateDirectory:STATE_DIRECTORY || CLOUD_STATE_DIRECTORY, home:process.env.HOME || process.env.USERPROFILE || os.homedir(), browserFile:process.env.PENECHO_BROWSER_FILE || (process.env.NODE_ENV === "test" ? path.join(STATE_DIRECTORY || os.tmpdir(), "penecho-browser.json") : null) });
+if (DesktopLink.active()) projectLines.setBrowserWorkspace?.(browserRoutes.workspace);
 const { BROWSER_HELPER_PATH } = require("./project-lines/browser-call.js");
 // Each agent this PenEcho runs draws here, whichever PenEcho on the computer holds ~/.penecho/draw.json (PE-539).
 // Not *TOKEN*: Codex leaves such names out of the environment its commands get.
 projectLines.service.drawEnv = () => { const port = server.address()?.port; return port ? { PENECHO_DRAW_URL:`http://127.0.0.1:${port}/api/draw`, PENECHO_DRAW_PASS:drawRoutes.token } : {}; };
-projectLines.service.browserEnv = ({ restricted = false, roots = [], workId = "" } = {}) => {
+projectLines.service.browserEnv = ({ restricted = false, roots = [], workId = "", conversationId = "" } = {}) => {
   const port = server.address()?.port;
   if (!port) return {};
+  const embedded = Boolean(DesktopLink.active());
   const base = {
     PENECHO_BROWSER_URL:`http://127.0.0.1:${port}/api/browser`,
     PENECHO_BROWSER_ENDPOINT:browserRoutes.endpointFile,
     PENECHO_BROWSER_PROOF_KEY:browserRoutes.proofKey,
     PENECHO_BROWSER_INSTANCE:browserRoutes.instanceId,
+    ...(embedded && conversationId ? { PENECHO_BROWSER_CONVERSATION:conversationId } : {}),
+    ...(embedded ? { PENECHO_BROWSER_EMBEDDED:"1" } : {}),
   };
   if (restricted) {
     return { ...base, PENECHO_BROWSER_PASS:browserRoutes.issueScope({ roots, workId }) };
   }
-  return { ...base, PENECHO_BROWSER_PASS:browserRoutes.token, PENECHO_BROWSER_HELPER:BROWSER_HELPER_PATH, PENECHO_BROWSER_FILE:browserRoutes.homeFile };
+  return { ...base, PENECHO_BROWSER_PASS:browserRoutes.token, PENECHO_BROWSER_HELPER:BROWSER_HELPER_PATH, PENECHO_BROWSER_FILE:browserRoutes.instanceFile };
 };
 function currentRunningJobs() {
   const lineJobs = typeof projectLines?.service?.runningJobs === "function" ? projectLines.service.runningJobs() : [];
@@ -4868,8 +4873,17 @@ ${WIDGET_PATCH_FORMAT_POLICY}`,
     return;
   }
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method Not Allowed", "text/plain");
+  const isCanvasRootQuery = url.pathname === "/" && (
+    url.searchParams.get("shell") === "1" ||
+    url.searchParams.has("workspace") ||
+    url.searchParams.has("playground") ||
+    url.searchParams.has("linesCanvas") ||
+    url.searchParams.has("linesProject") ||
+    url.searchParams.get("mode") === "companion" ||
+    url.searchParams.get("mcp") === "1"
+  );
   let requested;
-  try { requested = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname); } catch { return send(res, 400, "Bad Request", "text/plain; charset=utf-8"); }
+  try { requested = url.pathname === "/" ? (isCanvasRootQuery ? "/index.html" : "/projects.html") : decodeURIComponent(url.pathname); } catch { return send(res, 400, "Bad Request", "text/plain; charset=utf-8"); }
   const requestHostname=requestHost(req)?.hostname,
     trustedLocalPage=isAllowedCliHost(requestHostname),
     served=(requested==="/index.html"||requested==="/projects.html")&&(!trustedLocalPage||!hasAccess(req))?"/access.html":requested,
@@ -4889,6 +4903,13 @@ ${WIDGET_PATCH_FORMAT_POLICY}`,
   // Both pages may be framed by the same origin so the persistent Projects shell can host a kept-alive Canvas and its line panel without full reloads.
   if (served === "/projects.html") headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("; img-src", "; style-src-attr 'unsafe-inline'; img-src").replace("frame-ancestors 'none'", "frame-ancestors 'self'");
   else if (served === "/index.html") headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+  else if ((served.startsWith("/lines/ui-templates/") && served.endsWith(".html") && file.startsWith(path.join(PUBLIC, "lines", "ui-templates") + path.sep))
+    || (served.startsWith("/lines/ppt/") && served.endsWith(".html") && file.startsWith(path.join(PUBLIC, "lines", "ppt") + path.sep))
+    || (served.startsWith("/lines/showcases/") && served.endsWith(".html") && file.startsWith(path.join(PUBLIC, "lines", "showcases") + path.sep))) {
+    // UI Design, PPT Slide & Make showcase templates are self-contained HTML previews framed by /projects.html.
+    // Keep them sandboxed with an opaque origin and zero network access while allowing inline styles and scripts.
+    headers["Content-Security-Policy"] = "sandbox allow-scripts; default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+  }
   if (requested.startsWith("/vendor/mathjax-3.2.2/") && file.startsWith(path.join(PUBLIC,"vendor","mathjax-3.2.2") + path.sep)) {
     headers["Cache-Control"] = "public, max-age=31536000, immutable";
     headers["CDN-Cache-Control"] = "public, max-age=31536000, immutable";
@@ -4980,7 +5001,7 @@ usageStats = createUsageStats({
   agentRows:(window,options={})=>{
     // Not before the desktop app has looked into the folders (http.js openFolders): the report waits for a later round.
     if(projectLines.service.foldersHeld)throw Object.assign(new Error("The projects' folders are not open yet."),{code:"FOLDERS_HELD"});
-    return projectLines.service.store.projects.filter(project=>!project.myCanvases).flatMap(project=>{
+    return projectLines.service.store.projects.filter(project=>!project.myCanvases&&!project.example).flatMap(project=>{
     try {
       return projectLines.orchestrator.agentDays(project,{...window,fromAt:options?.fromAt||0,ranOn:projectLines.service.originId,requireRanOnFrom:options?.ranOnFrom||"",strict:true});
     } catch (error) {

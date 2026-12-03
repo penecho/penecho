@@ -102,7 +102,7 @@ test("the Widget toolbar places Download PDF next to the image download", () => 
   });
   const widget = { id:"w1" }, specs = [];
   context.addWidgetToolSpecs(specs, widget, { download:true, objectToolbarKey:"toolbar" });
-  assert.deepEqual(specs.map(spec => spec.kind), ["interact", "download", "downloadpdf", "delete"]);
+  assert.deepEqual(specs.map(spec => spec.kind), ["interact", "maximize", "download", "downloadpdf", "delete"]);
   const pdf = specs.find(spec => spec.kind === "downloadpdf");
   assert.deepEqual([pdf.label, pdf.iconOnly, pdf.busy, pdf.baseWidth], ["downloadPdf", true, false, 28]);
   pdf.activate();

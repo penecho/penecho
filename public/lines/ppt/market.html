@@ -1,0 +1,467 @@
+<!doctype html>
+<!-- MIT License · PenEcho PPT Slide Template -->
+<html lang="en" data-palette="institutional-blue">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Chartbook — 5-Slide PPT Template</title>
+<style>
+:root, html[data-palette="institutional-blue"] {
+  --bg: #FFFFFF; --surface: #F4F7FA; --ink: #11161C; --accent: #0E6EB8; --accent-soft: #7DC0F5;
+  --tab: #4D7C0F; --warm: #B45309; --slate: #5B5F63; --muted: #4C555E; --faint: #5B6672;
+  --rule: #22262A; --line: #D8E0E7; --band-a: #D7EFFB; --band-b: #9BD4F4;
+  --note-bg: #52585E; --note-ink: #FFFFFF; --on-accent: #FFFFFF; --stage-bg: #E6ECF1; color-scheme: light;
+}
+html[data-palette="macro-olive"] {
+  --bg: #FAFAF7; --surface: #F0F2EA; --ink: #141812; --accent: #446E1B; --accent-soft: #A7C87D;
+  --tab: #0F5C3A; --warm: #B45309; --slate: #555C53; --muted: #475045; --faint: #596357;
+  --rule: #242A22; --line: #D4DACD; --band-a: #E3ECD8; --band-b: #BDD3A8;
+  --note-bg: #364135; --note-ink: #F7FAF5; --on-accent: #FFFFFF; --stage-bg: #E4E8DF; color-scheme: light;
+}
+html[data-palette="amber-commodities"] {
+  --bg: #FFFDF9; --surface: #F7F2E8; --ink: #1D1812; --accent: #B45309; --accent-soft: #F6BD68;
+  --tab: #9A3412; --warm: #0369A1; --slate: #645A4F; --muted: #564D43; --faint: #645B51;
+  --rule: #2C241B; --line: #E2D8C8; --band-a: #FCECC9; --band-b: #F5CE85;
+  --note-bg: #4A3A2A; --note-ink: #FFFDF8; --on-accent: #FFFFFF; --stage-bg: #EAE4D9; color-scheme: light;
+}
+html[data-palette="terminal-slate"] {
+  --bg: #0C1016; --surface: #161C26; --ink: #ECF1F7; --accent: #38BDF8; --accent-soft: #1E4E6E;
+  --tab: #22C55E; --warm: #FB923C; --slate: #8A99AC; --muted: #A9B7C8; --faint: #8D9DB1;
+  --rule: #344254; --line: #232E3D; --band-a: #122133; --band-b: #1B3754;
+  --note-bg: #1F2A3A; --note-ink: #ECF1F7; --on-accent: #07131D; --stage-bg: #05080C; color-scheme: dark;
+}
+html[data-palette="terminal-slate"] .tab { color: #07131D; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--stage-bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, Helvetica, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+body.is-thumb { background: var(--bg); }
+.deck-shell { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 16px 64px; }
+body.is-embed .deck-shell { padding: 10px 12px; }
+body.is-thumb .deck-shell { padding: 0; }
+.stage-box { position: relative; width: 1280px; height: 720px; transform-origin: center center; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 48px rgba(0, 0, 0, .2); background: var(--bg); flex: none; }
+body.is-thumb .stage-box { border-radius: 0; box-shadow: none; }
+
+.slide { display: none; position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.slide.is-active { display: block; }
+.slide h1, .slide h2, .slide h3, .slide p { margin: 0; }
+
+/* Shared Gutter Chrome */
+.gut { position: absolute; left: 96px; top: 0; width: 1px; height: 720px; background: var(--rule); }
+.chev { position: absolute; left: 30px; top: 30px; }
+.tab { position: absolute; left: 32px; top: 112px; width: 32px; height: 176px; border-radius: 16px; background: var(--tab); color: #FFFFFF; font-size: 13.5px; font-weight: 700; letter-spacing: .04em; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; }
+.hd { position: absolute; left: 124px; right: 56px; top: 28px; height: 50px; border-bottom: 1.5px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.hd h1 { font-size: 26px; font-weight: 700; color: var(--ink); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tagp { display: flex; border: 1px solid var(--rule); border-radius: 16px; font-size: 13px; font-weight: 600; overflow: hidden; flex: none; color: var(--ink); }
+.tagp span { padding: 4px 12px; border-left: 1px solid var(--rule); }
+.tagp span:first-child { border-left: 0; background: var(--surface); }
+.body { position: absolute; left: 124px; right: 56px; top: 98px; height: 546px; display: flex; gap: 26px; }
+.ft { position: absolute; left: 124px; right: 56px; top: 660px; font-size: 10.5px; line-height: 1.4; color: var(--faint); }
+.pgn { position: absolute; left: 36px; top: 682px; font-size: 13px; font-weight: 700; color: var(--ink); }
+
+/* Slide 1: Cover */
+.cover .band { position: absolute; left: 0; top: 0; width: 424px; height: 720px; background: linear-gradient(158deg, var(--band-a), var(--band-b)); }
+.cover .art { position: absolute; left: 42px; top: 150px; width: 340px; height: 420px; }
+.cover .rule { position: absolute; left: 488px; top: 152px; width: 580px; height: 2.5px; background: var(--rule); }
+.cover h1 { position: absolute; left: 488px; top: 178px; width: 720px; font-size: 56px; line-height: 1.08; font-weight: 700; color: var(--ink); letter-spacing: -0.025em; }
+.cover .sub { position: absolute; left: 488px; top: 342px; width: 680px; font-size: 20px; line-height: 1.42; color: var(--muted); }
+.cover .facts { position: absolute; left: 488px; right: 56px; top: 454px; display: flex; gap: 44px; padding-top: 22px; border-top: 1px solid var(--line); }
+.cover .facts b { display: block; font-size: 34px; color: var(--accent); font-weight: 700; }
+.cover .facts span { display: block; font-size: 14px; margin-top: 4px; color: var(--muted); max-width: 190px; line-height: 1.35; }
+.cover .asof { position: absolute; left: 488px; top: 642px; font-size: 15px; font-weight: 600; color: var(--ink); }
+
+/* Panels, Tables, Notes */
+.pnl { min-width: 0; display: flex; flex-direction: column; }
+.pnl h2 { font-size: 17px; font-weight: 700; color: var(--ink); }
+.pnl p.sub { margin: 3px 0 10px; font-size: 13px; color: var(--faint); }
+.sep { width: 1px; background: var(--rule); flex: none; }
+.chart-box { flex: 1; min-height: 0; display: flex; align-items: center; }
+.chart-box svg { width: 100%; height: 100%; display: block; }
+table.d { border-collapse: collapse; font-size: 13px; width: 100%; margin-bottom: 12px; }
+table.d th { font-weight: 700; text-align: right; padding: 6px 8px; border-bottom: 1.5px solid var(--rule); color: var(--ink); }
+table.d td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--muted); }
+table.d th:first-child, table.d td:first-child { text-align: left; color: var(--ink); font-weight: 600; }
+.note { background: var(--note-bg); color: var(--note-ink); padding: 15px 18px; border-radius: 4px; font-size: 13.5px; line-height: 1.46; }
+.note h3 { font-size: 14px; font-weight: 700; margin-bottom: 5px; letter-spacing: .04em; text-transform: uppercase; }
+
+/* Slide 3: Narrative Regime Matrix */
+.macro-grid { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+.macro-cols { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.macro-card { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); padding: 20px 22px; display: flex; flex-direction: column; justify-content: space-between; }
+.macro-card.c2 { border-top-color: var(--tab); }
+.macro-card.c3 { border-top-color: var(--warm); }
+.macro-card .k { font-size: 11.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); }
+.macro-card h3 { font-size: 20px; margin-top: 6px; color: var(--ink); }
+.macro-card b.big { display: block; font-size: 38px; color: var(--accent); margin: 14px 0 8px; }
+.macro-card.c2 b.big { color: var(--tab); }
+.macro-card.c3 b.big { color: var(--warm); }
+.macro-card p { font-size: 14px; line-height: 1.48; color: var(--muted); }
+.macro-card .foot-tag { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--ink); }
+
+/* Slide 5: Allocation Matrix */
+.alloc-list { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: space-between; }
+.alloc-row { background: var(--surface); border: 1px solid var(--line); padding: 12px 14px; border-radius: 4px; }
+.alloc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+.alloc-head strong { font-size: 14.5px; color: var(--ink); }
+.alloc-head span { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+.meter { height: 9px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.alloc-row small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+
+/* Standalone Viewer Bar */
+.hud { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .14); backdrop-filter: blur(8px); z-index: 20; }
+body.is-embed .hud, body.is-thumb .hud { display: none; }
+.hud-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; height: 28px; min-width: 28px; padding: 0 10px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.hud-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.hud-sep { width: 1px; height: 18px; background: var(--line); }
+.hud-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); cursor: pointer; padding: 0; }
+.hud-dot.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="deck-shell">
+  <div class="stage-box" id="stageBox">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide cover is-active" data-slide="1" data-slide-title="Cover · Global Chartbook">
+      <div class="band"></div>
+      <svg class="art" viewBox="0 0 340 420" fill="none" aria-hidden="true">
+        <polyline points="86,66 254,210 86,354" stroke="var(--accent-soft)" stroke-width="34" stroke-linecap="square" stroke-linejoin="miter"/>
+        <polyline points="54,66 222,210 54,354" stroke="var(--accent)" stroke-width="34" stroke-linecap="square" stroke-linejoin="miter"/>
+      </svg>
+      <div class="rule"></div>
+      <h1>Guide to Global<br>Capital Markets</h1>
+      <div class="sub">Equities, macro regimes, credit spreads, and cross-asset positioning across developed and emerging markets</div>
+      <div class="facts">
+        <div><b>19.6x</b><span>Forward P/E vs. 16.8x 30-yr mean</span></div>
+        <div><b>298 bp</b><span>High-yield OAS vs. 490 bp mean</span></div>
+        <div><b>+11.4%</b><span>Consensus 2027 EPS growth</span></div>
+      </div>
+      <div class="asof">Meridian Macro Research · Data as of September 30, 2026</div>
+    </section>
+
+    <!-- SLIDE 2: PURE VISUAL / DUAL DENSE CHARTS -->
+    <section class="slide" data-slide="2" data-slide-title="Visual · Valuations & Earnings">
+      <div class="gut"></div>
+      <svg class="chev" width="34" height="42" viewBox="0 0 36 44" aria-hidden="true"><polyline points="6,4 28,22 6,40" fill="none" stroke="var(--accent)" stroke-width="8.5"/></svg>
+      <div class="tab">Equities</div>
+      <div class="hd">
+        <h1>Valuations sit above the 30-year average as earnings broaden</h1>
+        <div class="tagp"><span>QGM</span><span>Global</span><span>2</span></div>
+      </div>
+      <div class="body">
+        <div class="pnl" style="flex:1.45">
+          <h2>Broad Index Forward P/E Multiple</h2>
+          <p class="sub">Next-12-month price-to-earnings ratio, 1998–2026</p>
+          <div class="chart-box">
+            <svg viewBox="0 0 600 430" role="img" aria-label="Forward P/E line chart with 30-year average">
+              <g stroke="var(--line)" stroke-width="1">
+                <line x1="42" y1="380" x2="578" y2="380"/><line x1="42" y1="305" x2="578" y2="305"/>
+                <line x1="42" y1="230" x2="578" y2="230"/><line x1="42" y1="155" x2="578" y2="155"/>
+                <line x1="42" y1="80" x2="578" y2="80"/>
+              </g>
+              <g font-size="11.5" fill="var(--faint)" text-anchor="end">
+                <text x="34" y="384">10x</text><text x="34" y="309">15x</text><text x="34" y="234">20x</text><text x="34" y="159">25x</text><text x="34" y="84">30x</text>
+              </g>
+              <!-- 30-year average -->
+              <line x1="42" y1="278" x2="578" y2="278" stroke="var(--tab)" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="48" y="270" font-size="11.5" font-weight="700" fill="var(--tab)">30-yr average: 16.8x</text>
+              <!-- Curve -->
+              <polyline points="52,144 92,162 132,270 172,294 212,340 252,318 292,282 332,258 372,248 412,216 452,188 492,262 532,226 570,236" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+              <!-- Extremes & latest callout -->
+              <circle cx="52" cy="144" r="5" fill="var(--warm)"/>
+              <text x="64" y="138" font-size="11.5" font-weight="700" fill="var(--warm)">Mar 2000: 25.7x</text>
+              <circle cx="212" cy="340" r="5" fill="var(--slate)"/>
+              <text x="224" y="346" font-size="11.5" font-weight="700" fill="var(--slate)">Mar 2009: 12.6x</text>
+              <circle cx="570" cy="236" r="6" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>
+              <rect x="444" y="192" width="132" height="32" rx="4" fill="var(--surface)" stroke="var(--accent)"/>
+              <text x="510" y="212" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Sep 2026: 19.6x</text>
+              <g font-size="11.5" fill="var(--muted)" text-anchor="middle">
+                <text x="52" y="404">1998</text><text x="172" y="404">2006</text><text x="292" y="404">2014</text><text x="412" y="404">2020</text><text x="570" y="404" font-weight="700" fill="var(--ink)">2026</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div class="pnl" style="flex:1">
+          <h2>2027 Consensus EPS Growth</h2>
+          <p class="sub">Year-over-year % by sector (Industrials highlighted)</p>
+          <div class="chart-box">
+            <svg viewBox="0 0 410 430" role="img" aria-label="Sector EPS growth horizontal bar chart">
+              <line x1="126" y1="20" x2="126" y2="390" stroke="var(--rule)" stroke-width="1.4"/>
+              <g font-size="12.5" font-weight="600" fill="var(--ink)">
+                <text x="116" y="54" text-anchor="end">Technology</text><rect x="126" y="36" width="218" height="24" rx="2" fill="var(--accent)"/><text x="352" y="53" font-weight="700">17.8%</text>
+                <text x="116" y="108" text-anchor="end">Industrials</text><rect x="126" y="90" width="186" height="24" rx="2" fill="var(--warm)"/><text x="320" y="107" font-weight="700" fill="var(--warm)">15.2%</text>
+                <text x="116" y="162" text-anchor="end">Health Care</text><rect x="126" y="144" width="152" height="24" rx="2" fill="var(--accent)"/><text x="286" y="161" font-weight="700">12.4%</text>
+                <text x="116" y="216" text-anchor="end">Financials</text><rect x="126" y="198" width="126" height="24" rx="2" fill="var(--slate)"/><text x="260" y="215" font-weight="700">10.3%</text>
+                <text x="116" y="270" text-anchor="end">Utilities</text><rect x="126" y="252" width="100" height="24" rx="2" fill="var(--slate)"/><text x="234" y="269" font-weight="700">8.2%</text>
+                <text x="116" y="324" text-anchor="end">Consumer</text><rect x="126" y="306" width="84" height="24" rx="2" fill="var(--slate)"/><text x="218" y="323" font-weight="700">6.9%</text>
+                <text x="116" y="378" text-anchor="end">Energy</text><rect x="126" y="360" width="52" height="24" rx="2" fill="var(--slate)"/><text x="186" y="377" font-weight="700">4.3%</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="ft">Source: Meridian Macro Research Equity Composite &amp; Consensus Estimates.<br>Data as of September 30, 2026.</div>
+      <div class="pgn">2</div>
+    </section>
+
+    <!-- SLIDE 3: TEXT / MACRO REGIME THESIS -->
+    <section class="slide" data-slide="3" data-slide-title="Narrative · Macro Regime Matrix">
+      <div class="gut"></div>
+      <svg class="chev" width="34" height="42" viewBox="0 0 36 44" aria-hidden="true"><polyline points="6,4 28,22 6,40" fill="none" stroke="var(--accent)" stroke-width="8.5"/></svg>
+      <div class="tab">Economy</div>
+      <div class="hd">
+        <h1>Disinflation and capex resilience sustain a mid-cycle expansion</h1>
+        <div class="tagp"><span>QGM</span><span>Global</span><span>3</span></div>
+      </div>
+      <div class="body">
+        <div class="macro-grid">
+          <div class="macro-cols">
+            <div class="macro-card">
+              <div>
+                <span class="k">Real GDP Growth</span>
+                <h3>Resilient Demand</h3>
+                <b class="big">2.6%</b>
+                <p>Developed-market growth stays above trend as grid modernization, industrial automation, and service employment offset softer residential construction.</p>
+              </div>
+              <div class="foot-tag">Signal: Constructive · Cycle Mid-Expansion</div>
+            </div>
+            <div class="macro-card c2">
+              <div>
+                <span class="k">Core Inflation</span>
+                <h3>Orderly Cooling</h3>
+                <b class="big">2.3%</b>
+                <p>Shelter disinflation and normalized goods supply chains keep core inflation gliding within 30 bps of central-bank targets across major developed economies.</p>
+              </div>
+              <div class="foot-tag">Signal: Neutral · Services Sticky Above 2.8%</div>
+            </div>
+            <div class="macro-card c3">
+              <div>
+                <span class="k">Policy Rate Path</span>
+                <h3>Gradual Easing</h3>
+                <b class="big">3.25%</b>
+                <p>Central banks hold positive real policy rates near +95 bps, preserving dry powder while allowing corporate refinancing costs to stabilize.</p>
+              </div>
+              <div class="foot-tag">Signal: Measured · Terminal Rate Higher Than 2010s</div>
+            </div>
+          </div>
+          <div class="note">
+            <h3>Key Regime Takeaway</h3>
+            With real rates positive and earnings revisions broadening beyond mega-cap leaders, portfolio returns depend less on multiple expansion and more on balance-sheet quality, free-cash-flow durability, and regional diversification.
+          </div>
+        </div>
+      </div>
+      <div class="ft">Source: Meridian Macro Research Central Bank &amp; National Accounts Tracker.<br>Data as of September 30, 2026.</div>
+      <div class="pgn">3</div>
+    </section>
+
+    <!-- SLIDE 4: VISUAL + TEXT COMBINATION -->
+    <section class="slide" data-slide="4" data-slide-title="Split · Credit Spreads & Quality">
+      <div class="gut"></div>
+      <svg class="chev" width="34" height="42" viewBox="0 0 36 44" aria-hidden="true"><polyline points="6,4 28,22 6,40" fill="none" stroke="var(--accent)" stroke-width="8.5"/></svg>
+      <div class="tab">Fixed Income</div>
+      <div class="hd">
+        <h1>Credit spreads sit near the tight end of history despite higher base yields</h1>
+        <div class="tagp"><span>QGM</span><span>Global</span><span>4</span></div>
+      </div>
+      <div class="body">
+        <div class="pnl" style="flex:1.45">
+          <h2>High-Yield Spread and Trailing Default Rate</h2>
+          <p class="sub">Quarterly, Q1 2024–Q3 2026, both in %</p>
+          <div class="chart-box">
+            <svg viewBox="0 0 600 430" role="img" aria-label="High-yield spread and default rate line chart">
+              <g stroke="var(--line)" stroke-width="1">
+                <line x1="42" y1="376" x2="574" y2="376"/><line x1="42" y1="306" x2="574" y2="306"/>
+                <line x1="42" y1="236" x2="574" y2="236"/><line x1="42" y1="166" x2="574" y2="166"/>
+                <line x1="42" y1="96" x2="574" y2="96"/>
+              </g>
+              <g font-size="11.5" fill="var(--faint)" text-anchor="end">
+                <text x="34" y="380">0%</text><text x="34" y="310">1.5%</text><text x="34" y="240">3.0%</text><text x="34" y="170">4.5%</text><text x="34" y="100">6.0%</text>
+              </g>
+              <line x1="42" y1="147" x2="574" y2="147" stroke="var(--tab)" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="48" y="138" font-size="11.5" font-weight="700" fill="var(--tab)">20-yr average HY spread: 4.9%</text>
+              <!-- HY Spread -->
+              <polyline points="56,207 110,221 164,228 218,233 272,226 326,239 380,242 434,217 488,230 562,237" fill="none" stroke="var(--accent)" stroke-width="3.2"/>
+              <!-- Default rate -->
+              <polyline points="56,264 110,268 164,277 218,287 272,292 326,296 380,301 434,296 488,301 562,306" fill="none" stroke="var(--slate)" stroke-width="2.5" stroke-dasharray="5 4"/>
+              <circle cx="562" cy="237" r="5.5" fill="var(--accent)"/>
+              <text x="466" y="218" font-size="12" font-weight="700" fill="var(--accent)">HY Spread: 2.98%</text>
+              <circle cx="562" cy="306" r="5" fill="var(--slate)"/>
+              <text x="466" y="326" font-size="12" font-weight="700" fill="var(--slate)">Default Rate: 1.5%</text>
+              <g font-size="11.5" fill="var(--muted)" text-anchor="middle">
+                <text x="56" y="400">Q1 24</text><text x="164" y="400">Q3 24</text><text x="272" y="400">Q1 25</text><text x="380" y="400">Q3 25</text><text x="488" y="400">Q1 26</text><text x="562" y="400" font-weight="700" fill="var(--ink)">Q3 26</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div class="pnl" style="flex:1; justify-content:space-between">
+          <div>
+            <h2>Spread by Credit Rating</h2>
+            <p class="sub">Option-adjusted spread vs. 20-year average, bp</p>
+            <table class="d">
+              <thead><tr><th>Rating</th><th>Latest</th><th>20-yr avg</th><th>Percentile</th></tr></thead>
+              <tbody>
+                <tr><td>Investment Grade</td><td>84</td><td>132</td><td>14th</td></tr>
+                <tr><td>BB Composite</td><td>182</td><td>317</td><td>11th</td></tr>
+                <tr><td>B Composite</td><td>301</td><td>486</td><td>16th</td></tr>
+                <tr><td>CCC &amp; Lower</td><td>705</td><td>1,012</td><td>29th</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note">
+            <h3>Analyst Takeaway</h3>
+            All-in yields remain attractive at 6.8% on BB credit, but compressed spreads offer minimal cushion for lower-tier issuers. Favor up-in-quality duration and secured loans over CCC exposure.
+          </div>
+        </div>
+      </div>
+      <div class="ft">Source: Meridian Macro Research Fixed Income Index Suite.<br>Data as of September 30, 2026.</div>
+      <div class="pgn">4</div>
+    </section>
+
+    <!-- SLIDE 5: OTHER / CYCLE MAP & ALLOCATION -->
+    <section class="slide" data-slide="5" data-slide-title="Allocation · Cross-Asset Views">
+      <div class="gut"></div>
+      <svg class="chev" width="34" height="42" viewBox="0 0 36 44" aria-hidden="true"><polyline points="6,4 28,22 6,40" fill="none" stroke="var(--accent)" stroke-width="8.5"/></svg>
+      <div class="tab">Allocation</div>
+      <div class="hd">
+        <h1>Cross-asset positioning favors quality equities and intermediate duration</h1>
+        <div class="tagp"><span>QGM</span><span>Global</span><span>5</span></div>
+      </div>
+      <div class="body">
+        <div class="pnl" style="flex:1.1">
+          <h2>Valuation vs. Earnings Momentum Map</h2>
+          <p class="sub">Asset classes plotted by 10-yr valuation z-score and 6-mo revision breadth</p>
+          <div class="chart-box">
+            <svg viewBox="0 0 480 430" role="img" aria-label="4-quadrant valuation versus momentum scatter map">
+              <rect x="44" y="24" width="204" height="178" fill="var(--surface)"/>
+              <rect x="248" y="24" width="204" height="178" fill="var(--surface)" opacity="0.65"/>
+              <rect x="44" y="202" width="204" height="178" fill="var(--surface)" opacity="0.55"/>
+              <rect x="248" y="202" width="204" height="178" fill="var(--surface)" opacity="0.35"/>
+              <line x1="248" y1="24" x2="248" y2="380" stroke="var(--rule)" stroke-width="1.5"/>
+              <line x1="44" y1="202" x2="452" y2="202" stroke="var(--rule)" stroke-width="1.5"/>
+              <g font-size="11" font-weight="700" fill="var(--faint)">
+                <text x="54" y="44">CHEAP + STRONG MOMENTUM</text>
+                <text x="442" y="44" text-anchor="end">EXPENSIVE + STRONG</text>
+                <text x="54" y="370">CHEAP + WEAK</text>
+                <text x="442" y="370" text-anchor="end">EXPENSIVE + WEAK</text>
+              </g>
+              <circle cx="152" cy="96" r="10" fill="var(--tab)"/><text x="168" y="100" font-size="12.5" font-weight="700" fill="var(--ink)">Int'l Quality Equities</text>
+              <circle cx="348" cy="84" r="10" fill="var(--accent)"/><text x="348" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">US Large-Cap Growth</text>
+              <circle cx="176" cy="158" r="9" fill="var(--warm)"/><text x="192" y="162" font-size="12.5" font-weight="700" fill="var(--ink)">Core IG Bonds</text>
+              <circle cx="122" cy="264" r="8" fill="var(--slate)"/><text x="136" y="268" font-size="12" font-weight="600" fill="var(--muted)">Small-Cap Value</text>
+              <circle cx="358" cy="276" r="8" fill="var(--slate)"/><text x="358" y="300" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Lower-Tier Credit</text>
+              <text x="248" y="408" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">Valuation (Cheaper Left &#8594; Richer Right)</text>
+            </svg>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div class="pnl" style="flex:1">
+          <h2>12-Month Conviction Scorecard</h2>
+          <p class="sub">Active tilt relative to 60/40 strategic benchmark</p>
+          <div class="alloc-list">
+            <div class="alloc-row">
+              <div class="alloc-head"><strong>Quality Developed Equities</strong><span>Overweight (+4%)</span></div>
+              <div class="meter"><i style="width:82%;background:var(--accent)"></i></div>
+              <small>Strong free-cash-flow margins and broadening industrial earnings</small>
+            </div>
+            <div class="alloc-row">
+              <div class="alloc-head"><strong>Intermediate Investment-Grade</strong><span>Overweight (+3%)</span></div>
+              <div class="meter"><i style="width:74%;background:var(--tab)"></i></div>
+              <small>Attractive 5.1% starting yield with asymmetric recession ballast</small>
+            </div>
+            <div class="alloc-row">
+              <div class="alloc-head"><strong>Emerging Markets ex-Energy</strong><span>Neutral (0%)</span></div>
+              <div class="meter"><i style="width:52%;background:var(--warm)"></i></div>
+              <small>Selective semiconductor and domestic-demand exposure</small>
+            </div>
+            <div class="alloc-row">
+              <div class="alloc-head"><strong>Cash &amp; Short T-Bills</strong><span>Underweight (-7%)</span></div>
+              <div class="meter"><i style="width:26%;background:var(--slate)"></i></div>
+              <small>Reinvestment risk rises as central banks normalize policy rates</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ft">Source: Meridian Macro Research Multi-Asset Strategy Group.<br>Data as of September 30, 2026.</div>
+      <div class="pgn">5</div>
+    </section>
+
+  </div>
+</div>
+
+<nav class="hud" aria-label="Slide controls">
+  <button type="button" class="hud-btn" id="prevBtn" aria-label="Previous slide">&#8592;</button>
+  <button type="button" class="hud-btn on" data-go="1">1</button>
+  <button type="button" class="hud-btn" data-go="2">2</button>
+  <button type="button" class="hud-btn" data-go="3">3</button>
+  <button type="button" class="hud-btn" data-go="4">4</button>
+  <button type="button" class="hud-btn" data-go="5">5</button>
+  <button type="button" class="hud-btn" id="nextBtn" aria-label="Next slide">&#8594;</button>
+  <span class="hud-sep"></span>
+  <button type="button" class="hud-dot on" data-pal="institutional-blue" style="background:linear-gradient(135deg,#FFFFFF 50%,#1C8AE0 50%)" title="Institutional Blue"></button>
+  <button type="button" class="hud-dot" data-pal="macro-olive" style="background:linear-gradient(135deg,#FAFAF7 50%,#5E8B2A 50%)" title="Macro Olive"></button>
+  <button type="button" class="hud-dot" data-pal="amber-commodities" style="background:linear-gradient(135deg,#FFFDF9 50%,#D97706 50%)" title="Amber Commodities"></button>
+  <button type="button" class="hud-dot" data-pal="terminal-slate" style="background:linear-gradient(135deg,#0C1016 50%,#38BDF8 50%)" title="Terminal Slate"></button>
+</nav>
+
+<script>
+(() => {
+  const PALETTES = ["institutional-blue", "macro-olive", "amber-commodities", "terminal-slate"];
+  const slides = [...document.querySelectorAll(".slide")];
+  const stage = document.getElementById("stageBox");
+  const params = new URLSearchParams(location.search);
+  const isThumb = params.get("thumb") === "1";
+  const isEmbed = params.get("embed") === "1";
+  if (isThumb) document.body.classList.add("is-thumb");
+  if (isEmbed) document.body.classList.add("is-embed");
+
+  let cur = Math.max(1, Math.min(slides.length, Number(params.get("slide")) || 1));
+  let pal = PALETTES.includes(params.get("palette")) ? params.get("palette") : PALETTES[0];
+
+  function notify() {
+    const active = slides[cur - 1];
+    try { window.parent?.postMessage({ type: "penecho-slide-state", slide: cur, total: slides.length, title: active?.dataset.slideTitle || "", palette: pal }, "*"); } catch {}
+  }
+  function setPalette(next) {
+    if (!PALETTES.includes(next)) return;
+    pal = next;
+    document.documentElement.dataset.palette = pal;
+    document.querySelectorAll(".hud-dot").forEach(b => b.classList.toggle("on", b.dataset.pal === pal));
+    notify();
+  }
+  function go(n) {
+    cur = ((n - 1 + slides.length) % slides.length) + 1;
+    slides.forEach((s, i) => s.classList.toggle("is-active", i === cur - 1));
+    document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("on", Number(b.dataset.go) === cur));
+    notify();
+  }
+  function fit() {
+    if (isThumb) { stage.style.transform = "none"; return; }
+    const padX = isEmbed ? 24 : 32, padY = isEmbed ? 20 : 80;
+    const scale = Math.min((window.innerWidth - padX) / 1280, (window.innerHeight - padY) / 720, 1);
+    stage.style.transform = `scale(${Math.max(0.2, scale)})`;
+  }
+
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(Number(b.dataset.go))));
+  document.querySelectorAll("[data-pal]").forEach(b => b.addEventListener("click", () => setPalette(b.dataset.pal)));
+  document.getElementById("prevBtn")?.addEventListener("click", () => go(cur - 1));
+  document.getElementById("nextBtn")?.addEventListener("click", () => go(cur + 1));
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(cur + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+  });
+  window.addEventListener("message", e => {
+    const d = e.data;
+    if (!d || typeof d !== "object") return;
+    if ((d.type === "penecho-slide-palette" || d.type === "penecho-ui-palette") && d.palette) setPalette(d.palette);
+    else if (d.type === "penecho-slide-go" && d.slide) go(Number(d.slide));
+    else if (d.type === "penecho-slide-step") go(cur + (Number(d.delta) || 1));
+  });
+  window.addEventListener("resize", fit);
+  setPalette(pal);
+  go(cur);
+  fit();
+})();
+</script>
+</body>
+</html>

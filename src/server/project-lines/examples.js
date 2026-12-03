@@ -175,7 +175,7 @@ function seedExamples(store, options = {}) {
   if (renamed) store.save();
   if ((store.examples || 0) >= VERSION) return [];
   store.examples = VERSION;
-  if (store.projects.some(p => !p.myCanvases && !p.example)) { store.save(); return []; }
+  if (store.projects.some(p => !p.myCanvases && !p.quickLines && !p.example)) { store.save(); return []; }
   const made = [], now = Date.now();
   for (const [i, kind] of ["deck", "class", "app"].entries()) {
     try { const project = addExample(store, kind, options); project.lastOpenedAt = now - 2 + i; made.push(project); }

@@ -116,7 +116,7 @@ function openVerifiedBrowserAgent(target, { signal = null, handshakeMs = 3000 } 
   });
 }
 
-function postBrowser(target, pass, payload, { agent = null, signal = null, timeoutMs = 60000 } = {}) {
+function postBrowser(target, pass, payload, { agent = null, signal = null, timeoutMs = 60000, conversationId = "" } = {}) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) { agent?.destroy?.(); reject(Object.assign(new Error("Browser call aborted."), { code:"ABORT_ERR" })); return; }
     let done = false;
@@ -134,7 +134,13 @@ function postBrowser(target, pass, payload, { agent = null, signal = null, timeo
       path:target.path,
       method:"POST",
       ...(agent ? { agent } : {}),
-      headers:{ "content-type":"application/json", "content-length":payload.length, "x-penecho-token":String(pass || ""), connection:"close" },
+      headers:{
+        "content-type":"application/json",
+        "content-length":payload.length,
+        "x-penecho-token":String(pass || ""),
+        ...(conversationId ? { "x-penecho-conversation":String(conversationId) } : {}),
+        connection:"close",
+      },
     }, res => {
       const chunks = [];
       let size = 0;
@@ -161,7 +167,7 @@ function postBrowser(target, pass, payload, { agent = null, signal = null, timeo
   });
 }
 
-async function sendVerified(target, pass, payload, { signal = null, timeoutMs = 60000 } = {}) {
+async function sendVerified(target, pass, payload, { signal = null, timeoutMs = 60000, conversationId = "" } = {}) {
   // Always verify listener identity on the exact same TCP socket before transmitting token or body (fail closed).
   if (!target?.proofKey || !target?.instanceId) {
     throw Object.assign(new Error("Missing PenEcho browser endpoint identity credentials."), { code:"BROWSER_UNVERIFIED" });
@@ -172,7 +178,7 @@ async function sendVerified(target, pass, payload, { signal = null, timeoutMs = 
     const err = verified.error || Object.assign(new Error("Could not verify PenEcho browser endpoint identity."), { code:"BROWSER_UNVERIFIED" });
     throw err;
   }
-  return postBrowser(verified.target, pass, payload, { agent:verified.agent, signal, timeoutMs });
+  return postBrowser(verified.target, pass, payload, { agent:verified.agent, signal, timeoutMs, conversationId });
 }
 
 async function callBrowser({
@@ -181,6 +187,7 @@ async function callBrowser({
   endpointFile = "",
   proofKey = "",
   instanceId = "",
+  conversationId = "",
   browserFile = "",
   file = "",
   allowGlobalDiscovery = true,
@@ -198,6 +205,7 @@ async function callBrowser({
   const effectiveEndpointFile = endpointFile || env.PENECHO_BROWSER_ENDPOINT || "";
   const effectiveProofKey = proofKey || env.PENECHO_BROWSER_PROOF_KEY || "";
   const effectiveInstanceId = instanceId || env.PENECHO_BROWSER_INSTANCE || "";
+  const effectiveConversationId = conversationId || env.PENECHO_BROWSER_CONVERSATION || (env.PENECHO_PROJECT && env.PENECHO_LINE ? `${env.PENECHO_PROJECT}/${env.PENECHO_LINE}` : "");
   const discoveryFile = allowGlobalDiscovery ? (browserFile || file || env.PENECHO_BROWSER_FILE || DEFAULT_FILE()) : "";
 
   const fromEnvironment = localEndpoint(initialUrl);
@@ -228,7 +236,7 @@ async function callBrowser({
   }
 
   try {
-    return await sendVerified(target, effectiveToken, payload, { signal, timeoutMs });
+    return await sendVerified(target, effectiveToken, payload, { signal, timeoutMs, conversationId:effectiveConversationId });
   } catch (error) {
     if (!["ECONNREFUSED", "BROWSER_UNVERIFIED", "ECONNRESET"].includes(error?.code)) throw error;
     // Recover only within the intended instance when endpointFile is pinned; otherwise re-read global discovery
@@ -236,32 +244,51 @@ async function callBrowser({
     if (effectiveEndpointFile) {
       const freshEp = readEndpointFile(effectiveEndpointFile);
       if (!freshEp) throw error;
-      return sendVerified(freshEp, effectiveToken, payload, { signal, timeoutMs });
+      return sendVerified(freshEp, effectiveToken, payload, { signal, timeoutMs, conversationId:effectiveConversationId });
     }
     if (!discoveryFile) throw error;
     const fresh = readBrowserDiscovery(discoveryFile);
     if (!fresh) throw error;
     if (initialPass && !sameSecret(fresh.token, initialPass)) throw error;
-    return sendVerified(fresh, fresh.token, payload, { signal, timeoutMs });
+    return sendVerified(fresh, fresh.token, payload, { signal, timeoutMs, conversationId:effectiveConversationId });
   }
 }
 
-const USAGE = `Usage:
-  node "$PENECHO_BROWSER_HELPER" '{"url":"http://127.0.0.1:3000","steps":[{"op":"click","selector":"button"}]}'
+const HEADLESS_USAGE = `Usage:
+  node "$PENECHO_BROWSER_HELPER" '{"file":"/absolute/page.html"}'
+  node "$PENECHO_BROWSER_HELPER" '{"url":"http://127.0.0.1:3000"}'
+  node "$PENECHO_BROWSER_HELPER" '{"action":"help"}'
   node "$PENECHO_BROWSER_HELPER" --status
-  printf '%s' '{"file":"/absolute/page.html"}' | node "$PENECHO_BROWSER_HELPER"
   Windows PowerShell (it drops the quotes of JSON given as an argument):
   '{"file":"C:/absolute/page.html"}' | node "$env:PENECHO_BROWSER_HELPER"
 
-The JSON body also accepts html, dir, viewport, waitUntil, waitFor, settleMs, screenshot,
-includeText, includeHtml, layoutCheck, offline, keepSession, sessionId and timeoutMs.
-Actions: inspect (default), close, status, help. Discovery: ~/.penecho/browser.json.
+Headless checks (no action): url, file, html, dir (+ steps, screenshot, layoutCheck, keepSession).
+Send {"action":"help"} for full parameters. Discovery: $PENECHO_BROWSER_FILE (or ~/.penecho/browser.json).
 `;
+
+const USAGE = `Usage:
+  node "$PENECHO_BROWSER_HELPER" '{"action":"open","url":"http://127.0.0.1:3000"}'
+  node "$PENECHO_BROWSER_HELPER" '{"action":"snapshot"}'
+  node "$PENECHO_BROWSER_HELPER" '{"action":"help"}'
+  node "$PENECHO_BROWSER_HELPER" '{"file":"/absolute/page.html"}'
+  node "$PENECHO_BROWSER_HELPER" --status
+  Windows PowerShell (it drops the quotes of JSON given as an argument):
+  '{"action":"snapshot"}' | node "$env:PENECHO_BROWSER_HELPER"
+
+Embedded browser actions (auto-routed to this conversation via PENECHO_BROWSER_CONVERSATION):
+  open, navigate, snapshot, click, fill, type, press, select, hover, scroll, upload,
+  screenshot, tabs, new_tab, switch_tab, close_tab, eval, console, network, handle_dialog,
+  wait, wait_for_user, close_window, windows, open_incognito.
+Headless checks (no action): url, file, html, dir (+ steps, screenshot, layoutCheck, keepSession).
+Send {"action":"help"} for full parameters. Discovery: $PENECHO_BROWSER_FILE (or ~/.penecho/browser.json).
+`;
+
+const usageText = (env = process.env) => (env?.PENECHO_BROWSER_EMBEDDED === "1" ? USAGE : HEADLESS_USAGE);
 
 if (require.main === module) {
   (async () => {
     const arg = process.argv[2];
-    if (arg === "--help" || arg === "-h") { process.stdout.write(USAGE); return; }
+    if (arg === "--help" || arg === "-h") { process.stdout.write(usageText()); return; }
     let raw = arg;
     if (arg === "--status") raw = JSON.stringify({ action:"status" });
     if (raw === undefined) {
@@ -269,11 +296,11 @@ if (require.main === module) {
       for await (const chunk of process.stdin) chunks.push(chunk);
       raw = Buffer.concat(chunks).toString("utf8").replace(/^\uFEFF/, "").trim();
     }
-    if (!raw) { process.stderr.write(USAGE); process.exitCode = 2; return; }
+    if (!raw) { process.stderr.write(usageText()); process.exitCode = 2; return; }
     const response = await callBrowser({ body:raw });
     process.stdout.write(response.text.endsWith("\n") ? response.text : `${response.text}\n`);
     if (response.status < 200 || response.status >= 300) process.exitCode = 1;
   })().catch(error => { process.stderr.write(`${error?.message || error}\n`); process.exitCode = 1; });
 }
 
-module.exports = { callBrowser, BROWSER_HELPER_PATH, resolveUnpackedAsarPath, readBrowserDiscovery, readEndpointFile, expectedBrowserProof, postBrowser, localEndpoint, USAGE };
+module.exports = { callBrowser, BROWSER_HELPER_PATH, resolveUnpackedAsarPath, readBrowserDiscovery, readEndpointFile, expectedBrowserProof, postBrowser, localEndpoint, USAGE, HEADLESS_USAGE, usageText };

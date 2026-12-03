@@ -324,14 +324,18 @@ test("ambiguous sibling worktree draws are refused with 409 while explicit proje
   assert.equal((await t.send({ folder:mainRepo }, { file:diagram("A direct"), name:"a.diagram.json" })).project, a.id);
   assert.equal((await t.send({ folder:workB }, { file:diagram("B direct"), name:"b.diagram.json" })).project, b.id);
   assert.equal((await t.send({ project:b.id }, { file:diagram("Explicit B"), name:"exp.diagram.json" })).project, b.id);
-  // Global uninstall via /agents/skill persists across background keepSkill() until explicitly re-enabled.
+  // Global uninstall via /agents/skill persists across background keepSkill() until explicitly re-enabled, and toggles offerSkill in project state.
+  assert.equal(t.service.stateOf(b).project.offerSkill, true, "fresh project offers drawing skill before install");
   await t.service.addSkill(a);
   assert.equal((await t.lineApi("GET", "/agents/skill")).installed, true);
+  assert.equal(t.service.stateOf(b).project.offerSkill, false, "sibling project hides banner once user skill is installed");
   assert.equal((await t.lineApi("POST", "/agents/skill", { install:false })).installed, false);
+  assert.equal(t.service.stateOf(b).project.offerSkill, true, "global uninstall restores banner on sibling project");
   t.service.skillKept.clear();
   await t.service.keepSkill(a);
   assert.equal((await t.lineApi("GET", "/agents/skill")).installed, false, "keepSkill must not silently undo global uninstall");
   assert.equal((await t.lineApi("POST", "/agents/skill", { install:true })).installed, true, "explicit install re-enables it");
+  assert.equal(t.service.stateOf(b).project.offerSkill, false, "global install hides banner again");
 });
 
 test("MCP drawing tools with no page connected return a link and a picture instead of an error", async () => {
@@ -736,7 +740,7 @@ test("R9: an Ask from a Canvas tells the agent each Widget's file, and never to 
   const said = followUpPrompt({ said:["make it colourful"], files:[], canvas, docs:"/docs", slug:"clock-line" }, { kind:"work" });
   assert.match(said, /- widget-1 "Clock": \/docs\/files\/clock\/canvas\+widget-1\.explorer\.html/);
   assert.match(said, /edit its file where it is/);
-  assert.match(said, /Never edit canvas\.penecho\.json by hand/);
+  assert.match(said, /Never read, parse, decode, or edit \*\.penecho\.json files/);
 });
 
 test("PE-539: a new picture lands beside the person's drawing, or where x, y and w say, and GET gives the ink box", async () => {
@@ -759,7 +763,7 @@ test("PE-539: a new picture lands beside the person's drawing, or where x, y and
   const beside = await t.send({ project:project.id, canvas:"ink" }, { file:"<!doctype html><title>A</title><p>a</p>", name:"a.explorer.html" });
   assert.equal(beside.status, 200, beside.error);
   let a = widgetsOf(readJson(canvas)).find(w => w.title === "A");
-  assert.ok(a.x >= 18 * 512 && a.x < 18 * 512 + 600 && a.y === 17 * 512, `beside the drawing, not at 2000,2000: ${a.x},${a.y}`);
+  assert.ok(a.x >= seen.ink.x + seen.ink.w && a.x < seen.ink.x + seen.ink.w + 600 && a.y === seen.ink.y, `beside the drawing, not at 2000,2000: ${a.x},${a.y}`);
 
   const onIt = await t.send({ project:project.id, canvas:"ink", x:"8800", y:"8900", w:"400" }, { file:"<!doctype html><title>B</title><p>b</p>", name:"b.explorer.html" });
   assert.equal(onIt.status, 200, onIt.error);
@@ -930,6 +934,36 @@ test("plot readout accepts a touch, pointer and keyboard in scaled SVG coordinat
   assert.equal(point.visibility, "visible");
   assert.equal(compileExpression("-2^2")(0), -4);
   assert.equal(compileExpression("2^-2")(0), .25);
+});
+
+test("no-page drawPage wraps shape labels, meets ellipse edges and labels connectors", () => {
+  const { drawPage } = require("../src/server/mcp/no-page.js");
+  const html = drawPage({ title:"No page", items:[
+    {id:"browser",type:"rect",x:40,y:80,width:180,height:90,text:"Browser"},
+    {id:"cache",type:"ellipse",x:400,y:80,width:180,height:90,text:"缓存 Cache"},
+    {id:"db",type:"rect",x:400,y:280,width:180,height:90,text:"Primary PostgreSQL database with a read replica"},
+    {id:"to-cache",type:"arrow",from:"browser",to:"cache"},
+    {id:"from-cache",type:"arrow",from:"cache",to:"browser",text:"reads"},
+  ]});
+  assert.match(html, /<ellipse /);
+  assert.match(html, /Browser/);
+  assert.match(html, /缓存 Cache/);
+  assert.match(html, /Primary/);
+  assert.match(html, /replica/);
+  assert.match(html, /reads/);
+  assert.equal((html.match(/<polyline /g) || []).length, 2);
+  const lines = [...html.matchAll(/<polyline points="([^"]+)"/g)].map(match => match[1].split(" "));
+  assert.notEqual(lines[0][0].split(",")[1], lines[1][0].split(",")[1], "the two connectors sit side by side");
+  const edge = drawPage({ title:"Edge", items:[
+    {id:"a",type:"rect",x:0,y:0,width:200,height:100},
+    {id:"b",type:"ellipse",x:400,y:0,width:200,height:100},
+    {id:"e",type:"arrow",from:"a",to:"b"},
+  ]});
+  assert.match(edge, /points="205,50 395,50"/);
+  const narrow = drawPage({ title:"Narrow", items:[{id:"label",type:"rect",x:0,y:0,width:180,height:90,text:"Primary PostgreSQL database with a read replica"}] });
+  assert.match(narrow, /font-size="15"/, "the long label shrinks instead of throwing");
+  const aligned = drawPage({ title:"Centred", items:[{id:"heading",type:"text",text:"X",x:400,y:20,fontSize:20,align:"middle"}] });
+  assert.match(aligned, /<text x="389\.33"[^>]*>X<\/text>/, "a middle-aligned heading is centred on x");
 });
 
 test("the PenEcho page renderer renders plots and runs keyboard and pointer handlers", async t => {

@@ -1,0 +1,653 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="sunflower-coral">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Mello — Make work feel lighter</title>
+  <style>
+    :root {
+      --canvas: #FFFCF7;
+      --paper: #FFFFFF;
+      --ink: #1E1D1B;
+      --muted: #6E695F;
+      --soft: #F3EFE7;
+      --sunflower: #FFD43B;
+      --coral: #FF6B57;
+      --sky: #4DABF7;
+      --mint: #38D9A9;
+      --lavender: #B197FC;
+      --sun-soft: #FFF3C4;
+      --coral-soft: #FFE4DF;
+      --sky-soft: #E7F5FF;
+      --mint-soft: #E6FCF5;
+      --border: 1.5px solid var(--ink);
+      --radius-sm: 14px;
+      --radius: 18px;
+      --radius-lg: 20px;
+      --font: "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+      --rounded: "Arial Rounded MT Bold", "Avenir Next", "Trebuchet MS", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 15px; -webkit-font-smoothing: antialiased; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button, input, select { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .icon { display: block; flex: 0 0 auto; }
+
+    .site-header { padding: 22px 28px 0; }
+    .nav-shell { max-width: 1240px; height: 68px; margin: 0 auto; padding: 0 13px 0 20px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border: var(--border); border-radius: var(--radius-lg); background: var(--paper); box-shadow: 0 3px 0 var(--ink); }
+    .brand { justify-self: start; display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; padding: 5px 0; font-family: var(--rounded); font-size: 25px; font-weight: 800; letter-spacing: -.045em; }
+    .brand-mark { width: 34px; height: 34px; }
+    .primary-nav { display: flex; gap: 3px; padding: 4px; border-radius: 999px; background: var(--soft); }
+    .nav-link { min-width: 78px; border: 0; border-radius: 999px; background: transparent; padding: 9px 16px; font-size: 13px; font-weight: 650; }
+    .nav-link[aria-current="page"] { background: var(--ink); color: var(--canvas); }
+    .nav-actions { justify-self: end; display: flex; align-items: center; gap: 12px; }
+    .mini-faces { display: flex; padding-left: 8px; }
+    .mini-face { display: grid; place-items: center; width: 28px; height: 28px; margin-left: -8px; border: 1.5px solid var(--ink); border-radius: 50%; font-size: 9px; font-weight: 800; }
+    .pill-button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: var(--border); border-radius: 999px; background: var(--paper); padding: 0 19px; font-size: 13px; font-weight: 750; box-shadow: 0 3px 0 var(--ink); transition: transform .12s, box-shadow .12s, background .15s; }
+    .pill-button:hover { background: var(--sun-soft); }
+    .pill-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    .pill-button.sun { background: var(--sunflower); }
+    .pill-button.sun:hover { background: #FFDD64; }
+    .pill-button.dark { background: var(--ink); color: var(--canvas); }
+    .pill-button.dark:hover { background: #383631; }
+
+    .home-hero { position: relative; max-width: 1240px; margin: 0 auto; padding: 45px 24px 34px; text-align: center; }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 17px; font-size: 12px; font-weight: 700; letter-spacing: .025em; }
+    .online-dot { width: 9px; height: 9px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--mint); }
+    .home-hero h1 { max-width: 1000px; margin: 0 auto; font-family: var(--rounded); font-size: clamp(54px, 5.5vw, 78px); line-height: 1.02; letter-spacing: -.058em; font-weight: 800; }
+    .highlight { position: relative; z-index: 1; display: inline-block; }
+    .highlight::after { content: ""; position: absolute; z-index: -1; left: -5px; right: -8px; bottom: 1px; height: 20px; border: 1.5px solid var(--ink); border-radius: 6px 11px 7px 10px; background: var(--sunflower); transform: rotate(-1.2deg); }
+    .hero-description { max-width: 620px; margin: 20px auto 0; color: var(--muted); font-size: 17px; line-height: 1.5; }
+    .hero-actions { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
+    .hero-actions .pill-button { min-height: 47px; padding: 0 23px; }
+    .cursor-tag { position: absolute; display: flex; align-items: center; gap: 7px; border: var(--border); border-radius: 11px; padding: 7px 11px 7px 7px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); font-size: 11px; font-weight: 800; animation: hover-tag 4s ease-in-out infinite; }
+    .cursor-tag svg { width: 23px; height: 23px; }
+    .cursor-one { left: 5.5%; top: 119px; color: #A63D31; background: var(--coral-soft); transform: rotate(-7deg); }
+    .cursor-two { right: 5%; top: 170px; color: #176B9D; background: var(--sky-soft); transform: rotate(6deg); animation-delay: -1.7s; }
+    .sticker { position: absolute; width: 56px; height: 56px; }
+    .sticker-flower { right: 13%; top: 40px; transform: rotate(9deg); }
+    .sticker-spark { left: 13%; top: 33px; width: 46px; height: 46px; transform: rotate(-10deg); }
+    @keyframes hover-tag { 0%,100% { margin-top: 0; } 50% { margin-top: -7px; } }
+
+    .workspace-wrap { max-width: 1190px; margin: 0 auto; padding: 0 28px 8px; }
+    .workspace-window { overflow: hidden; border: var(--border); border-radius: var(--radius-lg); background: var(--paper); box-shadow: 7px 7px 0 var(--ink); }
+    .window-top { height: 47px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 17px; border-bottom: var(--border); background: #FFFDF9; }
+    .window-dots { display: flex; gap: 6px; }
+    .window-dots span { width: 10px; height: 10px; border: 1.5px solid var(--ink); border-radius: 50%; }
+    .window-dots span:nth-child(1) { background: var(--coral); }
+    .window-dots span:nth-child(2) { background: var(--sunflower); }
+    .window-dots span:nth-child(3) { background: var(--mint); }
+    .window-address { display: flex; align-items: center; gap: 7px; border-radius: 999px; background: var(--soft); padding: 6px 14px; color: var(--muted); font-size: 10px; font-weight: 650; }
+    .window-address svg { width: 11px; height: 11px; }
+    .window-live { justify-self: end; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; font-weight: 750; }
+    .window-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+    .workspace-body { display: grid; grid-template-columns: 183px minmax(0,1fr); height: 400px; }
+    .workspace-sidebar { display: flex; flex-direction: column; min-width: 0; padding: 18px 13px 15px; border-right: var(--border); background: #F8F4EC; }
+    .workspace-name { display: flex; align-items: center; gap: 8px; padding: 0 7px 17px; font-size: 12px; font-weight: 800; }
+    .workspace-name span:first-child { display: grid; place-items: center; width: 27px; height: 27px; border: var(--border); border-radius: 8px; background: var(--lavender); font-size: 12px; }
+    .side-label { margin: 3px 8px 8px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    .side-item { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 9px; border-radius: 9px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .side-item svg { width: 15px; height: 15px; }
+    .side-item.active { background: var(--paper); color: var(--ink); box-shadow: 0 1px 0 rgba(30,29,27,.12); }
+    .side-item .count { margin-left: auto; font-size: 9px; }
+    .sidebar-note { margin-top: auto; border: var(--border); border-radius: 11px; background: var(--sun-soft); padding: 10px; font-size: 10px; line-height: 1.35; transform: rotate(-2deg); }
+    .sidebar-note strong { display: block; margin-bottom: 3px; font-size: 10px; }
+    .workspace-main { min-width: 0; padding: 17px 21px; overflow: hidden; }
+    .workspace-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+    .workspace-heading h2 { margin: 0; font-family: var(--rounded); font-size: 20px; letter-spacing: -.035em; }
+    .workspace-heading p { margin: 3px 0 0; color: var(--muted); font-size: 10px; }
+    .collaborators { display: flex; align-items: center; }
+    .collaborators .mini-face { width: 26px; height: 26px; background: var(--paper); }
+    .workspace-tabs { display: flex; gap: 6px; margin: 15px 0 14px; }
+    .workspace-tab { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid transparent; border-radius: 999px; background: transparent; padding: 6px 12px; color: var(--muted); font-size: 10px; font-weight: 750; }
+    .workspace-tab svg { width: 13px; height: 13px; }
+    .workspace-tab:hover { background: var(--soft); }
+    .workspace-tab[aria-selected="true"] { border-color: var(--ink); background: var(--sun-soft); color: var(--ink); }
+    .workspace-views { height: 286px; }
+    .workspace-view { height: 100%; }
+    .notes-layout { display: grid; grid-template-columns: 148px minmax(0,1fr); gap: 13px; height: 100%; }
+    .note-list { display: flex; flex-direction: column; gap: 8px; }
+    .note-card { border: 1.5px solid #DCD5C9; border-radius: 11px; background: #FFFCF7; padding: 10px; }
+    .note-card.active { border-color: var(--ink); background: var(--sky-soft); }
+    .note-card strong { display: block; font-size: 10px; }
+    .note-card span { display: block; margin-top: 4px; color: var(--muted); font-size: 8px; }
+    .note-document { position: relative; overflow: hidden; border: var(--border); border-radius: var(--radius-sm); background: var(--paper); padding: 17px 19px; }
+    .doc-label { color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .note-document h3 { margin: 5px 0 9px; font-family: var(--rounded); font-size: 18px; letter-spacing: -.03em; }
+    .doc-line { height: 5px; margin: 7px 0; border-radius: 99px; background: #EDE8DF; }
+    .doc-line.short { width: 63%; }
+    .doc-line.medium { width: 82%; }
+    .doc-check { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 9px; font-weight: 650; }
+    .doc-check span:first-child { display: grid; place-items: center; width: 14px; height: 14px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--mint); font-size: 9px; }
+    .doc-comment { position: absolute; right: 14px; bottom: 13px; width: 145px; border: var(--border); border-radius: 10px; background: var(--sunflower); padding: 9px 11px; font-size: 9px; line-height: 1.35; transform: rotate(-3deg); box-shadow: 2px 2px 0 var(--ink); }
+    .doc-comment strong { display: block; margin-bottom: 2px; }
+    .preview-board { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; height: 100%; }
+    .preview-column { min-width: 0; border-radius: 12px; background: #F7F3EB; padding: 10px; }
+    .preview-column-title { display: flex; justify-content: space-between; margin: 0 2px 9px; font-size: 9px; font-weight: 800; }
+    .preview-card { margin-bottom: 8px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); padding: 10px; font-size: 9px; line-height: 1.35; font-weight: 700; }
+    .preview-card small { display: flex; align-items: center; gap: 5px; margin-top: 8px; color: var(--muted); font-size: 7px; font-weight: 650; }
+    .tag-dot { display: inline-block; width: 7px; height: 7px; border: 1px solid var(--ink); border-radius: 50%; background: var(--dot); }
+    .preview-calendar { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; height: 100%; }
+    .calendar-day { min-width: 0; border: 1.5px solid #DCD5C9; border-radius: 11px; overflow: hidden; background: #FFFCF7; }
+    .calendar-day.today { border-color: var(--ink); }
+    .calendar-heading { padding: 8px; border-bottom: 1.5px solid #DCD5C9; text-align: center; font-size: 8px; font-weight: 750; }
+    .calendar-heading strong { display: block; margin-top: 2px; font-size: 13px; }
+    .calendar-event { margin: 8px 6px 0; border: 1px solid var(--ink); border-radius: 7px; padding: 7px 6px; font-size: 7px; line-height: 1.35; font-weight: 750; }
+    .calendar-event small { display: block; margin-bottom: 3px; font-size: 6px; opacity: .7; }
+
+    .pillar-section { max-width: 1190px; margin: 0 auto; padding: 66px 28px 62px; }
+    .pillar-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; margin-bottom: 25px; }
+    .pillar-heading h2 { max-width: 480px; margin: 0; font-family: var(--rounded); font-size: 34px; line-height: 1.1; letter-spacing: -.045em; }
+    .pillar-heading p { max-width: 330px; margin: 0 0 2px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .pillar-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px; }
+    .pillar-card { min-width: 0; border: var(--border); border-radius: var(--radius); padding: 22px; }
+    .pillar-card:nth-child(1) { background: var(--sun-soft); }
+    .pillar-card:nth-child(2) { background: var(--sky-soft); }
+    .pillar-card:nth-child(3) { background: var(--mint-soft); }
+    .pillar-card svg { width: 72px; height: 72px; margin-bottom: 17px; }
+    .pillar-card h3 { margin: 0 0 8px; font-family: var(--rounded); font-size: 19px; letter-spacing: -.025em; }
+    .pillar-card p { margin: 0; color: #5E594F; font-size: 13px; line-height: 1.5; }
+
+    .space-page { max-width: 1190px; min-height: 900px; margin: 0 auto; padding: 40px 28px 58px; }
+    .space-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 25px; }
+    .date-chip { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 12px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--mint-soft); padding: 6px 11px; font-size: 10px; font-weight: 800; }
+    .space-heading h1 { margin: 0; font-family: var(--rounded); font-size: 44px; line-height: 1.05; letter-spacing: -.05em; }
+    .space-heading p { margin: 11px 0 0; color: var(--muted); font-size: 14px; }
+    .space-actions { display: flex; align-items: center; gap: 16px; padding-bottom: 3px; }
+    .space-actions .mini-face { width: 34px; height: 34px; font-size: 10px; }
+    .space-overview { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 25px; margin-top: 27px; border: var(--border); border-radius: var(--radius); background: var(--paper); padding: 16px 19px; }
+    .progress-copy { display: flex; justify-content: space-between; gap: 15px; margin-bottom: 10px; font-size: 12px; font-weight: 800; }
+    .progress-copy span:last-child { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .progress-track { height: 11px; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--soft); }
+    .progress-fill { height: 100%; width: 0; border-right: 1.5px solid var(--ink); border-radius: 999px; background: var(--mint); transition: width .35s ease; }
+    .week-mood { display: flex; align-items: center; gap: 10px; border-left: 1.5px solid #DCD5C9; padding-left: 23px; }
+    .week-mood svg { width: 40px; height: 40px; }
+    .week-mood span { font-size: 11px; line-height: 1.35; font-weight: 750; }
+    .board-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 25px; }
+    .tag-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tag-filter { display: inline-flex; align-items: center; gap: 7px; min-height: 35px; border: var(--border); border-radius: 999px; background: var(--paper); padding: 0 12px; font-size: 10px; font-weight: 800; transition: transform .12s, background .15s; }
+    .tag-filter:hover { transform: translateY(-1px); }
+    .tag-filter[aria-pressed="true"] { background: var(--ink); color: var(--canvas); }
+    .tag-filter .tag-dot { width: 9px; height: 9px; }
+    .view-toggle { flex: 0 0 auto; display: flex; gap: 3px; border: var(--border); border-radius: 12px; background: var(--soft); padding: 3px; }
+    .view-button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; background: transparent; padding: 7px 10px; color: var(--muted); font-size: 10px; font-weight: 800; }
+    .view-button svg { width: 13px; height: 13px; }
+    .view-button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+    .quick-add { display: grid; grid-template-columns: minmax(0,1fr) 145px auto; gap: 9px; margin: 17px 0 20px; border: var(--border); border-radius: var(--radius); background: var(--paper); padding: 7px; }
+    .quick-input-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 10px; }
+    .quick-input-wrap svg { flex: 0 0 auto; width: 19px; height: 19px; color: var(--muted); }
+    .quick-input-wrap input { width: 100%; min-width: 0; height: 42px; border: 0; outline: 0; background: transparent; font-size: 13px; }
+    .quick-input-wrap input::placeholder { color: #8A8479; }
+    .quick-input-wrap:focus-within { border-radius: 10px; box-shadow: 0 0 0 3px var(--sky); }
+    .quick-input-wrap input:focus-visible { outline: 0; }
+    .quick-add select { min-width: 0; border: 0; border-left: 1.5px solid #DCD5C9; border-radius: 0; background: var(--paper); padding: 0 8px 0 13px; font-size: 11px; font-weight: 750; cursor: pointer; }
+    .quick-add .pill-button { min-height: 42px; box-shadow: none; }
+    .quick-add .pill-button:active { transform: translateY(1px); }
+    .quick-error { margin: -11px 0 17px 12px; color: #B63C2E; font-size: 11px; font-weight: 700; }
+    .board { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+    .task-card { position: relative; min-width: 0; min-height: 180px; display: flex; flex-direction: column; border: var(--border); border-radius: var(--radius); background: var(--paper); padding: 17px; box-shadow: 0 3px 0 var(--ink); transition: transform .18s, opacity .18s, background .18s; }
+    .task-card:hover { transform: translateY(-2px); }
+    .task-card.is-done { background: #F4F0E8; box-shadow: none; opacity: .68; }
+    .task-card.just-done { animation: task-pop .35s ease; }
+    @keyframes task-pop { 0% { transform: scale(1); } 45% { transform: scale(1.025) rotate(-.5deg); } 100% { transform: scale(1); } }
+    .task-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .task-tag { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 5px 9px; font-size: 9px; font-weight: 800; }
+    .task-tag.ideas { background: var(--sun-soft); }
+    .task-tag.errands { background: var(--coral-soft); }
+    .task-tag.focus { background: var(--sky-soft); }
+    .task-tag.home { background: var(--mint-soft); }
+    .task-check { position: relative; display: block; flex: 0 0 auto; width: 26px; height: 26px; cursor: pointer; }
+    .task-check input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .check-ui { display: grid; place-items: center; width: 26px; height: 26px; border: var(--border); border-radius: 8px; background: var(--paper); transition: background .15s, transform .15s; }
+    .check-ui svg { width: 16px; height: 16px; opacity: 0; transform: scale(.5); transition: opacity .15s, transform .15s; }
+    .task-check:hover .check-ui { transform: rotate(-5deg); background: var(--mint-soft); }
+    .task-check input:checked + .check-ui { background: var(--mint); }
+    .task-check input:checked + .check-ui svg { opacity: 1; transform: scale(1); }
+    .task-check input:focus-visible + .check-ui { outline: 3px solid var(--sky); outline-offset: 3px; }
+    .task-card h3 { margin: 15px 0 7px; font-family: var(--rounded); font-size: 17px; line-height: 1.28; letter-spacing: -.025em; }
+    .task-card.is-done h3 { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+    .task-detail { margin: 0 0 16px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .task-meta { display: flex; align-items: center; gap: 8px; margin-top: auto; color: var(--muted); font-size: 9px; font-weight: 700; }
+    .task-avatar { display: grid; place-items: center; width: 25px; height: 25px; border: 1.5px solid var(--ink); border-radius: 50%; color: var(--ink); font-size: 8px; font-weight: 850; }
+    .task-due { margin-left: 2px; }
+    .task-notes { margin-left: auto; white-space: nowrap; }
+    .board.compact { grid-template-columns: 1fr; gap: 10px; }
+    .compact .task-card { min-height: 0; display: grid; grid-template-columns: 120px minmax(0,1fr) auto 30px; align-items: center; gap: 15px; padding: 12px 15px; box-shadow: none; }
+    .compact .task-card:hover { transform: none; background: #FFF9EA; }
+    .compact .task-top { display: contents; }
+    .compact .task-tag { grid-column: 1; grid-row: 1; justify-self: start; }
+    .compact .task-check { grid-column: 4; grid-row: 1; }
+    .compact .task-card h3 { grid-column: 2; grid-row: 1; margin: 0; font-size: 15px; }
+    .compact .task-detail { display: none; }
+    .compact .task-meta { grid-column: 3; grid-row: 1; margin: 0; }
+    .compact .task-notes { display: none; }
+    .empty-board { grid-column: 1 / -1; border: var(--border); border-radius: var(--radius); background: var(--sun-soft); padding: 38px; text-align: center; font-family: var(--rounded); font-size: 18px; }
+
+    .site-footer { max-width: 1190px; margin: 0 auto; padding: 25px 28px 30px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1.5px solid #DCD5C9; color: var(--muted); font-size: 11px; }
+    .footer-message { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 750; }
+    .footer-message span { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--sunflower); transform: rotate(-4deg); }
+    .footer-status { display: flex; align-items: center; gap: 7px; }
+    .footer-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+    .toast { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translate(-50%, 20px); border: var(--border); border-radius: 999px; background: var(--ink); color: var(--canvas); padding: 11px 18px; box-shadow: 3px 3px 0 var(--sunflower); opacity: 0; pointer-events: none; font-size: 12px; font-weight: 750; transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (min-width: 900px) and (max-height: 780px) {
+      .site-header { padding-top: 13px; }
+      .nav-shell { height: 60px; }
+      .home-hero { padding-top: 24px; padding-bottom: 21px; }
+      .hero-eyebrow { margin-bottom: 12px; }
+      .home-hero h1 { font-size: 59px; }
+      .highlight::after { height: 15px; }
+      .hero-description { margin-top: 14px; font-size: 15px; }
+      .hero-actions { margin-top: 17px; }
+      .hero-actions .pill-button { min-height: 42px; }
+      .cursor-one { top: 91px; }
+      .cursor-two { top: 129px; }
+      .workspace-body { height: 322px; }
+      .workspace-main { padding: 13px 18px; }
+      .workspace-tabs { margin: 10px 0; }
+      .workspace-views { height: 224px; }
+      .workspace-sidebar { padding-top: 13px; }
+      .workspace-name { padding-bottom: 10px; }
+      .side-item { min-height: 29px; }
+      .sidebar-note { padding: 7px 9px; }
+      .note-document { padding: 12px 15px; }
+      .note-document h3 { margin: 3px 0 6px; font-size: 16px; }
+      .doc-line { margin: 5px 0; }
+      .doc-check { margin-top: 7px; }
+      .preview-card { padding: 8px; margin-bottom: 6px; }
+      .doc-comment { bottom: 10px; }
+    }
+    @media (max-width: 1000px) {
+      .mini-faces { display: none; }
+      .cursor-one { left: 3%; }
+      .cursor-two { right: 3%; }
+      .sticker-flower { right: 8%; }
+      .sticker-spark { left: 8%; }
+      .workspace-body { grid-template-columns: 155px minmax(0,1fr); }
+      .workspace-sidebar { padding-left: 10px; padding-right: 10px; }
+      .sidebar-note { display: none; }
+      .notes-layout { grid-template-columns: 120px minmax(0,1fr); }
+      .board { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .compact .task-card { grid-template-columns: 105px minmax(0,1fr) auto 30px; }
+      .compact .task-avatar { display: none; }
+    }
+    @media (max-width: 780px) {
+      .site-header { padding: 14px 16px 0; }
+      .nav-shell { height: 62px; padding: 0 9px 0 13px; }
+      .brand { font-size: 22px; }
+      .brand-mark { width: 30px; height: 30px; }
+      .primary-nav { padding: 3px; }
+      .nav-link { min-width: 0; padding: 8px 12px; font-size: 11px; }
+      .nav-actions .pill-button { min-height: 37px; padding: 0 13px; font-size: 11px; }
+      .home-hero { padding: 38px 20px 30px; }
+      .home-hero h1 { max-width: 600px; font-size: 53px; }
+      .hero-description { max-width: 470px; font-size: 15px; }
+      .cursor-tag { display: none; }
+      .sticker-flower { right: 5%; top: 23px; width: 44px; height: 44px; }
+      .sticker-spark { left: 5%; top: 24px; width: 37px; height: 37px; }
+      .workspace-wrap, .pillar-section, .space-page { padding-left: 20px; padding-right: 20px; }
+      .workspace-body { grid-template-columns: 1fr; height: auto; min-height: 405px; }
+      .workspace-sidebar { display: none; }
+      .workspace-main { padding: 16px; }
+      .window-address { font-size: 9px; }
+      .workspace-views { height: 300px; }
+      .notes-layout { grid-template-columns: 120px minmax(0,1fr); }
+      .pillar-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .pillar-grid { grid-template-columns: 1fr; }
+      .pillar-card { display: grid; grid-template-columns: 65px 1fr; column-gap: 17px; }
+      .pillar-card svg { grid-row: 1 / 3; width: 62px; height: 62px; }
+      .pillar-card h3 { margin-top: 3px; }
+      .space-page { padding-top: 30px; }
+      .space-heading { align-items: flex-start; }
+      .space-heading h1 { font-size: 36px; }
+      .space-actions .mini-faces { display: none; }
+      .space-actions .pill-button { padding: 0 14px; font-size: 11px; }
+      .week-mood { display: none; }
+      .space-overview { grid-template-columns: 1fr; }
+      .board-toolbar { align-items: flex-start; flex-direction: column; gap: 13px; }
+      .quick-add { grid-template-columns: minmax(0,1fr) 115px; }
+      .quick-add .pill-button { grid-column: 1 / -1; }
+      .board { grid-template-columns: 1fr; }
+      .compact .task-card { grid-template-columns: 100px minmax(0,1fr) 30px; gap: 10px; }
+      .compact .task-meta { display: none; }
+      .compact .task-check { grid-column: 3; }
+      .site-footer { padding-left: 20px; padding-right: 20px; }
+      .footer-status { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  
+/* PenEcho UI Color Palettes (MIT) */
+html[data-palette="meadow-mint"]{--canvas:#F7FCF9;--paper:#FFFFFF;--ink:#16221C;--muted:#586B61;--soft:#EBF5EF;--sunflower:#86EFAC;--coral:#16A34A;--sky:#38BDF8;--mint:#10B981;--lavender:#A78BFA;--sun-soft:#DCFCE7;--coral-soft:#D1FAE5;--sky-soft:#E0F2FE;--mint-soft:#CCFBF1}
+html[data-palette="berry-sky"]{--canvas:#FCF8FF;--paper:#FFFFFF;--ink:#1F162B;--muted:#685C7A;--soft:#F3ECFA;--sunflower:#F9A8D4;--coral:#7C3AED;--sky:#60A5FA;--mint:#34D399;--lavender:#C084FC;--sun-soft:#FCE7F3;--coral-soft:#EDE9FE;--sky-soft:#DBEAFE;--mint-soft:#D1FAE5}
+html[data-palette="peach-cobalt"]{--canvas:#FFFBF5;--paper:#FFFFFF;--ink:#1C1D26;--muted:#616373;--soft:#F5EFE6;--sunflower:#FDBA74;--coral:#2563EB;--sky:#38BDF8;--mint:#14B8A6;--lavender:#818CF8;--sun-soft:#FFEDD5;--coral-soft:#DBEAFE;--sky-soft:#E0F2FE;--mint-soft:#CCFBF1}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-shell">
+      <button class="brand" type="button" data-page="home" aria-label="Mello home">
+        <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="11" fill="#FFD43B" stroke="#1E1D1B" stroke-width="1.5"/><path d="M9 21V12l6 6 4-7 8 10" fill="none" stroke="#1E1D1B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 25c4 3 9 3 13-1" fill="none" stroke="#1E1D1B" stroke-width="1.7" stroke-linecap="round"/></svg>
+        mello
+      </button>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <button class="nav-link" type="button" data-page="home" aria-current="page">Home</button>
+        <button class="nav-link" type="button" data-page="space">Space</button>
+      </nav>
+      <div class="nav-actions">
+        <div class="mini-faces" aria-label="Maya and Theo are online"><span class="mini-face" style="background:#FFE4DF">M</span><span class="mini-face" style="background:#E7F5FF">T</span></div>
+        <button class="pill-button sun" type="button" data-page="space">Open Mello <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="page" id="page-home" aria-label="Mello home">
+      <div class="home-hero">
+        <svg class="sticker sticker-spark" viewBox="0 0 56 56" aria-hidden="true"><path d="M28 3l6.2 16.2L51 13l-8.5 15.3L54 38l-17.5-1.6L35 54 26 39.5 13 51l3.5-17L2 29l16.5-5.7z" fill="#FFD43B" stroke="#1E1D1B" stroke-width="1.5" stroke-linejoin="round"/><circle cx="23" cy="28" r="1.7" fill="#1E1D1B"/><circle cx="33" cy="28" r="1.7" fill="#1E1D1B"/><path d="M23 34c3 2 6 2 9 0" fill="none" stroke="#1E1D1B" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <svg class="sticker sticker-flower" viewBox="0 0 64 64" aria-hidden="true"><g fill="#FF6B57" stroke="#1E1D1B" stroke-width="1.5"><ellipse cx="32" cy="15" rx="10" ry="13"/><ellipse cx="32" cy="49" rx="10" ry="13"/><ellipse cx="15" cy="32" rx="13" ry="10"/><ellipse cx="49" cy="32" rx="13" ry="10"/></g><circle cx="32" cy="32" r="14" fill="#FFD43B" stroke="#1E1D1B" stroke-width="1.5"/><circle cx="27" cy="30" r="1.6" fill="#1E1D1B"/><circle cx="37" cy="30" r="1.6" fill="#1E1D1B"/><path d="M27 36c3 3 7 3 10 0" fill="none" stroke="#1E1D1B" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <div class="cursor-tag cursor-one"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11-7 .8 4 6-3 1.7-3.8-6.2L4 20z" fill="#FF6B57" stroke="#1E1D1B" stroke-width="1.3" stroke-linejoin="round"/></svg>Maya is editing</div>
+        <div class="cursor-tag cursor-two"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11-7 .8 4 6-3 1.7-3.8-6.2L4 20z" fill="#4DABF7" stroke="#1E1D1B" stroke-width="1.3" stroke-linejoin="round"/></svg>Theo found an idea</div>
+        <p class="hero-eyebrow"><span class="online-dot"></span>A softer place to get things done</p>
+        <h1>Make work feel <span class="highlight">lighter.</span></h1>
+        <p class="hero-description">Notes, plans, and your favorite people—all in one cheerful place.</p>
+        <div class="hero-actions">
+          <button class="pill-button dark" type="button" data-page="space">Open your space <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="pill-button" id="tour-button" type="button"><svg class="icon" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" fill="#FFD43B" stroke="#1E1D1B" stroke-width="1.3" stroke-linejoin="round"/></svg>See it in action</button>
+        </div>
+      </div>
+
+      <section class="workspace-wrap" id="workspace-preview" aria-label="Interactive Mello workspace preview">
+        <div class="workspace-window">
+          <div class="window-top">
+            <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="window-address"><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="7" height="5.5" rx="1.5" stroke="currentColor"/><path d="M4 5V3.5a2 2 0 014 0V5" stroke="currentColor"/></svg>mello.space/friday-studio</div>
+            <span class="window-live">Live together</span>
+          </div>
+          <div class="workspace-body">
+            <aside class="workspace-sidebar" aria-label="Workspace sections">
+              <div class="workspace-name"><span>F</span>Friday Studio</div>
+              <p class="side-label">Your space</p>
+              <div class="side-item active"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5h8l2 2v9H3z" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 7h5M5.5 10h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Notes <span class="count">12</span></div>
+              <div class="side-item"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="3.5" height="10" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="6.25" y="3" width="3.5" height="7" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="10.5" y="3" width="3.5" height="9" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>Boards <span class="count">4</span></div>
+              <div class="side-item"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M5 2v3M11 2v3M2 7h12" stroke="currentColor" stroke-width="1.3"/></svg>Calendar</div>
+              <div class="side-item"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><path d="M1.8 13c.5-2.5 2-3.8 4.2-3.8s3.7 1.3 4.2 3.8M11 4.2a2.3 2.3 0 010 4.6M12 10c1.3.5 2 1.5 2.3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>People</div>
+              <div class="sidebar-note"><strong>Small win, big mood.</strong>You wrapped 8 tasks this week.</div>
+            </aside>
+            <div class="workspace-main">
+              <div class="workspace-heading">
+                <div><h2>Launch week</h2><p>A little clarity goes a long way.</p></div>
+                <div class="collaborators" aria-label="Three collaborators"><span class="mini-face" style="background:#FFD43B">A</span><span class="mini-face" style="background:#FFE4DF">M</span><span class="mini-face" style="background:#E7F5FF">T</span></div>
+              </div>
+              <div class="workspace-tabs" role="tablist" aria-label="Workspace view">
+                <button class="workspace-tab" id="tab-notes" type="button" role="tab" aria-selected="true" aria-controls="view-notes" data-view="notes"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5h8l2 2v9H3zM5.5 7h5M5.5 10h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Notes</button>
+                <button class="workspace-tab" id="tab-board" type="button" role="tab" aria-selected="false" aria-controls="view-board" data-view="board" tabindex="-1"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="3.5" height="10" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="6.25" y="3" width="3.5" height="7" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="10.5" y="3" width="3.5" height="9" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>Board</button>
+                <button class="workspace-tab" id="tab-calendar" type="button" role="tab" aria-selected="false" aria-controls="view-calendar" data-view="calendar" tabindex="-1"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M5 2v3M11 2v3M2 7h12" stroke="currentColor" stroke-width="1.3"/></svg>Calendar</button>
+              </div>
+              <div class="workspace-views">
+                <div class="workspace-view" id="view-notes" role="tabpanel" aria-labelledby="tab-notes">
+                  <div class="notes-layout">
+                    <div class="note-list">
+                      <div class="note-card active"><strong>A gentler launch</strong><span>Edited just now</span></div>
+                      <div class="note-card"><strong>Studio playlist</strong><span>18 songs · Maya</span></div>
+                      <div class="note-card"><strong>Friday loose ends</strong><span>6 little things</span></div>
+                      <div class="note-card"><strong>Ideas worth keeping</strong><span>Updated Tuesday</span></div>
+                    </div>
+                    <article class="note-document">
+                      <span class="doc-label">Launch note · 4 min read</span>
+                      <h3>A gentler launch</h3>
+                      <div class="doc-line medium"></div><div class="doc-line"></div><div class="doc-line short"></div>
+                      <div class="doc-check"><span>✓</span>Invite the whole studio</div>
+                      <div class="doc-check"><span>✓</span>Make room for questions</div>
+                      <div class="doc-comment"><strong>Maya</strong>This feels like us!</div>
+                    </article>
+                  </div>
+                </div>
+                <div class="workspace-view" id="view-board" role="tabpanel" aria-labelledby="tab-board" hidden>
+                  <div class="preview-board">
+                    <div class="preview-column"><div class="preview-column-title"><span>Ideas</span><span>3</span></div><div class="preview-card">A launch that feels like us<small><span class="tag-dot" style="--dot:#FFD43B"></span>Story · Alex</small></div><div class="preview-card">Bring back the tiny stickers<small><span class="tag-dot" style="--dot:#FF6B57"></span>Just because</small></div></div>
+                    <div class="preview-column"><div class="preview-column-title"><span>Making</span><span>2</span></div><div class="preview-card">Polish the welcome note<small><span class="tag-dot" style="--dot:#4DABF7"></span>Today · Maya</small></div><div class="preview-card">One last tiny usability pass<small><span class="tag-dot" style="--dot:#38D9A9"></span>14:00 · Theo</small></div></div>
+                    <div class="preview-column"><div class="preview-column-title"><span>High fives</span><span>4</span></div><div class="preview-card">Pick the studio playlist<small><span class="tag-dot" style="--dot:#B197FC"></span>18 songs strong</small></div><div class="preview-card">Book the sunny room<small><span class="tag-dot" style="--dot:#38D9A9"></span>Friday, sorted</small></div></div>
+                  </div>
+                </div>
+                <div class="workspace-view" id="view-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+                  <div class="preview-calendar">
+                    <div class="calendar-day"><div class="calendar-heading">MON<strong>30</strong></div><div class="calendar-event" style="background:#E7F5FF"><small>10:00</small>Weekly reset</div><div class="calendar-event" style="background:#FFF3C4"><small>15:30</small>Idea picnic</div></div>
+                    <div class="calendar-day"><div class="calendar-heading">TUE<strong>01</strong></div><div class="calendar-event" style="background:#FFE4DF"><small>11:00</small>Type critique</div></div>
+                    <div class="calendar-day today"><div class="calendar-heading" style="background:#FFD43B">WED<strong>02</strong></div><div class="calendar-event" style="background:#E6FCF5"><small>09:30</small>Studio standup</div><div class="calendar-event" style="background:#E7F5FF"><small>14:00</small>Usability pass</div></div>
+                    <div class="calendar-day"><div class="calendar-heading">THU<strong>03</strong></div><div class="calendar-event" style="background:#FFF3C4"><small>12:30</small>Lunch & sketch</div></div>
+                    <div class="calendar-day"><div class="calendar-heading">FRI<strong>04</strong></div><div class="calendar-event" style="background:#FFE4DF"><small>16:00</small>Launch, gently</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pillar-section" aria-labelledby="pillar-title">
+        <div class="pillar-heading"><h2 id="pillar-title">Less juggling.<br>More good momentum.</h2><p>The useful bits of a workspace, without the serious face.</p></div>
+        <div class="pillar-grid">
+          <article class="pillar-card"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M16 14h40l8 9v43H16z" fill="#FFFFFF" stroke="#1E1D1B" stroke-width="1.7" stroke-linejoin="round"/><path d="M55 14v10h9M25 35h28M25 44h22M25 53h14" fill="none" stroke="#1E1D1B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 25L4 32l10 3" fill="#FF6B57" stroke="#1E1D1B" stroke-width="1.7" stroke-linejoin="round"/><circle cx="61" cy="57" r="12" fill="#FFD43B" stroke="#1E1D1B" stroke-width="1.7"/><path d="M56 57l3 3 7-7" fill="none" stroke="#1E1D1B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Catch the spark</h3><p>Half-formed thoughts welcome. Shape them when you’re ready.</p></article>
+          <article class="pillar-card"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="9" y="16" width="62" height="52" rx="12" fill="#FFFFFF" stroke="#1E1D1B" stroke-width="1.7"/><path d="M9 31h62M25 10v12M55 10v12" fill="none" stroke="#1E1D1B" stroke-width="1.7" stroke-linecap="round"/><rect x="17" y="39" width="20" height="18" rx="5" fill="#4DABF7" stroke="#1E1D1B" stroke-width="1.5"/><rect x="44" y="39" width="18" height="10" rx="4" fill="#FFD43B" stroke="#1E1D1B" stroke-width="1.5"/><path d="M23 47l4 4 7-8" fill="none" stroke="#1E1D1B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>See the week clearly</h3><p>Plans, deadlines, and breathing room in one friendly view.</p></article>
+          <article class="pillar-card"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="31" cy="32" r="18" fill="#38D9A9" stroke="#1E1D1B" stroke-width="1.7"/><circle cx="53" cy="43" r="18" fill="#FFD43B" stroke="#1E1D1B" stroke-width="1.7"/><circle cx="25" cy="29" r="1.8" fill="#1E1D1B"/><circle cx="35" cy="29" r="1.8" fill="#1E1D1B"/><path d="M24 36c4 4 9 4 13 0M47 42c4 4 9 4 13 0" fill="none" stroke="#1E1D1B" stroke-width="1.7" stroke-linecap="round"/><path d="M11 59l4 6 6-4 5 7 5-7" fill="#FF6B57" stroke="#1E1D1B" stroke-width="1.7" stroke-linejoin="round"/></svg><h3>Cheer the small wins</h3><p>Leave a note, share a high five, keep good energy moving.</p></article>
+        </div>
+      </section>
+    </section>
+
+    <section class="page space-page" id="page-space" aria-label="Friday Studio task space" hidden>
+      <div class="space-heading">
+        <div><span class="date-chip"><span class="online-dot"></span><span id="today-label">Thursday, December 3</span></span><h1>Your week, in good shape.</h1><p id="space-subtitle">Six tasks, two already wrapped. Keep the momentum.</p></div>
+        <div class="space-actions"><div class="mini-faces" aria-label="Alex, Maya, and Theo"><span class="mini-face" style="background:#FFD43B">A</span><span class="mini-face" style="background:#FFE4DF">M</span><span class="mini-face" style="background:#E7F5FF">T</span></div><button class="pill-button sun" id="focus-quick" type="button">+ Quick item</button></div>
+      </div>
+      <div class="space-overview">
+        <div><div class="progress-copy"><span id="progress-label">Weekly rhythm · 2 of 6 complete</span><span id="progress-percent">33%</span></div><div class="progress-track" role="progressbar" aria-label="Tasks completed" aria-valuemin="0" aria-valuemax="6" aria-valuenow="2" id="progress-bar"><div class="progress-fill" id="progress-fill" style="width:33.33%"></div></div></div>
+        <div class="week-mood"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#FFD43B" stroke="#1E1D1B" stroke-width="1.5"/><path d="M15 17v3M29 17v3M14 26c5 6 12 6 17 0" fill="none" stroke="#1E1D1B" stroke-width="2" stroke-linecap="round"/></svg><span>Nice pace.<br>No heroics needed.</span></div>
+      </div>
+      <div class="board-toolbar">
+        <div class="tag-filters" aria-label="Filter tasks by color tag">
+          <button class="tag-filter" type="button" data-tag-filter="all" aria-pressed="true">All <span id="all-count">6</span></button>
+          <button class="tag-filter" type="button" data-tag-filter="ideas" aria-pressed="false"><span class="tag-dot" style="--dot:#FFD43B"></span>Ideas</button>
+          <button class="tag-filter" type="button" data-tag-filter="errands" aria-pressed="false"><span class="tag-dot" style="--dot:#FF6B57"></span>Errands</button>
+          <button class="tag-filter" type="button" data-tag-filter="focus" aria-pressed="false"><span class="tag-dot" style="--dot:#4DABF7"></span>Focus</button>
+          <button class="tag-filter" type="button" data-tag-filter="home" aria-pressed="false"><span class="tag-dot" style="--dot:#38D9A9"></span>Home</button>
+        </div>
+        <div class="view-toggle" aria-label="Board layout">
+          <button class="view-button" type="button" data-layout="cozy" aria-pressed="true"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>Cozy cards</button>
+          <button class="view-button" type="button" data-layout="compact" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Compact list</button>
+        </div>
+      </div>
+      <div class="quick-add" aria-label="Add a quick item">
+        <div class="quick-input-wrap"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M11 3l6 6-8.5 8.5L3 18l.5-5.5zM12.5 7.5l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><input id="quick-input" type="text" maxlength="90" placeholder="Something worth doing…" aria-label="New task title" aria-describedby="quick-error"></div>
+        <select id="quick-tag" aria-label="New task color tag"><option value="ideas">● Ideas</option><option value="errands">● Errands</option><option value="focus">● Focus</option><option value="home">● Home</option></select>
+        <button class="pill-button sun" id="add-task" type="button">Add item <span aria-hidden="true">↵</span></button>
+      </div>
+      <p class="quick-error" id="quick-error" role="alert" hidden>Give your idea a few words first.</p>
+      <div class="board" id="task-board" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><span class="footer-message"><span>☺</span>Made for bright, busy minds.</span><span>Small steps count, too.</span><span class="footer-status">All systems sunny</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const tagInfo = {
+        ideas: { name: 'Ideas', color: '#FFD43B' },
+        errands: { name: 'Errands', color: '#FF6B57' },
+        focus: { name: 'Focus', color: '#4DABF7' },
+        home: { name: 'Home', color: '#38D9A9' }
+      };
+      let tasks = [
+        { id: 1, title: 'Shape the spring launch story', detail: 'Three directions, one clear point of view.', tag: 'ideas', due: 'Today', notes: 4, person: 'A', avatar: '#FFD43B', done: false },
+        { id: 2, title: 'Send Maya the type samples', detail: 'The rounded set, plus that wild serif.', tag: 'errands', due: '11:30', notes: 2, person: 'A', avatar: '#FFD43B', done: false },
+        { id: 3, title: 'Book the studio for Friday', detail: 'North room, if the light cooperates.', tag: 'focus', due: '14:00', notes: 3, person: 'T', avatar: '#E7F5FF', done: false },
+        { id: 4, title: 'Pick up oat milk', detail: 'The barista one. Obviously.', tag: 'home', due: 'On the way home', notes: 0, person: 'A', avatar: '#FFD43B', done: false },
+        { id: 5, title: 'Outline the onboarding checklist', detail: 'Five steps, no scavenger hunt.', tag: 'focus', due: 'Wrapped yesterday', notes: 5, person: 'M', avatar: '#FFE4DF', done: true },
+        { id: 6, title: 'Water the balcony garden', detail: 'Basil first. It’s dramatic when thirsty.', tag: 'home', due: 'Wrapped Tuesday', notes: 1, person: 'A', avatar: '#FFD43B', done: true }
+      ];
+      let activeTag = 'all';
+      let layout = 'cozy';
+      let lastChanged = null;
+      let toastTimer;
+      const notify = () => window.parent.postMessage({ type: 'penecho-widget-updated' }, '*');
+      const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
+
+      function showPage(page) {
+        $('#page-home').hidden = page !== 'home';
+        $('#page-space').hidden = page !== 'space';
+        $$('.nav-link').forEach(button => {
+          if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
+          else button.removeAttribute('aria-current');
+        });
+        document.title = page === 'home' ? 'Mello — Make work feel lighter' : 'Friday Studio — Mello';
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        notify();
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        $('#toast').textContent = message;
+        $('#toast').classList.add('show');
+        toastTimer = window.setTimeout(() => $('#toast').classList.remove('show'), 2400);
+      }
+
+      function selectWorkspaceView(view, focus = false) {
+        $$('.workspace-tab').forEach(tab => {
+          const selected = tab.dataset.view === view;
+          tab.setAttribute('aria-selected', String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+          if (selected && focus) tab.focus();
+        });
+        $$('.workspace-view').forEach(panel => { panel.hidden = panel.id !== `view-${view}`; });
+        notify();
+      }
+
+      function renderBoard() {
+        const visible = tasks.filter(task => activeTag === 'all' || task.tag === activeTag);
+        $('#task-board').className = `board${layout === 'compact' ? ' compact' : ''}`;
+        if (!visible.length) {
+          $('#task-board').innerHTML = '<div class="empty-board">A rare empty corner. Enjoy the breathing room.</div>';
+        } else {
+          $('#task-board').innerHTML = visible.map(task => {
+            const info = tagInfo[task.tag];
+            return `<article class="task-card${task.done ? ' is-done' : ''}${task.id === lastChanged && task.done ? ' just-done' : ''}" data-task-id="${task.id}"><div class="task-top"><span class="task-tag ${task.tag}"><span class="tag-dot" style="--dot:${info.color}"></span>${info.name}</span><label class="task-check"><input type="checkbox" data-check="${task.id}" ${task.done ? 'checked' : ''} aria-label="${task.done ? 'Reopen' : 'Complete'} ${escapeHtml(task.title)}"><span class="check-ui"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="#1E1D1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></label></div><h3>${escapeHtml(task.title)}</h3><p class="task-detail">${escapeHtml(task.detail)}</p><div class="task-meta"><span class="task-avatar" style="background:${task.avatar}">${task.person}</span><span class="task-due">${task.due}</span>${task.notes ? `<span class="task-notes">◌ ${task.notes} ${task.notes === 1 ? 'note' : 'notes'}</span>` : ''}</div></article>`;
+          }).join('');
+        }
+        const complete = tasks.filter(task => task.done).length;
+        const total = tasks.length;
+        const open = total - complete;
+        const percent = total ? Math.round(complete / total * 100) : 0;
+        $('#progress-label').textContent = `Weekly rhythm · ${complete} of ${total} complete`;
+        $('#progress-percent').textContent = `${percent}%`;
+        $('#progress-fill').style.width = `${percent}%`;
+        $('#progress-bar').setAttribute('aria-valuemax', total);
+        $('#progress-bar').setAttribute('aria-valuenow', complete);
+        $('#all-count').textContent = total;
+        $('#space-subtitle').textContent = `${total} task${total === 1 ? '' : 's'}, ${complete} already wrapped. ${open ? `${open} little win${open === 1 ? '' : 's'} to go.` : 'Everything is wrapped. Lovely work.'}`;
+        notify();
+      }
+
+      function addTask() {
+        const input = $('#quick-input');
+        const title = input.value.trim();
+        if (!title) {
+          $('#quick-error').hidden = false;
+          input.setAttribute('aria-invalid', 'true');
+          input.focus();
+          return;
+        }
+        $('#quick-error').hidden = true;
+        input.removeAttribute('aria-invalid');
+        const tag = $('#quick-tag').value;
+        tasks.unshift({ id: Date.now(), title, detail: 'Freshly added. Shape it whenever you’re ready.', tag, due: 'Added just now', notes: 0, person: 'A', avatar: '#FFD43B', done: false });
+        activeTag = 'all';
+        $$('[data-tag-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tagFilter === 'all')));
+        input.value = '';
+        lastChanged = null;
+        renderBoard();
+        showToast('Added. One small thing, safely noted.');
+        input.focus();
+      }
+
+      $$('[data-page]').forEach(button => button.addEventListener('click', () => showPage(button.dataset.page)));
+      $$('.workspace-tab').forEach(tab => {
+        tab.addEventListener('click', () => selectWorkspaceView(tab.dataset.view));
+        tab.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          const tabs = $$('.workspace-tab');
+          const current = tabs.indexOf(tab);
+          let next = current;
+          if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+          if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+          if (event.key === 'Home') next = 0;
+          if (event.key === 'End') next = tabs.length - 1;
+          selectWorkspaceView(tabs[next].dataset.view, true);
+        });
+      });
+      $('#tour-button').addEventListener('click', () => {
+        selectWorkspaceView('board');
+        $('#workspace-preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      $$('[data-tag-filter]').forEach(button => button.addEventListener('click', () => {
+        activeTag = button.dataset.tagFilter;
+        $$('[data-tag-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        lastChanged = null;
+        renderBoard();
+      }));
+      $$('[data-layout]').forEach(button => button.addEventListener('click', () => {
+        layout = button.dataset.layout;
+        $$('[data-layout]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        lastChanged = null;
+        renderBoard();
+      }));
+      $('#task-board').addEventListener('change', event => {
+        const checkbox = event.target.closest('[data-check]');
+        if (!checkbox) return;
+        const id = Number(checkbox.dataset.check);
+        const task = tasks.find(item => item.id === id);
+        if (!task) return;
+        task.done = checkbox.checked;
+        lastChanged = id;
+        renderBoard();
+        showToast(task.done ? 'Nice. One less thing.' : 'Back on the board. No judgment.');
+        const restored = $(`[data-check="${id}"]`);
+        if (restored) restored.focus();
+      });
+      $('#add-task').addEventListener('click', addTask);
+      $('#quick-input').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); addTask(); } });
+      $('#quick-input').addEventListener('input', () => {
+        if ($('#quick-input').value.trim()) {
+          $('#quick-error').hidden = true;
+          $('#quick-input').removeAttribute('aria-invalid');
+        }
+      });
+      $('#focus-quick').addEventListener('click', () => $('#quick-input').focus());
+      $('#today-label').textContent = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
+      renderBoard();
+      notify();
+    })();
+  
+;(() => {
+  const apply = p => { if (p) document.documentElement.setAttribute("data-palette", p); };
+  const q = new URLSearchParams(location.search).get("palette");
+  if (q) apply(q);
+  window.addEventListener("message", e => {
+    if (e?.data?.type === "penecho-ui-palette" && typeof e.data.palette === "string") apply(e.data.palette);
+  });
+})();
+</script>
+</body>
+</html>

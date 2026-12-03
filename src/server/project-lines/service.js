@@ -19,11 +19,13 @@ const { concreteModel } = require("../../../public/lines/work-pricing.js");
 const Git = require("./git.js");
 const CA = require("./computer-asks.js");
 const { branchTree, tipsOf } = require("./branches.js");
-const { Store, failure, writeAtomic, safeName, clip, shortFolder, toolsFolder, leftOut, MY_CANVASES_ID } = require("./store.js");
-const { ActivityLog, eventOf, toolRow, partsText, tail, OUTPUT_MAX, TEXT_MAX, cleanThinking, parseLine, parseAppServer, parseDialect, userLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isResult, backgroundOf, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, richQuestionsOf, nowFrom, oneLine, retryRow } = require("./activity.js");
-const { antigravityLiveTranscript } = require("./antigravity-sessions.js");
+const { Store, failure, writeAtomic, safeName, clip, shortFolder, toolsFolder, leftOut, MY_CANVASES_ID, QUICK_LINES_ID } = require("./store.js");
+const { ActivityLog, eventOf, toolRow, partsText, tail, OUTPUT_MAX, TEXT_MAX, cleanThinking, parseLine, parseAppServer, parseAcpUpdate, flushAcpThought, flushAcpState, extractAgyAcpError, parseDialect, userLine, ompLogError, piRpcInit, piRpcSteer, piRpcUiResponse, claudeControlResponse, isResult, backgroundOf, isAntigravityOAuthError, isCodexSandboxBroken, codexSandboxBrokeIn, richQuestionsOf, nowFrom, oneLine, retryRow, parseAntigravityRetry } = require("./activity.js");
+const ClaudeResults = require("./claude-results.js");
+const { antigravityTranscript, antigravityLiveTranscript, lastAntigravityStep } = require("./antigravity-sessions.js");
 const { readPlain } = require("./agent-sessions.js");
 const { CodexServer, runTurn, followTurn, steerTurn, turnResult, declined, approvalReply, APPROVAL_METHODS } = require("./codex-server.js");
+const { AcpServer, runAcpTurn, followAcpTurn, steerAcpTurn } = require("./acp-server.js");
 const { rolloutTurnSettings, rolloutLines, rolloutTurnSpans } = require("./codex-history.js");
 const { Conversations, openQuestion, PI_FAMILY } = require("./conversations.js");
 const { AgentMemory } = require("./agent-memory.js");
@@ -34,9 +36,10 @@ const { prepareAgentEnv } = require("../../providers/agent-env.js");
 const { checkpointOf } = require("./pi-checkpoint.js");
 const Slides = require("../slides.js");
 const AgentHelp = require("./agent-help.js");
+const DesktopLink = require("../desktop-link.js");
 const NOTE_CARD = require("../../../public/note-card.js");
 const { describeChecks } = require("./prototype-check.js");
-const { makePicture, canvasSlides, checkPicture, relaxPicture, slideUnchanged, pictureBase, canvasBase, sourceWidgetId, namedWidget, widgetFiles, inkBox, SOURCE:PICTURE_SOURCE, SLIDE_FILE, NOTE_FILE, widgetId, onlyWidget, bundleInfo, sourceApplied, sourceHash, keepSources, keepName, nameBundle, rekeySources, previewPng, linesFor, linesOf, sourcesOf, newBundle, validBundle } = require("./canvas-file.js");
+const { makePicture, canvasSlides, checkPicture, relaxPicture, slideUnchanged, pictureBase, canvasBase, sourceWidgetId, namedWidget, widgetFiles, inkBox, savedViewOf, canvasLayout, renderBundlePng, SOURCE:PICTURE_SOURCE, SLIDE_FILE, NOTE_FILE, widgetId, onlyWidget, bundleInfo, bundleSigs, sourceApplied, sourceHash, keepSources, keepName, nameBundle, rekeySources, previewPng, linesFor, linesOf, sourcesOf, newBundle, validBundle } = require("./canvas-file.js");
 const { pickTopic } = require("./router.js");
 const { upgradeTopic } = require("./upgrade.js");
 const { createFolderWatch } = require("./folder-watch.js");
@@ -57,8 +60,9 @@ const { LINE_ACTION_KEYS } = require("../usage-stats.js");
 // A run log bigger than this is not read back for token usage: reading it would cost more than the numbers are worth.
 const BACKFILL_MAX_BYTES = 64 * 1024 * 1024;
 // Version 2 also reads back what each Work read; version 3 reads OpenCode, dsh, Antigravity and Kimi too; version 4 mends Claude totals cut to one turn;
-// version 5 finds the files that commands read after a "cd". A log read by an earlier version is read once more.
-const BACKFILL_VERSION = 5;
+// version 5 finds the files that commands read after a "cd"; version 6 upgrades Antigravity ACP records from turn-aggregate usage to per-step transcript usage.
+// A log read by an earlier version is read once more.
+const BACKFILL_VERSION = 6;
 
 // What happens to a Topic. A request is one run of a real agent, the same as typing it into that agent yourself.
 // One Markdown file for each Topic is the source of truth: this code reads it, keeps it current and starts agents, and anything an agent or a person writes there wins.
@@ -135,6 +139,7 @@ function toggleTaskInRange(md, startLine, endLine, { index, checked, expected = 
   return { changed, text: lines.join("\n") };
 }
 const PENDING_TASK_STOPPED = "Stopped while waiting on a background task that never completed.";
+const AGY_UNVERIFIED_STOPPED = "Stopped before Antigravity recorded a final answer.";
 const TRUNK_MS = 30000;
 // What Git keeps about a repository's branches and checkout, read without running Git: HEAD (and the loose ref it points to),
 // packed-refs, reftable, refs/heads and the remote's default. A change to any is a reason to ask Git again (watchTrunk). "" when the folder is not in a Git repo.
@@ -187,7 +192,8 @@ function gitRefsSig(code) {
 // A task that is worth having because its agent has not seen the Work before.
 const INDEPENDENT = /\bindependent(?:ly)?\b|\bfrom scratch\b|\bfresh (?:eyes|look|start|conversation|session)\b|\bsecond opinion\b|\bunbiased\b|独立|从头/i;
 // What a run under a keeper keeps for a PenEcho started later (keepNote, reattach): plain values only.
-const KEPT_FIELDS = ["agent", "proxyRun", "dialect", "step", "stepId", "kind", "session", "sessionId", "bound", "resumed", "exactResume", "resumeError", "started", "carried", "log", "workdir", "head", "written", "tail", "said", "answer", "aside", "failed", "lastFailed", "recoveredTurn", "hadTurnError", "oauthRetry", "agySaid", "agyText", "agyErrorStep", "agyErrorText", "agyToolStep", "agyAnswerStep", "now", "plainWords", "setup", "taskId", "config", "promptVersion", "lane", "promptHead", "modelSeen", "openCodeMessageId", "openCodeModelId", "threadId", "rolloutPath", "turnId", "modelActivityAt", "turnOver", "turnOverAt", "background", "inputClosed", "runtimeDone", "rpcStreaming", "permissionMode", "unattended", "orchBrief", "sandboxBroken", "sandboxRecovered"];
+const KEPT_FIELDS = ["agent", "proxyRun", "dialect", "step", "stepId", "kind", "session", "sessionId", "bound", "resumed", "exactResume", "resumeError", "started", "carried", "log", "workdir", "head", "written", "tail", "said", "answer", "aside", "notices", "turnClosed", "asideTurn", "steered", "claudeTurnText", "asideReply", "failed", "lastFailed", "recoveredTurn", "hadTurnError", "oauthRetry", "agySaid", "agyText", "agyErrorStep", "agyErrorText", "agyToolStep", "agyAnswerStep", "agyUsageOffset", "agyUsageFloorStep", "acpText", "acpThought", "acpTools", "acpAgyError", "now", "plainWords", "setup", "taskId", "config", "promptVersion", "lane", "promptHead", "modelSeen", "openCodeMessageId", "openCodeModelId", "threadId", "rolloutPath", "turnId", "modelActivityAt", "turnOver", "turnOverAt", "background", "inputClosed", "runtimeDone", "rpcStreaming", "permissionMode", "unattended", "orchBrief", "sandboxBroken", "sandboxRecovered"];
+const claudeStream = run => !run.dialect && !run.proxyRun && (!run.keepMode?.protocol || run.keepMode.protocol === "plain") && run.agent !== "codex" && run.agent !== "penecho";
 const KEEP_NOTE_MS = 500;
 const piNoiseTypes = new Set(["message_update", "message_start", "turn_start", "turn_end", "tool_execution_update"]);
 const piNoise = /"type"[ \t\r]*:[ \t\r]*"(?:message_update|message_start|turn_start|turn_end|tool_execution_update)"/;
@@ -222,11 +228,14 @@ function skipPiFrame(line) {
 // How often a running Claude Work reads its transcript for the real output of the requests that have ended.
 const OUTPUT_LOOK_MS = 5000, OUTPUT_LOOK_BYTES = 32 * 1024 * 1024;
 // A project's state is made again when something it is made from changes (S1). A folder's list of files is taken again after a
-// second for a page (what a page could be given before: an answer a second old), four for the list of projects, and the state is
-// made again after half a minute whatever the key says, for what no key sees (an agent's app installed, a week passing).
-const STATE_FRESH_MS = 1000, LIST_FRESH_MS = 4000, STATE_MOST_MS = 30000, KEEP_STATE_MS = 2 * 60000;
-// A line kept from an earlier state is made again after 30 to 60 seconds whatever its key says (keptLines).
-const LINE_MOST_MS = 30000;
+// second for a page (what a page could be given before: an answer a second old), four for the list of projects; idle projects
+// keep their cached state until an input changes or a pending disk review reaches STALE_REVIEW_MS.
+const STATE_FRESH_MS = 1000, LIST_FRESH_MS = 4000, KEEP_STATE_MS = 2 * 60000;
+// An active line kept from an earlier state is made again after 15 to 30 minutes as a safety net for rare external changes
+// (installed desktop apps, files inside codePaths, links to another line's folder). Archived lines never expire on a timer (keptLines).
+const LINE_MOST_MS = 15 * 60000;
+// A disk-stored review that has been "reviewing" longer than this without an in-memory runner is shown as stopped.
+const STALE_REVIEW_MS = 16 * 60 * 1000;
 // What of a project's own record its state, and its lines, are not made from: when it was opened and which id comes next change all day
 // long, and made every line of it again each time (PE-1132).
 const STATE_BLIND = new Set(["lastOpenedAt", "seq"]), LINE_BLIND = new Set([...STATE_BLIND, "pinned", "color", "archived", "archivedAt", "favoriteFiles", "lineOrder", "lineSort"]);
@@ -237,7 +246,13 @@ const firstWords = text => { const t = String(text ?? ""); return t.length > WOR
 // A result keeps its last paragraph: the page looks there for a question the agent ended on.
 const lastParagraph = text => { const t = String(text ?? "").trim(), last = t.split(/\n\s*\n/).pop() || ""; return last.length > WORDS_KEPT * 2 ? `…${last.slice(-WORDS_KEPT * 2)}` : last === t ? t : `…\n\n${last}`; };
 const shortWords = text => { const t = String(text ?? ""); return t.length > WORDS_KEPT ? { text:firstWords(t), clipped:true } : { text:t }; };
-const RAIL_LINE = ["id", "slug", "code", "title", "parent", "parts", "orchestratorRef", "orchestratedBy", "status", "landed", "closed", "archived", "archivedAt", "outdated", "todo", "queued", "running", "elsewhere", "branch", "mergeOf", "commit", "readRevision", "createdAt", "updatedAt", "statusAt", "landedAt", "topicPath", "lastActivityAt", "pinned"];
+// An Orchestrator review's node in a Line's file: its heading and what follows it, up to the next step (format.js orchReviewStep).
+const REVIEW_NODE = /^## \[[ xX]\] Orchestrator review\b[^\n]*(?:\n(?!## )[^\n]*)*\n?/gm;
+const RAIL_LINE = ["id", "slug", "code", "title", "parent", "parts", "orchestratorRef", "orchestratedBy", "status", "landed", "closed", "archived", "archivedAt", "outdated", "todo", "queued", "running", "elsewhere", "branch", "codeFolder", "touched", "mergeOf", "commit", "readRevision", "readAlso", "createdAt", "updatedAt", "statusAt", "landedAt", "topicPath", "lastActivityAt", "pinned", "size"];
+// How long the line's conversation is: the input of the last request its latest measured Work made. Null until a Work was measured.
+// What the line's Works cost by the saved prices, for the sidebar card.
+const lineCostOf = (service, project, slug, stations) => { const cost = service.orchestrator?.lineCost?.(project, slug, stations); return cost ? { cost } : {}; };
+const conversationSize = stations => { for (let i = stations.length - 1; i >= 0; i--) { const input = stations[i].tokens?.lastRequest?.input; if (Number.isFinite(input) && input > 0) return input; } return null; };
 // A line as the rail needs it: what it is called, where it stands, and the marks of its steps. An archived line has no steps here.
 const railLine = l => ({ ...Object.fromEntries(RAIL_LINE.filter(k => l[k] !== undefined).map(k => [k, l[k]])), questions:l.questions.map(q => ({ ...q, text:firstWords(q.text) })),
   asking:l.asking ? { kind:l.asking.kind, agent:l.asking.agent, step:l.asking.step, since:l.asking.since, questions:l.asking.questions.slice(0, 1).map(q => ({ text:firstWords(q.text), options:[] })) } : null,
@@ -246,10 +261,18 @@ const railLine = l => ({ ...Object.fromEntries(RAIL_LINE.filter(k => l[k] !== un
 const filesKeys = new WeakMap();
 // The files each line links to, with their size and time (lineFrom), for the ones the folder's list did not reach.
 const LINKED = new WeakMap();
+// The lines a line's Works name in their results, and whether each was a line when this line was made (lineFrom). The only way a
+// line depends on the other lines: a new line changes one line's outputs only when that one named it, so only that one is made again.
+const LINE_DEPS = new WeakMap();
+// The earliest timestamp at which a disk-stored "reviewing" entry on a line will cross STALE_REVIEW_MS (lineFrom).
+const REVIEW_DEADLINE = new WeakMap();
 // An object's own number, for a key made of what something is made from.
 const objectIds = new WeakMap();
 let objectCount = 0;
 const objectId = value => { if (!value || typeof value !== "object") return 0; let id = objectIds.get(value); if (!id) objectIds.set(value, id = ++objectCount); return id; };
+// A list of files as one text: which files, and each one's time and size.
+const listSigs = new WeakMap();
+const listSig = files => { let sig = listSigs.get(files); if (!sig) { const hash = createHash("sha1"); for (const f of files) hash.update(`${f.path}\0${f.mtime}\0${f.size}\0${f.gen || ""}\n`); listSigs.set(files, sig = hash.digest("base64")); } return sig; };
 const filesKeyOf = files => { let key = filesKeys.get(files); if (!key) { key = createHash("sha1").update(files.map(f => f.path).join("\n")).digest("hex").slice(0, 16); filesKeys.set(files, key); } return key; };
 const STATE_VIEWS = {
   rail(state) {
@@ -369,12 +392,14 @@ function runtimeBusy(owner = {}) {
   return Object.assign(failure("RUNTIME_BUSY", `${where} is running these Lines. Open them there; this PenEcho takes over when that one closes.`, 409), { owner:{ ...(pid ? { pid } : {}), ...(port ? { port } : {}) } });
 }
 const INTERRUPTED = "PenEcho closed while this was running. Retry to continue from the saved conversation and files.";
+const TRANSIENT_STOP_REASONS = new Set([INTERRUPTED, PENDING_TASK_STOPPED, AGY_UNVERIFIED_STOPPED]);
 // After a restart, work whose agent went with PenEcho carries on by itself, in the same conversation. A run that keeps dying within minutes of a restart is left stopped after a few goes.
 const CARRIED_ON = "PenEcho restarted while this was running, and carried on in the same conversation.";
 const RESTART_NOTE = "PenEcho restarted while you were working on this, so your last step may not have finished. Check the files for what you already did, then carry on where you stopped.";
 const CARRY_ON_MAX = 3, QUICK_RESTART_MS = 2 * 60000;
 // A run that sat still for half an hour on a command that never ended (run-watch.js) carries on once by itself, in the same conversation. A second time it stops, with Retry.
 const UNSTUCK_NOTE = "A command you started never ended and sat still for half an hour, so PenEcho stopped it. Check the files for what you already did, then carry on where you stopped. Commands you run must end by themselves.";
+const UNSTUCK_TOKEN_LIMIT_NOTE = "Your previous response exceeded the output token limit and stalled. Keep your response and file writes concise—or use a small script for large files—and carry on where you stopped.";
 const STUCK_STOPPED = "The agent sat still for half an hour twice, waiting on something that never came. PenEcho stopped it. Retry carries on from where it got to.";
 // Work found by syncing, never asked of PenEcho: it waits for you (PE-497).
 const NOT_STARTED = "Not started. Start to give it to an agent.";
@@ -403,7 +428,7 @@ function queueBehind(steps, index, ask, who, working, { kind = "work", replaces 
 const AGENT_STEPS = new Set(["work", "grill", "prototype", "review", "discuss", "spec", "build", "check", "read", "outline", "slides", "draft", "deploy", "custom"]);
 const REVIEW_LIKE = new Set(["discuss", "spec", "review"]);
 const WAITS_FOR_YOU = new Set(["grill", "prototype", "outline"]);
-// Only these leave the lines on the home: you archived it, or you merged it. Finishing is not enough.
+// Only archived lines leave the home (manually archived, or legacy landed lines already in the archive). Merging alone keeps a line active (PE-1526).
 const ARCHIVED = new Set(["closed", "landed"]);
 // Git logs a branch's making to the second, so a branch made just as the work began still counts.
 const CLOCK_SLACK_MS = 5000;
@@ -456,12 +481,30 @@ function whatToDo(step, ctx) {
       : "Do it the way you normally would, right through to the end, and check your own work. Change the code only if the request calls for it. If it is a question, answer it. Nobody is watching this run, so do not stop to ask for permission to carry on.";
   }
 }
-// Browser work has three routes. PenEcho adds a headless option; it never takes away an agent's own tools.
-// One line here; the whole of it is in .penecho/agent-help.md, read only when a check needs it (PE-916).
+// Browser work has three routes. PenEcho adds embedded (Desktop only) & headless options; it never takes away an agent's own tools.
+// One line here; the whole of it is in .penecho/agent-help.md (and {"action":"help"}), read only when needed (PE-916).
+function hasEmbeddedBrowser(ctx) {
+  if (typeof ctx?.embeddedBrowser === "boolean") return ctx.embeddedBrowser;
+  if (ctx?.cloudOnly) return false;
+  return Boolean(DesktopLink.active());
+}
 function browserLine(ctx) {
-  return ctx?.agent === "penecho"
-    ? "Browser: use your own tools as the person asks. For a headless check they did not ask to do in their own browser, use your native `browser` tool ({\"file\":\"/abs/page.html\"} or {\"url\":\"http://127.0.0.1:3000\"})."
-    : `Browser: use your own tools as the person asks. For a headless check they did not ask to do in their own browser, see ${path.join(ctx.docs, ".penecho", AgentHelp.NAME)}.`;
+  const embeddedBrowser = hasEmbeddedBrowser(ctx);
+  const help = path.join(ctx.docs, ".penecho", AgentHelp.nameFor({ embeddedBrowser }));
+  if (!embeddedBrowser) {
+    return ctx?.agent === "penecho"
+      ? "Browser: use your own tools as the person asks. For a headless check they did not ask to do in their own browser, use your native `browser` tool ({\"file\":\"/abs/page.html\"} or {\"url\":\"http://127.0.0.1:3000\"})."
+      : `Browser: use your own tools as the person asks. For a headless check they did not ask to do in their own browser, see ${help}.`;
+  }
+  const attached = String(ctx?.attachedBrowser || "").trim();
+  const base = ctx?.agent === "penecho"
+    ? "Browser: use your own tools as the person asks. For PenEcho's embedded browser or a headless check they did not ask to do in their own browser, use your native `browser` tool (send {\"action\":\"help\"} for actions)."
+    : `Browser: use your own tools as the person asks. For PenEcho's embedded browser or a headless check they did not ask to do in their own browser, see ${help}.`;
+  if (!attached) return base;
+  const startHint = ctx?.agent === "penecho"
+    ? "Use your native `browser` tool (start with {\"action\":\"snapshot\"}) to inspect and act on it."
+    : `Use PenEcho's embedded browser helper (see ${help}; start with {"action":"snapshot"}) to inspect and act on it.`;
+  return `${base}\nAttached embedded browser: the person sent an open embedded browser (${attached}) with this job. ${startHint}`;
 }
 function heldMode(run) {
   const last = Tokens.summary(run.tokenEvidence, { events:false })?.lastRequest;
@@ -473,7 +516,20 @@ function heldMode(run) {
 // requirement the agent names in it (Knowledge.requirementNote). Pictures and browser checks are in agent-help.md, read when needed.
 function whereThingsAre(ctx) {
   if (ctx.onCanvas || ctx.canvas) return ctx.canvas ? canvasBlock(ctx) : "For a Work bound to a Canvas, follow the drawing and result instructions in the current-run message.";
-  const help = path.join(ctx.docs, ".penecho", AgentHelp.NAME), lines = ctx.linesFolder || path.join(ctx.docs, L.LINES);
+  const help = path.join(ctx.docs, ".penecho", AgentHelp.nameFor({ embeddedBrowser:hasEmbeddedBrowser(ctx) })), lines = ctx.linesFolder || path.join(ctx.docs, L.LINES);
+  if (ctx.quickLines) {
+    return [
+      `This is a standalone PenEcho Line (not attached to any project). Its storage folder is ${ctx.docs}.`,
+      "There is no project memory (MEMORY.md), Topics, or project code folder. Work on files or folders elsewhere only when the person asks or names them.",
+      "Keep searches inside folders the person names or this Line's folder, and look for a system tool where it usually is (`which`, `/Applications`, `~/Library/Caches`): never scan `/`, your home or other volumes with find or ls, as macOS then asks the person for Downloads, Desktop and more.",
+      `What you make for the person goes in ${path.join(ctx.docs, "files", ctx.slug)}. Keep builds, dependencies, caches, logs and scratch files out of that folder. Install programs only in ${toolsFolder()} or with the system's installer.`,
+      "Unless the person asks for it, never set user or system environment variables, startup items or trusted certificates, or change another app's settings.",
+      `For a picture, diagram, note card, slides or a prototype, or to see the Canvas the person has open, first read ${help}.`,
+      browserLine(ctx),
+      "In zsh, quote separator text such as \"=====\".",
+      `If only the person can decide and you cannot go on, end with <!-- penecho: ask="Question? | Option A | Option B" --> (repeat per question, or waiting="short reason") and stop.`,
+    ].join("\n");
+  }
   return [
     `Docs folder: ${ctx.docs}. Earlier Asks are kept word for word in ${lines}; when the request depends on earlier work, search with rg -n -i "word" rather than reading whole files.`,
     ctx.memory === false ? "This project keeps no project memory: do not read or change MEMORY.md."
@@ -497,8 +553,39 @@ function whereThingsAre(ctx) {
 }
 // Sent from an open Canvas: the agent works on it, where the person is looking, and on nothing else unless asked (PE-539).
 // The person waits at the Canvas, so everything it needs is here, including browser routing when a check needs it.
+function formatCanvasLayoutLines(c) {
+  const lines = [];
+  const vp = c.viewport || c.box || null;
+  if (vp) lines.push(`Viewport (what the user currently sees, Canvas coords 0..20000): x=${vp.x}, y=${vp.y}, w=${vp.w}, h=${vp.h}.`);
+  const nonWidgetOccupied = (Array.isArray(c.occupied) ? c.occupied : []).filter(o => o && o.kind !== "widget");
+  if (nonWidgetOccupied.length) {
+    const summary = nonWidgetOccupied.slice(0, 12).map(o => `${o.kind}${o.text ? ` "${o.text.slice(0, 40)}"` : ""} at x=${o.x}, y=${o.y}, ${o.w}×${o.h}`).join("; ");
+    lines.push(`Existing non-widget content on Canvas: ${summary}.`);
+  } else if (c.ink) {
+    lines.push(`Ink bounds: ${JSON.stringify(c.ink)}.`);
+  }
+  if (Array.isArray(c.blankSpots) && c.blankSpots.length) {
+    const spots = c.blankSpots.slice(0, 3).map(s => `${s.label}${s.insideViewport ? " (in viewport)" : ""}: x=${s.x}, y=${s.y}, w=${s.w}, h=${s.h}`).join("; ");
+    lines.push(`Suggested non-overlapping blank regions: ${spots}.`);
+  }
+  return lines;
+}
 function canvasBlock(ctx, { platform = process.platform } = {}) {
   const c = ctx.canvas;
+  const layoutLines = formatCanvasLayoutLines(c);
+  if (ctx.cloudOnly || c.cloudOnly) {
+    const relPic = c.relPicture || (c.picture && ctx.docs ? path.relative(ctx.docs, c.picture).replace(/\\/g, "/") : c.picture || "");
+    return [
+      `This Ask was sent from the Canvas "${c.title}".`,
+      relPic
+        ? `Reading this Canvas (on demand): Only when the request needs to see what is drawn, written, or placed on this Canvas, call \`read_file\` on \`${relPic}\` once and answer directly. Skip reading \`${relPic}\` if the request does not need the Canvas's visual content.`
+        : "This Canvas has no saved overview image yet.",
+      ...layoutLines,
+      ...(c.widgets?.length ? [`Widgets on this Canvas:\n${c.widgets.map(w => `- ${w.id}${w.title ? ` "${w.title}"` : ""}${w.box ? ` at x=${w.box.x}, y=${w.box.y}, ${w.box.w}×${w.box.h}` : ""}: ${ctx.docs ? path.relative(ctx.docs, w.file).replace(/\\/g, "/") : w.file}`).join("\n")}`] : []),
+      `Only if the person asks to draw or update a diagram on this Canvas, call \`draw\`. It adds a diagram widget onto this Canvas while keeping all existing drawings, text, and widgets (pass \`widget: "<id>"\` to update an existing widget in place, or \`newCanvas: true\` only when asked for a separate Canvas). Pass optional \`x\`, \`y\`, \`w\` inside one of the suggested blank regions above (prefer an in-viewport spot when it fits) so it lands cleanly without overlap, or omit \`x\`, \`y\`, \`w\` for automatic clear-spot placement.`,
+      "Never read or edit `*.penecho.json` files (they hold raw raster tiles, not readable text), and do not browse unrelated files, other canvases, or MEMORY.md unless asked. PenEcho saves your final answer.",
+    ].join("\n");
+  }
   const win = platform === "win32";
   const field = s => /^[\w./=-]+$/.test(s) ? s : win ? "'" + s.replace(/'/g, "''") + "'" : "'" + s.replace(/'/g, "'\\''") + "'";
   const draw = win
@@ -510,17 +597,19 @@ function canvasBlock(ctx, { platform = process.platform } = {}) {
     : `curl -fsS "$PENECHO_DRAW_URL?project=${encodeURIComponent(c.project)}&canvas=${encodeURIComponent(c.name)}&view=1" -H "x-penecho-token: $PENECHO_DRAW_PASS"`;
   const viewVar = win ? "$env:PENECHO_DRAW_URL?view=1" : "$PENECHO_DRAW_URL?view=1";
   return [
-    `This Ask was sent from the Canvas "${c.title}": ${c.file}. ${c.live ? "The Canvas is open" + (c.box ? " at " + JSON.stringify(c.box) : "") : "Use the saved Canvas"}.`,
-    `For a function graph, send one expression directly. Example: \`${draw} -F 'plot={"artifactId":"sine","expression":"x*sin(x)"}'\`. Use parentheses and explicit multiplication. Omit range fields unless the person specifies a range. Trigonometric plots default to −4π through 4π. For another graph use a new artifactId and add -F beside=<widget ID below> to inherit its plot range and widget size. A repeated artifactId updates its graph in place.`,
+    `This Ask was sent from the Canvas "${c.title}". ${c.live ? "The Canvas is open" + (c.box ? " at " + JSON.stringify(c.box) : "") : "Use the saved Canvas"}.`,
+    c.picture
+      ? `Reading this Canvas (on demand): Only when the request needs to see what is drawn, written, or placed on this Canvas, read the overview image ${c.picture} once and answer directly. Use \`${viewCmd}\` only when you need live viewport coordinates or if the overview image is missing; do not cross-check both unless asked.`
+      : `Reading this Canvas (on demand): Only when the request needs to see what is on this Canvas, run \`${viewCmd}\` (returns JSON with a png path) and read that image once.`,
+    ...layoutLines,
     ...(c.widgets?.length ? [`Widgets on this Canvas:\n${c.widgets.map(w => `- ${w.id}${w.title ? ` "${w.title}"` : ""}${w.box ? ` at x=${w.box.x}, y=${w.box.y}, ${w.box.w}×${w.box.h}` : ""}: ${w.file}`).join("\n")}\nFor a custom widget, edit its file where it is or send an updated file with -F widget=<id>.`] : []),
-    "Inspect the returned preview.png once when preview.ready is true. bounds is the saved position; visible and fullyVisible compare it with the last live viewport (null on a closed Canvas). Report any incomplete check. After a correct preview and placement, finish.",
+    `Only when the person asks to draw, plot, or edit on this Canvas: for a function graph, send one expression directly, e.g. \`${draw} -F 'plot={"artifactId":"sine","expression":"x*sin(x)"}'\` (use parentheses and explicit multiplication; omit range fields unless specified; trig defaults to −4π..4π; add -F beside=<widget ID> for another graph; repeat artifactId to update in place).`,
     `For custom drawings send \`${draw} ${customFile}\`.${win ? " On Windows, write temporary files under `$env:TEMP` with PowerShell `Set-Content -Encoding utf8` (not `/tmp`, `C:\\tmp`, or `apply_patch`) and upload with `curl.exe`." : ""} Also supports .diagram.json, .note.json and .slide-01.html (slide format: ${path.join(ctx.docs, ".penecho", "ppt-slides.md")}; only for UI prototypes/mockups: ${path.join(ctx.docs, ".penecho", "design-prototype.md")}). For an explicit initial position add -F x=… -F y=… -F w=…. Content updates keep the existing position. For a requested move, use penecho_edit_canvas with action "move" on the bound Canvas session and its current revision.`,
+    "When placing or updating a visual, inspect the returned preview.png once when preview.ready is true (bounds is the saved position; visible and fullyVisible compare it with the last live viewport). Report any incomplete check, then finish.",
     `Only if the person asks for a new Canvas, send the same call with -F new=1 in place of -F canvas=${c.name}. Always keep -F line=${ctx.slug}.`,
-    ...(c.ink ? [`Ink bounds: ${JSON.stringify(c.ink)}.`] : []),
-    `If the request needs a screen capture: \`${viewCmd}\` returns JSON with a png path.${c.picture ? ` Saved overview: ${c.picture}.` : ""}`,
     `For PenEcho drawings, diagrams, cards, slides and prototypes, prefer the <name>.png beside the file or ${viewVar}.`,
     browserLine(ctx),
-    `Never edit ${path.basename(c.file)} by hand. Use PenEcho's preview. For this Canvas Work do not update any Topic, understanding.md, MEMORY.md or the Work file. PenEcho saves the final reply.`,
+    `Never read, parse, decode, or edit *.penecho.json files (they hold raw base64 raster tiles, not readable text). For this Canvas Work do not inspect unrelated canvases or update any Topic, understanding.md, MEMORY.md or the Work file unless asked. PenEcho saves the final reply.`,
   ].join("\n");
 }
 const fileList = files => files.length ? `\n\nFiles and pictures they attached:\n${files.map(file => `- ${file}`).join("\n")}` : "";
@@ -539,7 +628,7 @@ const RESULT_NOTE = [
 // A new conversation: the person's words and where things are. The agent's own habits do the rest.
 function buildPrompt(ctx, step) {
   return [
-    `A person using PenEcho asked for this in the project "${ctx.project}":`,
+    ctx.quickLines ? "A person using PenEcho started a standalone Line (no project):" : `A person using PenEcho asked for this in the project "${ctx.project}":`,
     "",
     `<request>\n${ctx.words}\n</request>${fileList(ctx.files)}`,
     ctx.said.length ? `\nThey have also said:\n${saidSince(ctx)}` : undefined,
@@ -560,22 +649,31 @@ function buildAsk(ctx) {
   return [`${ctx.words}${attachedList(ctx.files)}`, ...ctx.said].join("\n\n");
 }
 function buildInstructions(ctx, step) {
+  const projectPrompt = String(ctx.prompt || "").trim();
+  const personPrompt = projectPrompt ? `The person's standing instructions for this project (follow them):\n\n${projectPrompt}` : "";
   if (ctx.compact) {
     const stable = { ...ctx, canvas:null, note:"", continuing:false, detailPath:"the current Work file named in the current-run message" };
     // What to do is in the current-run message: said once, not twice (PE-916).
     return [
-      `A person using PenEcho asks for work in the project "${ctx.project}". The current-run message gives the task; on a resumed conversation it replaces earlier ones.`,
-      whereThingsAre(stable), RESULT_NOTE,
-    ].join("\n\n");
+      ctx.quickLines
+        ? "A person using PenEcho asks for work in a standalone Line (no project). The current-run message gives the task; on a resumed conversation it replaces earlier ones."
+        : `A person using PenEcho asks for work in the project "${ctx.project}". The current-run message gives the task; on a resumed conversation it replaces earlier ones.`,
+      whereThingsAre(stable),
+      personPrompt,
+      RESULT_NOTE,
+    ].filter(Boolean).join("\n\n");
   }
   return [
-    `A person using PenEcho asks for something in the project "${ctx.project}". Their first message is the request, with any files and pictures they attached listed after it, and later messages are what they say next.`,
+    ctx.quickLines
+      ? "A person using PenEcho asks for something in a standalone Line (no project). Their first message is the request, with any files and pictures they attached listed after it, and later messages are what they say next."
+      : `A person using PenEcho asks for something in the project "${ctx.project}". Their first message is the request, with any files and pictures they attached listed after it, and later messages are what they say next.`,
     ctx.note ? `\n${ctx.note}` : undefined,
     ctx.continuing ? `\n${continuingNote(ctx)}` : undefined,
     "",
     whatToDo(step, ctx),
     "",
     whereThingsAre(ctx),
+    personPrompt || undefined,
     "",
     RESULT_NOTE,
     F.metaAsk({ title:ctx.askTitle }) || undefined,
@@ -611,12 +709,15 @@ const isAskAdminPrompt = text => {
 };
 const isRunPrompt = text => /(?:^|\n)Current PenEcho Work: [^\n]+\nAuthoritative Line record: (?:lines|topics)\/[^\n]+\.md\./.test(String(text || ""))
   || /^A person using PenEcho asked for this in the project "/.test(String(text || "").trimStart())
+  || /^A person using PenEcho started a standalone Line \(no project\):/.test(String(text || "").trimStart())
   || isReviewPrompt(text)
   || isAskAdminPrompt(text);
 const lastLine = text => String(text || "").trim().split("\n").filter(Boolean).pop() || "";
 
 // Words with nothing done after them yet, and nothing left that would answer them.
 const openSteps = steps => steps.filter(s => !s.done && s.kind !== "merge" && s.kind !== "orch-review");
+// How a Work's token counts are named in the project's evidence: a review by the Work it reviewed.
+const tokenLabel = step => step.kind === "orch-review" ? `Review of ${step.workLabel || "Work"}` : step.label;
 function stepsAfterLastAsk(steps) {
   let after = -1;
   for (let i = 0; i < steps.length; i++) if (F.isSentAsk(steps[i])) after = i;
@@ -660,6 +761,36 @@ function workFacts(info) {
   }
   const scope = String(info.scope || "").trim().toLowerCase();
   if (scope === "light" || scope === "standard" || scope === "heavy") out.scope = scope;
+  const orchFields = [
+    "orch score", "orch source", "orch by", "orch scored at", "orch note", "orch kind",
+    "orch verdict", "orch outcome", "orch verification", "orch safety", "orch ignored", "orch scope", "orch scope source",
+  ];
+  if (orchFields.some(k => info[k] !== undefined && String(info[k]).trim() !== "")) {
+    const parseNum = (v, min, max) => {
+      const n = v !== undefined && String(v).trim() !== "" ? Number(v) : NaN;
+      return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : null;
+    };
+    const diskScore = parseNum(info["orch score"], 1, 5);
+    const diskOutcome = parseNum(info["orch outcome"], 0, 5);
+    const diskVerification = parseNum(info["orch verification"], 0, 5);
+    const diskSafety = parseNum(info["orch safety"], 0, 5);
+    const diskScope = String(info["orch scope"] || "").trim().toLowerCase();
+    const diskIgnored = /^(?:yes|true)$/i.test(String(info["orch ignored"] || "").trim());
+    out.diskOrchRating = {
+      ...(diskScore != null ? { score:diskScore } : {}),
+      ...(info["orch source"] ? { source:String(info["orch source"]).trim() } : {}),
+      ...(info["orch by"] ? { by:String(info["orch by"]).trim() } : {}),
+      ...(info["orch scored at"] ? { scoredAt:String(info["orch scored at"]).trim() } : {}),
+      ...(info["orch note"] ? { note:String(info["orch note"]).trim() } : {}),
+      ...(info["orch kind"] ? { kind:String(info["orch kind"]).trim().toLowerCase() } : {}),
+      ...(info["orch verdict"] ? { verdict:String(info["orch verdict"]).trim().toLowerCase() } : {}),
+      ...(diskOutcome != null ? { outcome:diskOutcome } : {}),
+      ...(diskVerification != null ? { verification:diskVerification } : {}),
+      ...(diskSafety != null ? { safety:diskSafety } : {}),
+      ...(diskIgnored ? { ignored:true } : {}),
+      ...(diskScope === "light" || diskScope === "standard" || diskScope === "heavy" ? { scope:diskScope, ...(info["orch scope source"] ? { scopeSource:String(info["orch scope source"]).trim() } : {}) } : {}),
+    };
+  }
   return out;
 }
 // Notes, drawings and greyed-out Works you removed, kept so they can come back.
@@ -700,6 +831,8 @@ const OWN_CANVAS = /^files\/([^/]+)\/canvas\.penecho\.json$/, CANVAS_SIZE_MOST =
 // Folders under files that hold other things, so no Canvas takes their name.
 const KEPT_FOLDERS = new Set(["canvases", "_incoming", "drawings"]);
 const PNG_DATA = "data:image/png;base64,", NO_CANVAS_META = bundleInfo("");
+const NO_CANVAS_SIG = { sha:"", contentSig:"", widgetsSig:"", hasNonWidgetContent:false };
+const CANVAS_SIG_CACHE_MAX = 64;
 const lineHref = L.fromLine;
 // A Map that is written to a file on every change and read back at start. The oldest entries go past `most`.
 function keptMap(file, most = 1000, strict = false) {
@@ -777,9 +910,10 @@ function trackKeeperFrames(run, child) {
 }
 
 class Service {
-  constructor({ directory, agents, onChange = () => {}, onUsage = () => {}, spawnFn = spawn, autoWatch = false, carryOn = autoWatch, recoverOnStart = false, router = pickTopic, conversations = {}, memory = {}, clipboard = null, clipboardFiles = null, docsBase = null, lineBeatMs = 0, folderWatch = {}, keepAgents, home = null, renderPage = null, foldersHeld = false } = {}) {
+  constructor({ directory, agents, onChange = () => {}, onUsage = () => {}, spawnFn = spawn, autoWatch = false, carryOn = autoWatch, recoverOnStart = false, router = pickTopic, conversations = {}, memory = {}, clipboard = null, clipboardFiles = null, docsBase = null, lineBeatMs = 0, folderWatch = {}, keepAgents, home = null, renderPage = null, foldersHeld = false, cloudOnly = false } = {}) {
     // The projects' folders are not looked into until http.js opens them (openFolders, the desktop app only).
     this.foldersHeld = foldersHeld;
+    this.cloudOnly = Boolean(cloudOnly);
     this.onUsage = (key, runner) => { try { onUsage(key, runner); } catch {} };
     this.lineBeatMs = lineBeatMs;
     this.renderPage = typeof renderPage === "function" ? renderPage : null;
@@ -844,6 +978,8 @@ class Service {
     this.branchCache = new Map();
     // What each Canvas file holds (its name, its slides, what its Widgets were drawn from), kept until the file changes.
     this.canvasMetas = new Map();
+    // Bounded lazy content signatures computed only for open Canvases (pull, open with haveSha, save/redraw), never for listings.
+    this.canvasSigs = new Map();
     // Runs held back just now (out of credits, or the line busy elsewhere), for the request that asked for them.
     this.justHeld = new Map();
     // A hold on a line taken before its held Ask was sent, for the run that Ask starts.
@@ -874,6 +1010,8 @@ class Service {
     // What the watcher has said since a file was read, for reads that only read (store.js TRUST_MS).
     this.store.watch = { mark:folder => this.folderWatch.mark?.(folder) ?? null, still:(folder, names, at) => Boolean(this.folderWatch.still?.(folder, names, at)) };
     try { this.seen = JSON.parse(fs.readFileSync(this.seenFile, "utf8")); } catch { this.seen = {}; }
+    this.projectSessionVersions = new Map();
+    this.sessionsGlobalVersion = 0;
     try { this.sessions = JSON.parse(fs.readFileSync(this.sessionsFile, "utf8")); } catch { this.sessions = {}; }
     this.timesRepaired = keptMap(path.join(directory, "conversation-times.json"));
     this.conversations = new Conversations({ directory, service:this, ...conversations });
@@ -951,6 +1089,43 @@ class Service {
     } catch (error) {
       throw Object.assign(new Error(`Corrupted ${path.basename(file)}: ${error.message}`), { code:"REGISTRY_CORRUPT", cause:error });
     }
+  }
+  get sessions() { return this._sessions; }
+  set sessions(value) { this._sessions = this.wrapSessions(value); }
+  bumpSessions(projectId = "") {
+    if (projectId) {
+      const map = (this.projectSessionVersions ||= new Map());
+      map.set(projectId, (map.get(projectId) || 0) + 1);
+    } else {
+      this.sessionsGlobalVersion = (this.sessionsGlobalVersion || 0) + 1;
+    }
+  }
+  wrapSessions(raw) {
+    const target = raw && typeof raw === "object" ? raw : {};
+    this.sessionsGlobalVersion = (this.sessionsGlobalVersion || 0) + 1;
+    return new Proxy(target, {
+      set:(obj, prop, value, receiver) => {
+        const ok = Reflect.set(obj, prop, value, receiver);
+        if (typeof prop === "string") {
+          const slash = prop.indexOf("/");
+          this.bumpSessions(slash > 0 ? prop.slice(0, slash) : "");
+        }
+        return ok;
+      },
+      deleteProperty:(obj, prop) => {
+        const ok = Reflect.deleteProperty(obj, prop);
+        if (typeof prop === "string") {
+          const slash = prop.indexOf("/");
+          this.bumpSessions(slash > 0 ? prop.slice(0, slash) : "");
+        }
+        return ok;
+      },
+    });
+  }
+  saveSessions(...projectIds) {
+    writeAtomic(this.sessionsFile, JSON.stringify(this.sessions));
+    if (projectIds.length) { for (const id of projectIds) if (id) this.bumpSessions(id); }
+    else this.bumpSessions("");
   }
   reloadAuthoritativeState() {
     this.store.reload();
@@ -1177,6 +1352,7 @@ class Service {
     run.tokenEvidence = this.tokensOfDetail(project, F.detailPath(slug, run.stepId)) || null;
     run.tokenAttempt = run.tokenEvidence?.attempts?.find(a => a.id === saved.attempt) || null;
     if (!run.tokenAttempt) run.tokenEvidence = null;
+    else if (run.sessionId && !run.tokenAttempt.sessionId) run.tokenAttempt.sessionId = run.sessionId;
     const child = this.keeper.attach(dir, saved.offsets);
     let size = 0; try { size = fs.statSync(path.join(dir, "out")).size; } catch { /* Nothing written yet. */ }
     try {
@@ -1187,7 +1363,7 @@ class Service {
     const replayed = () => { if (run.replaying && child.offsets.out >= size) run.replaying = false; };
     const raw = text => { if (run.written < LOG_LIMIT) { run.written = (run.written || 0) + text.length; try { fs.appendFileSync(run.log, text); } catch { /* Logging must not stop the work. */ } } };
     let ended = false;
-    const done = exit => { if (ended) return; ended = true; this.rejectPiRpcWaiters(run, "The agent closed before answering."); this.clearAllPendingRequests(project, slug, run); if (run.ending) exit = run.ending === "end" && !run.lastFailed ? 0 : 1; run.server?.close({ reason:"completed" }); this.ended(project, slug, run, exit).catch(error => this.setStatus(project, slug, "stopped", { why:error.message }).catch(() => {})).finally(() => this.releaseLine(project, run)); };
+    const done = exit => { if (ended) return; ended = true; this.rejectPiRpcWaiters(run, "The agent closed before answering."); this.clearAllPendingRequests(project, slug, run); if (run.ending) exit = run.ending === "end" && !run.lastFailed ? 0 : 1; run.server?.close({ reason:"completed", sessionId:run.sessionId }); this.ended(project, slug, run, exit).catch(error => this.setStatus(project, slug, "stopped", { why:error.message }).catch(() => {})).finally(() => this.releaseLine(project, run)); };
     run.child = child;
     if (watchdogStop) this.escalateWatchdog(run);
     trackKeeperFrames(run, child);
@@ -1235,6 +1411,75 @@ class Service {
         await this.captureCodexRuntime(project, slug, run, { final:true }).catch(() => {});
         done(result.code);
       });
+    } else if (run.keepMode.protocol === "acp") {
+      const acpCfg = run.keepMode.acp || {};
+      const server = new AcpServer({
+        child,
+        agent:run.agent,
+        autoApprovePermissions:acpCfg.autoApprovePermissions !== false,
+        initResult:run.keepMode.initResult || null,
+        onNote:note => {
+          run.heardAt = Date.now();
+          run.modelActivityAt = Date.now();
+          raw(`${JSON.stringify(note)}\n`);
+          this.observeTokens(project, slug, run, note);
+          this.applyChanges(project, slug, run, parseAcpUpdate(note, run, run.agent));
+          if (run.agent === "antigravity" && note?.method === "session/update" && note.params?.update?.sessionUpdate === "usage_update" && note.params.update.used > 0) {
+            this.pullAntigravityUsage(project, slug, run, { fromUsageNote:true });
+          }
+          replayed();
+          this.keepNote(project, slug, run);
+        },
+      });
+      run.server = server;
+      server.child.stderr?.on("data", chunk => { const text = String(chunk); raw(text); run.tail = (run.tail + text).slice(-2000); this.keepNote(project, slug, run); });
+      server.child.on("error", () => {});
+      run.steer = async text => {
+        await steerAcpTurn(server, text);
+        this.applyChanges(project, slug, run, flushAcpState(run, run.agent));
+        run.acpAgyError = "";
+        run.turnOver = 0;
+        run.turnOverAt = undefined;
+        run.recoveredTurn = false;
+      };
+      const readInput = () => { try { return fs.readFileSync(path.join(dir, "input"), "utf8"); } catch { return ""; } };
+      followAcpTurn(server, {
+        savedOutcome:fields.turnOutcome,
+        sessionId:run.sessionId || null,
+        phase:run.keepMode.phase || (run.sessionId ? "prompt" : "init"),
+        cwd:acpCfg.cwd || run.workdir || "",
+        resume:acpCfg.resume || null,
+        additionalDirectories:acpCfg.additionalDirectories || [],
+        model:acpCfg.model || "",
+        effort:acpCfg.effort || "",
+        mode:acpCfg.mode || "",
+        input:run.keepMode.prompt || "",
+        readInput,
+        isDetached:() => Boolean(this.ownerLost(run) || run.stopping),
+        onInitialized:initRes => { run.keepMode.phase = "initialized"; run.keepMode.initResult = initRes; this.keepNote(project, slug, run, true); },
+        onSession:id => { run.keepMode.phase = "session"; this.applyChanges(project, slug, run, [{ session:id }]); this.keepNote(project, slug, run, true); },
+        onConfigured:cfg => { if (cfg?.model) this.applyChanges(project, slug, run, [{ model:cfg.model }]); run.keepMode.phase = "configured"; this.keepNote(project, slug, run, true); },
+        onBeforeTurn:() => { run.keepMode.phase = "starting-turn"; this.keepNote(project, slug, run, true); },
+        onStarted:() => { run.modelActivityAt = Date.now(); run.keepMode.phase = "prompt"; this.keepNote(project, slug, run, true); },
+        onPromptResult:(res, meta) => {
+          this.applyChanges(project, slug, run, flushAcpState(run, run.agent));
+          if (run.agent === "antigravity") this.pullAntigravityUsage(project, slug, run);
+          if (res?.usage) {
+            const usageEvt = { type:"acp_prompt_usage", id:`acp:${meta?.sessionId || run.sessionId || ""}:${meta?.id ?? Date.now()}`, usage:res.usage, model:run.modelSeen || "", agent:run.agent };
+            raw(`${JSON.stringify(usageEvt)}\n`);
+            this.observeTokens(project, slug, run, usageEvt);
+          }
+          this.keepNote(project, slug, run);
+        },
+      }).then(result => {
+        if (this.ownerLost(run)) return;
+        this.applyChanges(project, slug, run, flushAcpState(run, run.agent));
+        if (result.code === 0 && !run.acpAgyError) this.applyChanges(project, slug, run, [{ turnEnd:true }]);
+        run.runtimeDone = true;
+        if (result.reason) run.failed = result.reason;
+        this.clearAllPendingRequests(project, slug, run);
+        done(result.code);
+      });
     } else {
       const piRpc = run.keepMode.input === "pi-rpc";
       const streaming = Boolean(run.keepMode.streaming || piRpc);
@@ -1264,6 +1509,7 @@ class Service {
         if (run.inputClosed || child.closed) throw Error("Its turn has ended.");
         if (piRpc) await this.sendPiRpcSteer(run, child, text);
         else child.stdin.write(userLine(text, run.dialect));
+        if (claudeStream(run)) ClaudeResults.steer(run);
         run.turnOver = 0;
         run.turnOverAt = undefined;
         run.recoveredTurn = false;
@@ -1280,6 +1526,10 @@ class Service {
     else this.runs.set(key, run);
     if (run.proxyRun) this.proxyRuns.set(run.proxyRun, { project, slug, run });
     if (!run.lane) this.takeLine(project, slug, run);
+    this.claimLineOwner(project, slug, run);
+    const reattachedSession = run.sessionId || run.threadId || "";
+    if (reattachedSession && !run.stopping) this.conversations.bind(run.agent, reattachedSession, project, slug, run.workdir || "", run.stepId);
+    this.reconcileOwnedRun(project, slug, run);
     this.activity.add(project, slug, { kind:"note", text:"PenEcho restarted while this was running. The agent kept working, and PenEcho follows it again.", step:run.stepId });
     return true;
   }
@@ -1501,8 +1751,8 @@ class Service {
     const key = this.key(project, slug);
     return Boolean((this.stopActiveCounts.get(key) || 0) > 0 || this.heldWorks(project, slug).some(r => r.stopping));
   }
-  async stopOrphans(project, slug) {
-    const orphans = this.orphansOf(project, slug);
+  async stopOrphans(project, slug, { step = "" } = {}) {
+    const orphans = this.orphansOf(project, slug).filter(entry => !step || entry.stepId === step);
     if (!orphans.length) return [];
     const stillAlive = [], stopped = [], unverified = [];
     // Enumerate full descendant trees across ALL verified orphan PIDs in ONE upfront snapshot BEFORE writing any `kill`
@@ -1688,8 +1938,33 @@ class Service {
     this.releaseRuntime?.(); this.releaseRuntime = null;
   }
   isSessionRunning(agent, id) {
-    return this.localRunEntries().some(([, run]) => run.agent === agent && run.sessionId === id)
+    return this.localRunEntries().some(([, run]) => run.agent === agent && (run.sessionId === id || run.threadId === id))
       || Boolean(this.orchestrator?.reviews?.isActiveSession?.(agent, id));
+  }
+  runProcessIds(run) {
+    const keepDir = (run?.child?.kept && run.child.dir) || run?.keepDir || "";
+    let keeperPid = Number(run?.child?.keeperPid) || 0;
+    let agentPid = Number(run?.agentPid) || Number(run?.child?.pid) || 0;
+    if ((!keeperPid || !agentPid) && keepDir) {
+      try {
+        const ids = JSON.parse(fs.readFileSync(path.join(keepDir, "pid.json"), "utf8"));
+        if (!keeperPid && Number.isInteger(ids?.keeper) && ids.keeper > 0) keeperPid = ids.keeper;
+        if (!agentPid && Number.isInteger(ids?.agent) && ids.agent > 0) agentPid = ids.agent;
+      } catch {}
+    }
+    return { keeperPid, agentPid };
+  }
+  sessionRunPids(agent, id) {
+    const entry = this.localRunEntries().find(([, run]) => run.agent === agent && (run.sessionId === id || run.threadId === id));
+    return entry ? this.runProcessIds(entry[1]) : {};
+  }
+  claimLineOwner(project, slug, run) {
+    if (!project || !slug || !run?.stepId || run.stopping) return;
+    this.conversations?.shared?.claimLineRun?.(project, slug, run.stepId, this.runProcessIds(run));
+  }
+  releaseLineOwner(project, slug, run) {
+    if (!project || !slug || !run?.stepId) return;
+    this.conversations?.shared?.releaseLineRun?.(project, slug, run.stepId);
   }
   isInternalSession(agent, id) {
     return Boolean(this.orchestrator?.reviews?.isReviewSession?.(agent, id));
@@ -1738,6 +2013,8 @@ class Service {
     return jobs;
   }
   key(project, slug) { return `${project.id}/${slug}`; }
+  // The versions a read mark of this Line counts for: the one it has now and, until it next changes, the one read before reviews were left out.
+  readVersionsOf(project, slug) { const kept = this.updates[this.key(project, slug)]; return kept ? [kept.revision, kept.readAlso].filter(Boolean) : []; }
   // A Work owns its slot from launch through saving its result (and while Stop awaits full process-tree exit), regardless of which lane it uses.
   localRunEntries() {
     const held = [...this.startingWorks, ...this.finishing].map(([id, run]) => [id.slice(0, id.lastIndexOf(":")), run]);
@@ -1812,7 +2089,7 @@ class Service {
     return { ok:true, undo };
   }
   assertKnowledgeEditable(project) {
-    if (!Knowledge.topicsOn(project) || project.myCanvases) throw failure("TOPICS_OFF", "Topics can't be changed in this project.", 409);
+    if (!Knowledge.topicsOn(project) || project.myCanvases || project.quickLines) throw failure("TOPICS_OFF", "Topics can't be changed in this project.", 409);
     if (this.store.layoutOf(project) !== L.VERSION) throw failure("OLD_LAYOUT", "This project must use the current folder layout before you can manage Topics.", 409);
     if (this.startingTopicsJobs?.has(project.id) || this.topicsBuild(project)) throw failure("BUSY", "Wait until the current Topics work finishes, then try again.", 409);
   }
@@ -2391,7 +2668,7 @@ class Service {
       : (step.when || F.nowLabel());
     let detail = existed ? this.store.readText(project, rel).text : F.initialDetail({ slug, title:doc.title || slug, label:step.label, who:step.who || "agent", started:startedLabel, asks:F.asksFor(doc.steps, step), now:"" });
     const front = F.splitFront(detail).front;
-    if (reason === INTERRUPTED && front.ended && !front["stop why"]) return false;
+    if (TRANSIENT_STOP_REASONS.has(reason) && front.ended && !front["stop why"]) return false;
     this.activity.load(project, slug, { keepRunning:true });
     this.activity.closeOpen(project, slug, step.id);
     this.activity.fail(project, slug, reason, step.id, at || 0);
@@ -2407,11 +2684,16 @@ class Service {
     if (updateLineStatus) this.writeDoc(project, slug, F.setFront(this.readDoc(project, slug), { status:"stopped", why:reason }));
     return true;
   }
-  clearFalseInterruptDetail(project, slug, stepId) {
+  clearFalseInterruptDetail(project, slug, stepId, reason = "") {
     const rel = F.detailPath(slug, stepId);
     if (!this.store.exists(project, rel)) return;
     const detail = this.store.readText(project, rel).text;
-    if (F.sectionText(detail, "Stopped") === INTERRUPTED) this.store.writeText(project, rel, F.setSection(detail, "Stopped", null));
+    const stopped = F.sectionText(detail, "Stopped");
+    if (stopped && (stopped === INTERRUPTED || stopped === reason || TRANSIENT_STOP_REASONS.has(stopped))) {
+      const front = F.splitFront(detail).front;
+      const cleared = F.setSection(detail, "Stopped", null);
+      this.store.writeText(project, rel, front["stop why"] ? F.setFront(cleared, { "stop why":null, "resets at":null }) : cleared);
+    }
   }
   // If a Work's detail file already recorded a clean end (e.g. PenEcho crashed between closeDetail()
   // and ticking the step in the Line file), finish ticking it instead of re-running or stranding it.
@@ -2431,7 +2713,7 @@ class Service {
   }
   reconcileOwnedLine(project, slug) {
     const doc = this.parsedDoc(project, slug);
-    if (doc.status !== "stopped" || doc.front.why !== INTERRUPTED) return;
+    if (doc.status !== "stopped" || !TRANSIENT_STOP_REASONS.has(doc.front.why)) return;
     const key = this.key(project, slug);
     // Repair the affected parallel Works before their primary clears the shared Line marker.
     for (const run of this.lanes.get(key)?.values() || []) this.reconcileOwnedRun(project, slug, run);
@@ -2442,19 +2724,28 @@ class Service {
     const key = this.key(project, slug), primary = this.runs.get(key) === run;
     if (!this.releaseRuntime || run.stopping || (!primary && this.lanes.get(key)?.get(run.stepId) !== run)) return;
     const md = this.readDoc(project, slug), doc = F.parseLine(md), step = doc.steps.find(s => s.id === run.stepId);
-    if (!step || step.who !== run.agent || doc.status !== "stopped" || doc.front.why !== INTERRUPTED) return;
+    const why = doc.front.why || "";
+    if (!step || step.who !== run.agent || doc.status !== "stopped" || !TRANSIENT_STOP_REASONS.has(why)) return;
     if (step.done && (primary || step.off !== "stopped")) return;
-    const rel = F.detailPath(slug, step.id), detail = this.store.readText(project, rel).text;
-    const stopped = F.sectionText(detail, "Stopped"), front = F.splitFront(detail).front;
-    if (front.ended || front["stop why"] || (stopped && stopped !== INTERRUPTED)) return;
-    if (!primary && stopped !== INTERRUPTED) return;
+    const rel = F.detailPath(slug, step.id), hasDetail = this.store.exists(project, rel);
+    const detail = hasDetail ? this.store.readText(project, rel).text : "";
+    const stopped = hasDetail ? F.sectionText(detail, "Stopped") : null;
+    const front = hasDetail ? F.splitFront(detail).front : {};
+    if (front.ended) return;
+    if (stopped && !TRANSIENT_STOP_REASONS.has(stopped)) return;
+    if (front["stop why"] && !(stopped && TRANSIENT_STOP_REASONS.has(stopped))) return;
+    if (!primary && !(stopped && TRANSIENT_STOP_REASONS.has(stopped))) return;
     let line = md;
     if (step.off) line = F.updateSteps(line, steps => { const own = steps.find(s => s.id === step.id); own.done = false; own.off = ""; });
     if (primary) line = F.setFront(line, { status:"working", why:null });
     if (!primary && line !== md) this.writeDoc(project, slug, line);
-    if (stopped) this.store.writeText(project, rel, F.setNow(F.setSection(detail, "Stopped", null), run.now || "Working"));
+    if (hasDetail && stopped) {
+      let nextDetail = F.setNow(F.setSection(detail, "Stopped", null), run.now || "Working");
+      if (front["stop why"]) nextDetail = F.setFront(nextDetail, { "stop why":null, "resets at":null });
+      this.store.writeText(project, rel, nextDetail);
+    }
     if (primary) this.writeDoc(project, slug, line);
-    this.activity.renote(project, slug, INTERRUPTED, "The original agent continued this Work.", step.id);
+    this.activity.renote(project, slug, stopped || why, "The original agent continued this Work.", step.id);
     this.saveActive();
     this.changed(project);
   }
@@ -2493,6 +2784,75 @@ class Service {
     try { for (const topic of this.store.scan(project).topics) this.stopRun(project, topic.slug); } catch { /* Its folder may be gone already. */ }
   }
   codePath(project) { return project.codePaths[0] || null; }
+  // ---------- More than one code folder ----------
+  // A project may hold several code folders, each with its own trunk, branches and tree on the home. The first folder is the project
+  // itself, so a project with one folder works as it always did. Another folder is seen through a stand-in (inFolder) that shares the
+  // project's id, name and files but whose code is that folder and whose Git caches are its own (gitId).
+  folderMatch(project, folder) {
+    if (!folder) return "";
+    const fold = p => {
+      const s = String(p);
+      if (path.isAbsolute(s)) {
+        const cache = (this._foldCache ||= new Map());
+        let hit = cache.get(s);
+        if (hit === undefined) {
+          if (cache.size >= 4096) cache.clear();
+          const r = path.resolve(s);
+          hit = process.platform === "darwin" || process.platform === "win32" ? r.toLowerCase() : r;
+          cache.set(s, hit);
+        }
+        return hit;
+      }
+      const r = path.resolve(s);
+      return process.platform === "darwin" || process.platform === "win32" ? r.toLowerCase() : r;
+    };
+    const want = fold(folder);
+    const list = (project.gitOf || project).codePaths || [];
+    if (!list.length) return "";
+    const cpCache = (this._codePathsFolded ||= new WeakMap());
+    let prepared = cpCache.get(list);
+    if (!prepared || prepared.len !== list.length || prepared.raw.some((v, i) => v !== list[i])) {
+      const sorted = [...list].filter(Boolean).sort((a, b) => b.length - a.length);
+      prepared = {
+        len:list.length,
+        raw:list.slice(),
+        items:sorted.map(c => { const f = fold(c); return { c, f, prefix:f.endsWith(path.sep) ? f : f + path.sep }; }),
+      };
+      cpCache.set(list, prepared);
+    }
+    // A folder inside another is matched first, so a conversation there belongs to the inner one.
+    for (const item of prepared.items) if (want === item.f || want.startsWith(item.prefix)) return item.c;
+    return "";
+  }
+  // The code folder a line belongs to: the one its file names, or else the first.
+  folderOfDoc(project, doc) { return this.folderMatch(project, (doc?.front || doc || {}).code) || this.codePath(project.gitOf || project); }
+  inFolder(project, folder) {
+    const base = project.gitOf || project, match = this.folderMatch(base, folder);
+    if (!match || match === this.codePath(base)) return base;
+    const views = (this.folderViews ||= new Map()), key = `${base.id}\0${match}`;
+    let view = views.get(key);
+    if (!view || view.gitOf !== base) {
+      const own = { codePaths:[match], folderKey:match, gitOf:base }, mine = k => k === "trunkCache";
+      view = new Proxy(base, {
+        get:(t, k) => (Object.hasOwn(own, k) ? own[k] : Reflect.get(t, k)),
+        has:(t, k) => Object.hasOwn(own, k) || Reflect.has(t, k),
+        set:(t, k, v) => (mine(k) ? (own[k] = v, true) : Reflect.set(t, k, v)),
+        defineProperty:(t, k, d) => (mine(k) ? (own[k] = d.value, true) : Reflect.defineProperty(t, k, d)),
+        deleteProperty:(t, k) => (mine(k) ? (delete own[k], true) : Reflect.deleteProperty(t, k)),
+      });
+      views.set(key, view);
+    }
+    return view;
+  }
+  lineGit(project, doc) { return this.inFolder(project, this.folderOfDoc(project, doc)); }
+  // Every code folder's stand-in, the project itself first.
+  folderGits(project) { const base = project.gitOf || project; return [base, ...(base.codePaths || []).slice(1).filter(Boolean).map(f => this.inFolder(base, f)).filter(v => v !== base)]; }
+  // A project with more than one code folder: each folder's own trunk and branches, the first being the project's own.
+  foldersOf(project) {
+    if ((project.codePaths || []).length < 2) return {};
+    return { folders:this.folderGits(project).map(g => { const code = this.codePath(g); return { path:code, name:path.basename(code) || code, trunk:this.trunkOf(g), here:this.hereOf(g), git:g.trunkCache?.git, branches:this.branchCache.get(this.gitId(g))?.tree || {} }; }) };
+  }
+  gitId(project) { return project.folderKey ? `${project.id}\0${project.folderKey}` : project.id; }
   // Cached, because this is asked on every poll and Git is comparatively slow. Without Git, or before a first commit, there are no branches, so the line down the page is simply the project.
   trunkOf(project) {
     const known = project.trunkCache;
@@ -2504,56 +2864,63 @@ class Service {
   // Only a repository with no main, master or remote default follows the folder. `here` is what the folder has checked out: new lines start there.
   async refreshTrunk(project) {
     const code = this.codePath(project), git = Boolean(code && await Git.isRepo(code) && await Git.hasCommits(code));
-    const here = git ? await Git.currentBranch(code) : "", found = git ? await Git.defaultBranch(code) : { name:"", heads:null };
+    const [here, found] = git ? await Promise.all([Git.currentBranch(code), Git.defaultBranch(code)]) : ["", { name:"", heads:null }];
     const name = git ? found.name || here || "main" : project.name || "Project";
     const prev = project.trunkCache;
     const next = { name, git, here, fixed:Boolean(found.name), heads:found.heads, headsKey:found.heads ? [...found.heads].join("\n") : "" };
     Object.defineProperty(project, "trunkCache", { value:next, enumerable:false, writable:true, configurable:true });
-    this.trunkLooks.set(project.id, { sig:gitRefsSig(code), at:Date.now() });
+    this.trunkLooks.set(this.gitId(project), { sig:gitRefsSig(code), at:Date.now() });
     if (prev && (prev.git !== next.git || prev.name !== next.name || prev.here !== next.here || prev.headsKey !== next.headsKey)) {
-      this.branchCache.delete(project.id);
+      this.branchCache.delete(this.gitId(project));
       if (prev.git !== next.git) this.conversations?.rootsCache?.delete(project.id);
       this.onChange?.(project.id);
     }
     return name;
   }
   async resetCodeFolder(project) {
-    this.trunkLooks.delete(project.id);
-    this.branchCache.delete(project.id);
-    this.gitRounds.delete(project.id);
+    // Every folder's caches go, including those of a folder no longer linked, and its stand-in with them.
+    const mine = key => key === project.id || key.startsWith(`${project.id}\0`);
+    for (const cache of [this.trunkLooks, this.branchCache, this.gitRounds]) for (const key of [...cache.keys()]) if (mine(key)) cache.delete(key);
+    for (const key of [...(this.folderViews?.keys() || [])]) if (mine(key)) this.folderViews.delete(key);
     const prefix = `${project.id}/`;
     for (const key of this.gitCache.keys()) if (key.startsWith(prefix)) this.gitCache.delete(key);
     this.conversations?.rootsCache?.delete(project.id);
     delete project.trunkCache;
-    return this.refreshTrunk(project);
+    // Each folder asks Git on its own, so all of them at once: one after another, every folder a project has added made saving wait longer.
+    const [, name] = await Promise.all([Promise.all(this.folderGits(project).slice(1).map(other => this.refreshTrunk(other).catch(() => {}))), this.refreshTrunk(project)]);
+    return name;
   }
   // The look every 3 s asks Git again only when the repository's own files say a branch or the checkout moved, or TRUNK_MS went by:
   // asking each time ran four git commands for every project with code, about 14 a second while nothing changed.
   async watchTrunk(project) {
+    if (!project.folderKey) for (const other of this.folderGits(project).slice(1)) await this.watchTrunk(other).catch(() => {});
     const code = this.codePath(project);
     if (!code && project.trunkCache && !project.trunkCache.git) return this.trunkOf(project);
-    const sig = gitRefsSig(code), seen = this.trunkLooks.get(project.id);
+    const sig = gitRefsSig(code), seen = this.trunkLooks.get(this.gitId(project));
     if (project.trunkCache && seen && seen.sig === sig && Date.now() - seen.at < TRUNK_MS) return this.trunkOf(project);
     const name = await this.refreshTrunk(project);
-    this.trunkLooks.set(project.id, { sig, at:Date.now() });
+    this.trunkLooks.set(this.gitId(project), { sig, at:Date.now() });
     return name;
   }
   hereOf(project) { return project.trunkCache?.here || ""; }
   // What the home is drawn from besides the files, so a checkout or a new or deleted branch is seen at once.
-  trunkKey(project) { const known = project.trunkCache; return `${known?.git ? 1 : 0}\u0003${this.trunkOf(project)}\u0003${known?.here || ""}\u0003${known?.headsKey || ""}`; }
+  trunkKey(project) {
+    const one = view => { const known = view.trunkCache; return `${known?.git ? 1 : 0}\u0003${this.trunkOf(view)}\u0003${known?.here || ""}\u0003${known?.headsKey || ""}`; };
+    return project.folderKey || (project.codePaths || []).length < 2 ? one(project) : this.folderGits(project).map(view => `${view.folderKey || ""}\u0004${one(view)}\u0004${this.branchCache.get(this.gitId(view))?.sig || ""}`).join("\u0005");
+  }
   // The branch a line is on: the one its file names, or else the one the code folder was on when it began, which its file keeps as base.
   // What is checked out now never moves a line. A branch gone from Git leaves its lines on the trunk.
   lineBranch(project, doc) {
-    const known = project.trunkCache;
+    const known = this.lineGit(project, doc).trunkCache;
     if (known?.git === false) return "";
     if (doc.front.branch) return doc.front.branch;
     const began = doc.front["new branch from"] || offMainDoc(doc) ? "" : String(doc.front.base || "");
     return began && known?.heads?.has(began) ? began : "";
   }
   // What the home's box can offer: every branch not merged yet.
-  async branchChoices(project) {
-    const trunk = await this.refreshTrunk(project);
-    return { trunk, branches:this.hasBranches(project) ? await Git.unmergedBranches(this.codePath(project), trunk) : [] };
+  async branchChoices(project, folder = "") {
+    const g = this.inFolder(project, folder), trunk = await this.refreshTrunk(g);
+    return { trunk, branches:this.hasBranches(g) ? await Git.unmergedBranches(this.codePath(g), trunk) : [] };
   }
   // What the box chose: a branch that is there already, or a new one starting from a branch. Neither means your folder, on the branch checked out there.
   async chosenBranch(project, { branch, newFrom } = {}) {
@@ -2575,14 +2942,14 @@ class Service {
   // It is the agent's if its own commands name the branch or its folder and Git's log says it was made after the work began. A branch another line has is never taken.
   // It is taken only if it holds what the line had, so no earlier work is left off it. Otherwise the work's details still say where it went.
   async followAgentBranch(project, slug, stepId, since) {
-    const code = this.codePath(project);
     let doc; try { doc = F.parseLine(this.readDoc(project, slug)); } catch { return null; }
+    const g = this.lineGit(project, doc), code = this.codePath(g);
     if (!code || !since || offMainDoc(doc)) return null;
-    await this.watchTrunk(project);
-    if (!this.hasBranches(project)) return null;
+    await this.watchTrunk(g);
+    if (!this.hasBranches(g)) return null;
     const ran = this.activity.load(project, slug).rows.filter(row => row.step === stepId && row.kind === "tool").map(row => row.target || "").join("\n");
     if (!ran) return null;
-    const trunk = this.trunkOf(project) || await Git.currentBranch(code), had = this.lineBranch(project, doc), old = had && had !== trunk ? had : "";
+    const trunk = this.trunkOf(g) || await Git.currentBranch(code), had = this.lineBranch(g, doc), old = had && had !== trunk ? had : "";
     const others = new Set(this.store.scan(project).topics.filter(t => t.slug !== slug).map(t => t.doc.front.branch).filter(Boolean));
     const tips = await tipsOf(code), folders = await Git.worktrees(code), escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const named = name => new RegExp(`(^|[^\\w./-])${escape(name)}($|[^\\w./-])`).test(ran), inFolder = folder => new RegExp(`${escape(folder)}($|[/\\s'"\`;)])`).test(ran);
@@ -2600,13 +2967,13 @@ class Service {
     const from = made.createdFrom !== made.branch && tips.has(made.createdFrom) ? made.createdFrom : "";
     const base = old ? doc.front.base || trunk : from || doc.front.base || trunk;
     this.writeDoc(project, slug, F.setFront(this.readDoc(project, slug), { branch:made.branch, base, "new branch from":null }));
-    this.branchCache.delete(project.id);
+    this.branchCache.delete(this.gitId(g));
     return made;
   }
   // What a work changed on the branch the agent made, from where it began.
   madeIn(project, made) { return made ? { workdir:made.folder || this.codePath(project), from:made.from, to:made.to, branch:made.branch } : {}; }
   // People work in these with their own agents, so unlike a background run's folder, they count as the project's checkouts.
-  checkoutFolder(project, branch) { return path.join(this.directory, "checkouts", project.id, `${F.hashText(branch).slice(0, 8)}-${branch.replace(/[^a-z0-9-]+/gi, "-").slice(0, 40)}`); }
+  checkoutFolder(project, branch) { return path.join(this.directory, "checkouts", project.id, `${project.folderKey ? `${F.hashText(project.folderKey).slice(0, 6)}-` : ""}${F.hashText(branch).slice(0, 8)}-${branch.replace(/[^a-z0-9-]+/gi, "-").slice(0, 40)}`); }
   ownBranchName(slug) { return `penecho/${slug.replace(/[^\p{L}\p{N}._-]+/gu, "-")}`; }
   // A branch PenEcho would have made for this line. Any other was chosen, and is someone's own.
   isOwnBranch(slug, branch) { return branch === this.ownBranchName(slug) || branch === `penecho/topic-${F.hashText(slug).slice(0, 8)}`; }
@@ -2619,24 +2986,25 @@ class Service {
   }
   // Where a line's work goes: its branch's own folder. A new branch starts here, as you hand the Ask over, so an Ask taken back leaves nothing behind.
   async placeForLine(project, slug, doc) {
-    const code = this.codePath(project);
+    const g = this.lineGit(project, doc);
+    const code = this.codePath(g);
     if (!code) return null;
-    const trunk = await this.refreshTrunk(project);
-    if (!this.hasBranches(project)) return null;
+    const trunk = await this.refreshTrunk(g);
+    if (!this.hasBranches(g)) return null;
     const from = doc.front["new branch from"];
     if (offMainDoc(doc)) return null;
     // A line keeps its branch: your folder while that branch is checked out there, else the branch's own folder.
-    const here = this.hereOf(project) || trunk;
-    let branch = doc.front.branch || (from ? "" : this.lineBranch(project, doc));
+    const here = this.hereOf(g) || trunk;
+    let branch = doc.front.branch || (from ? "" : this.lineBranch(g, doc));
     if (!branch && !from) return { branch:here, folder:code };
     if (branch === here) return { branch, folder:code };
     if (branch && !await Git.branchExists(code, branch)) return null;
     if (!branch) branch = await this.freeBranchName(code, slug);
-    const made = await this.checkoutOf(project, branch, from || doc.front.base || trunk, this.checkoutFolder(project, branch));
+    const made = await this.checkoutOf(g, branch, from || doc.front.base || trunk, this.checkoutFolder(g, branch));
     if (!made.ok) throw failure("NO_CHECKOUT", `PenEcho could not open a folder for ${branch}. ${made.error}`, 409);
     if (from) {
       this.writeDoc(project, slug, F.setFront(this.readDoc(project, slug), { branch, base:from, "new branch from":null, area:"Code" }));
-      this.branchCache.delete(project.id);
+      this.branchCache.delete(this.gitId(g));
       this.sync(project);
     }
     // So what happens in that folder is followed from the first message.
@@ -2644,16 +3012,17 @@ class Service {
     return { branch, folder:made.worktree };
   }
   // A first commit in the code folder, so this project can have branches. Only on your click, and nothing leaves this computer.
-  async trackChanges(project) {
-    const code = this.codePath(project);
+  async trackChanges(project, folder = "") {
+    const g = this.inFolder(project, folder);
+    const code = this.codePath(g);
     if (!code) throw failure("NO_CODE", "This project has no code folder to track.", 409);
-    await this.refreshTrunk(project);
-    if (!this.hasBranches(project)) {
+    await this.refreshTrunk(g);
+    if (!this.hasBranches(g)) {
       const saved = await Git.startTracking(code);
       if (!saved.ok) throw failure("TRACK_FAILED", `PenEcho could not start tracking this folder. ${saved.error}`, 409);
     }
-    const trunk = await this.refreshTrunk(project);
-    this.branchCache.delete(project.id);
+    const trunk = await this.refreshTrunk(g);
+    this.branchCache.delete(this.gitId(g));
     this.conversations.rootsCache.delete(project.id);
     this.sync(project);
     return { ok:true, trunk };
@@ -2758,7 +3127,7 @@ class Service {
     if (plan === true) throw failure("SPLIT_RETIRED", "Split jobs have been removed. Send a normal Ask instead.", 410);
     const words = clip(text, 200000).trim();
     if (!words && !fromNote) throw failure("EMPTY", "Say what you want first.");
-    const code = this.codePath(project);
+    const g = this.inFolder(project, chosen.folder || conversation?.cwd || ""), code = this.codePath(g);
     const list = (Array.isArray(kinds) && kinds.length ? kinds : ["ask", "work"]).filter(k => F.KIND_LABELS[k]).slice(0, 12);
     if (list.includes("merge") && !code) throw failure("NO_CODE", "This project has no code folder. Add one on the Vault page first.");
     // Work in a project with code happens in your folder, on the branch it is on, so you see it at once and there is nothing to merge. A branch of its own only if you chose one.
@@ -2787,7 +3156,7 @@ class Service {
         if (!base && !chosen.branch && !chosen.newFrom) throw failure("DETACHED", "The code folder is not on a branch. Switch to one first.");
         if (chosen.branch) branch = chosen.branch;
         if (chosen.newFrom) base = chosen.newFrom;
-        if (!base) base = await this.refreshTrunk(project);
+        if (!base) base = await this.refreshTrunk(g);
       } else if (isRepo) {
         base = await Git.currentBranch(code) || null;
       }
@@ -2800,8 +3169,8 @@ class Service {
       if (chosen.newFrom) base = chosen.newFrom;
     }
     // The trunk chosen while your folder is on another branch: the line is on the trunk, as one begun there is.
-    if (branch && code) await this.watchTrunk(project);
-    if (branch && branch === this.trunkOf(project) && this.hasBranches(project)) { base = branch; branch = null; }
+    if (branch && code) await this.watchTrunk(g);
+    if (branch && branch === this.trunkOf(g) && this.hasBranches(g)) { base = branch; branch = null; }
     beforeCreate?.();
     const files = attachments.slice(0, 20), moves = [], sources = new Set();
     for (const file of files) {
@@ -2850,7 +3219,8 @@ class Service {
       throw error;
     }
     this.markSeen(project, slug);
-    this.sync(project);
+    // A line saved as Not sent is given its status just below, and that syncs. Syncing here as well read every line of the project twice.
+    if (!unsent || this.ownerLost()) this.sync(project);
     if (preset && !unsent) this.pickPreset(project, slug, preset);
     if (unsent) await this.setStatus(project, slug, "waiting", { why:F.NOT_SENT });
     else if (start && list.includes("sketch")) { await this.setStatus(project, slug, "waiting", { why:"Draw it on the Canvas" }); }
@@ -3277,6 +3647,22 @@ class Service {
     this.skillKept.set(project.id, Date.now());
     UserSkill.installUserSkill(this.home, { force:false });
   }
+  drawingSkillInstalled() {
+    if (!this.home) return false;
+    const stamp = UserSkill.userSkillPlaces(this.home).map(file => {
+      try {
+        const stat = fs.statSync(file, { throwIfNoEntry:false });
+        return stat ? `${stat.ino}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}` : "";
+      } catch { return "err"; }
+    }).join("|");
+    if (this._userSkillCache?.home === this.home && this._userSkillCache.stamp === stamp) return this._userSkillCache.installed;
+    const installed = UserSkill.userSkillStatus(this.home).installed;
+    this._userSkillCache = { home:this.home, stamp, installed };
+    return installed;
+  }
+  offerSkillFor(project) {
+    return Boolean(project.offerSkill) && !this.drawingSkillInstalled();
+  }
   async keepMemorySkill(project, { now = false } = {}) {
     if (!this.home || project.memorySkill === false || project.projectMemory === false) return [];
     if (!now && Date.now() - (this.memoryKept.get(project.id) || 0) < SKILL_KEEP_MS) return [];
@@ -3416,7 +3802,11 @@ class Service {
   // Where the box said a new line goes: a branch, a new branch from one, main, or off main, where Git has no say.
   async placeChosen(project, body = {}) {
     if (body.offMain && this.codePath(project)) return { offMain:true };
-    return this.chosenBranch(project, body);
+    // In a project with more than one code folder the box names the folder; the branch is one of that folder's.
+    const folder = body.folder ? this.folderMatch(project, body.folder) : "";
+    if (body.folder && !folder) throw failure("NO_FOLDER", "That code folder is no longer in this project. Choose another.", 409);
+    const chosen = await this.chosenBranch(this.inFolder(project, folder), body);
+    return folder && folder !== this.codePath(project) ? { ...chosen, folder } : chosen;
   }
   // A note or a drawing, on a line or as the first thing on a new one. Nothing goes to an agent, and nothing is copied.
   async saveYours(project, body = {}) {
@@ -3452,7 +3842,7 @@ class Service {
   }
   // A line that starts with your own words or drawing. It has nothing to send yet, so it is neither waiting nor started.
   async newYoursLine(project, { title, chosen = {}, slug:wanted = "" }) {
-    const code = this.codePath(project), base = F.slugify(title);
+    const code = this.codePath(this.inFolder(project, chosen.folder || "")), base = F.slugify(title);
     const slug = wanted || this.freeSlug(project, base);
     let branch = null, from = null;
     if (code && !chosen.offMain) { if (chosen.branch) branch = chosen.branch; if (chosen.newFrom) from = chosen.newFrom; }
@@ -3517,7 +3907,7 @@ class Service {
     const result = this.dropYours(project, slug, { step:mine.id });
     const sessions = this.sessions[key];
     // The next Work never resumes one whose rules are older than today's; a stopped one has no Continue.
-    if (sessions) { for (const session of Object.values(sessions)) { session.policyVersion = 0; session.dropped = true; } writeAtomic(this.sessionsFile, JSON.stringify(this.sessions)); }
+    if (sessions) { for (const session of Object.values(sessions)) { session.policyVersion = 0; session.dropped = true; } this.saveSessions(project.id); }
     const now = F.parseLine(this.readDoc(project, slug)), empty = isEmpty(now);
     if (archived) { if (!own) this.dropArchived(project, slug); }
     else if (!own && empty) this.writeDoc(project, slug, F.setFront(this.readDoc(project, slug), { status:NOTES, why:null }));
@@ -3820,10 +4210,11 @@ class Service {
   // Whether this Line's branch has unmerged commits (or a pending merge target), so finishing/dropping drafts keeps it `ready`.
   async branchReadyState(project, doc) {
     if (doc.front["merge into"]) return { ready:true, unknown:false, why:`Not merged into ${doc.front["merge into"]} yet` };
-    const code = this.codePath(project), branch = doc.front.branch;
+    const g = this.lineGit(project, doc);
+    const code = this.codePath(g), branch = doc.front.branch;
     if (!code || !branch) return { ready:false, unknown:false, why:null };
     try {
-      const ahead = await Git.aheadCount(code, doc.front.base || this.trunkOf(project), branch);
+      const ahead = await Git.aheadCount(code, doc.front.base || this.trunkOf(g), branch);
       if (ahead === null || ahead === undefined) return { ready:false, unknown:true, why:null };
       return ahead > 0 ? { ready:true, unknown:false, why:null } : { ready:false, unknown:false, why:null };
     } catch {
@@ -3873,7 +4264,7 @@ class Service {
     const session = this.sessions[key]?.[who], full = rel => this.store.full(project, rel), files = this.askFiles(project, ask);
     // Back into this line's own conversation, it is already where it works. Anywhere else, the folder settles the branch, and the words say so, because an app may not start in that exact folder.
     const place = session?.id && !context ? null : await this.placeForLine(project, slug, doc);
-    const text = F.handoffText({ words:ask.text, files, refers:this.refersText(project, doc, ask), where:place ? F.workInText(place.folder, place.branch) : "", topic:context ? full(L.linePath(slug)) : "", readme:WANTS_PICTURE.test(ask.text) && this.store.exists(project, "README.md") ? full("README.md") : "", make:ask.make ? F.makeSay(ask.make, full(`files/${slug}`), full(".penecho/ppt-slides.md"), ask.make.kind === "card" ? NOTE_CARD.NOTE_CONTRACT : "", full(".penecho/design-prototype.md")) : "" });
+    const text = F.handoffText({ words:ask.text, files, refers:this.refersText(project, doc, ask), where:place ? F.workInText(place.folder, place.branch) : "", topic:context ? full(L.linePath(slug)) : "", readme:WANTS_PICTURE.test(ask.text) && this.store.exists(project, "README.md") ? full("README.md") : "", make:ask.make ? F.makeSay(ask.make, full(`files/${slug}`), full(".penecho/ppt-slides.md"), ask.make.kind === "card" ? NOTE_CARD.NOTE_CONTRACT : "", full(".penecho/design-prototype.md"), full(".penecho/ui-templates.md")) : "" });
     const out = { text, referred, agent:who, app:context ? "" : this.agents.nameOf?.(who) || who, context:Boolean(context), copied:false, terminal:"", attachments:0, branch:place?.branch || "", folder:place?.folder || "" };
     if (!local) return out;
     out.copied = await this.copyToClipboard(text);
@@ -3888,26 +4279,62 @@ class Service {
   // What an agent is told of an Ask: its words with what they refer to, and where its files and pictures are.
   askSaid(project, doc, ask) { return [ask.text, ...this.refersText(project, doc, ask)].filter(Boolean).join("\n"); }
   askFilePaths(project, ask) {
-    const files = [...ask.files, ...ask.pictures].filter(link => !/^[a-z]+:/i.test(link.href)).map(link => this.store.full(project, L.fromLine(link.href)));
-    // The Canvas it was sent from, as the person last saved it, for an agent that can see pictures.
-    const canvas = ask.canvas && path.join(project.docsPath, pictureOf(ask.canvas.path));
-    return canvas && fs.existsSync(canvas) && !files.includes(canvas) ? [...files, canvas] : files;
+    // Only files and pictures explicitly attached to the Ask are sent up front; a bound Canvas's overview PNG is read on demand.
+    return [...ask.files, ...ask.pictures].filter(link => !/^[a-z]+:/i.test(link.href)).map(link => this.store.full(project, L.fromLine(link.href)));
   }
-  // The Canvas this line's run draws on, its picture made fresh first: what an agent drew since it was saved is drawn now.
+  // The Canvas this line's run draws on, its picture made fresh first: what an agent drew since it was saved, or strokes saved before the 6s browser PNG, is rendered now.
   async runCanvas(project, slug, source = this.lineCanvas(project, slug)) {
     if (!source) return null;
     const picture = pictureOf(source);
-    let widgets = [], ink = null;
+    const open = this.openCanvas(project, source);
+    let widgets = [], ink = null, layout = null;
     await this.withCanvas(project, source, async () => {
       for (const file of this.sourceFiles(project, source)) await this.pictureFrom(project, file, [], { now:true });
-      if (!this.store.exists(project, picture)) { const small = await previewPng(this.readBundle(project, source)); if (small) this.store.writeBytes(project, picture, small); }
+      const bundle = this.readBundle(project, source);
+      const hasPicture = this.store.exists(project, picture);
+      let needsRender = !hasPicture;
+      if (!needsRender && linesOf(bundle)?.behind === true) {
+        if (this.cloudOnly) needsRender = true;
+        else {
+          try {
+            const srcStat = fs.statSync(this.store.resolve(project, source));
+            const picStat = fs.statSync(this.store.resolve(project, picture));
+            needsRender = picStat.mtimeMs <= srcStat.mtimeMs + 50;
+          } catch { needsRender = true; }
+        }
+      }
+      if (needsRender && bundle) {
+        const widgetPngs = new Map();
+        for (const file of this.sourceFiles(project, source)) {
+          const pngRel = `${pictureBase(file)}.png`;
+          if (this.store.exists(project, pngRel)) {
+            try { widgetPngs.set(sourceWidgetId(file), fs.readFileSync(this.store.resolve(project, pngRel))); } catch { /* Outline fallback. */ }
+          }
+        }
+        const rendered = await renderBundlePng(bundle, { widgetPngs }).catch(() => null)
+          || (!hasPicture ? await previewPng(bundle) : null);
+        if (rendered) {
+          this.store.writeBytes(project, picture, rendered);
+          if (!this.cloudOnly) {
+            try {
+              const bump = new Date(Math.max(Date.now(), fs.statSync(this.store.resolve(project, source)).mtimeMs + 100));
+              fs.utimesSync(this.store.resolve(project, picture), bump, bump);
+            } catch { /* Best-effort mtime stamp. */ }
+          }
+        }
+      }
       widgets = this.widgetSources(project, source);
-      ink = await inkBox(this.readBundle(project, source)).catch(() => null);
+      layout = await canvasLayout(bundle || this.readBundle(project, source), open?.box || null).catch(() => null);
+      ink = layout?.ink ?? await inkBox(bundle || this.readBundle(project, source)).catch(() => null);
     }).catch(() => {});
-    const open = this.openCanvas(project, source);
+    const latestOpen = this.openCanvas(project, source) || open;
+    const hasPic = this.store.exists(project, picture);
     return {
-      live:Boolean(open), box:open?.box || null, title:this.canvasTitle(project, source) || this.metaOf(project, source).name || "Canvas", file:path.join(project.docsPath, source), project:project.id,
-      picture:this.store.exists(project, picture) ? path.join(project.docsPath, picture) : "", name:source.replace(/^files\//, "").replace(/\.penecho\.json$/, "").replace(/\/canvas$/, ""), widgets, ink,
+      live:Boolean(latestOpen), box:latestOpen?.box || null, viewport:layout?.viewport || latestOpen?.box || null,
+      occupied:layout?.occupied || [], blankSpots:layout?.blankSpots || [],
+      title:this.canvasTitle(project, source) || this.metaOf(project, source).name || "Canvas", file:path.join(project.docsPath, source), project:project.id,
+      picture:hasPic ? path.join(project.docsPath, picture) : "", relPicture:hasPic ? picture : "", cloudOnly:Boolean(this.cloudOnly),
+      name:source.replace(/^files\//, "").replace(/\.penecho\.json$/, "").replace(/\/canvas$/, ""), widgets, ink,
     };
   }
   // Every Widget on a Canvas with the file that changes it in place (R9). One drawn on the Canvas itself (Canvas AI, by hand) has no file,
@@ -4021,7 +4448,7 @@ class Service {
     if (needsSettle) await this.settle(project, slug);
     else this.sync(project);
   }
-  cutUnsent(project, slug, doc, step, { ready = null } = {}) {
+  cutUnsent(project, slug, doc, step, { ready = null, keepEmpty = false } = {}) {
     const left = doc.steps.filter(s => s.id !== step);
     let md = F.updateSteps(this.readDoc(project, slug), steps => {
       const idx = steps.findIndex(s => s.id === step && F.isUnsent(s));
@@ -4033,7 +4460,7 @@ class Service {
       md = F.setFront(md, { status:"ready", why:ready.why });
     } else if (!left.some(F.isUnsent) && doc.status === "waiting" && !/^Out of credits/i.test(doc.front.why || "")
       && (doc.front.why === F.NOT_SENT || (!doc.questions.length && !openSteps(left).length))) {
-      if (!left.some(s => s.kind === "ask" || F.AGENT_LIKE(s)) && !doc.front["merge into"] && !doc.front.branch) md = F.setFront(md, { status:NOTES, why:null });
+      if (!left.some(s => s.kind === "ask" || F.AGENT_LIKE(s)) && !doc.front["merge into"] && (!doc.front.branch || (keepEmpty && !left.length))) md = F.setFront(md, { status:NOTES, why:null });
       else {
         needsSettle = true;
         md = F.setFront(md, { status:doc.front["merge into"] ? "ready" : "done", why:doc.front["merge into"] ? `Not merged into ${doc.front["merge into"]} yet` : null });
@@ -4053,8 +4480,8 @@ class Service {
       return [{ name:link.name, image:link.image, path:moves ? this.takeFile(project, "_incoming", { path:rel, name:path.basename(rel) }) : rel }];
     });
   }
-  // Back to the box to change it, so it leaves the line. A line holding nothing else leaves with it (unless its branch has unmerged commits).
-  async takeUnsent(project, slug, { step } = {}) {
+  // A Line's own composer can hold the only Ask while it is being edited.
+  async takeUnsent(project, slug, { step, keepLine = false } = {}) {
     const beforeEntry = this.store.readText(project, L.linePath(slug)), beforeHash = beforeEntry.hash;
     const { doc, ask } = this.unsentStep(project, slug, step);
     const br = doc.steps.length === 1 ? await this.branchReadyState(project, doc) : { ready:false, unknown:false };
@@ -4062,12 +4489,12 @@ class Service {
     if (this.store.readText(project, L.linePath(slug)).hash !== beforeHash) {
       throw failure("CONFLICT", "This line changed before the draft could be taken back. Refresh and try again.", 409);
     }
-    const alone = doc.steps.length === 1 && !br.ready && !br.unknown;
+    const alone = keepLine !== true && doc.steps.length === 1 && !br.ready && !br.unknown;
     // Its attachments are set aside first: deleting a line takes its files folder with it.
     const files = alone ? this.releaseFiles(project, slug, doc, ask) : null;
     let needsSettle = false;
     if (alone) { this.dropMerge(project, slug, step); await this.act(project, slug, "delete", { confirm:slug, baseHash:beforeHash }); }
-    else { needsSettle = this.cutUnsent(project, slug, doc, step, { ready:br.ready ? br : null }); this.dropMerge(project, slug, step, { keep:true }); }
+    else { needsSettle = this.cutUnsent(project, slug, doc, step, { ready:br.ready ? br : null, keepEmpty:keepLine === true }); this.dropMerge(project, slug, step, { keep:true }); }
     const released = files || this.releaseFiles(project, slug, doc, ask);
     if (needsSettle) await this.settle(project, slug);
     else this.sync(project);
@@ -4195,7 +4622,7 @@ class Service {
     this.sendingUnsent.add(sendLock);
     try {
       const original = this.readDoc(project, slug), beforeHash = F.hashText(original);
-      const { doc, ask } = this.unsentStep(project, slug, step), code = this.codePath(project), fields = {};
+      const { doc, ask } = this.unsentStep(project, slug, step), code = this.codePath(this.lineGit(project, doc)), fields = {};
       if (ARCHIVED.has(doc.status)) throw failure("ARCHIVED", "Reopen this line before sending an Ask.", 409);
       const askBody = ask.body, askWhen = ask.when;
       if (ask.draftId && this.pendingDeliveries.has(`${key}:${ask.draftId}`)) throw failure("DELIVERY_UNCONFIRMED", "Check the target Work before editing or discarding this previously submitted draft.", 409);
@@ -4276,7 +4703,13 @@ class Service {
         && latestDoc.steps.some(s => s.id === going.stepId && !s.done && !latestDoc.steps.slice(s.index + 1).some(F.isSentAsk))
         && who && going.agent === who && sameSetup && !hasApprovalOrSecret && !goingReqs.length
         && (!goingStepHasQs || (!draftHasRefs && heldMode(going).mode === "continue")));
-      if (expectedMode === "steer" && (!canSteerGoing
+      const canInterruptGoing = Boolean(!canSteerGoing && going && !going.steer && !going.stopping && !going.inputClosed && !going.turnOver && !live
+        && this.canInterruptResume(going)
+        && heldNow.every(r => r === going && !this.hasPendingPrompt(r))
+        && latestDoc.steps.some(s => s.id === going.stepId && !s.done && !latestDoc.steps.slice(s.index + 1).some(F.isSentAsk))
+        && who && going.agent === who && sameSetup && !hasApprovalOrSecret && !goingReqs.length
+        && (!goingStepHasQs || (!draftHasRefs && heldMode(going).mode === "continue")));
+      if (expectedMode === "steer" && (!(canSteerGoing || canInterruptGoing)
         || (expectedAgent && going.agent !== expectedAgent)
         || (expectedStep && going.stepId !== expectedStep)
         || (expectedLaunch && going.launchId !== expectedLaunch))) {
@@ -4396,13 +4829,25 @@ class Service {
         return { ...result, ...outcome };
       }
       const waiting = this.isWaitingForReply(latestDoc, qsState.allQuestions) || qsState.allQuestions.length > 0;
-      if (waiting && who && !this.live.has(key) && !goingReqs.length && !hasApprovalOrSecret && !(canSteerGoing && !goingStepHasQs) && !queueExplicitNext) {
+      if (waiting && who && !this.live.has(key) && !goingReqs.length && !hasApprovalOrSecret && !((canSteerGoing || canInterruptGoing) && !goingStepHasQs) && !queueExplicitNext) {
         const outcome = await this.addFeedback(project, slug, { text:exact.text, links:F.linkLines(exact.body), by:who, taskMode:exact.taskMode, consumeDraft, chosen:preset && this.presets?.get(preset), replaceSetup:going && !sameSetup, steerOnly:expectedMode === "steer", targetStepId:expectedMode === "steer" && goingStepHasQs ? going.stepId : "" });
         if (outcome?.mode) return { ...result, ...outcome, steered:outcome.steered ? who : undefined, ...(outcome.mode === "queued" && going ? { next:going.agent } : {}) };
         return { ...result, ...(outcome && going ? { steered:who } : {}) };
       }
       const liveNow = Boolean(this.live.get(key)?.size);
       if (who && latestDoc.front.who && !going && !liveNow) this.handTo(project, slug, who);
+      // One-shot CLIs without a live steer channel (such as dsh, or older non-ACP fallback builds) steer by cleanly
+      // interrupting the active turn and immediately resuming the same session with the user's message.
+      if (canInterruptGoing && !queueExplicitNext && !liveNow) {
+        const steerAsk = F.askStep({ words:exact.text || "See the attached.", refs:F.linkLines(exact.body), taskMode:exact.taskMode || "continue" });
+        const mode = await this.interruptAndResumeSteer(project, slug, going, steerAsk, { consumeDraft, preset });
+        this.onUsage("line-steer");
+        const launched = this.runs.get(key);
+        if (launched) result.fresh = !launched.resumed;
+        if (isOrchFirstStart && latestDoc.front.job !== "model-prices") this.onUsage("orchestrator-job");
+        this.heldAnswer(project, slug);
+        return { ...result, mode, steered:going.agent };
+      }
       // The agent already working takes these words into its turn (steer) only with the same model and effort; any other waits for that Work to end (PE-558).
       const apart = Boolean((going && (queueExplicitNext || hasApprovalOrSecret || (who && (going.agent !== who || !sameSetup)))) || liveNow);
       const steered = await this.addFeedback(project, slug, { text:exact.text, links:F.linkLines(exact.body), by:who, taskMode:exact.taskMode, chosen:preset && this.presets?.get(preset), apart, noWaitClear:true, steerOnly:expectedMode === "steer", consumeDraft, ...(isOrchFirstStart ? { wake:true } : {}) });
@@ -4517,6 +4962,9 @@ class Service {
   async setStatus(project, slug, status, { why = null } = {}) {
     if (this.ownerLost()) return;
     this.writeDoc(project, slug, F.setFront(this.readDoc(project, slug), { status, why }));
+    if (ARCHIVED.has(status) && this.browserWorkspace && project?.id && slug) {
+      void this.browserWorkspace.dispatch({ action:"close_window", conversationId:`${project.id}/${slug}` }, { fromUi:true }).catch(() => {});
+    }
     this.sync(project);
   }
   clearNoAutoDrain(project, slug) {
@@ -4554,7 +5002,8 @@ class Service {
     if (doc.status === "not-started" && doc.front.orchestrator === "yes" && doc.front["initial preset"]) {
       this.pickPreset(project, slug, this.presetPicks.get(key) || doc.front["initial preset"]);
     }
-    // Explicit per-lane retry for a specific stopped parallel Work (even while other Works run or Line is idle/stopped with other open Works).
+    // One specific Work: a stopped one runs again (per-lane Retry, even while other Works run), and one waiting its turn starts now
+    // beside the Work that is running, in a conversation of its own, instead of waiting for that Work to finish.
     if (requestedStep) {
       const target = doc.steps.find(s => s.id === String(requestedStep) && F.AGENT_LIKE(s));
       if (!target) throw failure("NOT_FOUND", "That work is not on this line any more.", 404);
@@ -4564,8 +5013,25 @@ class Service {
       if (this.heldWorks(project, slug).some(r => r.stepId === target.id)) {
         throw failure("BUSY", "That Work is already running or stopping.", 409);
       }
+      if (!target.done) {
+        const liveIds = new Set([...(this.live.get(key)?.values() || [])].map(entry => entry.stepId).filter(Boolean));
+        const liveWork = this.liveAppWork(project, slug, doc.steps);
+        if (liveWork?.step) liveIds.add(liveWork.step.id);
+        const started = target.took || target.off || this.runs.get(key)?.stepId === target.id || liveIds.has(target.id)
+          || this.appOwner(project, slug, target.id) || this.store.exists(project, this.stepDetail(project, slug, target));
+        // Waiting behind another Work: start it now in a lane, so the running Work carries on untouched.
+        if (!started) {
+          if (!this.hasActiveOwner(project, slug)) {
+            throw failure("NOT_QUEUED", "This Work is not waiting behind another one. Start the Line instead.", 409);
+          }
+          beforeLaunch?.();
+          await this.launch(project, slug, target, doc, { lane:true, beforeLaunch });
+          this.sync(project);
+          return { step:target.id, parallel:true };
+        }
+      }
       if (!target.done || target.off !== "stopped") {
-        throw failure("NOT_STOPPED", "Only a stopped Work can be retried by step id.", 409);
+        throw failure("NOT_STOPPED", "Only a stopped or waiting Work can be started by step id.", 409);
       }
       beforeLaunch?.();
       const rel = F.detailPath(slug, target.id);
@@ -4715,10 +5181,11 @@ class Service {
         await this.setStatus(project, slug, "waiting", { why:doc.front.why || prePendingQs[0].text || "Your answer" });
         return;
       }
-      const code = this.codePath(project), branch = doc.front.branch;
+      const g = this.lineGit(project, doc);
+      const code = this.codePath(g), branch = doc.front.branch;
       // You asked for a merge and Git does not show it yet. What the agent said is on its Work.
       if (doc.front["merge into"]) { await this.setStatus(project, slug, "ready", { why:`Not merged into ${doc.front["merge into"]} yet` }); return; }
-      const ahead = code && branch ? await Git.aheadCount(code, doc.front.base || this.trunkOf(project), branch) : 0;
+      const ahead = code && branch ? await Git.aheadCount(code, doc.front.base || this.trunkOf(g), branch) : 0;
       if (this.ownerLost()) return;
       if (ahead) { await this.setStatus(project, slug, "ready"); return; }
       // A request that changed no code, such as a question, has no branch to keep. A branch PenEcho did not make is not its to remove.
@@ -4760,8 +5227,8 @@ class Service {
   // ---------- The Memory page ----------
   // Where agents keep their notes on this project. A worktree's notes are filed under its main checkout.
   async memoryFolders(project) {
-    const code = this.codePath(project), folders = new Set([project.docsPath]);
-    if (code) {
+    const folders = new Set([project.docsPath]);
+    for (const code of (project.codePaths || []).filter(Boolean)) {
       folders.add(code);
       const common = await Git.commonDir(code);
       if (path.basename(common) === ".git") folders.add(path.dirname(common));
@@ -4847,11 +5314,15 @@ class Service {
       entry[`:work:${metadata.workId}`] = { ...entry[name], name, ...(workStartedAt ? { workStartedAt } : {}) };
     }
     if (metadata.taskId) entry[kind === "review" ? `${metadata.agent}:review` : metadata.agent] = entry[name];
-    writeAtomic(this.sessionsFile, JSON.stringify(this.sessions));
+    this.saveSessions(project.id);
   }
-  tokenRecord(project, detail, { strict = false } = {}) {
+  tokenRecord(project, detail, { strict = false, trust = false } = {}) {
     try {
-      const entry = this.store.readText(project, detail.replace(/\.md$/, ".tokens.json"));
+      const tokenPath = detail.replace(/\.md$/, ".tokens.json");
+      const entry = !strict && trust
+        ? this.store.readIfThere(project, tokenPath, { trust:true })
+        : this.store.readText(project, tokenPath);
+      if (!entry) return null;
       const memo = this.tokenRecords ||= new WeakMap();
       if (!memo.has(entry)) {
         let evidence = null;
@@ -4877,12 +5348,14 @@ class Service {
     }
     return (events ? record.summary : record.line) || null;
   }
-  projectTokens(project, lines, { pinned = false } = {}) {
+  projectTokens(project, lines, { pinned = false, freshLines = null } = {}) {
+    // An Orchestrator review uses tokens as a Work does, so it is counted with them.
+    const countsTokens = step => step.kind === "orch-review" ? Boolean(step.detail) : F.AGENT_LIKE(step) && !step.unsent && step.state !== "todo";
     const rows = [], works = new Set(), memo = (this.lineTokens ||= new WeakMap());
     for (const line of lines) {
       if (pinned) {
         for (const step of line.stations) {
-          if (!F.AGENT_LIKE(step) || step.unsent || step.state === "todo") continue;
+          if (!countsTokens(step)) continue;
           works.add(step.detail || F.detailPath(line.slug, step.id));
           const row = step.detail && this.tokenRow(project, line, step, { pinned:true });
           if (row) rows.push(row);
@@ -4893,10 +5366,11 @@ class Service {
       let mine = memo.get(line);
       if (!mine) {
         mine = { rows:[], works:[] };
+        const freshLine = Boolean(freshLines?.has(line));
         for (const step of line.stations) {
-          if (!F.AGENT_LIKE(step) || step.unsent || step.state === "todo") continue;
+          if (!countsTokens(step)) continue;
           mine.works.push(step.detail || F.detailPath(line.slug,step.id));
-          const row = step.detail && this.tokenRow(project, line, step);
+          const row = step.detail && this.tokenRow(project, line, step, { fresh:freshLine });
           if (row) mine.rows.push(row);
         }
         memo.set(line, mine);
@@ -4913,19 +5387,19 @@ class Service {
     return summary;
   }
   // One Work's token counts as the project's summary takes them: the same object while its .tokens.json and its step are unchanged.
-  tokenRow(project, line, step, { pinned = false } = {}) {
+  tokenRow(project, line, step, { pinned = false, fresh = false } = {}) {
     if (pinned && Object.hasOwn(step, STATION_TOKEN_RECORD)) {
       const summary = this.tokenSummary(step[STATION_TOKEN_RECORD], true);
-      return summary ? { ...summary, ...(step.tokens?.startup ? { startup:step.tokens.startup } : {}), lineId:line.slug, stepId:step.id, label:step.label, evidencePath:step.tokenEvidencePath } : null;
+      return summary ? { ...summary, ...(step.tokens?.startup ? { startup:step.tokens.startup } : {}), lineId:line.slug, stepId:step.id, label:tokenLabel(step), evidencePath:step.tokenEvidencePath } : null;
     }
     const file = step.detail.replace(/\.md$/, ".tokens.json"), memo = (this.tokenRows ||= new Map()), key = `${project.id}\u0000${file}`;
-    const record = this.tokenRecord(project, step.detail);
+    const record = fresh && Object.hasOwn(step, STATION_TOKEN_RECORD) ? step[STATION_TOKEN_RECORD] : this.tokenRecord(project, step.detail, { trust:true });
     const startup = JSON.stringify(step.tokens?.startup || null), had = memo.get(key);
-    if (had && had.record === record && had.startup === startup && had.slug === line.slug && had.step === step.id && had.label === step.label && had.evidence === step.tokenEvidencePath) return had.row;
+    if (had && had.record === record && had.startup === startup && had.slug === line.slug && had.step === step.id && had.label === tokenLabel(step) && had.evidence === step.tokenEvidencePath) return had.row;
     const summary = this.tokenSummary(record, true);
     // The line already compared each new task with its agent's earlier conversation.
-    const row = summary ? { ...summary,...(step.tokens?.startup ? { startup:step.tokens.startup } : {}),lineId:line.slug,stepId:step.id,label:step.label,evidencePath:step.tokenEvidencePath } : null;
-    memo.set(key, { record, startup, slug:line.slug, step:step.id, label:step.label, evidence:step.tokenEvidencePath, row });
+    const row = summary ? { ...summary,...(step.tokens?.startup ? { startup:step.tokens.startup } : {}),lineId:line.slug,stepId:step.id,label:tokenLabel(step),evidencePath:step.tokenEvidencePath } : null;
+    memo.set(key, { record, startup, slug:line.slug, step:step.id, label:tokenLabel(step), evidence:step.tokenEvidencePath, row });
     return row;
   }
   prepareTask(project, slug, step, doc, agent = "") {
@@ -4940,7 +5414,8 @@ class Service {
     const previousDetail = previous && this.stepDetail(project, slug, previous);
     const previousFront = previous && this.store.exists(project,previousDetail) ? F.splitFront(this.store.readText(project,previousDetail).text).front : {};
     // How big the conversation is that continuing would carry, and how long it has been idle.
-    if (previous && !this.tokensOfDetail(project, previousDetail)) this.backfillTokensNow(project, slug);
+    const prevSaved = previous ? this.tokensOfDetail(project, previousDetail) : null;
+    if (previous && (!prevSaved || !Tokens.hasUsage(prevSaved))) this.backfillTokensNow(project, slug);
     const last = previous && this.tokenSummary(this.tokenRecord(project, previousDetail));
     const auto = { agent, size:last?.lastRequest?.input ?? null, model:last?.lastRequest?.model || "", endedAt:labelTime(previousFront.ended) || last?.lastRequest?.at || 0 };
     const task = TaskContext.taskDecision({ slug,doc,step,front:detailFront,previous,previousFront,auto });
@@ -4979,7 +5454,7 @@ class Service {
       log = Boolean(stat && b.done[key] !== `${BACKFILL_VERSION}:${stat.size}` && stat.size <= BACKFILL_MAX_BYTES);
     }
     if (!log && !app) return;
-    b.queued.add(key); b.queue.push({ project, slug, key, log });
+    b.queued.add(key); b.queue.push({ project, slug, key, log, stepId });
     if (!b.busy) this.drainTokenBackfill();
   }
   async drainTokenBackfill() {
@@ -4988,16 +5463,64 @@ class Service {
       while (b.queue.length) {
         const job = b.queue.shift();
         if (job.log) try { this.backfillTokens(job.project, job.slug, await fs.promises.readFile(this.runLogOf(job.project, job.slug), "utf8")); } catch { /* A log that cannot be read is left alone. */ }
+        try { this.backfillAntigravityTokens(job.project, job.slug); } catch { /* Looked for again after a restart. */ }
         try { await this.backfillAppTokens(job.project, job.slug); } catch { /* Looked for again after a restart. */ }
+        if (job.stepId) (b.appTried ||= new Set()).add(`${job.key}/${job.stepId}`);
         b.queued.delete(job.key);
         await new Promise(resolve => setTimeout(resolve, 50).unref?.());
       }
     } finally { b.busy = false; }
   }
   backfillTokensNow(project, slug) {
+    try { this.backfillAntigravityTokens(project, slug); } catch { /* The Work starts without it. */ }
     const log = this.runLogOf(project, slug), stat = fs.statSync(log, { throwIfNoEntry:false });
     if (!stat || stat.size > BACKFILL_MAX_BYTES || this.backfillState().done[this.key(project, slug)] === `${BACKFILL_VERSION}:${stat.size}`) return;
     try { this.backfillTokens(project, slug, fs.readFileSync(log, "utf8")); } catch { /* The Work starts without it. */ }
+  }
+  // Upgrade saved Antigravity ACP token records that only recorded turn-aggregate prompt usage, using Antigravity's transcript.
+  backfillAntigravityTokens(project, slug) {
+    if (!this.isLine(project, slug)) return;
+    const b = this.backfillState(), key = this.key(project, slug), live = this.runs.get(key);
+    const doc = F.parseLine(this.readDoc(project, slug));
+    const env = this.conversations?.env || process.env, home = this.conversations?.home;
+    const cwd = this.workdirOf(project, slug, doc, null) || this.codePath(this.lineGit(project, doc)) || project.docsPath;
+    const pickFile = sid => {
+      for (const candidate of [antigravityTranscript(sid, env, home), antigravityLiveTranscript(sid, env, home)]) {
+        if (!candidate) continue;
+        const st = fs.statSync(candidate, { throwIfNoEntry:false });
+        if (st?.isFile() && st.size <= BACKFILL_MAX_BYTES) return { file:candidate, size:st.size };
+      }
+      return null;
+    };
+    let wrote = 0, remembered = false;
+    for (const step of doc.steps) {
+      const detail = F.detailPath(slug, step.id), file = TaskContext.taskFile(slug, step.id), tried = `${key}/${step.id}`;
+      if (!F.AGENT_LIKE(step) || !step.done || live?.stepId === step.id || this.stepDetail(project, slug, step) !== detail || !this.store.exists(project, file)) continue;
+      const saved = this.tokensOfDetail(project, detail);
+      if (!saved || Tokens.hasUsage(saved) || !saved.attempts?.some(a => a.agent === "antigravity")) continue;
+      (b.appTried ||= new Set()).add(tried);
+      const sids = [...new Set(saved.attempts.filter(a => a.agent === "antigravity").map(a => a.sessionId || (a.requests || []).map(r => /^acp:([^:]+):/.exec(r?.id || "")?.[1]).find(Boolean) || (a.results || []).map(id => /^acp:([^:]+):/.exec(id || "")?.[1]).find(Boolean) || "").filter(Boolean))];
+      if (!sids.length) continue;
+      const picked = new Map(sids.map(sid => [sid, pickFile(sid)]));
+      const looked = `agy:${tried}`, stamp = `${BACKFILL_VERSION}:${sids.map(sid => `${sid}=${picked.get(sid)?.size || 0}`).join(",")}`;
+      if (b.done[looked] === stamp) continue;
+      const front = this.store.exists(project, detail) ? F.splitFront(this.store.readText(project, detail).text).front : {};
+      const upgraded = Backfill.withAntigravityTranscript(saved, sid => {
+        const info = picked.get(sid);
+        if (!info) return "";
+        try { return fs.readFileSync(info.file, "utf8"); } catch { return ""; }
+      }, { cwd, detailEndedAt:labelTime(front.ended) });
+      if (upgraded) {
+        this.store.writeText(project, file, JSON.stringify(upgraded));
+        wrote++;
+        if (looked in b.done) { delete b.done[looked]; remembered = true; }
+      } else {
+        b.done[looked] = stamp;
+        remembered = true;
+      }
+    }
+    if (remembered) try { writeAtomic(b.file, JSON.stringify(b.done)); } catch { /* Looked for again next time. */ }
+    if (wrote) this.stateVersion++;
   }
   backfillTokens(project, slug, text) {
     const b = this.backfillState(), key = this.key(project, slug), runs = Backfill.sections(text), live = this.runs.get(key);
@@ -5017,7 +5540,7 @@ class Service {
       if (!mine.length) continue;
       const kimi = this.conversations?.kimi ? (id, since, until) => kimiUsageRecords(this.conversations.kimi, id, since, until) : null;
       const fromLog = Backfill.evidenceFor({ workId:`${project.id}/${slug}/${step.id}`, runs:mine, model:F.splitFront(this.store.readText(project, detail).text).front.model || "", log:path.basename(this.runLogOf(project, slug)), kimi,
-        cwd:this.workdirOf(project, slug, doc, null) || this.codePath(project) || project.docsPath });
+        cwd:this.workdirOf(project, slug, doc, null) || this.codePath(this.lineGit(project, doc)) || project.docsPath });
       const reads = saved && Tokens.hasUsage(saved) && (!complete || reread) ? Backfill.withReads(saved, fromLog) : null;
       const evidence = !saved ? fromLog : mend ? Backfill.withTotals(reads || saved, fromLog) || reads : Tokens.hasUsage(saved) ? reads : Backfill.withUsage(saved, fromLog);
       if (evidence) { this.store.writeText(project, file, JSON.stringify(evidence)); wrote++; }
@@ -5175,9 +5698,111 @@ class Service {
     }
     return true;
   }
+  // Pull newly completed per-step PLANNER_RESPONSE usage (including billed ERROR steps) and mid-turn retry ERROR_MESSAGE notices
+  // from Antigravity's live compact transcript during an ACP run.
+  pullAntigravityUsage(project, slug, run, { fromUsageNote = false } = {}) {
+    if (run.agent !== "antigravity" || run.keepMode?.protocol !== "acp" || !run.sessionId || run.stopping || run.detaching) return;
+    const a = run.tokenAttempt;
+    if (a && !a.sessionId) a.sessionId = run.sessionId;
+    const scheduleFollowup = () => {
+      if (!fromUsageNote || run.agyUsageRetryTimer || a?.endedAt) return;
+      run.agyUsageRetryTimer = setTimeout(() => {
+        run.agyUsageRetryTimer = null;
+        if (!this.ownerLost(run) && !run.stopping && !run.detaching && !run.ending) this.pullAntigravityUsage(project, slug, run);
+      }, 200);
+      run.agyUsageRetryTimer.unref?.();
+    };
+    try {
+      const env = this.conversations?.env || process.env, home = this.conversations?.home;
+      const file = run.agyUsageFile || antigravityLiveTranscript(run.sessionId, env, home);
+      if (!file) { scheduleFollowup(); return; }
+      run.agyUsageFile = file;
+      const st = fs.statSync(file, { throwIfNoEntry:false });
+      if (!st?.isFile()) { scheduleFollowup(); return; }
+      const MAX_CHUNK = 2 * 1024 * 1024;
+      let offset = Number.isFinite(run.agyUsageOffset) ? run.agyUsageOffset : 0;
+      if (st.size <= offset) { scheduleFollowup(); return; }
+      if (st.size - offset > MAX_CHUNK) {
+        offset = Math.max(0, st.size - MAX_CHUNK);
+        const { next } = readPlain(file, offset, Math.min(st.size, offset + 65536), 65536);
+        if (next > offset) offset = next;
+      }
+      const { lines, next } = readPlain(file, offset, st.size, MAX_CHUNK);
+      run.agyUsageOffset = next;
+      const since = ((a?.startedAt || run.started || 0) > 0) ? (a?.startedAt || run.started || 0) - 2000 : 0;
+      const minStep = Number.isInteger(run.agyUsageFloorStep) ? run.agyUsageFloorStep : -1;
+      const rawBlock = lines.join("\n");
+      if (run.tokenEvidence && a && !a.endedAt) {
+        const items = Backfill.antigravityTranscriptEvents(rawBlock, {
+          sessionId:run.sessionId,
+          since,
+          minStep,
+          includeReads:false,
+          fallbackAt:Date.now(),
+        });
+        let touched = false;
+        for (const item of items) {
+          if (Tokens.observe(run.tokenEvidence, a, item.event, { at:item.at })) touched = true;
+        }
+        if (touched) this.saveTokens(project, slug, run);
+      }
+      if (!run.ending) {
+        for (const raw of lines) {
+          if (!raw || raw[0] !== "{" || !raw.includes('"ERROR_MESSAGE"')) continue;
+          let o; try { o = JSON.parse(raw); } catch { continue; }
+          if (!o || o.type !== "ERROR_MESSAGE") continue;
+          const idx = Number.isInteger(o.step_index) ? o.step_index : -1;
+          if (minStep >= 0 && idx >= 0 && idx <= minStep) continue;
+          const parsedAt = Date.parse(o.created_at || "");
+          if (since > 0 && Number.isFinite(parsedAt) && parsedAt < since) continue;
+          const retry = o.status !== "ERROR" && parseAntigravityRetry(o.error || o.content);
+          if (!retry) continue;
+          const id = `agy-retry-${idx >= 0 ? idx : next}`;
+          if (!this.activity.findById(project, slug, this.scopeActivityId(run, id), run.stepId)) {
+            this.applyChanges(project, slug, run, [
+              ...flushAcpThought(run),
+              { add:{ ...retry, id, ...(Number.isFinite(parsedAt) && parsedAt > 0 ? { at:parsedAt } : {}) } },
+            ]);
+          }
+        }
+      }
+    } catch { /* Transcript may not be flushed yet; the next step or finishTokens checks again. */ }
+  }
+  // At the end of an Antigravity ACP attempt, settle every per-step request and aligned tool read from Antigravity's transcript.
+  settleAntigravityUsage(project, slug, run) {
+    const a = run.tokenAttempt;
+    if (run.agent !== "antigravity" || run.keepMode?.protocol !== "acp" || !run.sessionId || !run.tokenEvidence || !a || a.endedAt) return;
+    if (!a.sessionId) a.sessionId = run.sessionId;
+    try {
+      const env = this.conversations?.env || process.env, home = this.conversations?.home;
+      let file = "";
+      for (const candidate of [antigravityTranscript(run.sessionId, env, home), antigravityLiveTranscript(run.sessionId, env, home)]) {
+        if (!candidate) continue;
+        const st = fs.statSync(candidate, { throwIfNoEntry:false });
+        if (st?.isFile() && st.size <= BACKFILL_MAX_BYTES) { file = candidate; break; }
+      }
+      if (!file) return;
+      const text = fs.readFileSync(file, "utf8");
+      const items = Backfill.antigravityTranscriptEvents(text, {
+        sessionId:run.sessionId,
+        since:(a.startedAt || run.started || 0) - 2000,
+        until:Date.now() + 2000,
+        minStep:Number.isInteger(run.agyUsageFloorStep) ? run.agyUsageFloorStep : -1,
+        includeReads:true,
+        fallbackAt:Date.now(),
+      });
+      if (!items.some(item => item.event.type === "PLANNER_RESPONSE")) return;
+      if (!a.cwd && run.workdir) a.cwd = run.workdir;
+      const hasReads = items.some(item => item.event.type === "antigravity_transcript_read");
+      if (hasReads) a.reads = [];
+      for (const item of items) Tokens.observe(run.tokenEvidence, a, item.event, { at:item.at });
+    } catch { /* Accounting cannot stop the Work. */ }
+  }
   finishTokens(project, slug, run) {
+    if (run.agyUsageRetryTimer) { clearTimeout(run.agyUsageRetryTimer); run.agyUsageRetryTimer = null; }
     if (run.agent === "opencode") this.captureOpenCodeModel(project, slug, run);
     if (!run.tokenAttempt) return;
+    if (run.agent === "antigravity" && run.keepMode?.protocol === "acp") this.settleAntigravityUsage(project, slug, run);
     // Kimi prints no usage while it runs. Its own log has it, for each request of this run.
     if (run.agent === "kimi" && run.sessionId && !run.tokenAttempt.requests.length && this.conversations?.kimi)
       for (const o of kimiUsageRecords(this.conversations.kimi, run.sessionId, run.started - 1000)) Tokens.observe(run.tokenEvidence,run.tokenAttempt,o,{ at:o.time });
@@ -5201,7 +5826,7 @@ class Service {
   }
   forgetSession(project, slug, name) {
     const entry = this.sessions[this.key(project, slug)];
-    if (entry?.[name]) { delete entry[name]; writeAtomic(this.sessionsFile, JSON.stringify(this.sessions)); }
+    if (entry?.[name]) { delete entry[name]; this.saveSessions(project.id); }
   }
   stoppedWork(doc, step) {
     return step.done ? step.off === "stopped"
@@ -5385,8 +6010,9 @@ class Service {
     // A Work alongside the line's own run starts a conversation of its own (PE-613), unless resuming its own lane or continuing a specific prior Work.
 
     const agent = step.who && step.who !== "you" ? step.who : doc.front.who?.replace(/^@/, "") || this.chooseAgent(project, step.kind);
-    const code = this.codePath(project), external = Boolean(doc.front.source);
-    let branch = doc.front.branch, base = doc.front.base || this.trunkOf(project);
+    const g = this.lineGit(project, doc);
+    const code = this.codePath(g), external = Boolean(doc.front.source);
+    let branch = doc.front.branch, base = doc.front.base || this.trunkOf(g);
     if (!agent || !this.agents.available().some(a => a.id === agent && a.available)) {
       await cannotStart(agent ? `${agent} is not installed on this computer. Hand this to another agent, or copy the prompt into one you run yourself.` : "No agent is installed on this computer. Copy the prompt into one you run yourself.");
       return;
@@ -5401,15 +6027,15 @@ class Service {
       branch = await this.freeBranchName(code, slug); base = from;
       if (replaced() || this.ownerLost(reservation) || reservation?.stopping) return;
       this.writeDoc(project, slug, F.setFront(this.readDoc(project, slug), { branch, base, "new branch from":null, area:"Code" }));
-      this.branchCache.delete(project.id);
+      this.branchCache.delete(this.gitId(g));
     }
     // A line begun in your folder keeps the branch it began on: once the folder is on another one, it works in that branch's own folder (PE-520).
-    if (!continuation && !branch && !from && code && this.hasBranches(project)) {
-      const began = this.lineBranch(project, doc);
+    if (!continuation && !branch && !from && code && this.hasBranches(g)) {
+      const began = this.lineBranch(g, doc);
       if (began && began !== await Git.currentBranch(code)) {
-        branch = began; base = this.trunkOf(project);
+        branch = began; base = this.trunkOf(g);
         // Opened first, so a conversation carrying on in your folder is told where the branch is.
-        const made = await this.checkoutOf(project, branch, base, this.checkoutFolder(project, branch));
+        const made = await this.checkoutOf(g, branch, base, this.checkoutFolder(g, branch));
         if (replaced() || this.ownerLost(reservation) || reservation?.stopping) return;
       if (!made.ok) { await cannotStart(`PenEcho could not open a folder for ${branch}. ${made.error}`); return; }
       }
@@ -5482,7 +6108,7 @@ class Service {
     else if ((external && !ownBranch) || inPlace) workdir = code || project.docsPath;
     else if (branch) {
       if (!code) { await cannotStart("This project has no code folder any more."); return; }
-      const made = await this.checkoutOf(project, branch, base, this.worktreeFor(project, slug));
+      const made = await this.checkoutOf(g, branch, base, this.worktreeFor(project, slug));
       if (replaced() || this.ownerLost(reservation) || reservation?.stopping) return;
       if (!made.ok) { await cannotStart(made.error); return; }
       workdir = made.worktree;
@@ -5504,14 +6130,17 @@ class Service {
     const canvas = await this.runCanvas(project, slug, this.stepCanvas(doc, step));
     const gitDir = branch || ((external || inPlace) && code) ? await Git.commonDir(workdir) : "";
     const merging = Boolean(doc.front["merge into"]);
-    const mergeDir = merging && code && doc.front["merge into"] ? (await this.mergeFolder(project, doc.front["merge into"])).dir : "";
+    const mergeDir = merging && code && doc.front["merge into"] ? (await this.mergeFolder(g, doc.front["merge into"])).dir : "";
     const extraFolders = [...(mergeDir ? [mergeDir] : []), ...(elsewhere ? [elsewhere] : [])];
     const presetAccess = this.presets?.handOver(presetForTask)?.access || "";
     const effectiveAccess = presetAccess || accessOf(agent).normal || "";
     const ctx = {
-      compact:true, canvas, onCanvas:Boolean(canvas), project:project.name, docs:project.docsPath, code:Boolean(branch) || ((external || inPlace) && Boolean(code)), git:Boolean(gitDir), workdir, slug, branch:elsewhere || (external && !branchFolder) ? null : branch, base, topicPath:this.store.place(project, L.linePath(slug)), detailPath:this.store.place(project, F.detailPath(slug, step.id)), linesFolder:this.store.full(project, L.LINES), memory:project.projectMemory !== false, knowledge:canvas || doc.front.job === BUILD_TOPICS ? "" : !Knowledge.topicsOn(project) ? Knowledge.TOPICS_OFF : this.store.layoutOf(project) === 2 ? Knowledge.knowledgeNote(project.docsPath, slug) : "", words:answers[0]?.text || `Carry on with ${step.label} for this task.`,
+      compact:true, cloudOnly:Boolean(this.cloudOnly), canvas, onCanvas:Boolean(canvas), project:project.name, quickLines:Boolean(project.quickLines), docs:project.docsPath, code:Boolean(branch) || ((external || inPlace) && Boolean(code)), git:Boolean(gitDir), workdir, slug, branch:elsewhere || (external && !branchFolder) ? null : branch, base, topicPath:this.store.place(project, L.linePath(slug)), detailPath:this.store.place(project, F.detailPath(slug, step.id)), linesFolder:this.store.full(project, L.LINES), memory:project.projectMemory !== false, knowledge:canvas || doc.front.job === BUILD_TOPICS || project.quickLines ? "" : !Knowledge.topicsOn(project) ? Knowledge.TOPICS_OFF : this.store.layoutOf(project) === 2 ? Knowledge.knowledgeNote(project.docsPath, slug) : "", words:answers[0]?.text || `Carry on with ${step.label} for this task.`,
+      prompt:project.quickLines ? "" : (project.prompt || ""),
       files:attached, said:tellOf.map(a => this.askSaid(project, doc, a)).filter(Boolean), note, moved:Boolean(known) && (known.kind || "work") !== step.kind, continuing:doc.steps.some(s => s.done && F.AGENT_LIKE(s)),
       merging, askTitle:F.wantsTitle(doc), sub:this.orchestrator?.assignedBy?.(project, slug, step.id) || null, agent, access:effectiveAccess, extraFolders,
+      embeddedBrowser:!this.cloudOnly && Boolean(DesktopLink.active()),
+      attachedBrowser:!this.cloudOnly && DesktopLink.active() ? String(doc.front["attached browser"] || "").trim() : "",
     };
     // A merge you asked for happens where the target branch is checked out, so the agent may write there too.
     // So may the folder of programs every project shares, which a sandboxed agent could otherwise only fill inside the docs folder.
@@ -5519,6 +6148,9 @@ class Service {
     const also = [...extraFolders, ...shared];
     // Keep hidden project guidance stable. Put changing Work paths and naming rules in the actual message,
     // because resumed agents can retain their original system/developer instructions.
+    if (!this.cloudOnly && project?.docsPath && fs.existsSync(project.docsPath)) {
+      try { AgentHelp.install(path.join(project.docsPath, Memory.TOOL_DIR), { embeddedBrowser:ctx.embeddedBrowser }); } catch { /* A folder it cannot write to is left alone. */ }
+    }
     const instructions = buildInstructions(ctx, step);
     // Out of credits is a state, not a failure: the Ask goes back to Not sent and says why.
     const refusal = continuation ? null : await this.agents.creditsRefusal?.(agent).catch(() => null);
@@ -5538,6 +6170,7 @@ class Service {
     const preset = presetForTask;
     // An orchestrator reaches PenEcho's functions over this computer's network, so its sandbox lets it.
     const network = Boolean(this.orchestrator?.env(project, slug, doc));
+    const conversationId = `${project.id}/${slug}`;
     let command;
     try {
       command = this.agents.command(agent, { workdir, docs:project.docsPath, gitDir, also, resume:known?.id || null, exactResume:Boolean(continuation), plain, instructions, name:(doc.title || clip(doc.words || "", 80)).trim(), network, runtimeDirectory:this.directory, ...(this.presets ? this.presets.handOver(preset) : preset && !preset.auto ? { model:preset.model, effort:preset.effort } : null) });
@@ -5556,7 +6189,7 @@ class Service {
     md = F.updateSteps(md, steps => { const s = steps.find(x => x.id === step.id); if (s) s.who = agent; });
     this.writeDoc(project, slug, md);
     try { this.orchestrator?.workStarted?.(project, slug, step, { continuation:Boolean(continuation), sameWorkRecovery, lane }); } catch {}
-    this.startDetail(project, slug, step, agent, doc, preset, command.dshSelection);
+    const detailMeta = this.startDetail(project, slug, step, agent, doc, preset, command.dshSelection);
     const head = gitDir ? continuedFront?.from || await Git.headOf(workdir) : "";
     if (replaced() || this.ownerLost(reservation) || reservation?.stopping) {
       this.endModelRun({ agent, proxyRun:command.proxyRun });
@@ -5572,12 +6205,13 @@ class Service {
     }
     const askBody = buildAsk(ctx);
     const request = !command.ownInstructions && !known ? `<request>\n${askBody}\n</request>` : askBody;
-    const make = [...answers].reverse().find(a => a.make)?.make || null, makeSays = make ? F.makeSay(make, canvas ? os.tmpdir() : path.join(project.docsPath, "files", slug), path.join(project.docsPath, ".penecho", "ppt-slides.md"), make.kind === "card" ? NOTE_CARD.NOTE_CONTRACT : "", path.join(project.docsPath, ".penecho", "design-prototype.md")) : "";
+    const make = [...answers].reverse().find(a => a.make)?.make || null, makeSays = make ? F.makeSay(make, canvas ? os.tmpdir() : path.join(project.docsPath, "files", slug), path.join(project.docsPath, ".penecho", "ppt-slides.md"), make.kind === "card" ? NOTE_CARD.NOTE_CONTRACT : "", path.join(project.docsPath, ".penecho", "design-prototype.md"), path.join(project.docsPath, ".penecho", "ui-templates.md")) : "";
     // An orchestrator line's agent is told how to use PenEcho's functions (orchestrator.js, PE-613).
     // Resumed conversations keep their earlier brief unless upgrading from the 2-line Light brief to the full brief (PE-1097).
-    const orchOpts = { agent, askText:askBody, make, hasCanvas:Boolean(canvas), hasAttachments:attached.length > 0, resumedBrief:known ? (known.orchBrief || "full") : "" };
+    const orchOpts = { agent, preset:detailMeta?.preset || null, stepId:step.id, model:detailMeta?.model || "", effort:detailMeta?.effort || "", askText:askBody, make, hasCanvas:Boolean(canvas), hasAttachments:attached.length > 0, resumedBrief:known ? (known.orchBrief || "full") : "" };
     const orchestrating = continuation ? "" : this.orchestrator?.brief(project, slug, doc, orchOpts) || "";
-    const orchBriefTier = continuation ? (known?.orchBrief || "") : (this.orchestrator?.briefMode?.(doc, orchOpts) || "");
+    const orchBriefMode = continuation ? "" : (this.orchestrator?.briefMode?.(doc, orchOpts) || "");
+    const orchBriefTier = continuation ? (known?.orchBrief || "") : (this.orchestrator?.briefTag?.(orchBriefMode) || orchBriefMode);
     const prompt = continuation
       ? [request, `Continue ${step.label} in ${ctx.topicPath}.`, ctx.canvas ? `Use the current Canvas at ${ctx.canvas.file}.` : "", reviewedPermissionNote(ctx), ctx.note].filter(Boolean).join("\n\n")
       : [request,TaskContext.runEnvelope(ctx,step,task,history?.text),ctx.canvas ? canvasBlock(ctx) : "",whatToDo(step,ctx),orchestrating,makeSays,ctx.note || "",F.metaAsk({ title:ctx.askTitle }),command.ownInstructions ? "" : instructions].filter(Boolean).join("\n\n");
@@ -5596,7 +6230,14 @@ class Service {
       try {
         const file = antigravityLiveTranscript(known.id, this.conversations?.env || process.env, this.conversations?.home);
         const st = file && fs.statSync(file, { throwIfNoEntry:false });
-        if (file && st?.isFile()) { run.agyResumeSession = known.id; run.agyTranscriptFile = file; run.agyTranscriptOffset = st.size; }
+        if (file && st?.isFile()) {
+          run.agyResumeSession = known.id;
+          run.agyTranscriptFile = file;
+          run.agyTranscriptOffset = st.size;
+          run.agyUsageFile = file;
+          run.agyUsageOffset = st.size;
+          run.agyUsageFloorStep = lastAntigravityStep(file);
+        }
       } catch { /* Fall back to turn step filtering. */ }
     }
     if (continuation) run.exactResume = true;
@@ -5619,13 +6260,16 @@ class Service {
     let ended = false;
     run.leaseTimer?.unref?.();
     // Ended by PenEcho because its agent was done but held open, it ended as the agent would have; stopped because it was stuck, it did not.
-    const done = exit => { if (ended) return; ended = true; if (run.ending) exit = run.ending === "end" && !run.lastFailed ? 0 : 1; run.server?.close({ reason:"completed" }); this.ended(project, slug, run, exit).catch(error => this.setStatus(project, slug, "stopped", { why:error.message }).catch(() => {})).finally(() => this.releaseLine(project, run)); };
+    const done = exit => { if (ended) return; ended = true; if (run.ending) exit = run.ending === "end" && !run.lastFailed ? 0 : 1; run.server?.close({ reason:"completed", sessionId:run.sessionId }); this.ended(project, slug, run, exit).catch(error => this.setStatus(project, slug, "stopped", { why:error.message }).catch(() => {})).finally(() => this.releaseLine(project, run)); };
     // Which line this is, so a drawing sent with /api/draw lands on it (and on its Canvas) without being told.
     // And where this PenEcho draws: ~/.penecho/draw.json may name another one running on the computer (PE-539).
     const orchEnv = this.orchestrator?.env(project, slug, doc) || null;
     const browserRestricted = agent === "penecho";
-    const browserEnv = this.browserEnv?.({ restricted:browserRestricted, roots:[workdir, project.docsPath, ...also], workId:`${project.id}/${slug}/${step.id}` }) || {};
-    const childEnv = { ...process.env, ...(this.drawEnv?.() || {}), ...browserEnv, PENECHO_DOCS_FOLDER:project.docsPath, PENECHO_PROJECT:project.id, PENECHO_LINE:slug };
+    const browserEnv = this.browserEnv?.({ restricted:browserRestricted, roots:[workdir, project.docsPath, ...also], workId:`${project.id}/${slug}/${step.id}`, conversationId }) || {};
+    const childEnv = { ...process.env, ...(this.drawEnv?.() || {}), PENECHO_DOCS_FOLDER:project.docsPath, PENECHO_PROJECT:project.id, PENECHO_LINE:slug };
+    for (const name of Object.keys(childEnv)) if (/^PENECHO_BROWSER_(?:URL|PASS|ENDPOINT|HELPER|FILE|PROOF_KEY|INSTANCE|CONVERSATION|EMBEDDED)$/i.test(name)) delete childEnv[name];
+    Object.assign(childEnv, browserEnv);
+    if (!ctx.embeddedBrowser) { delete childEnv.PENECHO_BROWSER_EMBEDDED; delete childEnv.PENECHO_BROWSER_CONVERSATION; }
     if (browserRestricted) { delete childEnv.PENECHO_BROWSER_FILE; delete childEnv.PENECHO_BROWSER_HELPER; }
     for (const name of Object.keys(childEnv)) if (/^PENECHO_ORCH_(?:URL|PASS|ENDPOINT|HELPER|PROOF_KEY|INSTANCE)$/i.test(name)) delete childEnv[name];
     if (orchEnv) Object.assign(childEnv, orchEnv);
@@ -5643,13 +6287,15 @@ class Service {
       try { beforeLaunch(); }
       catch (error) { this.endModelRun(run); this.releaseLine(project, run); throw error; }
     }
-    const piRpc = command.protocol !== "app-server" && command.input === "pi-rpc" && !command.promptLast;
-    const streaming = command.protocol !== "app-server" && (command.input === "stream-json" || piRpc) && !command.promptLast;
+    const piRpc = command.protocol !== "app-server" && command.protocol !== "acp" && command.input === "pi-rpc" && !command.promptLast;
+    const streaming = command.protocol !== "app-server" && command.protocol !== "acp" && (command.input === "stream-json" || piRpc) && !command.promptLast;
     run.permissionMode = command.permissionMode || "";
     run.unattended = Boolean(doc.front?.["orchestrated by"]);
     run.keepMode = command.protocol === "app-server"
       ? { protocol:"app-server", phase:"init", resume:known?.id || null, thread:command.thread || null, turn:command.turn || null, prompt, unattended:run.unattended }
-      : { protocol:"plain", streaming, input:command.input || "", permissionMode:command.permissionMode || "", unattended:run.unattended };
+      : command.protocol === "acp"
+        ? { protocol:"acp", agent, phase:"init", acp:command.acp || {}, prompt, unattended:run.unattended, initResult:null }
+        : { protocol:"plain", streaming, input:command.input || "", permissionMode:command.permissionMode || "", unattended:run.unattended };
     run.launchId = attemptId;
     // Allocate and persist the unique keeper directory + mandatory initial run.json + active-runs.json BEFORE spawning the keeper,
     // eliminating any crash window where a live keeper is invisible to restart recovery.
@@ -5719,6 +6365,84 @@ class Service {
           if (result.protocol && !known && !run.stopping && !run.detaching && !SESSION_GONE.test(result.reason)) { ended = true; this.finishTokens(project,slug,run); server.close(); this.releaseLine(project, run, { quiet:true }); this.dropRun(key, run); this.launch(project, slug, step, F.parseLine(this.readDoc(project, slug)), { plain:true, lane:Boolean(run.lane) }).catch(error => this.setStatus(project, slug, "stopped", { why:error.message }).catch(() => {})); return; }
           done(result.code);
         });
+      } else if (command.protocol === "acp") {
+        const acpCfg = command.acp || {};
+        const acpEnv = command.prepareEnv
+          ? command.prepareEnv(childEnv, { ...command.env, ...(orchEnv || {}) })
+          : prepareAgentEnv(childEnv, { ...command.env, ...(orchEnv || {}) }, { platform:process.platform });
+        const server = new AcpServer({
+          command:command.command, args:launchArgs, cwd:command.cwd, env:acpEnv, agent,
+          autoApprovePermissions:acpCfg.autoApprovePermissions !== false,
+          spawnFn:(c, a, o) => this.agentSpawn(c, a, { ...o, keepName:`${slug}-${step.id}`, ...(run.keepDir ? { dir:run.keepDir } : {}) }),
+          onNote:note2 => {
+            run.heardAt = Date.now();
+            run.modelActivityAt = Date.now();
+            raw(`${JSON.stringify(note2)}\n`);
+            this.observeTokens(project, slug, run, note2);
+            this.applyChanges(project, slug, run, parseAcpUpdate(note2, run, agent));
+            if (agent === "antigravity" && note2?.method === "session/update" && note2.params?.update?.sessionUpdate === "usage_update" && note2.params.update.used > 0) {
+              this.pullAntigravityUsage(project, slug, run, { fromUsageNote:true });
+            }
+            this.keepNote(project, slug, run);
+          },
+        });
+        run.server = server; run.child = server.child;
+        trackKeeperFrames(run, run.child);
+        const errorDecoder = diagnosticDecoder({ env:childEnv });
+        server.child.stderr?.on("data", chunk => { const text = errorDecoder.write(chunk); raw(text); run.tail = (run.tail + text).slice(-2000); this.keepNote(project, slug, run); });
+        server.child.on("error", () => {});
+        run.steer = async text => {
+          await steerAcpTurn(server, text);
+          this.applyChanges(project, slug, run, flushAcpState(run, agent));
+          run.acpAgyError = "";
+          run.turnOver = 0;
+          run.turnOverAt = undefined;
+          run.recoveredTurn = false;
+        };
+        runAcpTurn(server, {
+          cwd:acpCfg.cwd || command.cwd,
+          resume:acpCfg.resume ?? known?.id ?? null,
+          additionalDirectories:acpCfg.additionalDirectories || [],
+          model:acpCfg.model || "",
+          effort:acpCfg.effort || "",
+          mode:acpCfg.mode || "",
+          input:prompt,
+          onInitialized:initRes => { run.keepMode.phase = "initialized"; run.keepMode.initResult = initRes; this.keepNote(project, slug, run, true); },
+          onSession:id => { run.keepMode.phase = "session"; this.applyChanges(project, slug, run, [{ session:id }]); this.keepNote(project, slug, run, true); },
+          onConfigured:cfg => { if (cfg?.model) this.applyChanges(project, slug, run, [{ model:cfg.model }]); run.keepMode.phase = "configured"; this.keepNote(project, slug, run, true); },
+          onBeforeTurn:() => { run.keepMode.phase = "starting-turn"; this.keepNote(project, slug, run, true); },
+          onStarted:() => { run.modelActivityAt = Date.now(); run.keepMode.phase = "prompt"; this.keepNote(project, slug, run, true); },
+          onPromptResult:(res, meta) => {
+            this.applyChanges(project, slug, run, flushAcpState(run, agent));
+            if (agent === "antigravity") this.pullAntigravityUsage(project, slug, run);
+            if (res?.usage) {
+              const usageEvt = { type:"acp_prompt_usage", id:`acp:${meta?.sessionId || run.sessionId || ""}:${meta?.id ?? Date.now()}`, usage:res.usage, model:run.modelSeen || "", agent };
+              raw(`${JSON.stringify(usageEvt)}\n`);
+              this.observeTokens(project, slug, run, usageEvt);
+            }
+            this.keepNote(project, slug, run);
+          },
+        }).then(async result => {
+          if (this.ownerLost(run)) return;
+          const diagnostic = errorDecoder.end();
+          if (diagnostic) { raw(diagnostic); run.tail = (run.tail + diagnostic).slice(-2000); }
+          this.applyChanges(project, slug, run, flushAcpState(run, agent));
+          if (result.code === 0 && !run.acpAgyError) this.applyChanges(project, slug, run, [{ turnEnd:true }]);
+          run.runtimeDone = true;
+          if (result.reason) run.failed = result.reason;
+          this.clearAllPendingRequests(project, slug, run);
+          // Backward compatibility: if ACP handshake fails before output on an unexpected/older CLI build, retry using the plain CLI.
+          if (result.protocol && !run.said && !run.stopping && !run.detaching && !SESSION_GONE.test(result.reason)) {
+            ended = true;
+            this.finishTokens(project, slug, run);
+            server.close({ sessionId:run.sessionId });
+            this.releaseLine(project, run, { quiet:true });
+            this.dropRun(key, run);
+            this.launch(project, slug, step, F.parseLine(this.readDoc(project, slug)), { plain:true, lane:Boolean(run.lane) }).catch(error => this.setStatus(project, slug, "stopped", { why:error.message }).catch(() => {}));
+            return;
+          }
+          done(result.code);
+        });
       } else {
         // Pre-stage initial prompt in keeper dir before spawning keeper so a crash right after spawn never strands prompt delivery.
         const initialInput = piRpc ? piRpcInit(prompt, { eventFilter:command.rpcEventFilter }) : streaming ? userLine(prompt, run.dialect) : (command.promptLast ? "" : prompt);
@@ -5755,6 +6479,7 @@ class Service {
             if (!child.stdin?.writable || child.stdin.writableEnded || run.inputClosed) throw Error("Its turn has ended.");
             if (piRpc) await this.sendPiRpcSteer(run, child, text);
             else child.stdin.write(userLine(text, run.dialect));
+            if (claudeStream(run)) ClaudeResults.steer(run);
             run.turnOver = 0;
             run.turnOverAt = undefined;
             run.recoveredTurn = false;
@@ -5781,9 +6506,16 @@ class Service {
     }
     // A process handle is not a started agent: count only the successful spawn event.
     // An app-server already running (Codex) has spawned before: count this Work now.
-    if (run.keepMode?.protocol === "app-server" && run.child?.pid) this.onUsage("work-run", agent); else run.child?.once("spawn", () => this.onUsage("work-run", agent));
+    const refreshOwner = () => {
+      if (run.stopping || this.ownerLost(run)) return;
+      this.claimLineOwner(project, slug, run);
+      const sid = run.sessionId || run.threadId || "";
+      if (sid) this.conversations.bind(agent, sid, project, slug, workdir, step.id);
+    };
+    if ((run.keepMode?.protocol === "app-server" || run.keepMode?.protocol === "acp") && run.child?.pid) this.onUsage("work-run", agent); else run.child?.once("spawn", () => { this.onUsage("work-run", agent); refreshOwner(); });
     if (lane) { run.lane = true; if (!this.lanes.has(key)) this.lanes.set(key, new Map()); this.lanes.get(key).set(step.id, run); }
     else this.runs.set(key, run);
+    this.claimLineOwner(project, slug, run);
     if (known?.id && !run.stopping) this.conversations.bind(agent, known.id, project, slug, workdir, step.id);
     if (!lease && !lane) this.takeLine(project, slug, run);
     if (run.proxyRun) this.proxyRuns.set(run.proxyRun, { project, slug, run });
@@ -5806,7 +6538,7 @@ class Service {
     if (!rawId) return "";
     const id = String(rawId);
     if (!run?.stepId || id.startsWith("kept:") || id.startsWith(`${run.stepId}:`) || id.startsWith(`${run.stepId}/`)) return id;
-    if (/^(?:agy-\d+|item_\d+|codex-reason-|codex-ask-|ui-|claude-(?:perm|ask)-)/.test(id)) {
+    if (/^(?:agy-\d+|acp-|item_\d+|codex-reason-|codex-ask-|ui-|claude-(?:perm|ask)-)/.test(id)) {
       return `${run.stepId}:${run.launchId || "run"}:${id}`;
     }
     return id;
@@ -5822,7 +6554,7 @@ class Service {
       const real = fs.realpathSync(raw);
       const st = fs.statSync(real);
       if (!st.isFile() || st.size <= 0 || st.size > 8 * 1024 * 1024) return null;
-      const roots = [project?.docsPath, this.codePath(project), run?.workdir];
+      const roots = [project?.docsPath, ...(project?.codePaths || []), run?.workdir];
       if (run?.agyTranscriptFile) roots.push(path.dirname(path.dirname(path.dirname(run.agyTranscriptFile))));
       const allowed = roots.filter(Boolean).some(root => {
         try {
@@ -5973,7 +6705,9 @@ class Service {
       if (change.session && !run.stopping && run.bound !== change.session) {
         run.bound = change.session;
         run.sessionId = change.session;
-        this.remember(project, slug, run.session, change.session, run.kind, run.workdir, { taskId:run.taskId,policyVersion:run.promptVersion,workId:run.stepId,config:run.config,agent:run.agent });
+        if (run.tokenAttempt && !run.tokenAttempt.sessionId) run.tokenAttempt.sessionId = change.session;
+        this.remember(project, slug, run.session, change.session, run.kind, run.workdir, { taskId:run.taskId,policyVersion:run.promptVersion,workId:run.stepId,config:run.config,agent:run.agent,...(run.orchBrief ? { orchBrief:run.orchBrief } : {}) });
+        this.claimLineOwner(project, slug, run);
         this.conversations.bind(run.agent, change.session, project, slug, run.workdir, run.stepId);
         this.saveActive();
       }
@@ -5987,9 +6721,7 @@ class Service {
       }
       if (change.said) { run.modelActivityAt = Date.now(); run.said = change.said; run.recoveredTurn = false; }
       if (change.upsert || change.patch || change.add?.kind === "tool") run.recoveredTurn = false;
-      // What it said when it finished the turn you asked for is its answer. A turn it started by itself, for its own background task, does not replace that.
-      if (change.turnEnd && !run.aside) run.answer = run.said;
-      if (change.aside) run.aside = true;
+      if (claudeStream(run)) ClaudeResults.observe(run, change);
       if ("failed" in change) { run.failed = change.failed || run.failed; run.lastFailed = true; run.recoveredTurn = false; run.hadTurnError = true; }
       else if (change.turnEnd) {
         // A later turn that finished cleanly supersedes an earlier turn's error (e.g. mid-run Google OAuth 401 before a steered turn refreshed and succeeded),
@@ -6546,15 +7278,17 @@ class Service {
     const defaults = selected ? "preset" : "auto";
     // Left on Default, the run takes the effort the agent's own settings name: recorded, so the Work is rated with it.
     const ran = effort || (agent === "dsh" && dshSelection?.effort) || this.agents?.configuredEffort?.(agent, agent === "dsh" ? dshSelection?.model || model : model) || "";
+    const resolvedModel = concreteModel(agent === "dsh" ? dshSelection?.model : model ? "" : this.agents?.configuredModel?.(agent));
     this.store.writeText(project, rel, F.setFront(md, { "started at":existingStart || startedAt.toISOString(),
       "saved agent":selected?.name || null, "saved agent id":selected?.id || null,
       "selected model":model || null, "selected effort":effort || null, "selected access":selectedAccess || null, access:effectiveAccess || null,
       "recorded selection":model || effort ? null : defaults,
-      "resolved model":concreteModel(agent === "dsh" ? dshSelection?.model : model ? "" : this.agents?.configuredModel?.(agent)),
+      "resolved model":resolvedModel,
       "dsh route":dshSelection ? `${dshSelection.provider}/${dshSelection.model}` : null,
       "ran on":this.originId,
       model:null, effort:ran || null,
       "codex thread":null, "codex turn":null, "codex rollout":null, "runtime source":null }));
+    return { preset:selected, model:model || resolvedModel || "", effort:ran || "" };
   }
   recordCodexTurn(project, slug, run) {
     if (!run.threadId || !run.turnId) return;
@@ -6723,6 +7457,7 @@ class Service {
     } catch { return false; /* The line is gone, or its file is busy: the title waits for the next Work. */ }
   }
   async ended(project, slug, run, exit) {
+    if (run._steering) await run._steering.catch(() => {});
     if (this.ownerLost(run)) return;
     this.touchLineOutputs(project, slug);
     if (!run.stopping) this.reconcileOwnedLine(project, slug);
@@ -6741,11 +7476,12 @@ class Service {
       try {
         if (saved && !run.stopping && !this.ownerLost(run) && !this.isStaleLaunch(project, slug, run.stepId, run.launchId)) {
           let doc = F.parseLine(this.readDoc(project, slug)), step = doc.steps.find(s => s.id === run.stepId);
-          if (!run.lane && doc.status === "stopped" && doc.front.why === INTERRUPTED && step?.done && !step.off) {
+          if (!run.lane && doc.status === "stopped" && TRANSIENT_STOP_REASONS.has(doc.front.why) && step?.done && !step.off) {
+            const prevWhy = doc.front.why;
             const restored = F.setFront(this.readDoc(project, slug), { status:"working", why:null });
             this.writeDoc(project, slug, restored);
-            this.clearFalseInterruptDetail(project, slug, run.stepId);
-            this.activity.renote(project, slug, INTERRUPTED, "The original agent continued this Work.", run.stepId);
+            this.clearFalseInterruptDetail(project, slug, run.stepId, prevWhy);
+            this.activity.renote(project, slug, prevWhy, "The original agent continued this Work.", run.stepId);
             doc = F.parseLine(restored);
             step = doc.steps.find(s => s.id === run.stepId);
           }
@@ -6756,6 +7492,9 @@ class Service {
           else await this.next(project, slug);
         }
       } finally {
+        if (!this.ownerLost(run) && !this.heldWorks(project, slug).some(r => r.stepId === run.stepId)) {
+          this.releaseLineOwner(project, slug, run);
+        }
         if (!this.ownerLost(run) && run.sessionId && !this.isSessionRunning(run.agent, run.sessionId)) {
           if (run.stopping && !run.stopReleased) this.releaseStopped(project, slug, run);
           else if (!run.stopping) this.conversations.caughtUp(run.agent, run.sessionId);
@@ -6790,9 +7529,11 @@ class Service {
     // If a newer replacement attempt already owns (or completed) this Work step, abort before mutating tokens, activity, detail, or Line Markdown.
     if (this.isStaleLaunch(project, slug, run.stepId, run.launchId)) return;
     if (run.buffer.trim()) { this.agentSaid(project, slug, run, run.buffer); run.buffer = ""; }
+    if (claudeStream(run)) {
+      run.said = ClaudeResults.resultOf(run);
+      if (run.agent === "claude" && run.tokenAttempt) run.tokenAttempt.workResultSelected = true;
+    }
     this.finishTokens(project,slug,run);
-    // Its answer comes first. Anything it said afterwards, on its own, follows it.
-    if (run.aside && run.answer && run.said !== run.answer) run.said = `${run.answer}\n\n${run.said}`;
     // The agent's title for the line comes out of what is shown as its result, and is kept.
     this.takeMeta(project, slug, run);
     this.activity.closeOpen(project, slug, this.runs.has(key) || this.lanes.has(key) ? run.stepId : "");
@@ -6813,12 +7554,13 @@ class Service {
     let doc;
     try { doc = F.parseLine(this.readDoc(project, slug)); } catch { return; }
     const step = doc.steps.find(s => s.id === run.stepId);
-    // A competing PenEcho watching the same folder may have marked this Line interrupted right as this run was closing.
-    if (!run.lane && doc.status === "stopped" && doc.front.why === INTERRUPTED && step && !step.done && step.who === run.agent) {
+    // A competing PenEcho watching the same folder may have marked this Line stopped right as this run was running or closing.
+    if (!run.lane && doc.status === "stopped" && TRANSIENT_STOP_REASONS.has(doc.front.why) && step && !step.done && step.who === run.agent) {
+      const prevWhy = doc.front.why;
       const restored = F.setFront(this.readDoc(project, slug), { status:"working", why:null });
       this.writeDoc(project, slug, restored);
-      this.clearFalseInterruptDetail(project, slug, run.stepId);
-      this.activity.renote(project, slug, INTERRUPTED, "The original agent continued this Work.", run.stepId);
+      this.clearFalseInterruptDetail(project, slug, run.stepId, prevWhy);
+      this.activity.renote(project, slug, prevWhy, "The original agent continued this Work.", run.stepId);
       doc = F.parseLine(restored);
     }
     // Some agents exit normally even after giving up on every retry, so what they said last counts too.
@@ -6833,7 +7575,38 @@ class Service {
     // Antigravity can exit non-zero after latching an earlier recovered error onto its result or after a later turn finished cleanly.
     if (exit !== 0 && run.dialect === "antigravity" && run.recoveredTurn && !run.lastFailed && run.said && run.ending !== "stuck") exit = 0;
     // For Antigravity, check the transcript for a trailing error on clean exits or when a non-zero exit lacked a stream diagnostic.
-    const agyState = run.agent === "antigravity" && (exit === 0 || !run.failed) ? this.checkAntigravityState(run) : null;
+    let agyState = run.agent === "antigravity" && (exit === 0 || !run.failed) ? this.checkAntigravityState(run) : null;
+    // `agy acp` emits executor errors (HTTP 404, network drops, OAuth 401) as a `⚠ ...` message chunk and resolves `session/prompt`
+    // with `end_turn` without recording a final answer in its transcript. Surface that error so OAuth auto-retry or Stopped/Continue runs.
+    // Do not suppress a live trailing `run.acpAgyError` just because an earlier turn's PLANNER_RESPONSE exists (e.g. same-second resume or mid-turn steer);
+    // only ignore it when the transcript's recorded final answer itself literally matches that `⚠` text.
+    const rawAcpAgyErr = run.agent === "antigravity" && run.keepMode?.protocol === "acp"
+      ? (run.acpAgyError || extractAgyAcpError(run.said))
+      : "";
+    const matchedRealAgyWarning = Boolean(rawAcpAgyErr && agyState?.done && extractAgyAcpError(agyState.done.answer) === rawAcpAgyErr);
+    if (matchedRealAgyWarning && !run.said) run.said = agyState.done.answer;
+    const acpAgyErr = matchedRealAgyWarning ? "" : rawAcpAgyErr;
+    if (acpAgyErr) {
+      if (!run.failed) run.failed = acpAgyErr;
+      if (extractAgyAcpError(run.said)) run.said = "";
+      run.lastFailed = true;
+      run.recoveredTurn = false;
+      if (exit === 0) exit = 1;
+    }
+    // On ACP clean exits without an error, give a late-flushing Antigravity transcript a brief bounded grace window
+    // before concluding the turn ended without a final answer (and to catch any late-flushed ERROR_MESSAGE row).
+    if (exit === 0 && run.keepMode?.protocol === "acp" && agyState && !agyState.done && !agyState.finalPlanner && !agyState.pending && !agyState.unansweredWakeup && !agyState.error) {
+      const graceMs = Number.isFinite(this.agyVerifyGraceMs) ? Math.max(0, this.agyVerifyGraceMs) : 800;
+      const pollMs = Number.isFinite(this.agyVerifyPollMs) ? Math.max(10, this.agyVerifyPollMs) : 100;
+      const deadline = Date.now() + graceMs;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, Math.min(pollMs, Math.max(10, deadline - Date.now()))));
+        if (run.stopping || this.ownerLost(run) || this.isStaleLaunch(project, slug, run.stepId, run.launchId)) return;
+        const freshState = this.checkAntigravityState(run);
+        if (freshState) agyState = freshState;
+        if (!agyState || agyState.done || agyState.finalPlanner || agyState.pending || agyState.unansweredWakeup || agyState.error) break;
+      }
+    }
     if (agyState?.error) {
       if (!run.failed) run.failed = agyState.error;
       if (exit === 0) exit = 1;
@@ -6882,7 +7655,7 @@ class Service {
         return;
       }
       const cur = F.parseLine(this.readDoc(project, slug));
-      if (cur.status === "working" || (cur.status === "stopped" && cur.front.why === INTERRUPTED)) await this.setStatus(project, slug, "stopped", { why:reason });
+      if (cur.status === "working" || (cur.status === "stopped" && TRANSIENT_STOP_REASONS.has(cur.front.why))) await this.setStatus(project, slug, "stopped", { why:reason });
     };
     // Stopped because it sat still on a command that never ended: it carries on by itself, once, where it was.
     if (run.exactResume) {
@@ -6898,7 +7671,7 @@ class Service {
         for (const [name, saved] of Object.entries(sessions)) {
           if (saved.id === run.sessionId && (saved.agent === run.agent || name === run.agent || name.startsWith(`${run.agent}:`) || name.startsWith(`${run.agent}#`))) delete sessions[name];
         }
-        writeAtomic(this.sessionsFile, JSON.stringify(this.sessions));
+        this.saveSessions(project.id);
         await stopAt("The agent could not find this Work's saved session.", { why:"error", resetsAt:0 });
         return;
       }
@@ -6908,7 +7681,7 @@ class Service {
       const once = `${key}:${run.stepId}`;
       if (this.unstuck.has(once)) { this.unstuck.delete(once); await stopAt(STUCK_STOPPED, { why:"error", resetsAt:0 }); return; }
       this.unstuck.add(once);
-      this.notes.set(key, UNSTUCK_NOTE);
+      this.notes.set(key, /exceeded the output token limit/i.test(`${agyState?.error || ""}\n${run.failed || ""}`) ? UNSTUCK_TOKEN_LIMIT_NOTE : UNSTUCK_NOTE);
       run.retry = { lane:Boolean(run.lane) };
       return;
     }
@@ -6920,7 +7693,9 @@ class Service {
     if (exit !== 0) { await stopAt(clip(oneLine(run.failed, 400) || oneLine(lastLine(run.tail), 400) || oneLine(ompWhy, 400) || `${run.agent} stopped with code ${exit}.`, 400)); return; }
     // For Antigravity exit 0 (normal exit or watchdog-triggered end), verify the transcript has no pending
     // non-daemon background task or unanswered wakeup before marking the Work cleanly done.
+    // On ACP, `agy acp` can resolve `session/prompt` with `end_turn` even when a turn died after tool calls without a final answer.
     if (agyState && (agyState.pending || agyState.unansweredWakeup)) { await stopAt(PENDING_TASK_STOPPED, { why:"error", resetsAt:0 }); return; }
+    if (run.keepMode?.protocol === "acp" && agyState && !agyState.done && !agyState.finalPlanner) { await stopAt(AGY_UNVERIFIED_STOPPED, { why:"error", resetsAt:0 }); return; }
     // An agent can end calmly with only its limit to say: that is a stop too, not a result.
     if (StopWhy.isLimitNotice(run.said)) { await stopAt(clip(oneLine(run.said, 400), 400)); return; }
     this.oauthRetried.delete(`${key}:${run.stepId}`);
@@ -6985,7 +7760,7 @@ class Service {
     const metaWaiting = Boolean(metaWaitWhy || run.metaQuestions?.length) && !queued;
     // A step that stops for you (grill/prototype, or a blocking question marker in the reply) stays open until you answer, unless you already have.
     if ((now?.wait && !queued) || (now && metaWaiting && !run.lane)) {
-      if (fresh.status === "stopped" && fresh.front.why === INTERRUPTED) this.clearFalseInterruptDetail(project, slug, run.stepId);
+      if (fresh.status === "stopped" && TRANSIENT_STOP_REASONS.has(fresh.front.why)) this.clearFalseInterruptDetail(project, slug, run.stepId, fresh.front.why);
       md = F.updateSteps(md, steps => { F.closeStep(steps[now.index], { slug, took, summary:summary || metaWaitWhy, done:false }); });
       md = F.setFront(md, { status:"waiting", why:metaWaiting ? (metaWaitWhy || "Your answer") : (now.kind === "grill" ? "Your answer" : "You asked to see this first") });
       this.writeDoc(project, slug, md);
@@ -6995,14 +7770,15 @@ class Service {
     }
     md = F.updateSteps(md, steps => { const s = steps[now?.index]; if (s) F.closeStep(s, { slug, took, summary:summary || s.out || "Done" }); });
     if (now?.wait) md = F.updateSteps(md, steps => { let at = now.index + 1; while (steps[at]?.kind === "ask") at++; steps.splice(at, 0, F.workStep({ kind:now.kind, who:now.who, wait:true })); });
-    // If another PenEcho marked this Line interrupted while closeDetail or Git ran, restore it so ended() can finish the Line.
-    if (fresh.status === "stopped" && fresh.front.why === INTERRUPTED) {
-      this.clearFalseInterruptDetail(project, slug, run.stepId);
+    // If another PenEcho marked this Line stopped while closeDetail or Git ran, restore it so ended() can finish the Line.
+    if (fresh.status === "stopped" && TRANSIENT_STOP_REASONS.has(fresh.front.why)) {
+      const prevWhy = fresh.front.why;
+      this.clearFalseInterruptDetail(project, slug, run.stepId, prevWhy);
       const updated = F.parseLine(md), recent = stepsAfterLastAsk(updated.steps).filter(s => F.AGENT_LIKE(s) && !F.isUnsent(s));
       const restoreLine = !run.lane || (!this.runs.has(key) && !this.lanes.get(key)?.size && !openSteps(updated.steps).some(s => this.store.exists(project, F.detailPath(slug, s.id))) && recent.every(s => !s.off));
       if (restoreLine) {
         md = F.setFront(md, { status:"working", why:null });
-        this.activity.renote(project, slug, INTERRUPTED, "The original agent continued this Work.", run.stepId);
+        this.activity.renote(project, slug, prevWhy, "The original agent continued this Work.", run.stepId);
       }
     }
     this.writeDoc(project, slug, md);
@@ -7123,7 +7899,10 @@ class Service {
         if (!doc.includes(`](${rel})`) && openSteps(F.parseLine(doc).steps).filter(s => AGENT_STEPS.has(s.kind)).length > 1) { this.pictureDue.add(seen); return; }
       }
       // What the drawing is put on is read now, never from the copy kept for the comparison: an edit saved meanwhile stays.
-      const existing = outStat ? fs.readFileSync(this.store.resolve(project, out), "utf8") : null, made = await makePicture({ source, text:text(), existing, name:path.basename(base), placement, ...(this.renderPage ? { renderPage:this.renderPage } : {}) });
+      const existing = outStat ? fs.readFileSync(this.store.resolve(project, out), "utf8") : null;
+      const openView = placement?.view || this.openCanvas(project, out)?.box || null;
+      const resolvedPlacement = openView ? { ...(placement || {}), view:openView } : placement;
+      const made = await makePicture({ source, text:text(), existing, name:path.basename(base), placement:resolvedPlacement, ...(this.renderPage ? { renderPage:this.renderPage } : {}) });
       if (made.png) this.store.writeBytes(project, `${base}.png`, made.png);
       // One more picture on a Canvas that has none yet gives it one; a Canvas with a picture keeps it until its page draws one with both, which it does
       // while it is open or when it opens next (`behind`). So it does when this is not all the Canvas holds. A deck and a set of cards show their first one.
@@ -7246,7 +8025,8 @@ class Service {
       return { slug, added:true };
     }
     // Sent with Off main chosen in the box, the new line has no Git.
-    const made = await this.createTopic(project, body.offMain && !body.chosen ? { ...body, chosen:await this.placeChosen(project, { offMain:true }) } : body);
+    const place = body.chosen || (body.offMain ? await this.placeChosen(project, { offMain:true }) : body.folder ? await this.placeChosen(project, body) : null);
+    const made = await this.createTopic(project, place ? { ...body, chosen:place } : body);
     if (made?.slug) this.heldAnswer(project, made.slug);
     return made?.slug ? markLineCreated(made) : made;
   }
@@ -7273,8 +8053,8 @@ class Service {
         delete rec.replayThrough;
         const said = F.parseHandoff(change.me || "", project.docsPath), files = [...said.files, ...this.broughtFiles(said.words, change)], named = said.topic && this.isLine(project, said.topic) ? said.topic : rec.slug && said.words ? this.pastedFor(project, rec.slug, said.words, said.files) : "";
         if (said.topic && this.store.isDeleted(project, said.topic)) continue;
-        // Pasted from a line of another project, into an agent at work in this project's folder: it carries on in that project from now on.
-        const away = !named && this.pastedElsewhere(project, rec, change.me || "", said.words, files);
+        // A pasted Ask can carry the original conversation onto another project's Line. An explicit history copy stays in the selected project.
+        const away = !rec.syncCopy && !named && this.pastedElsewhere(project, rec, change.me || "", said.words, files);
         if (away) { await this.moveConversation(project, rec, away); return this.conversationChanges(away, rec, changes.slice(changes.indexOf(change))); }
         if (rec.slug && this.store.isDeleted(project, rec.slug) && !named) continue;
         // Pasted for another Topic: this conversation carries on there from now on.
@@ -7335,8 +8115,8 @@ class Service {
       return;
     }
     if (!step || !AGENT_STEPS.has(step.kind) || ARCHIVED.has(doc.status)) return;
-    // Reconcile late completion for an open Work interrupted while waiting on a background task, without ever overwriting a newer Retry/Work.
-    if (!step.done && doc.status === "stopped" && doc.front.why === PENDING_TASK_STOPPED) {
+    // Reconcile late completion for an open Work interrupted while waiting on a background task or mid-turn Antigravity check, without ever overwriting a newer Retry/Work.
+    if (!step.done && doc.status === "stopped" && (doc.front.why === PENDING_TASK_STOPPED || doc.front.why === AGY_UNVERIFIED_STOPPED)) {
       const stepIdx = doc.steps.indexOf(step);
       const hasNewerWork = doc.steps.slice(stepIdx + 1).some(s => F.AGENT_LIKE(s));
       if (hasNewerWork || this.heldWorks(project, rec.slug).length || this.ownWork(project, rec.slug, rec, doc.steps)?.id !== step.id) return;
@@ -7367,19 +8147,22 @@ class Service {
     if (!rec.slug || !rec.stepId || rec.interrupted) return null;
     let doc; try { doc = this.parsedDoc(project, rec.slug); } catch { return null; }
     const step = doc.steps.find(s => s.id === rec.stepId), key = this.key(project, rec.slug);
-    if (doc.status !== "stopped" || doc.front.why !== INTERRUPTED || !step || step.done || !AGENT_STEPS.has(step.kind)) return null;
+    const why = doc.front.why || "";
+    if (doc.status !== "stopped" || !TRANSIENT_STOP_REASONS.has(why) || !step || step.done || !AGENT_STEPS.has(step.kind)) return null;
     if (doc.steps.slice(doc.steps.indexOf(step) + 1).some(s => F.AGENT_LIKE(s)) || this.runs.has(key) || this.heldWorks(project, rec.slug).length || this.ownWork(project, rec.slug, rec, doc.steps)?.id !== step.id) return null;
     if (heard) return step;
-    if (!String(rec.lastSay || "").trim()) return null;
-    const rows = this.activity.load(project, rec.slug).rows, stop = rows.findLastIndex(r => r.kind === "error" && r.text === INTERRUPTED && r.step === step.id);
+    if (!String(rec.lastSay || "").trim() && !(rec.agent === "antigravity" && String(rec.turnDoneAnswer || "").trim())) return null;
+    if (rec.agent === "antigravity" && String(rec.turnDoneAnswer || "").trim()) return step;
+    const rows = this.activity.load(project, rec.slug).rows, stop = rows.findLastIndex(r => r.kind === "error" && r.text === why && r.step === step.id);
     return stop >= 0 && rows.slice(stop + 1).some(r => r.step === step.id && r.kind === "say") ? step : null;
   }
   continueCutOff(project, rec, proof) {
     const step = this.cutOffStep(project, rec, proof);
     if (!step) return false;
-    this.writeDoc(project, rec.slug, F.setFront(this.readDoc(project, rec.slug), { status:"working", why:null }));
-    this.clearFalseInterruptDetail(project, rec.slug, step.id);
-    this.activity.renote(project, rec.slug, INTERRUPTED, "The original agent continued this Work.", step.id);
+    const md = this.readDoc(project, rec.slug), prevWhy = F.parseLine(md).front.why || INTERRUPTED;
+    this.writeDoc(project, rec.slug, F.setFront(md, { status:"working", why:null }));
+    this.clearFalseInterruptDetail(project, rec.slug, step.id, prevWhy);
+    this.activity.renote(project, rec.slug, prevWhy, "The original agent continued this Work.", step.id);
     return true;
   }
   // Whether someone has looked at a Work is one line in its own detail file. The Topic stays as it was, and the line doesn't read as updated.
@@ -7414,9 +8197,46 @@ class Service {
     this.store.writeText(project, rel, F.setFront(md, { scope:cleanScope }));
     this.lineMemo?.delete(this.key(project, slug));
   }
+  // Coordinator/user `rate` metadata lives in the Work's detail file (alongside manual Good/Not good and --review.md)
+  // so PenEcho CLI (~/.penecho) and Desktop (~/Library/Application Support/PenEcho) share one complete rating history.
+  setWorkOrchRating(project, slug, workId, fields = {}) {
+    if (!project || !slug || !workId || !this.store || !this.parsedDoc) return false;
+    if (this.store.isDeleted?.(project, slug)) return false;
+    let doc;
+    try { doc = this.parsedDoc(project, slug); } catch { return false; }
+    const step = doc.steps.find(s => s.id === String(workId));
+    if (!step) return false;
+    const rel = this.stepDetail(project, slug, step);
+    if (!rel) return false;
+    const md = this.store.exists(project, rel)
+      ? this.store.readText(project, rel).text
+      : F.setSection(F.initialDetail({ slug, title:doc.title || slug, label:step.label, who:step.who || "agent", started:step.when || F.nowLabel(), asks:F.asksFor(doc.steps, step), now:"" }), "Now", null);
+    const patch = {};
+    if ("score" in fields) patch["orch score"] = fields.score != null && Number.isFinite(Number(fields.score)) ? String(Math.round(Number(fields.score) * 10) / 10) : null;
+    if ("source" in fields) patch["orch source"] = fields.source ? String(fields.source).trim() : null;
+    if ("by" in fields) patch["orch by"] = fields.by ? String(fields.by).trim() : null;
+    if ("scoredAt" in fields) patch["orch scored at"] = fields.scoredAt ? String(fields.scoredAt).trim() : null;
+    if ("note" in fields) patch["orch note"] = fields.note ? String(fields.note).replace(/\s+/g, " ").trim().slice(0, 500) : null;
+    if ("kind" in fields) patch["orch kind"] = fields.kind ? String(fields.kind).trim().toLowerCase() : null;
+    if ("verdict" in fields) patch["orch verdict"] = fields.verdict ? String(fields.verdict).trim().toLowerCase() : null;
+    if ("outcome" in fields) patch["orch outcome"] = fields.outcome != null && Number.isFinite(Number(fields.outcome)) ? String(Math.round(Number(fields.outcome) * 10) / 10) : null;
+    if ("verification" in fields) patch["orch verification"] = fields.verification != null && Number.isFinite(Number(fields.verification)) ? String(Math.round(Number(fields.verification) * 10) / 10) : null;
+    if ("safety" in fields) patch["orch safety"] = fields.safety != null && Number.isFinite(Number(fields.safety)) ? String(Math.round(Number(fields.safety) * 10) / 10) : null;
+    if ("ignored" in fields) patch["orch ignored"] = fields.ignored ? "yes" : null;
+    if ("scope" in fields) {
+      const cleanScope = String(fields.scope || "").trim().toLowerCase();
+      patch["orch scope"] = cleanScope === "light" || cleanScope === "standard" || cleanScope === "heavy" ? cleanScope : null;
+      patch["orch scope source"] = patch["orch scope"] && fields.scopeSource ? String(fields.scopeSource).trim() : null;
+    }
+    const next = F.setFront(md, patch);
+    if (next === md) return false;
+    this.store.writeText(project, rel, next);
+    this.lineMemo?.delete(this.key(project, slug));
+    return true;
+  }
   // Someone asked for what was said lately in this project's folders. Afterwards, the home no longer needs to offer it.
-  async syncRecent(project) {
-    const result = await this.conversations.syncRecent(project);
+  async syncRecent(project, options) {
+    const result = await this.conversations.syncRecent(project, options);
     project.synced = true;
     this.store.save();
     this.sync(project);
@@ -7566,8 +8386,9 @@ class Service {
       beforeOpenMerge(steps, ask, F.workStep({ who:rec.agent }));
     });
     const base = doc.front.base;
-    if (rec.branch && !this.hasBranches(project)) await this.watchTrunk(project);
-    const trunk = this.hasBranches(project) ? this.trunkOf(project) : "";
+    const g = this.lineGit(project, doc);
+    if (rec.branch && !this.hasBranches(g)) await this.watchTrunk(g);
+    const trunk = this.hasBranches(g) ? this.trunkOf(g) : "";
     md = F.setFront(md, { status:"working", why:null, commit:null, landed:null, finished:null, "new branch from":null, who:`@${rec.agent}`, ...(conversationBranch(rec, F.parseLine(md), trunk) ? { branch:rec.branch } : {}), ...(doc.front.source ? {} : { source:rec.via || null }) });
     this.writeDoc(project, slug, md);
     this.markSeen(project, slug);
@@ -7593,7 +8414,8 @@ class Service {
     const key = this.key(project, t.slug);
     if (this.runs.has(key) || this.live.has(key) || this.lanes.get(key)?.size || this.heldWorks(project, t.slug).length || this.startsNow.has(key) || this.advancing.has(key)) return false;
     if (this.orphansOf(project, t.slug).length) return false;
-    if (Object.values(this.conversations?.records || {}).some(rec => rec.projectId === project.id && rec.slug === t.slug && (rec.active || rec.turnOpen) && this.conversations.isActive(rec))) return false;
+    if (this.conversations?.shared?.hasLiveLineOwner?.(project, t.slug)) return false;
+    if (Object.values(this.conversations?.records || {}).some(rec => rec.projectId === project.id && rec.slug === t.slug && (((rec.active || rec.turnOpen) && this.conversations.isActive(rec)) || this.conversations.shared?.hasLiveSessionOwner?.(project, rec)))) return false;
     return true;
   }
   async healLeftWorking(project, t) {
@@ -7635,10 +8457,10 @@ class Service {
     await this.next(project, t.slug, { start:false, at:endedAt });
     return true;
   }
-  // A line marked "PenEcho closed while this was running" even though every Work after its last Ask finished cleanly
-  // (e.g., a second PenEcho interrupted it during endRun's save window). Left for a minute first so an active save settles.
+  // A line marked stopped with a transient interrupt/watch reason even though every Work after its last Ask finished cleanly
+  // (e.g., a second PenEcho interrupted it during endRun's save window or after a restart). Left for a minute first so an active save settles.
   finishedInterrupted(project, t) {
-    if (t.doc.status !== "stopped" || t.doc.front.why !== INTERRUPTED || Date.now() - (t.mtime || 0) < LEFT_WORKING_MS || openSteps(t.doc.steps).length || wantsWork(t.doc.steps)) return null;
+    if (t.doc.status !== "stopped" || !TRANSIENT_STOP_REASONS.has(t.doc.front.why) || Date.now() - (t.mtime || 0) < LEFT_WORKING_MS || openSteps(t.doc.steps).length || wantsWork(t.doc.steps)) return null;
     const key = this.key(project, t.slug);
     if (this.runs.has(key) || this.live.has(key) || this.lanes.get(key)?.size || this.heldWorks(project, t.slug).length || this.advancing.has(key)) return null;
     const recent = stepsAfterLastAsk(t.doc.steps).filter(s => F.AGENT_LIKE(s) && !F.isUnsent(s));
@@ -7657,10 +8479,11 @@ class Service {
     const found = this.finishedInterrupted(project, t);
     if (!found) return false;
     const md = this.readDoc(project, t.slug), fresh = F.parseLine(md);
-    if (fresh.status !== "stopped" || fresh.front.why !== INTERRUPTED || openSteps(fresh.steps).length || wantsWork(fresh.steps)) return false;
+    if (fresh.status !== "stopped" || !TRANSIENT_STOP_REASONS.has(fresh.front.why) || openSteps(fresh.steps).length || wantsWork(fresh.steps)) return false;
+    const prevWhy = fresh.front.why;
     for (const s of found.steps) {
-      this.clearFalseInterruptDetail(project, t.slug, s.id);
-      this.activity.renote(project, t.slug, INTERRUPTED, "This Work had already finished.", s.id);
+      this.clearFalseInterruptDetail(project, t.slug, s.id, prevWhy);
+      this.activity.renote(project, t.slug, prevWhy, "This Work had already finished.", s.id);
     }
     this.writeDoc(project, t.slug, F.setFront(md, { status:"working", why:null }));
     await this.next(project, t.slug, { start:false, at:found.at });
@@ -7702,7 +8525,7 @@ class Service {
     const openHeld = Boolean(open && this.heldWorks(project, slug).some(run => run.stepId === open.id));
     const agyUnverified = rec.agent === "antigravity" && typeof rec.turnDoneAnswer === "string" && !rec.turnDoneAnswer;
     if (open && !openHeld && rec.stepId === open.id && (rec.pendingTask || rec.turnError || agyUnverified)) {
-      const why = rec.turnError || (rec.pendingTask ? PENDING_TASK_STOPPED : "Stopped before Antigravity recorded a final answer.");
+      const why = rec.turnError || (rec.pendingTask ? PENDING_TASK_STOPPED : AGY_UNVERIFIED_STOPPED);
       if (running || rec.turnError) {
         const { why:stopWhy, resetsAt } = StopWhy.stopWhyOf(why);
         this.activity.fail(project, slug, why, open.id, quietAt);
@@ -7728,8 +8551,9 @@ class Service {
     }
     rec.interrupted = false;
     // Which branch it is on may only have become clear since it started.
-    if (rec.branch && !this.hasBranches(project)) await this.watchTrunk(project);
-    const trunk = this.hasBranches(project) ? this.trunkOf(project) : "";
+    const g = this.lineGit(project, doc);
+    if (rec.branch && !this.hasBranches(g)) await this.watchTrunk(g);
+    const trunk = this.hasBranches(g) ? this.trunkOf(g) : "";
     if (!running && conversationBranch(rec, doc, trunk)) this.writeDoc(project, slug, F.setFront(this.readDoc(project, slug), { branch:rec.branch }));
     const ended = this.heardUntil(rec);
     const finalSay = rec.agent === "antigravity" && rec.turnDoneAnswer ? rec.turnDoneAnswer : rec.lastSay;
@@ -7774,6 +8598,9 @@ class Service {
   }
   // The conversation of a run PenEcho just stopped: it is not going on anywhere, so it neither holds the line nor opens the Work again.
   releaseStopped(project, slug, run, options) {
+    if (!this.ownerLost() && run?.stepId && !this.heldWorks(project, slug).some(r => r.stepId === run.stepId && !r.stopping)) {
+      this.releaseLineOwner(project, slug, run);
+    }
     if (!run?.sessionId || this.ownerLost() || this.isSessionRunning(run.agent, run.sessionId)) return;
     run.stopReleased = true;
     try { this.conversations.stoppedRun(run.agent, run.sessionId, options); } catch { /* Its saved state is busy: Stop still ends the Work. */ }
@@ -7882,7 +8709,11 @@ class Service {
     }
     for (const run of stoppedRuns) this.releaseStopped(project, slug, run);
     this.saveActive();
-    if (stoppedRuns.length) this.activity.closeOpen(project, slug);
+    // Beside a Work that goes on, only what the stopped ones were doing is closed.
+    if (stoppedRuns.length) {
+      if (this.heldWorks(project, slug).some(run => !stoppedRuns.includes(run))) for (const stepId of new Set(stoppedRuns.map(run => run.stepId))) this.activity.closeOpen(project, slug, stepId);
+      else this.activity.closeOpen(project, slug);
+    }
     if (aliveRuns.length) {
       throw failure("STOP_FAILED", "Could not stop the running agent process. Stop it before retrying.", 409);
     }
@@ -7943,6 +8774,7 @@ class Service {
         if (this.ownerLost(run)) continue;
         const key = this.key(run.place.project, run.place.slug);
         if ((this.runs.get(key) !== run && this.lanes.get(key)?.get(run.stepId) !== run) || run.stopping) continue;
+        if (run.agent === "antigravity" && run.keepMode?.protocol === "acp") this.pullAntigravityUsage(run.place.project, run.place.slug, run);
         const tree = table && RunWatch.treeOf(table, run.child.pid);
         const reattachGrace = Boolean(run.reattachedAt && now - run.reattachedAt < 90_000 && this.orchestrator?.isOrchestrator?.(run.place.project, run.place.slug));
         const waiting = reattachGrace
@@ -8100,6 +8932,62 @@ class Service {
       this.releaseStopGeneration(project, slug);
     }
   }
+  // Stop on one Work, beside others at work: its agent ends and it stays greyed out as stopped. Every other Work on the line goes on, and so do the ones waiting behind it.
+  // Stop on the line (stopWork) is what ends them all. When this was the last Work running here the line settles as that Stop does, and the sub-lines still running under it end too.
+  async stopOneWork(project, slug, stepId) {
+    const key = this.key(project, slug);
+    const before = F.parseLine(this.readDoc(project, slug)), work = before.steps.find(s => s.id === stepId);
+    if (!work || !F.AGENT_LIKE(work) || F.isUnsent(work)) throw failure("NOT_FOUND", "That work is not on this line any more.", 404);
+    const held = this.heldWorks(project, slug).filter(run => run.stepId === stepId), orphans = this.orphansOf(project, slug).filter(entry => entry.stepId === stepId);
+    if (work.done || (!held.length && !orphans.length)) {
+      if (!work.done && [...(this.live.get(key)?.values() || [])].some(entry => entry.stepId === stepId)) throw failure("BUSY", "This work is running in another app. Stop it there.", 409);
+      throw failure("NOT_RUNNING", work.done ? "This Work has already ended." : "This Work is not running.", 409);
+    }
+    const stopGen = this.bumpStopGeneration(project, slug);
+    let invalidateError = null;
+    try {
+      const last = !this.heldWorks(project, slug).some(run => run.stepId !== stepId) && !this.orphansOf(project, slug).some(entry => entry.stepId !== stepId);
+      // As on the line's Stop, an Orchestrator pass is withdrawn before anything is awaited.
+      if (last) { try { this.orchestrator?.invalidateSession?.(project, slug); } catch (error) { invalidateError = error; } }
+      const activeChildren = last ? this.activeChildrenOf(project, slug, before).filter(t => t.slug !== slug) : [];
+      await this.stopOrphans(project, slug, { step:stepId });
+      await this.stopHeldAndWait(project, slug, held, { userStopped:true });
+      if (this.ownerLost()) return;
+      this.oauthRetried.delete(`${key}:${stepId}`); this.restarted.delete(`${key}:${stepId}`);
+      const heldSet = new Set(held);
+      // A Retry that got in while it was ending owns the Work now, not this Stop.
+      if (this.heldWorks(project, slug).some(run => run.stepId === stepId && !heldSet.has(run)) || this.orphansOf(project, slug).some(entry => entry.stepId === stepId)) { this.sync(project); return; }
+      const latestMd = this.readDoc(project, slug);
+      let nextMd = F.updateSteps(latestMd, steps => { const s = steps.find(x => x.id === stepId); if (s && !s.done) { s.done = true; s.off = "stopped"; } });
+      // Nothing else at work here: the line is stopped now, as Stop leaves it, and settles below. Beside another Work it stays working.
+      const idle = !this.heldWorks(project, slug).some(run => !heldSet.has(run)) && !this.orphansOf(project, slug).length && !this.startsNow.has(key) && !this.live.get(key)?.size && this.stopGeneration(project, slug) === stopGen;
+      if (idle) nextMd = F.setFront(nextMd, { status:"stopped", why:"Stopped by you" });
+      // What it was asking you is not wanted any more either.
+      const asked = this.lineQuestionsState(project, slug, F.parseLine(nextMd)), mine = asked.byStep.get(stepId) || [];
+      if (mine.some(q => q.source === "line")) {
+        const dropped = new Set(mine.filter(q => q.source === "line").map(q => q.id));
+        const left = asked.lineQuestions.filter(q => !dropped.has(q.id)).map(q => ({ ...q, workId:q.rawWorkId || q.workId || q.inlineWorkId || "" }));
+        nextMd = F.setAbove(nextMd, F.QUESTIONS, left.length ? F.renderQuestions(left) : null);
+      }
+      if (nextMd !== latestMd) this.writeDoc(project, slug, nextMd);
+      const detail = this.stepDetail(project, slug, work);
+      if (mine.some(q => q.source === "work") && this.store.exists(project, detail)) this.store.writeText(project, detail, F.setDetailQuestions(this.store.readText(project, detail).text, []));
+      for (const run of held) {
+        if (this.store.exists(project, F.detailPath(slug, run.stepId))) await this.closeDetail(project, slug, run.stepId, { stopped:"Stopped by you", why:"stopped", result:run.said, launchId:run.launchId, sandbox:Boolean(run.sandboxBroken && !run.sandboxRecovered) });
+      }
+      await this.settleAfterStop(project, slug, { expectedHash:F.hashText(this.readDoc(project, slug)), stopGen, ignoreRuns:heldSet });
+      this.sync(project);
+      const childErrors = [];
+      for (const t of activeChildren) {
+        try { await this.stopWork(project, t.slug, { cascade:true, visited:new Set([key]) }); }
+        catch (error) { childErrors.push(`${t.slug}: ${error?.message || "stop failed"}`); }
+      }
+      if (childErrors.length) throw failure("CHILD_STOP_FAILED", `Stopped the Work, but could not stop child line(s): ${childErrors.join("; ")}`, 409);
+      if (invalidateError) throw invalidateError;
+    } finally {
+      this.releaseStopGeneration(project, slug);
+    }
+  }
   async settleAfterStop(project, slug, { expectedHash = "", stopGen = null, ignoreRuns = null } = {}) {
     if (this.ownerLost()) return;
     const key = this.key(project, slug);
@@ -8120,8 +9008,9 @@ class Service {
     };
     if (!stillMine()) return;
     if (doc.front["merge into"]) { await this.setStatus(project, slug, "ready", { why:`Not merged into ${doc.front["merge into"]} yet` }); return; }
-    const code = this.codePath(project), branch = doc.front.branch;
-    const ahead = code && branch ? await Git.aheadCount(code, doc.front.base || this.trunkOf(project), branch).catch(() => 0) : 0;
+    const g = this.lineGit(project, doc);
+    const code = this.codePath(g), branch = doc.front.branch;
+    const ahead = code && branch ? await Git.aheadCount(code, doc.front.base || this.trunkOf(g), branch).catch(() => 0) : 0;
     // Recheck revision, active owners and stop generation after the Git await so a newer Retry/add-task is never overwritten.
     if (!stillMine()) return;
     if (ahead) { await this.setStatus(project, slug, "ready", { why:null }); return; }
@@ -8277,12 +9166,60 @@ class Service {
       return;
     }
     if (doc.front["merge into"]) { await this.setStatus(project, slug, "ready", { why:`Not merged into ${doc.front["merge into"]} yet` }); return; }
-    const code = this.codePath(project), branch = doc.front.branch;
-    const ahead = code && branch ? await Git.aheadCount(code, doc.front.base || this.trunkOf(project), branch).catch(() => 0) : 0;
+    const g = this.lineGit(project, doc);
+    const code = this.codePath(g), branch = doc.front.branch;
+    const ahead = code && branch ? await Git.aheadCount(code, doc.front.base || this.trunkOf(g), branch).catch(() => 0) : 0;
     if (this.ownerLost() || this.heldWorks(project, slug).length || this.orphansOf(project, slug).length || this.startsNow.has(key) || this.live.get(key)?.size) return;
     if (F.hashText(this.readDoc(project, slug)) !== beforeHash) return;
     if (ahead) { await this.setStatus(project, slug, "ready", { why:null }); return; }
     await this.finish(project, slug);
+  }
+  // Clear the questions for one Work or the whole Line without sending a reply.
+  async dismissQuestions(project, slug, doc, stepId = "") {
+    const key = this.key(project, slug);
+    const qsState = this.lineQuestionsState(project, slug, doc);
+    const target = stepId ? doc.steps.find(s => s.id === stepId && F.AGENT_LIKE(s)) : null;
+    if (stepId && !target) throw failure("NOT_FOUND", "That work is not on this line any more.", 404);
+    const dropped = target ? (qsState.byStep.get(target.id) || []) : qsState.allQuestions;
+    const pending = qsState.allQuestions.filter(q => !q.ticked);
+    const waitingForReply = this.isWaitingForReply(doc, pending);
+    const plainWait = waitingForReply && !pending.length;
+    const replyWork = plainWait ? openSteps(doc.steps)[0] || doc.steps.findLast(s => F.AGENT_LIKE(s) && !s.off && !F.isUnsent(s)) : null;
+    const dismissReply = plainWait && (!target || target === replyWork);
+    if (!dropped.length && !dismissReply) return;
+
+    const droppedLine = new Set(dropped.filter(q => q.source === "line").map(q => q.id));
+    const left = qsState.lineQuestions.filter(q => !droppedLine.has(q.id)).map(q => ({ ...q, workId:q.rawWorkId || q.workId || q.inlineWorkId || "" }));
+    const current = this.readDoc(project, slug);
+    let next = F.setAbove(current, F.QUESTIONS, left.length ? F.renderQuestions(left) : null);
+    const closeIds = new Set(dropped.filter(q => !q.ticked && q.workId).map(q => q.workId));
+    if (dismissReply && replyWork) closeIds.add(replyWork.id);
+    // The run ended, but its step stayed open for an answer. Close it before settle checks for interrupted work.
+    if (doc.status === "waiting" && closeIds.size && !this.startsNow.has(key)) {
+      const active = [...this.heldWorks(project, slug), ...this.orphansOf(project, slug), ...(this.live.get(key)?.values() || [])];
+      next = F.updateSteps(next, steps => {
+        for (const s of steps) {
+          if (!closeIds.has(s.id) || s.done || s.off || !AGENT_STEPS.has(s.kind) || s.who === "you" || active.some(run => !run.stepId || run.stepId === s.id)) continue;
+          const owner = this.appOwner(project, slug, s.id);
+          if (owner && (owner.active || owner.turnOpen) && this.conversations.isActive(owner)) continue;
+          s.done = true;
+        }
+      });
+    }
+    if (waitingForReply) {
+      const remaining = target && pending.find(q => q.workId !== target.id);
+      next = F.setFront(next, { why:remaining?.text || null });
+    }
+    if (next !== current) this.writeDoc(project, slug, next);
+    for (const s of target ? [target] : doc.steps.filter(F.AGENT_LIKE)) {
+      const rel = this.stepDetail(project, slug, s);
+      if (this.store.exists(project, rel) && qsState.byStep.get(s.id)?.some(q => q.source === "work")) {
+        this.store.writeText(project, rel, F.setDetailQuestions(this.store.readText(project, rel).text, []));
+      }
+    }
+    await this.settle(project, slug);
+    this.lineMemo?.delete(key);
+    this.sync(project);
   }
   // Shared single-Line review core used by both `review-all` and `review-tree`.
   async reviewLine(project, slug, doc, { allowNonFinished = true, allowQuestions = true } = {}) {
@@ -8329,7 +9266,10 @@ class Service {
   }
   activityOf(project, slug, after) {
     const key = this.key(project, slug), local = this.heldWorks(project, slug), orphans = this.orphansOf(project, slug), others = [...(this.live.get(key)?.values() || [])], run = this.runs.get(key) || local[0] || orphans[0] || others[others.length - 1];
-    return { ...this.activity.since(project, slug, Number(after) || 0), running:Boolean(run), started:run?.started || 0, now:run?.now || "", nows:Object.fromEntries([...others, ...local].filter(e => e.stepId).map(e => [e.stepId, e.now])), reviews:this.orchestrator?.reviews?.reviewNows?.(project, slug) || {} };
+    const runHeard = r => Math.max(r?.heardAt || 0, r?.child?.stdoutActivityAt || 0, r?.started || 0);
+    const heardAt = run ? runHeard(run) : 0;
+    const heardAts = Object.fromEntries([...others, ...local].filter(e => e.stepId).map(e => [e.stepId, runHeard(e)]).filter(([, t]) => t > 0));
+    return { ...this.activity.since(project, slug, Number(after) || 0), running:Boolean(run), started:run?.started || 0, ...(heardAt ? { heardAt } : {}), ...(Object.keys(heardAts).length ? { heardAts } : {}), now:run?.now || "", nows:Object.fromEntries([...others, ...local].filter(e => e.stepId).map(e => [e.stepId, e.now])), reviews:this.orchestrator?.reviews?.reviewNows?.(project, slug) || {} };
   }
   // ---------- What you can do to a Topic ----------
   async archiveJob(project, slug, doc, expectedChildren) {
@@ -8450,6 +9390,7 @@ class Service {
     }
     this.writeDoc(project, slug, F.setFront(this.readDoc(project, slug), { ...clear, status, why:restoredWhy }));
     if (settle) await this.settle(project, slug);
+    if (!this.ownerLost()) this.markSeen(project, slug);
   }
   async act(project, slug, action, body = {}) {
     if (!this.isLine(project, slug)) throw failure("NOT_FOUND", "This Topic is not in the folder any more.", 404);
@@ -8490,7 +9431,7 @@ class Service {
         return { ok:true, ...(started || {}) };
       }
       case "continue": return this.continueWork(project, slug, body?.step);
-      case "stop": await this.stopWork(project, slug); break;
+      case "stop": if (body?.step) await this.stopOneWork(project, slug, String(body.step)); else await this.stopWork(project, slug); break;
       case "discard": await this.discardWork(project, slug, doc, String(body.step || "")); break;
       case "carry-on": return this.carryOnWith(project, slug, body);
       case "resend": return this.resendWork(project, slug, body);
@@ -8653,6 +9594,7 @@ class Service {
         this.sync(project);
         break;
       }
+      case "dismiss-questions": await this.dismissQuestions(project, slug, doc, String(body.step || "")); break;
       case "drop-unsent": await this.dropUnsent(project, slug, body); break;
       case "finish-unsent": await this.finishUnsent(project, slug, body); break;
       case "edit-note": this.editNote(project, slug, body); break;
@@ -8660,7 +9602,9 @@ class Service {
       case "drop-yours": return this.dropNode(project, slug, body);
       case "restore-yours": return this.restoreYours(project, slug, body);
       case "take-unsent": return this.takeUnsent(project, slug, body);
-      case "run-unsent": return this.runUnsent(project, slug, body);
+      case "run-unsent":
+        if (body?.canvas && body?.canvasView) this.sawCanvas(project, body.canvas, body.canvasView);
+        return this.runUnsent(project, slug, body);
       case "unsent-picture": this.swapUnsentPicture(project, slug, body); break;
       // Archived, it keeps what it was, so Undo or Reopen puts it back as it was (H1): a line of notes as notes, a waiting one waiting.
       case "close": {
@@ -8888,22 +9832,33 @@ class Service {
     const above = text => F.updateSteps(consumeDraft(text), steps => { const at = steps.findIndex(s => s.id === run.stepId && !s.done); if (at >= 0) steps.splice(at, 0, { ...ask }); });
     const now = F.parseLine(above(md)), sent = now.steps[now.steps.findIndex(s => s.id === run.stepId) - 1];
     const canvas = sent.canvas ? await this.runCanvas(project, slug, sent.canvas.path) : null;
-    const text = followUpPrompt({ canvas, slug, docs:project.docsPath, said:[this.askSaid(project, now, sent)], files:this.askFilePaths(project, sent), askTitle:F.wantsTitle(now) }, work, { plainWords:run.plainWords, steering:true });
+    const text = followUpPrompt({ cloudOnly:Boolean(this.cloudOnly), canvas, slug, docs:project.docsPath, said:[this.askSaid(project, now, sent)], files:this.askFilePaths(project, sent), askTitle:F.wantsTitle(now) }, work, { plainWords:run.plainWords, steering:true });
     let timer;
     if (this.runs.get(key) !== run || this.heldWorks(project, slug).some(r => r !== run || this.hasPendingPrompt(r))) return false;
     run._lastSteerError = "";
-    const taken = await Promise.race([
-      run.steer(text).then(() => true, err => { run._lastSteerError = err?.message || "Steer rejected."; return false; }),
-      new Promise(resolve => { timer = setTimeout(resolve, STEER_MS, false); }),
-    ]).finally(() => clearTimeout(timer));
-    if (!taken) return false;
-    // It has the words now. They go with its Work, unless that Work closed in the meantime.
-    const fresh = this.readDoc(project, slug);
-    if (!F.parseLine(fresh).steps.some(s => s.id === run.stepId && !s.done)) return false;
-    this.writeDoc(project, slug, above(fresh));
-    const rel = F.detailPath(slug, run.stepId);
-    if (this.store.exists(project, rel)) this.store.writeText(project, rel, F.addAsked(this.store.readText(project, rel).text, sent));
-    return true;
+    let releaseSteer = () => {};
+    const steerGate = new Promise(resolve => { releaseSteer = resolve; });
+    const prevSteer = run._steering;
+    run._steering = prevSteer ? prevSteer.then(() => steerGate) : steerGate;
+    try {
+      const taken = await Promise.race([
+        run.steer(text).then(() => true, err => { run._lastSteerError = err?.message || "Steer rejected."; return false; }),
+        new Promise(resolve => { timer = setTimeout(resolve, STEER_MS, false); }),
+      ]).finally(() => clearTimeout(timer));
+      if (!taken) return false;
+      // It has the words now. They go with its Work, unless that Work closed in the meantime.
+      const fresh = this.readDoc(project, slug);
+      if (!F.parseLine(fresh).steps.some(s => s.id === run.stepId && !s.done)) return false;
+      this.writeDoc(project, slug, above(fresh));
+      const rel = F.detailPath(slug, run.stepId);
+      if (this.store.exists(project, rel)) this.store.writeText(project, rel, F.addAsked(this.store.readText(project, rel).text, sent));
+      this.activity.add(project, slug, { kind:"note", text:`You steered: ${clip(sent.text || ask.text || "", 300)}`, step:run.stepId });
+      if (run.steered) this.keepNote(project, slug, run, true);
+      return true;
+    } finally {
+      releaseSteer();
+      if (run._steering === steerGate) run._steering = null;
+    }
   }
   async steerAction(project, slug, { text = "", attachments = [], picture, links = [], refers = [], questionRev, mode = "auto" } = {}) {
     const words = clip(text, 100000).trim(), key = this.key(project, slug);
@@ -8959,18 +9914,19 @@ class Service {
     await this.addFeedback(project, slug, { text:words, links:stagedRefs, apart:true, noSteer:true });
     return { ok:true, mode:"queued" };
   }
-  async interruptAndResumeSteer(project, slug, run, ask) {
+  async interruptAndResumeSteer(project, slug, run, ask, { consumeDraft = null, preset = "" } = {}) {
     const key = this.key(project, slug);
     if (this.runs.get(key) !== run || this.heldWorks(project, slug).some(r => r !== run || this.hasPendingPrompt(r))) throw failure("BUSY", "Answer the pending request before restarting this Work.", 409);
     const agent = run.agent, prevStepId = run.stepId;
     if (run.sessionId) {
-      this.remember(project, slug, run.session, run.sessionId, run.kind, run.workdir, { taskId:run.taskId, policyVersion:run.promptVersion, workId:run.stepId, config:run.config, agent:run.agent });
+      this.remember(project, slug, run.session, run.sessionId, run.kind, run.workdir, { taskId:run.taskId, policyVersion:run.promptVersion, workId:run.stepId, config:run.config, agent:run.agent, ...(run.orchBrief ? { orchBrief:run.orchBrief } : {}) });
     }
     await this.stopHeldAndWait(project, slug, [run], { userStopped:false });
     if (this.ownerLost()) throw failure("CLOSING", "PenEcho is shutting down.", 503);
     const took = `${Math.max(1, Math.round((Date.now() - run.started) / 60000))} min`;
     let md = this.readDoc(project, slug);
-    const prevPreset = this.stepPresets.get(`${key}:${prevStepId}`) || "";
+    if (typeof consumeDraft === "function") md = consumeDraft(md);
+    const prevPreset = preset || this.stepPresets.get(`${key}:${prevStepId}`) || "";
     md = F.updateSteps(md, steps => {
       const s = steps.find(x => x.id === prevStepId && !x.done);
       if (s) F.closeStep(s, { slug, took, summary:F.summaryOf(run.said) || "Steered into next turn", done:true });
@@ -8983,7 +9939,11 @@ class Service {
     this.writeDoc(project, slug, md);
     const updated = F.parseLine(md);
     const nextStep = updated.steps.find(s => !s.done && F.AGENT_LIKE(s));
-    if (nextStep && prevPreset) this.stepPresets.set(`${key}:${nextStep.id}`, prevPreset);
+    if (nextStep && prevPreset) {
+      this.stepPresets.set(`${key}:${nextStep.id}`, prevPreset);
+      const chosenPreset = this.presets?.get(prevPreset);
+      if (chosenPreset) this.pinSettings(project, slug, nextStep, null, chosenPreset);
+    }
     this.markSeen(project, slug);
     this.activity.add(project, slug, { kind:"note", text:`Steered by restarting ${this.agents?.nameOf?.(agent) || agent}'s turn.`, step:prevStepId });
     this.sync(project);
@@ -9353,7 +10313,7 @@ class Service {
       const latestMd = this.readDoc(project, slug), latestDoc = F.parseLine(latestMd);
       if (F.hashText(latestMd) === beforeHash && !this.hasPendingWork(project, slug, latestDoc) && !this.hasActiveOwner(project, slug)) {
         if (br.ready) await this.setStatus(project, slug, "ready", { why:br.why });
-        else if (!br.unknown) await this.setStatus(project, slug, latestDoc.steps.length ? "done" : "closed", { why:null });
+        else if (!br.unknown) await this.setStatus(project, slug, latestDoc.steps.length ? "done" : NOTES, { why:null });
       }
     }
     if (this.ownerLost()) return false;
@@ -9431,16 +10391,19 @@ class Service {
     await this.migrateLegacySkills(project).catch(() => {});
     await this.keepSkill(project).catch(() => {});
     await this.keepMemorySkill(project).catch(() => {});
-    await this.makePictures(project, this.folderList(project)).catch(() => {});
+    // A Canvas in a folder of a Line's folder is beside a big folder's list: the ones the watcher named get their picture too.
+    const listed = this.folderList(project), deep = (this.store.besideNamedTaken?.(project) || []).filter(rel => PICTURE_SOURCE.test(rel) && this.store.exists(project, rel));
+    await this.makePictures(project, deep.length ? [...listed, ...deep.map(rel => ({ path:rel }))] : listed).catch(() => {});
     if (this.ownerLost()) return false;
     let freshScan = true;
     if (await this.landMergedBranches(project, scan.topics).catch(() => false)) { if (this.ownerLost()) return false; scan = this.store.scan(project); freshScan = false; }
     const unchanged = () => freshScan && this.stateVersion === scanState && (this.store.watch?.mark(project.docsPath) ?? null) === scanMark;
     for (const t of scan.topics) {
       if (this.ownerLost()) return false;
+      if (ARCHIVED.has(t.doc.status)) continue;
       try {
         let touched = false;
-        if (t.doc.status === "stopped" && t.doc.front.why === INTERRUPTED) {
+        if (t.doc.status === "stopped" && TRANSIENT_STOP_REASONS.has(t.doc.front.why)) {
           this.reconcileOwnedLine(project, t.slug);
           await this.healFinishedInterrupted(project, t).catch(() => {});
           touched = true;
@@ -9449,7 +10412,7 @@ class Service {
         // A merge asked for here and done anywhere, even by hand, is seen.
         if (t.doc.front["merge into"] && !["working", "landed"].includes(t.doc.status) && !this.runs.has(this.key(project, t.slug))) { await this.checkMerged(project, t.slug).catch(() => {}); touched = true; }
         const reuse = !touched && unchanged();
-        if (this.hasTickedQuestions(project, t.slug, t.doc, { trust:true, detailEntries:reuse ? scan.detailEntries : null })) {
+        if (this.hasTickedQuestions(project, t.slug, t.doc, { trust:true, detailEntries:reuse ? scan.detailEntries : null, facts:reuse ? scan.detailFacts?.get(t.slug) : null })) {
           const qsState = this.lineQuestionsState(project, t.slug, t.doc, { trust:true });
           const ticked = qsState.allQuestions.find(q => q.ticked);
           if (ticked) {
@@ -9466,14 +10429,14 @@ class Service {
   // ---------- Merging ----------
   // PenEcho never runs a merge. Your click starts a new line, on the branch being merged, whose first Ask, Not sent, holds the whole merge in its words: you run it or paste it like any other, the agent merges as a piece of work, and both lines say Merged only once Git shows it.
   async merge(project, slug, { to, scope, ink } = {}) {
-    const doc = F.parseLine(this.readDoc(project, slug)), code = this.codePath(project), branch = doc.front.branch;
+    const doc = F.parseLine(this.readDoc(project, slug)), g = this.lineGit(project, doc), code = this.codePath(g), branch = doc.front.branch;
     if (!["ready", "done", "stopped"].includes(doc.status)) throw failure("NOT_READY", doc.status === "working" ? "The agent is still working on this Topic." : "This Topic is not ready to merge.", 409);
     if (!code || !branch) throw failure("NO_BRANCH", "This Topic has no branch to merge.", 409);
     // A merge Ask from before merges started their own line is taken off, so a second click never leaves two.
     const waiting = doc.front["merge ask"] && doc.steps.find(s => s.id === doc.front["merge ask"] && F.isUnsent(s));
     if (waiting) this.cutUnsent(project, slug, doc, waiting.id);
-    const trunk = await this.refreshTrunk(project), line = to && to !== trunk ? String(to) : null;
-    if (!this.hasBranches(project)) throw failure("NOT_GIT", "This folder isn't tracked with Git yet. Click Track changes on Home to use branches.", 409);
+    const trunk = await this.refreshTrunk(g), line = to && to !== trunk ? String(to) : null;
+    if (!this.hasBranches(g)) throw failure("NOT_GIT", "This folder isn't tracked with Git yet. Click Track changes on Home to use branches.", 409);
     let into = doc.front.base || trunk;
     if (line) {
       const other = F.parseLine(this.readDoc(project, line));
@@ -9484,7 +10447,7 @@ class Service {
     const words = only
       ? `Merge only the changes of the Topic "${doc.title}" (${L.linePath(slug)}) into \`${into}\`. Put them on a new branch \`${via}\` from \`${into}\` first, then merge that branch into \`${into}\`.`
       : `Merge the whole branch \`${branch}\` into \`${into}\`.`;
-    const text = `${words}\n\n${await this.mergeNote(project, { branch, into, via, only, slug })}`;
+    const text = `${words}\n\n${await this.mergeNote(g, { branch, into, via, only, slug })}`;
     const arrow = this.saveArrow(project, slug, ink);
     const front = { "merge into":into, "merge from":via, "merge line":line };
     // A merge line whose Ask has not gone anywhere yet is used again, with the new words.
@@ -9495,7 +10458,7 @@ class Service {
       this.writeDoc(project, mergeSlug, F.setFront(F.updateSteps(this.readDoc(project, mergeSlug), steps => { const s = steps.find(x => x.id === step); if (s) s.body = F.askStep({ words:text, via:F.NOT_SENT }).body; }), front));
       this.markSeen(project, mergeSlug);
     } else {
-      ({ slug:mergeSlug } = await this.createTopic(project, { text, title:only ? `Merge only "${doc.title}" into ${into}` : `Merge ${branch} into ${into}`, kinds:["ask"], start:false, unsent:true, chosen:{ branch } }));
+      ({ slug:mergeSlug } = await this.createTopic(project, { text, title:only ? `Merge only "${doc.title}" into ${into}` : `Merge ${branch} into ${into}`, kinds:["ask"], start:false, unsent:true, chosen:{ branch, ...(g.folderKey ? { folder:g.folderKey } : {}) } }));
       step = F.parseLine(this.readDoc(project, mergeSlug)).steps.find(F.isUnsent)?.id || "";
       const who = doc.front.who?.replace(/^@/, "");
       this.writeDoc(project, mergeSlug, F.setFront(this.readDoc(project, mergeSlug), { ...front, "merge of":slug, base:doc.front.base || trunk, ...(who ? { who:`@${who}` } : {}) }));
@@ -9526,7 +10489,7 @@ class Service {
   // Where the target branch is checked out, or where the agent may check it out. Either is a folder the agent is allowed to write in.
   async mergeFolder(project, into) {
     const held = await Git.worktreeOf(this.codePath(project), into);
-    return held ? { dir:held, held:true } : { dir:path.join(this.directory, "worktrees", project.id, `merge-${into.replace(/[^a-z0-9-]/gi, "-").slice(0, 40)}`), held:false };
+    return held ? { dir:held, held:true } : { dir:path.join(this.directory, "worktrees", project.id, `merge-${project.folderKey ? `${F.hashText(project.folderKey).slice(0, 6)}-` : ""}${into.replace(/[^a-z0-9-]/gi, "-").slice(0, 40)}`), held:false };
   }
   async mergeNote(project, { branch, into, via, only, slug }) {
     const where = await this.mergeFolder(project, into);
@@ -9543,7 +10506,7 @@ class Service {
   async checkMerged(project, slug) {
     if (this.ownerLost()) return false;
     let md = this.readDoc(project, slug);
-    const doc = F.parseLine(md), code = this.codePath(project), into = doc.front["merge into"], via = doc.front["merge from"];
+    const doc = F.parseLine(md), code = this.codePath(this.lineGit(project, doc)), into = doc.front["merge into"], via = doc.front["merge from"];
     if (!code || !into || !via || !await Git.isMergedInto(code, via, into)) return false;
     if (this.ownerLost()) return false;
     const commit = await Git.mergeCommitOf(code, via, into), line = doc.front["merge line"] || null;
@@ -9551,49 +10514,66 @@ class Service {
     await this.land(project, slug, { commit, line, into });
     return true;
   }
-  // A branch Git shows in the trunk, merged by anyone and anywhere: every Finished line on it goes to the Archive as Merged. Lines still working, waiting or not sent stay on the home. Git is asked again only once the branch or the trunk has moved.
+  // A branch Git shows in the trunk, merged by anyone and anywhere: every Finished line on it is marked Merged and stays on the home until you archive it (PE-1526). Lines still working, waiting or not sent stay untouched. Git is asked again only once the branch or the trunk has moved.
   // The trunk is the main branch, so a checkout never makes another branch look merged. Only a repository with no main follows the folder, and there only lines started from the trunk count.
-  async landMergedBranches(project, topics) {
+  async landMergedBranches(project, topics, one = false) {
     if (this.ownerLost()) return false;
+    if (!one && (project.codePaths || []).length > 1) {
+      let landed = false;
+      for (const g of this.folderGits(project)) landed = await this.landMergedBranches(g, this.topicsIn(g, topics), true) || landed;
+      return landed;
+    }
     const code = this.codePath(project), trunk = this.trunkOf(project), fixed = Boolean(project.trunkCache?.fixed);
     if (!code || !this.hasBranches(project)) return false;
-    const finished = topics.filter(t => ["ready", "done"].includes(t.doc.status) && t.doc.front.branch && t.doc.front.branch !== trunk && (fixed || (t.doc.front.base || trunk) === trunk) && !this.runs.has(this.key(project, t.slug)));
+    const finished = topics.filter(t => ["ready", "done"].includes(t.doc.status) && !t.doc.front.commit && !t.doc.front["combined into"] && t.doc.front.branch && t.doc.front.branch !== trunk && (fixed || (t.doc.front.base || trunk) === trunk) && !this.runs.has(this.key(project, t.slug)));
     if (!finished.length) return false;
     const tips = await tipsOf(code);
     if (this.ownerLost()) return false;
     let landed = false;
     for (const branch of new Set(finished.map(t => t.doc.front.branch))) {
       if (this.ownerLost()) return landed;
-      const key = `${project.id}\0${branch}`, sig = `${tips.get(trunk)}...${tips.get(branch)}`;
+      const key = `${this.gitId(project)}\0${branch}`, sig = `${tips.get(trunk)}...${tips.get(branch)}`;
       if (!tips.has(branch) || !tips.has(trunk) || this.branchLanded.get(key) === sig) continue;
       if (!await Git.landedOn(code, branch, trunk)) { this.branchLanded.set(key, sig); continue; }
       if (this.ownerLost()) return landed;
       const commit = await Git.mergeCommitOf(code, branch, trunk);
       if (this.ownerLost()) return landed;
-      for (const t of finished.filter(x => x.doc.front.branch === branch)) { if (this.ownerLost()) return landed; await this.land(project, t.slug, { commit, into:trunk }).catch(() => {}); landed = true; }
+      const out = `Merged into ${trunk} as ${commit}`;
+      for (const t of finished.filter(x => x.doc.front.branch === branch)) {
+        if (this.ownerLost()) return landed;
+        if (!t.doc.steps.some(x => x.kind === "merge" && !x.done) && t.doc.steps.some(x => x.kind === "merge" && x.done && String(x.out || x.body || "").trim() === out)) continue;
+        await this.land(project, t.slug, { commit, into:trunk }).catch(() => {});
+        landed = true;
+      }
       this.branchLanded.set(key, sig);
     }
     return landed;
   }
-  // The line says Merged and leaves the home for the Archive.
+  // The line records the merge and stays active on the home until you manually archive it (PE-1526).
   async land(project, slug, { commit, line = null, into }) {
     if (this.ownerLost()) return;
     let md = this.readDoc(project, slug);
-    const doc = F.parseLine(md), code = this.codePath(project);
+    const doc = F.parseLine(md), g = this.lineGit(project, doc), code = this.codePath(g);
     const out = line ? `Combined into ${into}` : `Merged into ${into} as ${commit}`;
     const own = !line && !doc.front["merge of"];
     // The folder goes before the Topic says Merged, so work asked for once it says so never starts in a folder about to go. Git refuses to remove a worktree with uncommitted changes, so nothing there is lost.
     if (own) { await Git.removeWorktree(code, this.worktreeFor(project, slug)); if (this.ownerLost()) return; md = this.readDoc(project, slug); }
     if (this.ownerLost()) return;
-    md = F.updateSteps(md, steps => {
-      const open = steps.find(x => x.kind === "merge" && !x.done);
-      if (open) { open.done = true; open.took = F.nowLabel(); open.body = out; }
-      else steps.push(F.workStep({ kind:"merge", who:"you", done:true, took:F.nowLabel(), body:out }));
-    });
-    md = F.setFront(md, { status:"landed", why:null, commit:line ? null : commit, "combined into":line, landed:F.nowLabel(), "merge into":null, "merge from":null, "merge line":null, "merge ask":null, "merge by":null });
+    const latest = F.parseLine(md);
+    const openMerge = latest.steps.find(x => x.kind === "merge" && !x.done);
+    const alreadyRecorded = !openMerge && latest.steps.some(x => x.kind === "merge" && x.done && String(x.out || x.body || "").trim() === out);
+    if (alreadyRecorded && latest.status === "done" && (line ? latest.front["combined into"] === line : latest.front.commit === commit) && !latest.front["merge into"] && !latest.front["merge from"] && !latest.front["merge line"] && !latest.front["merge ask"] && !latest.front["merge by"]) return;
+    if (!alreadyRecorded) {
+      md = F.updateSteps(md, steps => {
+        const open = steps.find(x => x.kind === "merge" && !x.done);
+        if (open) { open.done = true; open.took = F.nowLabel(); open.body = out; }
+        else steps.push(F.workStep({ kind:"merge", who:"you", done:true, took:F.nowLabel(), body:out }));
+      });
+    }
+    md = F.setFront(md, { status:"done", why:null, commit:line ? null : commit, "combined into":line, landed:alreadyRecorded && latest.front.landed ? latest.front.landed : F.nowLabel(), "merge into":null, "merge from":null, "merge line":null, "merge ask":null, "merge by":null });
     this.writeDoc(project, slug, md);
-    this.activity.add(project, slug, { kind:"note", text:out, step:this.currentStep(project, slug) });
-    this.branchCache.delete(project.id);
+    if (!alreadyRecorded) this.activity.add(project, slug, { kind:"note", text:out, step:this.currentStep(project, slug) });
+    this.branchCache.delete(this.gitId(g));
     // The Topic this line was started to merge is merged by the same commit.
     const of = doc.front["merge of"];
     if (of && this.isLine(project, of) && F.parseLine(this.readDoc(project, of)).front["merge by"] === slug) await this.checkMerged(project, of).catch(() => false);
@@ -9633,6 +10613,59 @@ class Service {
   metaOf(project, source) {
     try { const stat = fs.statSync(this.store.resolve(project, source)); return this.canvasMeta(project, { path:source, mtime:stat.mtimeMs, size:stat.size }); } catch { return NO_CANVAS_META; }
   }
+  rememberCanvasSig(project, source, stat, sig, bundle = null) {
+    if (!stat || !sig) return sig;
+    const key = this.canvasKey(project, source);
+    this.canvasSigs.delete(key);
+    this.canvasSigs.set(key, { mtime:stat.mtimeMs, size:stat.size, sig });
+    if (this.canvasSigs.size > CANVAS_SIG_CACHE_MAX) this.canvasSigs.delete(this.canvasSigs.keys().next().value);
+    if (bundle) {
+      const knownMeta = this.canvasMetas.get(key);
+      if (!knownMeta || knownMeta.mtime !== stat.mtimeMs || knownMeta.size !== stat.size) {
+        this.canvasMetas.set(key, { mtime:stat.mtimeMs, size:stat.size, info:bundleInfo(bundle) });
+      }
+    }
+    return sig;
+  }
+  canvasSigOf(project, source) {
+    let stat;
+    try { stat = fs.statSync(this.store.resolve(project, source)); } catch { return NO_CANVAS_SIG; }
+    if (stat.size > CANVAS_SIZE_MOST) return NO_CANVAS_SIG;
+    const key = this.canvasKey(project, source), known = this.canvasSigs.get(key);
+    if (known && known.mtime === stat.mtimeMs && known.size === stat.size && (!known.sig.sha || this.canvasMetas.has(key))) return known.sig;
+    let sig = NO_CANVAS_SIG, bundle = null;
+    try {
+      const raw = fs.readFileSync(this.store.resolve(project, source), "utf8");
+      const parsed = JSON.parse(raw);
+      if (validBundle(parsed)) {
+        bundle = parsed;
+        sig = { sha:sourceHash(raw), ...bundleSigs(parsed) };
+      }
+    } catch { /* A file that cannot be read says nothing about itself. */ }
+    return this.rememberCanvasSig(project, source, stat, sig, bundle);
+  }
+  canvasNeedsReload(meta, sig, { theirs = {}, renamed = false, clientSha = null, clientBase = null, clientContentSig = null, clientWidgetsSig = null, forWrite = false } = {}) {
+    const ahead = Object.entries(meta.sources || {}).some(([id, made]) => theirs[id] !== made);
+    const sameRev = clientBase === null || !meta.rev || meta.rev === clientBase;
+    if (!sameRev) return false;
+    if (clientSha !== null) {
+      if (!clientSha) return Boolean(sig.hasNonWidgetContent || (!ahead && meta.widgets.length > 0));
+      if (!sig.sha || clientSha === sig.sha) return false;
+      if (clientContentSig !== null) {
+        const contentChanged = Boolean(sig.contentSig && clientContentSig !== sig.contentSig);
+        const widgetsChanged = clientWidgetsSig !== null && Boolean(sig.widgetsSig && clientWidgetsSig !== sig.widgetsSig);
+        return contentChanged || (!ahead && widgetsChanged);
+      }
+      return (!ahead && !renamed) || (ahead && Boolean(sig.hasNonWidgetContent)) || (forWrite && Boolean(sig.hasNonWidgetContent));
+    }
+    // A direct or legacy save/redraw without client signatures still refuses to overwrite same-revision agent ink or edits.
+    if (forWrite && meta.rev) {
+      const contentChanged = Boolean(meta.savedContentSig && sig.contentSig && meta.savedContentSig !== sig.contentSig);
+      const widgetsChanged = Boolean(meta.savedWidgetsSig && sig.widgetsSig && meta.savedWidgetsSig !== sig.widgetsSig);
+      return contentChanged || (!ahead && widgetsChanged);
+    }
+    return false;
+  }
   readBundle(project, source) {
     try { const bundle = JSON.parse(fs.readFileSync(this.store.resolve(project, source), "utf8")); return validBundle(bundle) ? bundle : null; } catch { return null; }
   }
@@ -9664,6 +10697,12 @@ class Service {
     while (taken(slug)) slug = `${base}-${n++}`;
     return slug;
   }
+  // A new Canvas with no name of its own is the next free Canvas N, its folder canvas-N: pages that have not read the project lately name none.
+  freeCanvasName(project) {
+    let n = 1;
+    while (this.freeSlug(project, `canvas-${n}`) !== `canvas-${n}`) n++;
+    return `Canvas ${n}`;
+  }
   // A Canvas of its own: a folder under files with canvas.penecho.json in it, whether or not it is on a line.
   // With a Canvas sent along (one copied from the Library), that copy is kept there; the one it came from is not touched.
   // With none, only the folder is made, and the Canvas page saves into it once something is drawn.
@@ -9683,7 +10722,7 @@ class Service {
       if (!validBundle(fetched.bundle)) throw failure("BAD_CANVAS", "That Library Canvas is not one PenEcho can keep.");
       source = fetched.bundle; sent = true; title = cleanTitle(title) || cleanTitle(fetched.title); label = label || cleanTitle(fetched.group);
     }
-    const name = cleanTitle(title) || cleanTitle(sent ? source.name : "") || "Canvas", slug = this.freeSlug(project, F.slugify(name, "canvas"));
+    const name = cleanTitle(title) || cleanTitle(sent ? source.name : "") || (sent ? "Canvas" : this.freeCanvasName(project)), slug = this.freeSlug(project, F.slugify(name, "canvas"));
     const sourcePath = `files/${slug}/canvas.penecho.json`, picture = pictureOf(sourcePath);
     fs.mkdirSync(this.store.resolve(project, `files/${slug}`, { forWrite:true }), { recursive:true });
     if (!sent && !blank) return { slug, source:sourcePath, picture, title:name, hasPicture:false, written:false };
@@ -9710,15 +10749,17 @@ class Service {
     }
     return null;
   }
-  // A first open: no project at all except My Canvases, and nothing kept there yet (no Canvas saved, no line).
-  // The page then opens on the first page instead of a new Canvas. Once anything exists, PenEcho opens as it always has.
+  // A first open: no own project (examples, My Canvases and Quick Lines do not count), and nothing kept in My Canvases or Quick Lines yet.
+  // The Projects shell then opens directly on a fresh blank Canvas in My Canvases. Once anything exists, PenEcho restores where you left off.
   firstOpen() {
-    if (this.store.projects.some(p => !p.myCanvases)) return false;
-    const mine = this.store.myCanvases({ create:false });
-    if (!mine) return true;
-    let files;
-    try { files = this.store.walk(mine); } catch { return true; }
-    return !files.some(f => OWN_CANVAS.test(f.path) || L.isLinePath(f.path));
+    if (this.store.projects.some(p => !p.myCanvases && !p.quickLines && !p.example)) return false;
+    for (const special of [this.store.myCanvases({ create:false }), this.store.quickLines({ create:false })]) {
+      if (!special) continue;
+      let files;
+      try { files = this.store.walk(special); } catch { continue; }
+      if (files.some(f => OWN_CANVAS.test(f.path) || L.isLinePath(f.path))) return false;
+    }
+    return true;
   }
   // The old Library, each Canvas saying whether it is already in a project.
   async libraryList() {
@@ -9891,7 +10932,7 @@ class Service {
   shownFile(project, relative) {
     const rel = path.posix.normalize(String(relative || ""));
     if (!rel.startsWith("files/") || rel.split("/").includes("..") || /\.penecho\.json$/.test(rel)) throw failure("BAD_PATH", "That is not a file of this project.");
-    const state = this.stateOf(project), entry = state.files.find(f => f.path === rel);
+    const state = this.wholeStateOf(project), entry = state.files.find(f => f.path === rel);
     if (!entry?.kind) throw failure("NOT_FOUND", "That file is not in the folder any more.", 404);
     return { rel, entry, parts:partsOf(rel, new Set(state.files.map(f => f.path)), Boolean(entry.folder)) };
   }
@@ -10032,7 +11073,7 @@ class Service {
     try { return await this.moveLineOwned(project, slug, options); } finally { release(); }
   }
   async moveLineOwned(project, slug, { to } = {}) {
-    const target = to === MY_CANVASES_ID ? this.store.myCanvases() : this.store.get(String(to || ""));
+    const target = to === MY_CANVASES_ID ? this.store.myCanvases() : to === QUICK_LINES_ID ? this.store.quickLines() : this.store.get(String(to || ""));
     if (target.id === project.id) throw failure("SAME_PROJECT", "It is already in this project.");
     if (!slug || /[\\/\0]/.test(slug) || slug.startsWith(".")) throw failure("BAD_PATH", "That line does not exist.");
     if (!fs.existsSync(target.docsPath)) throw failure("FOLDER_MISSING", `PenEcho cannot find that project's docs folder at ${target.docsPath}.`, 410);
@@ -10091,6 +11132,78 @@ class Service {
     this.sync(project); this.sync(target);
     return { ok:true, project:target.id, slug:next, ...(warning ? { warning } : {}) };
   }
+  // A copy of a line, in another project, that goes its own way: its Markdown file, its work details, its files and Canvases, and
+  // what its agents did. The line here keeps its branch and its agents' conversations, so a line with a branch can be copied too.
+  async copyLine(project, slug, { to } = {}) {
+    const target = to === MY_CANVASES_ID ? this.store.myCanvases() : to === QUICK_LINES_ID ? this.store.quickLines() : this.store.get(String(to || ""));
+    if (target.id === project.id) throw failure("SAME_PROJECT", "It is already in this project.");
+    if (!slug || /[\\/\0]/.test(slug) || slug.startsWith(".")) throw failure("BAD_PATH", "That line does not exist.");
+    if (!fs.existsSync(target.docsPath)) throw failure("FOLDER_MISSING", `PenEcho cannot find that project's docs folder at ${target.docsPath}.`, 410);
+    if (!this.isLine(project, slug)) throw failure("NOT_FOUND", "That line is not in this project any more.", 404);
+    const key = this.key(project, slug), isDir = rel => { try { return fs.statSync(this.store.full(project, rel)).isDirectory(); } catch { return false; } };
+    const records = Object.values(this.conversations.records).filter(r => r.projectId === project.id && r.slug === slug);
+    if (this.heldWorks(project, slug).length || this.orphansOf(project, slug).length || this.live.get(key)?.size || records.some(r => (r.active || r.turnOpen) && this.conversations.isActive(r))) throw failure("BUSY", "This line is still running. Wait for its agents to finish before copying it.", 409);
+    const canvases = this.store.walk(project).filter(f => f.path.startsWith(`files/${slug}/`) && f.path.endsWith(".penecho.json")).map(f => f.path);
+    if (canvases.some(file => this.canvasBusy(project, file))) throw failure("BUSY", "A Canvas on this line is being saved. Try again in a moment.", 409);
+    const next = this.freeSlug(target, slug), renamed = next !== slug, into = rel => this.store.resolve(target, rel, { forWrite:true }), made = [];
+    const copy = rel => { const dest = into(rel.replace(/^(files|works)\/[^/]+/, `$1/${next}`)); if (fs.existsSync(dest)) throw failure("CONFLICT", "Something is already there.", 409); made.push(dest); fs.cpSync(this.store.full(project, rel), dest, { recursive:true, errorOnExist:true, force:false, preserveTimestamps:true }); };
+    const relink = text => renamed ? text.split(`lines/${slug}.md`).join(`lines/${next}.md`).split(`../${slug}.md`).join(`../${next}.md`).split(`files/${slug}/`).join(`files/${next}/`).split(`works/${slug}/`).join(`works/${next}/`).split(`](${slug}/`).join(`](${next}/`) : text;
+    try {
+      if (isDir(`files/${slug}`)) copy(`files/${slug}`);
+      if (isDir(L.worksDir(slug))) copy(L.worksDir(slug));
+      const md = this.readDoc(project, slug), was = F.parseLine(md).front.id || "";
+      // Its branch, its place under an orchestrator and what ties it to a request or an imported session all stay with the line here.
+      const copied = F.setFront(md, {
+        id:this.store.nextId(target), "copied from":`${was ? `${was} in ` : ""}${project.name}`, code:target.codePaths[0] || null, base:null, git:target.codePaths.length ? "no" : null,
+        branch:null, "new branch from":null, "orchestrated by":null, "orchestrated by slug":null, "orchestrator request":null, "request fingerprint":null, "import session":null, "attached browser":null, pinned:null,
+      });
+      const file = into(L.linePath(next));
+      if (fs.existsSync(file)) throw failure("CONFLICT", "Something is already there.", 409);
+      writeAtomic(file, relink(copied));
+      made.push(file);
+      if (renamed && isDir(L.worksDir(slug))) for (const name of fs.readdirSync(into(L.worksDir(next)))) {
+        if (!name.endsWith(".md")) continue;
+        const work = path.join(into(L.worksDir(next)), name);
+        fs.writeFileSync(work, relink(fs.readFileSync(work, "utf8")));
+      }
+      // Each copied Canvas is a Canvas of its own: a new id, and under a new name its Widgets' ids follow.
+      for (const rel of canvases) {
+        const there = rel.replace(`files/${slug}/`, `files/${next}/`), bundle = this.readBundle(target, there);
+        if (!bundle) continue;
+        bundle.id = `lines-${randomBytes(12).toString("hex")}`;
+        this.store.writeBytes(target, there, JSON.stringify(renamed ? rekeySources(bundle, rel.replace(/\.penecho\.json$/, ""), there.replace(/\.penecho\.json$/, ""), this.plusNames(target, there)) : bundle));
+      }
+    } catch (error) {
+      for (const file of made) { try { fs.rmSync(file, { recursive:true, force:true }); } catch { /* Left for the person to clear. */ } }
+      this.changed(target);
+      throw failure("COPY_FAILED", `The line could not be copied to ${target.name}.`, 500);
+    }
+    let warning = "";
+    try {
+      // The notes and drawings taken off it can come back on the copy too.
+      try {
+        const dir = this.store.resolve(project, REMOVED);
+        for (const name of fs.readdirSync(dir)) {
+          if (!name.startsWith(`${slug}--`) || !name.endsWith(".json")) continue;
+          const rec = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")), dest = into(`${REMOVED}/${next}--${name.slice(slug.length + 2)}`);
+          fs.mkdirSync(path.dirname(dest), { recursive:true });
+          fs.writeFileSync(dest, JSON.stringify({ ...rec, slug:next }, null, 2));
+        }
+      } catch { /* Nothing was taken off it. */ }
+      // What its agents did is copied. Their conversations stay here.
+      try {
+        for (const [from, dest] of [this.activity.fileOf, this.activity.picturesOf].map(of => [of.call(this.activity, project, slug), of.call(this.activity, target, next)])) {
+          if (!fs.existsSync(from)) continue;
+          fs.mkdirSync(path.dirname(dest), { recursive:true });
+          fs.cpSync(from, dest, { recursive:true, force:true });
+        }
+        this.activity.forget(target, next);
+      } catch { warning = `The copy is in ${target.name}; some of what its agents did was not copied.`; }
+      this.markSeen(target, next);
+    } finally { this.changed(target); }
+    this.sync(target);
+    return { ok:true, project:target.id, slug:next, ...(warning ? { warning } : {}) };
+  }
   // What PenEcho keeps about a moved line beside its files: what was taken off it, its activity, conversations, read marks.
   carryLine(project, target, slug, next, key, records, into) {
     const nextKey = this.key(target, next);
@@ -10110,7 +11223,7 @@ class Service {
       try { if (fs.existsSync(file[0])) { fs.mkdirSync(path.dirname(file[1]), { recursive:true }); fs.renameSync(file[0], file[1]); } } catch { /* The line still reads from its Markdown. */ }
     }
     this.activity.forget(project, slug); this.activity.forget(target, next);
-    if (this.sessions[key]) { this.sessions[nextKey] = Object.fromEntries(Object.entries(this.sessions[key]).map(([name, session]) => [name, { ...session, from:session.from || project.id }])); delete this.sessions[key]; writeAtomic(this.sessionsFile, JSON.stringify(this.sessions)); }
+    if (this.sessions[key]) { this.sessions[nextKey] = Object.fromEntries(Object.entries(this.sessions[key]).map(([name, session]) => [name, { ...session, from:session.from || project.id }])); delete this.sessions[key]; this.saveSessions(project.id, target.id); }
     if (this.seen[project.id]?.[slug]) { (this.seen[target.id] ||= {})[next] = this.seen[project.id][slug]; delete this.seen[project.id][slug]; writeAtomic(this.seenFile, JSON.stringify(this.seen)); }
     if (this.updates[key]) { this.updates[nextKey] = this.updates[key]; delete this.updates[key]; writeAtomic(this.updatesFile, JSON.stringify(this.updates)); }
     for (const rec of records) {
@@ -10137,15 +11250,55 @@ class Service {
     try { name = String(JSON.parse(text).name || ""); } catch { /* The file name is enough. */ }
     return { source, title:slides.find(slide => slide.deck)?.deck || name || path.basename(source, ".penecho.json"), slides };
   }
-  canvasInfo(project, relative, { doc } = {}) {
+  canvasInfo(project, relative, { doc, haveSha = "", haveRev = "" } = {}) {
     const source = this.checkSource(relative), exists = this.store.exists(project, source);
     let context = "";
     if (doc && this.store.exists(project, doc)) context = clip(this.store.readText(project, doc).text, 12000);
+    const cleanHaveSha = typeof haveSha === "string" ? haveSha.trim() : "";
+    if (exists && cleanHaveSha) {
+      const sig = this.canvasSigOf(project, source);
+      if (sig.sha && cleanHaveSha === sig.sha) {
+        const meta = this.metaOf(project, source);
+        return {
+          exists:true, unchanged:true, sha:sig.sha,
+          ...(sig.contentSig ? { contentSig:sig.contentSig } : {}),
+          ...(sig.widgetsSig ? { widgetsSig:sig.widgetsSig } : {}),
+          base:meta.rev || (typeof haveRev === "string" ? haveRev : ""),
+          context, picture:pictureOf(source),
+        };
+      }
+    }
     // A Canvas with ink on it is far larger than any text file, so it is read as it is.
-    const bundle = exists ? JSON.parse(fs.readFileSync(this.store.resolve(project, source), "utf8")) : null;
+    const full = exists ? this.store.resolve(project, source) : "";
+    const raw = exists ? fs.readFileSync(full, "utf8") : null;
+    const sha = raw !== null ? sourceHash(raw) : "";
+    const bundle = raw !== null ? JSON.parse(raw) : null;
+    const sigs = bundle ? bundleSigs(bundle) : null;
+    if (exists && bundle && sigs) {
+      try { this.rememberCanvasSig(project, source, fs.statSync(full), { sha, ...sigs }, bundle); } catch { /* Best-effort cache prime. */ }
+    }
+    if (exists && cleanHaveSha && sha && cleanHaveSha === sha) {
+      return {
+        exists:true, unchanged:true, sha,
+        ...(sigs?.contentSig ? { contentSig:sigs.contentSig } : {}),
+        ...(sigs?.widgetsSig ? { widgetsSig:sigs.widgetsSig } : {}),
+        base:(typeof linesOf(bundle)?.rev === "string" && linesOf(bundle).rev) || (typeof haveRev === "string" ? haveRev : ""),
+        context, picture:pictureOf(source),
+      };
+    }
     // `base`: the version of the Canvas a page opened. A save that names it is refused if another page saved since (review finding 6).
     // `behind`: the picture in the folder does not show all of it, so the page draws it again.
-    return { exists, source:bundle, base:typeof linesOf(bundle)?.rev === "string" ? linesOf(bundle).rev : "", context, picture:pictureOf(source), ...(linesOf(bundle)?.behind === true ? { behind:true } : {}) };
+    return {
+      exists,
+      ...(sha ? { sha } : {}),
+      ...(sigs?.contentSig ? { contentSig:sigs.contentSig } : {}),
+      ...(sigs?.widgetsSig ? { widgetsSig:sigs.widgetsSig } : {}),
+      source:bundle,
+      base:typeof linesOf(bundle)?.rev === "string" ? linesOf(bundle).rev : "",
+      context,
+      picture:pictureOf(source),
+      ...(linesOf(bundle)?.behind === true ? { behind:true } : {}),
+    };
   }
   // The Canvas page saves what it holds. It waits its turn for the file, so it never lands in the middle of a picture being made.
   async saveCanvas(project, body = {}) {
@@ -10156,18 +11309,48 @@ class Service {
   }
   // The page that opened a Canvas whose picture was behind drew that picture again, and changed nothing on it. It is taken while the folder's copy is
   // what that page shows: no other page has saved since, and no agent has drawn.
-  redrawPicture(project, sourcePath, { png, base, sources }) {
+  redrawPicture(project, sourcePath, { png, base, sources, sha:bodySha, contentSig:bodyContentSig, widgetsSig:bodyWidgetsSig }) {
     const picture = pictureOf(sourcePath), bytes = this.pngBytes(png), bundle = bytes && this.readBundle(project, sourcePath);
     if (!bundle) return { picture, taken:false };
     const lines = linesFor(bundle), theirs = sources && typeof sources === "object" ? sources : {};
     if ((lines.rev || "") !== base || Object.entries(sourcesOf(bundle) || {}).some(([id, made]) => theirs[id] !== made)) return { picture, taken:false };
-    if (lines.behind === true) { delete lines.behind; this.store.writeBytes(project, sourcePath, JSON.stringify(bundle)); }
+    const sig = this.canvasSigOf(project, sourcePath);
+    const meta = this.metaOf(project, sourcePath);
+    const clientSha = typeof bodySha === "string" ? bodySha.trim() : null;
+    const clientBase = typeof base === "string" ? base : null;
+    const clientContentSig = typeof bodyContentSig === "string" && bodyContentSig.trim() ? bodyContentSig.trim() : null;
+    const clientWidgetsSig = typeof bodyWidgetsSig === "string" && bodyWidgetsSig.trim() ? bodyWidgetsSig.trim() : null;
+    if (this.canvasNeedsReload(meta, sig, { theirs, clientSha, clientBase, clientContentSig, clientWidgetsSig, forWrite:true })) {
+      return {
+        picture, taken:false, reload:true,
+        ...(sig.sha ? { sha:sig.sha } : {}),
+        ...(sig.contentSig ? { contentSig:sig.contentSig } : {}),
+        ...(sig.widgetsSig ? { widgetsSig:sig.widgetsSig } : {}),
+      };
+    }
+    let sha = sig.sha || "";
+    if (lines.behind === true) {
+      delete lines.behind;
+      const serialized = JSON.stringify(bundle);
+      sha = sourceHash(serialized);
+      this.store.writeBytes(project, sourcePath, serialized);
+      try {
+        const stat = fs.statSync(this.store.resolve(project, sourcePath));
+        this.rememberCanvasSig(project, sourcePath, stat, { ...sig, sha }, bundle);
+      } catch { /* Best-effort cache prime. */ }
+    }
     this.store.writeBytes(project, picture, bytes);
     this.fitSoon(project, picture);
     this.sync(project);
-    return { picture, taken:true };
+    return {
+      picture, taken:true,
+      ...(sha ? { sha } : {}),
+      ...(sig.contentSig ? { contentSig:sig.contentSig } : {}),
+      ...(sig.widgetsSig ? { widgetsSig:sig.widgetsSig } : {}),
+    };
   }
-  async writeCanvas(project, sourcePath, { doc, title, summary, source, png, base }) {
+  async writeCanvas(project, sourcePath, { doc, title, summary, source, png, base, view, sha:bodySha, contentSig:bodyContentSig, widgetsSig:bodyWidgetsSig }) {
+    if (view) this.sawCanvas(project, sourcePath, view);
     const picture = pictureOf(sourcePath), moved = this.canvasMoved.get(this.canvasKey(project, sourcePath));
     // The page still has it open under a place it has left. Saving there would make a second Canvas. A new Canvas that takes the same place is another Canvas, and saves.
     if (moved && !this.store.exists(project, sourcePath)) {
@@ -10183,16 +11366,48 @@ class Service {
     }
     // What an agent asked for since the page read this Canvas is drawn first, so the folder's copy holds it before the page's copy takes its place.
     for (const file of this.sourceFiles(project, sourcePath)) await this.pictureFrom(project, file);
+    const theirs = sourcesOf(source) || {};
+    if (this.store.exists(project, sourcePath)) {
+      const sig = this.canvasSigOf(project, sourcePath);
+      const meta = this.metaOf(project, sourcePath);
+      const clientSha = typeof bodySha === "string" ? bodySha.trim() : null;
+      const clientBase = typeof base === "string" ? base : null;
+      const clientContentSig = typeof bodyContentSig === "string" && bodyContentSig.trim() ? bodyContentSig.trim() : null;
+      const clientWidgetsSig = typeof bodyWidgetsSig === "string" && bodyWidgetsSig.trim() ? bodyWidgetsSig.trim() : null;
+      const renamed = Boolean(meta.renamed && linesOf(source)?.name !== meta.renamed);
+      if (this.canvasNeedsReload(meta, sig, { theirs, renamed, clientSha, clientBase, clientContentSig, clientWidgetsSig, forWrite:true })) {
+        const message = "An agent updated this Canvas since this page last loaded it.";
+        throw Object.assign(failure("canvas_agent_changed", message, 409), {
+          body:{
+            error:"canvas_agent_changed", code:"canvas_agent_changed", reload:true, message,
+            ...(sig.sha ? { sha:sig.sha } : {}),
+            ...(sig.contentSig ? { contentSig:sig.contentSig } : {}),
+            ...(sig.widgetsSig ? { widgetsSig:sig.widgetsSig } : {}),
+            ...(meta.rev ? { base:meta.rev } : {}),
+          },
+        });
+      }
+    }
     // The folder's copy is read only when it holds something the page's copy does not: most saves have nothing to take from it.
-    const meta = this.metaOf(project, sourcePath), theirs = sourcesOf(source) || {};
+    const meta = this.metaOf(project, sourcePath);
     const disk = Array.isArray(source.assets) && ((meta.renamed && linesOf(source)?.name !== meta.renamed) || Object.entries(meta.sources || {}).some(([id, made]) => theirs[id] !== made)) ? this.readBundle(project, sourcePath) : null;
     // Then every Widget an agent drew after the page read the Canvas goes into what the page sent, and a name given elsewhere stays.
     const widgets = disk ? keepSources(source, disk) : [], name = disk ? keepName(source, disk) : "";
     const rev = randomBytes(9).toString("base64url");
-    linesFor(source).rev = rev;
+    const sigs = bundleSigs(source);
+    const lines = linesFor(source);
+    lines.rev = rev;
+    lines.savedContentSig = sigs.contentSig;
+    lines.savedWidgetsSig = sigs.widgetsSig;
     // A save without its picture, or with one that lacks what an agent drew, leaves the picture behind.
-    if (png && !widgets.length) delete linesFor(source).behind; else linesFor(source).behind = true;
-    this.store.writeBytes(project, sourcePath, JSON.stringify(source));
+    if (png && !widgets.length) delete lines.behind; else lines.behind = true;
+    const serialized = JSON.stringify(source);
+    const sha = sourceHash(serialized);
+    this.store.writeBytes(project, sourcePath, serialized);
+    try {
+      const stat = fs.statSync(this.store.resolve(project, sourcePath));
+      this.rememberCanvasSig(project, sourcePath, stat, { sha, ...sigs }, source);
+    } catch { /* Best-effort cache prime. */ }
     const bytes = this.pngBytes(png);
     // A picture the page drew before it had the agent's drawing would hide that drawing, so the picture made with it stays until the page sends one that shows both.
     if (bytes && (!widgets.length || !this.store.exists(project, picture))) { this.store.writeBytes(project, picture, bytes); this.fitSoon(project, picture); }
@@ -10207,11 +11422,19 @@ class Service {
       await this.finishSketch(project, doc);
     }
     this.sync(project);
-    return { picture, base:rev, changed:widgets.map(widget => widget.id), widgets, sources:sourcesOf(source) || {}, ...(name ? { name } : {}) };
+    return {
+      picture, base:rev, sha,
+      ...(sigs.contentSig ? { contentSig:sigs.contentSig } : {}),
+      ...(sigs.widgetsSig ? { widgetsSig:sigs.widgetsSig } : {}),
+      changed:widgets.map(widget => widget.id), widgets, sources:sourcesOf(source) || {},
+      ...(name ? { name } : {}),
+    };
   }
   // What an agent drew on this Canvas since the open page read it, in the shapes saveCanvas answers, writing nothing.
   // `sources` is the page's manifest.extensions["penecho.lines"].sources; `name`, if sent, its manifest.extensions["penecho.lines"].name.
   // The Widgets carry the folder's x/y/w/h: a page that already shows one keeps its own place for it.
+  // When `sha` is sent, non-widget agent updates (native raster ink, text boxes, images, object edits) are detected via the open-canvas
+  // lazy signature cache and answered with `reload: true` without reading or sending the full bundle on unchanged polls.
   async pullCanvas(project, body = {}) {
     const sourcePath = this.checkSource(body.path), want = this.sawCanvas(project, sourcePath, body.view);
     const answer = await this.pullWidgets(project, sourcePath, body);
@@ -10220,15 +11443,30 @@ class Service {
   pullWidgets(project, sourcePath, body) {
     const given = body.sources && typeof body.sources === "object" && !Array.isArray(body.sources) ? body.sources : {};
     const theirs = Object.fromEntries(Object.entries(given).filter(([id, made]) => typeof id === "string" && typeof made === "string").slice(0, 1000));
+    const clientSha = typeof body.sha === "string" ? body.sha.trim() : null;
+    const clientBase = typeof body.base === "string" ? body.base : null;
+    const clientContentSig = typeof body.contentSig === "string" && body.contentSig.trim() ? body.contentSig.trim() : null;
+    const clientWidgetsSig = typeof body.widgetsSig === "string" && body.widgetsSig.trim() ? body.widgetsSig.trim() : null;
     return this.withCanvas(project, sourcePath, () => {
       if (!this.store.exists(project, sourcePath)) throw failure("NOT_FOUND", "That Canvas is not in the folder any more.", 404);
-      const meta = this.metaOf(project, sourcePath), ahead = Object.entries(meta.sources || {}).some(([id, made]) => theirs[id] !== made), renamed = meta.renamed && typeof body.name === "string" && body.name !== meta.renamed;
-      if (!ahead && !renamed) return { widgets:[], sources:theirs, name:"" };
+      // Read the lazy open-canvas signature first on modern polls so a miss primes canvasMetas in the same file read.
+      const sig = clientSha !== null ? this.canvasSigOf(project, sourcePath) : NO_CANVAS_SIG;
+      const meta = this.metaOf(project, sourcePath);
+      const ahead = Object.entries(meta.sources || {}).some(([id, made]) => theirs[id] !== made);
+      const renamed = Boolean(meta.renamed && typeof body.name === "string" && body.name !== meta.renamed);
+      const reload = this.canvasNeedsReload(meta, sig, { theirs, renamed, clientSha, clientBase, clientContentSig, clientWidgetsSig, forWrite:false });
+      const metaFields = clientSha !== null ? {
+        ...(sig.sha ? { sha:sig.sha } : {}),
+        ...(sig.contentSig ? { contentSig:sig.contentSig } : {}),
+        ...(sig.widgetsSig ? { widgetsSig:sig.widgetsSig } : {}),
+      } : {};
+      if (reload) return { widgets:[], sources:meta.sources || theirs, name:renamed ? meta.renamed : "", reload:true, ...metaFields };
+      if (!ahead && !renamed) return { widgets:[], sources:theirs, name:"", ...metaFields };
       const disk = this.readBundle(project, sourcePath);
-      if (!disk) return { widgets:[], sources:theirs, name:"" };
+      if (!disk) return { widgets:[], sources:theirs, name:"", ...metaFields };
       const page = { assets:[], manifest:{ extensions:{ "penecho.lines":{ sources:{ ...theirs }, ...(typeof body.name === "string" ? { name:body.name } : {}) } } } };
       const widgets = ahead ? keepSources(page, disk) : [], name = renamed ? keepName(page, disk) : "";
-      return { widgets, sources:sourcesOf(page) || {}, name };
+      return { widgets, sources:sourcesOf(page) || {}, name, ...metaFields };
     });
   }
   // ---------- What the person sees on an open Canvas ----------
@@ -10318,8 +11556,11 @@ class Service {
     return true;
   }
   // Fast read-only check for watchProject: avoids building revByStep SHA-256 hashes for thousands of Works with no ticked question (PE-988).
-  hasTickedQuestions(project, slug, doc, { trust = false, detailEntries = null } = {}) {
+  hasTickedQuestions(project, slug, doc, { trust = false, detailEntries = null, facts = null } = {}) {
+    if (ARCHIVED.has(doc.status)) return false;
     if (doc.questions.some(q => q.ticked)) return true;
+    // What the pass just made of this Line's Work files (store.js detailQuestions), when it is of this very Line.
+    if (facts?.doc === doc) return facts.ticked;
     for (const s of doc.steps) {
       if (!F.AGENT_LIKE(s)) continue;
       const dKey = detailEntries ? `${slug}\0${s.id}` : "";
@@ -10339,11 +11580,12 @@ class Service {
   // `trust`: for a caller that only reads (the page's state, the 3-second look); answering a question reads the files again.
   lineQuestionsState(project, slug, doc, { strict = false, trust = false } = {}) {
     const agentWorks = doc.steps.filter(F.AGENT_LIKE);
-    const byStep = new Map(agentWorks.map(s => [s.id, []]));
+    const byStep = new Map(agentWorks.map(s => [s.id, []])), detailByStep = new Map();
     trust &&= !strict;
     for (const s of agentWorks) {
       const detail = this.stepDetail(project, slug, s, { strict, trust });
       const entry = !detail ? null : strict ? (this.store.strictExists(project, detail) ? this.store.readText(project, detail) : null) : this.store.readIfThere(project, detail, { trust });
+      detailByStep.set(s.id, { detail, entry });
       if (!entry) continue;
       for (const q of this.detailOf(project, detail, { entry }).questions || []) {
         byStep.get(s.id).push({ ...q, rawId:q.id, id:`work:${s.id}:${q.id}`, workId:s.id, source:"work", from:q.from !== "agent" ? q.from : (s.who || "agent") });
@@ -10380,15 +11622,18 @@ class Service {
     const combinedRev = hasWorkDetailQs
       ? F.hashText(JSON.stringify([doc.questionRev, allQuestions.map(q => [q.workId || "", q.source || "", q.id, q.text, q.options, q.checkedOptions || []])]))
       : doc.questionRev;
-    return { byStep, revByStep, lineQuestions, allQuestions, combinedRev };
+    return { byStep, revByStep, lineQuestions, allQuestions, combinedRev, detailByStep };
   }
   // ---------- Reading it all back for the page ----------
   // A line made here is kept between states until its key changes (keptLines). Something new that a line shows, read from memory
-  // or from a file outside its line, Works and own folder, must go in that key too, or the page sees it only 30 to 60 seconds later.
-  lineFrom(project, t, scores = this.orchestrator?.scoresForLine?.(project, t.slug) || [], { strict = false } = {}) {
+  // or from a file outside its line, Works and own folder, must go in that key too, or the page sees it only 15 to 30 minutes later (never for archived lines).
+  lineFrom(project, t, scores = this.orchestrator?.scoresForLine?.(project, t.slug) || [], { strict = false, fileMap = null, realOf = null } = {}) {
     const { doc, slug } = t, status = doc.status, local = this.heldWorks(project, slug), orphans = this.orphansOf(project, slug), others = [...(this.live.get(this.key(project, slug))?.values() || [])], live = others[others.length - 1], own = this.runs.get(this.key(project, slug)), run = own || local[0] || orphans[0] || live;
     const liveOn = id => local.find(e => e.stepId === id) || orphans.find(e => e.stepId === id) || others.find(e => e.stepId === id), waiting = ARCHIVED.has(status) ? null : (own?.asking ? own : local.find(e => e.asking) || others.find(e => e.asking));
     const qsState = this.lineQuestionsState(project, slug, doc, { strict, trust:!strict });
+    const detailEntries = new Map();
+    for (const item of qsState.detailByStep?.values() || []) if (item.detail && item.entry) detailEntries.set(item.detail, item.entry);
+    const readDetail = rel => this.detailOf(project, rel, { trust:!strict, entry:detailEntries.get(rel) || null });
     // The Works something is on now: PenEcho's own run, verified live orphans from a prior PenEcho, and each conversation in another app.
     const localIds = new Set([...local.map(e => e.stepId), ...orphans.map(e => e.stepId)].filter(Boolean)), declared = new Set([...localIds, ...others.map(e => e.stepId)].filter(Boolean));
     const finished = F.FINISHED.has(status), curIndex = finished ? -1 : doc.steps.findIndex(s => !s.done && s.kind !== "orch-review");
@@ -10403,15 +11648,16 @@ class Service {
     // What you put on the line yourself, and what it shows already, is not said again.
     const drawn = [], shown = new Set(doc.steps.flatMap(s => [...s.pictures.filter(p => !outside(p.href)).map(p => resolve(p.href)), ...(s.canvas?.path ? [pictureOf(s.canvas.path)] : []), ...(F.AGENT_LIKE(s) ? [] : s.files.filter(f => !outside(f.href)).map(f => resolve(f.href)))]));
     let codeRoots = null;
-    const realOf = file => { try { return fs.realpathSync(file); } catch { return ""; } };
+    const lineDeps = new Map();
+    const resolveReal = realOf || (file => { try { return (fs.realpathSync.native || fs.realpathSync)(file); } catch { return ""; } });
     const madeIn = detail => {
-      codeRoots ||= [...project.codePaths, this.worktreeFor(project, slug)].map(realOf).filter(Boolean);
-      const made = workOutputs({ detail, result:this.detailOf(project, detail, { trust:!strict }).result, docs:project.docsPath, home:os.homedir(), exists:rel => this.store.exists(project, rel, { trust:!strict }), isFile:file => { try { return fs.statSync(file).isFile(); } catch { return false; } }, real:file => realOf(file) || file, codeRoots, shown, self:slug, isLine:other => this.isLine(project, other) });
+      codeRoots ||= [...project.codePaths, ...(doc.front.branch ? [this.worktreeFor(project, slug)] : [])].map(resolveReal).filter(Boolean);
+      const made = workOutputs({ detail, result:readDetail(detail).result, docs:project.docsPath, home:os.homedir(), exists:rel => (!strict && fileMap?.has(rel)) || this.store.exists(project, rel, { trust:!strict }), isFile:file => { try { return fs.statSync(file).isFile(); } catch { return false; } }, real:file => resolveReal(file) || file, codeRoots, shown, self:slug, isLine:other => { const is = this.isLine(project, other); lineDeps.set(other, is); return is; } });
       drawn.push(...made.canvases);
       return made;
     };
     const ratings = new Map(scores.map(r => [r.work, r]));
-    const STALE_REVIEW_MS = 16 * 60 * 1000;
+    let reviewDeadline = Infinity;
     const stepById = new Map(doc.steps.map(step => [step.id, step]));
     const storedReviews = new Map(), reviewsDeleted = new Set(String(doc.front["reviews deleted"] || "").split(/[\s,]+/).filter(Boolean));
     const orchReviewDetailByStep = new Map();
@@ -10445,6 +11691,8 @@ class Service {
           if (Number.isFinite(startedAt) && Date.now() - startedAt <= STALE_REVIEW_MS) {
             reviewing = true;
             reviewPending = stored.reviewPending;
+            const deadline = startedAt + STALE_REVIEW_MS + 1;
+            if (deadline < reviewDeadline) reviewDeadline = deadline;
           } else {
             reviewStopped = {
               ...stored.reviewPending,
@@ -10520,6 +11768,8 @@ class Service {
         const rev = !reviewing && !stopped ? (merged?.review || meta.parsed?.review || null) : null;
         const info = rev || pending || stopped || {};
         const unexpected = Boolean(stopped && stopped.stopWhy !== "stopped");
+        // What the reviewer used is kept beside the review's detail file, as a Work's is.
+        const rvTokens = meta.rel ? this.tokenRecord(project, meta.rel, { strict, trust:!strict }) : null;
         const rvState = reviewing ? "active" : stopped ? (unexpected ? "error" : "off") : s.off ? "off" : (rev || s.done ? "done" : "error");
         const rvOff = stopped && !unexpected ? "stopped" : (s.off || "");
         const rvOut = rev
@@ -10529,7 +11779,7 @@ class Service {
             : reviewing
               ? "Reviewing…"
               : s.out;
-        return {
+        const rvStation = {
           id:s.id,
           index:i,
           kind:"orch-review",
@@ -10558,7 +11808,10 @@ class Service {
           pictures:[],
           refers:[],
           detail:meta.rel || "",
+          ...(meta.rel ? { tokens:this.tokenSummary(rvTokens), tokenEvidencePath:meta.rel.replace(/\.md$/, ".tokens.json") } : {}),
         };
+        if (meta.rel) Object.defineProperty(rvStation, STATION_TOKEN_RECORD, { value:rvTokens });
+        return rvStation;
       }
       const score = F.AGENT_LIKE(s) ? mergedReviewFor(s.id, { id:s.id, agent:s.who }) : null;
       const isReview = s.kind === "review" || score?.isReview;
@@ -10577,8 +11830,11 @@ class Service {
       const ownAsking = !ARCHIVED.has(status) && liveEntry?.asking ? this.formatToolAsking(liveEntry, s.id) : (!ARCHIVED.has(status) && waiting && !waiting.stepId && i === curIndex ? this.formatToolAsking(waiting, s.id) : null);
       const isAsked = Boolean(ownAsking && ownAsking.isBlocking !== false);
       if (isAsked) state = "wait";
-      const detail = !F.AGENT_LIKE(s) ? "" : this.stepDetail(project, slug, s, { strict, trust:!strict }), found = detail && !strict ? this.store.readIfThere(project, detail, { trust:true }) : null;
-      const info = !detail ? null : strict ? (this.store.strictExists(project, detail) ? this.detailOf(project, detail).front : null) : found ? this.detailOf(project, detail, { entry:found }).front : null;
+      const cachedDetail = F.AGENT_LIKE(s) ? qsState.detailByStep?.get(s.id) : null;
+      const detail = !F.AGENT_LIKE(s) ? "" : cachedDetail ? cachedDetail.detail : this.stepDetail(project, slug, s, { strict, trust:!strict });
+      const found = !detail ? null : cachedDetail ? cachedDetail.entry : (!strict ? this.store.readIfThere(project, detail, { trust:true }) : null);
+      if (detail && found && !detailEntries.has(detail)) detailEntries.set(detail, found);
+      const info = !detail ? null : found ? this.detailOf(project, detail, { entry:found }).front : (strict && !cachedDetail && this.store.strictExists(project, detail) ? this.detailOf(project, detail).front : null);
       const changed = String(info?.changes || "").match(/^\+(\d+) -(\d+) (\d+)$/);
       const times = F.AGENT_LIKE(s) ? workTimes(info, s) : null, made = info ? madeIn(detail) : null;
       const stepQs = F.AGENT_LIKE(s) ? (qsState.byStep.get(s.id) || []).map(q => ({ id:q.id, ...(q.workId ? { workId:q.workId } : {}), ...(q.source ? { source:q.source } : {}), from:q.from, text:q.text, options:q.options, optionLines:q.optionLines })) : null;
@@ -10587,13 +11843,32 @@ class Service {
         && detail === F.detailPath(slug, s.id) && this.workSession(project, slug, s, info);
       const canContinue = session && !this.isSessionRunning(s.who, session.id) && !this.appOwner(project, slug, s.id)
         && this.agents.hasResumeSession?.(s.who, session.id) !== false;
-      const tokenRecord = detail ? this.tokenRecord(project, detail, { strict }) : null;
-      const station = { id:s.id, index:i, kind:s.kind, label:s.label, ...(info?.["continued from work"] ? { continuedFromWork:info["continued from work"] } : {}), canvas:this.stepCanvas(doc, s), held:savedPreset ? null : s.held || null, ...(savedPreset ? { savedAgentId:savedPreset } : {}), make:s.make || null, state, ...(times ? times : {}), off:s.off || "", asked:isAsked, ...(ownAsking ? { asking:ownAsking } : {}), ...(stepQs ? { questions:stepQs, questionRev:stepQRev } : {}), unsent, ...(unsent && F.linkLines(s.body).length ? { hasRefs:true } : {}), canFinishUnsent:unsent && !ARCHIVED.has(status), finishedAsk, reviewed:finishedAsk || Boolean(F.AGENT_LIKE(s) && s.done && info?.reviewed), agent:s.who, took:s.took, when:s.when || s.took, via:s.via, text:s.text, out:s.out, wait:s.wait, taskMode:s.taskMode || "", ...(detail ? { tokens:this.tokenSummary(tokenRecord), tokenEvidencePath:detail.replace(/\.md$/, ".tokens.json") } : {}), refers:s.refers.map(ref => ({ label:ref.label.split(" · ")[0], words:ref.words, step:F.referTarget(doc, ref)?.id || "" })), files:asked(s), pictures:[...s.pictures.filter(p => !outside(p.href)).map(p => ({ title:p.name, path:resolve(p.href) })), ...(made?.canvases || [])], ...(made?.outputs.length ? { outputs:made.outputs } : {}), detail:info ? detail : "", diff:changed ? { add:+changed[1], del:+changed[2], files:+changed[3] } : null, ...workFacts(info),
+      const tokenRecord = detail ? this.tokenRecord(project, detail, { strict, trust:!strict }) : null;
+      const facts = workFacts(info);
+      const diskOrch = !isReview && !reviewsDeleted.has(s.id) ? facts.diskOrchRating || null : null;
+      const useDiskOrch = Boolean(
+        diskOrch && !score?.review && (
+          !score
+          || (score.score == null && !score.ignored)
+          || (diskOrch.scoredAt && (!score.scoredAt || String(diskOrch.scoredAt) >= String(score.scoredAt)))
+        )
+      );
+      const effOrchScore = useDiskOrch ? (!diskOrch.ignored && diskOrch.verdict !== "unverified" ? (diskOrch.score ?? null) : null) : (score?.score ?? null);
+      const effOrchNote = useDiskOrch ? (diskOrch.note || "") : (score?.note || "");
+      const effOrchScoredAt = useDiskOrch ? (diskOrch.scoredAt || "") : (score?.scoredAt || "");
+      const effOrchBy = useDiskOrch ? (diskOrch.by || "") : (score?.by || "");
+      const effOrchSource = useDiskOrch ? (diskOrch.source || "") : (score?.source || "");
+      const effOrchIgnored = useDiskOrch ? Boolean(diskOrch.ignored) : Boolean(score?.ignored);
+      const effOrchScope = score?.scope || diskOrch?.scope || "";
+      const effOrchScopeSource = score?.scope ? (score.scopeSource || "") : (diskOrch?.scopeSource || "");
+      const station = { id:s.id, index:i, kind:s.kind, label:s.label, ...(info?.["continued from work"] ? { continuedFromWork:info["continued from work"] } : {}), canvas:this.stepCanvas(doc, s), held:savedPreset ? null : s.held || null, ...(savedPreset ? { savedAgentId:savedPreset } : {}), make:s.make || null, state, ...(times ? times : {}), off:s.off || "", asked:isAsked, ...(ownAsking ? { asking:ownAsking } : {}), ...(stepQs ? { questions:stepQs, questionRev:stepQRev } : {}), unsent, ...(unsent && F.linkLines(s.body).length ? { hasRefs:true } : {}), canFinishUnsent:unsent && !ARCHIVED.has(status), finishedAsk, reviewed:finishedAsk || Boolean(F.AGENT_LIKE(s) && s.done && info?.reviewed), agent:s.who, took:s.took, when:s.when || s.took, via:s.via, text:s.text, out:s.out, wait:s.wait, taskMode:s.taskMode || "", ...(detail ? { tokens:this.tokenSummary(tokenRecord), tokenEvidencePath:detail.replace(/\.md$/, ".tokens.json") } : {}), refers:s.refers.map(ref => ({ label:ref.label.split(" · ")[0], words:ref.words, step:F.referTarget(doc, ref)?.id || "" })), files:asked(s), pictures:[...s.pictures.filter(p => !outside(p.href)).map(p => ({ title:p.name, path:resolve(p.href) })), ...(made?.canvases || [])], ...(made?.outputs.length ? { outputs:made.outputs } : {}), detail:info ? detail : "", diff:changed ? { add:+changed[1], del:+changed[2], files:+changed[3] } : null, ...facts,
         ...(canContinue ? { canContinue:true } : {}),
         ...(followed ? { stopIn:this.followedStopTarget(followed) } : {}),
+        // A run of this PenEcho: Stop on this Work alone ends it (stopOneWork). A server without this says nothing, and then the page offers no Stop on a Work.
+        ...(!s.done && localIds.has(s.id) ? { stopOne:true } : {}),
         ...(isReview ? { isReview:true } : {}),
-        ...(!isReview && (score?.score || score?.review) ? { ...(score.score ? { orchScore:score.score } : {}), orchNote:score.note, orchScoredAt:score.scoredAt, orchBy:score.by, ...(score.source ? { orchSource:score.source } : {}), ...(score.ignored ? { orchIgnored:true } : {}), ...(score.review ? { review:score.review } : {}) } : {}),
-        ...(!isReview && score?.scope ? { orchScope:score.scope, ...(score.scopeSource ? { orchScopeSource:score.scopeSource } : {}) } : {}),
+        ...(!isReview && (effOrchScore != null || score?.review || effOrchIgnored) ? { ...(effOrchScore != null ? { orchScore:effOrchScore } : {}), orchNote:effOrchNote, orchScoredAt:effOrchScoredAt, orchBy:effOrchBy, ...(effOrchSource ? { orchSource:effOrchSource } : {}), ...(effOrchIgnored ? { orchIgnored:true } : {}), ...(score?.review ? { review:score.review } : {}) } : {}),
+        ...(!isReview && effOrchScope ? { orchScope:effOrchScope, ...(effOrchScopeSource ? { orchScopeSource:effOrchScopeSource } : {}) } : {}),
         ...(!isReview && score?.reviewing ? { reviewing:true, ...(score.reviewPending ? { reviewPending:score.reviewPending } : {}) } : {}),
         ...(!isReview && !score?.reviewing && score?.reviewStopped ? { reviewStopped:score.reviewStopped } : {}),
         now:state === "active" ? liveOn(s.id)?.now || (!run?.stepId || run.stepId === s.id ? run?.now : "") || "Working" : "", why:isAsked ? ownAsking.questions[0]?.text || "" : i === curIndex && ["waiting", "stopped", "ready"].includes(status) ? doc.front.why || (status === "ready" ? "Only you merge" : "") : "",
@@ -10601,13 +11876,14 @@ class Service {
         // Merged in from another line (P4): which one.
         ...(s.from ? { from:s.from } : {}) };
       if (detail) Object.defineProperty(station, STATION_TOKEN_RECORD, { value:tokenRecord });
+      if (info && detail) (this.stationResults ||= new WeakMap()).set(station, readDetail(detail).result);
       return station;
     });
     const gitState = this.gitCache.get(this.key(project, slug)), asks = stations.filter(s => s.kind === "ask");
     const askOf = s => ({ text:s?.text ?? "", when:s?.when || doc.front.created || "", who:"you", via:s?.via || "", files:s?.files || [] });
     // What came of the latest work, whole, for the places that show a result without opening the Topic.
     const last = [...stations].reverse().find(s => F.AGENT_LIKE(s) && !s.off && (s.detail || s.out));
-    const resultText = last?.detail ? this.detailOf(project, last.detail, { trust:!strict }).result.text || last.out : last?.out || "";
+    const resultText = last?.detail ? readDetail(last.detail).result.text || last.out : last?.out || "";
     const asking = this.askingOn(doc, stations, waiting, resultText, t.mtime, qsState.allQuestions);
     const waitingForReply = this.isWaitingForReply(doc, qsState.allQuestions) && this.replyExecution(project, slug, doc, local).canContinue;
     const waitReplyOwnerId = waitingForReply && asking?.kind !== "tool" && !qsState.allQuestions.some(q => !q.ticked)
@@ -10619,15 +11895,30 @@ class Service {
       if (F.AGENT_LIKE(st)) st.waitingReply = st.id === waitReplyOwnerId;
     }
     // Read receipts concern words and outcomes, not a tool heartbeat or generated status banner.
-    const details = stations.filter(s => s.detail).map(s => this.detailOf(project, s.detail, { trust:!strict }));
+    const details = stations.filter(s => s.detail).map(s => readDetail(s.detail));
     const content = F.splitFront(t.text).body.replace(/<!-- status: PenEcho keeps this current -->[\s\S]*?<!-- \/status -->/g, "").replace(/^(## \[[ xX]\] .+?) · (?:\d+ min|\d{4}-\d\d-\d\d[^\n]*)$/gm, "$1").trim();
-    const artifacts = [...new Set([...stations.flatMap(s => s.files.map(f => f.path)), ...doc.pictures.filter(p => !outside(p.href)).map(p => resolve(p.href))])].sort().map(relative => {
-      try { const stat = fs.statSync(this.store.resolve(project, relative)); return [relative, stat.mtimeMs, stat.size]; } catch { return [relative, null]; }
-    });
-    const revision = F.hashText(JSON.stringify([content, status, doc.front.why || "", details.map(d => d.result.text), artifacts]));
     // Every file this line links to, its Works and its Canvases too, looked up by its link: the folder's list stops at its count, and
     // a line must still show its own files past it (PE-549). makeState adds the ones the list left out.
-    const statOf = relative => { try { const stat = fs.statSync(this.store.resolve(project, relative)); return stat.isFile() ? { path:relative, size:stat.size, mtime:stat.mtimeMs } : null; } catch { return null; } };
+    const statOf = relative => {
+      const listed = !strict ? fileMap?.get(relative) : null;
+      if (listed && typeof listed.size === "number") return { path:relative, size:listed.size, mtime:listed.mtime };
+      if (!strict) {
+        const hit = this.store.statIfThere(project, relative, { trust:true });
+        return hit ? { path:relative, size:hit.stat.size, mtime:hit.stat.mtimeMs } : null;
+      }
+      try { const stat = fs.statSync(this.store.resolve(project, relative)); return stat.isFile() ? { path:relative, size:stat.size, mtime:stat.mtimeMs } : null; } catch { return null; }
+    };
+    const artifacts = [...new Set([...stations.flatMap(s => s.files.map(f => f.path)), ...doc.pictures.filter(p => !outside(p.href)).map(p => resolve(p.href))])].sort().map(relative => {
+      const hit = statOf(relative);
+      return hit ? [relative, hit.mtime, hit.size] : [relative, null];
+    });
+    // An Orchestrator review is about a Work, not news on the Line: its node and its report are left out, so a review starting or ending
+    // does not make a Line read at its Work unread again (PE-1494). A Line with no review keeps the version it always had.
+    const reviewed = stations.some(s => s.kind === "orch-review");
+    const versionOf = (body, texts) => F.hashText(JSON.stringify([body, status, doc.front.why || "", texts, artifacts]));
+    const revision = reviewed
+      ? versionOf(content.replace(REVIEW_NODE, "").trim(), stations.filter(s => s.detail && s.kind !== "orch-review").map(s => readDetail(s.detail).result.text))
+      : versionOf(content, details.map(d => d.result.text));
     const linked = [...artifacts.filter(a => a[1] !== null).map(([relative, mtime, size]) => ({ path:relative, size, mtime })),
       ...[...new Set([...stations.map(s => s.detail), ...doc.steps.flatMap(s => (s.canvas?.path ? [s.canvas.path, pictureOf(s.canvas.path)] : [])), ...drawn.flatMap(d => [d.path, d.source])].filter(Boolean))].map(statOf).filter(Boolean)];
     const key = this.key(project, slug), previous = this.updates[key];
@@ -10635,7 +11926,11 @@ class Service {
     const recordedAt = labelTime(doc.front.created);
     const createdAt = recordedAt || previous?.addedAt || stations.map(s => labelTime(s.when) || s.startedAt).find(Boolean) || previous?.updatedAt || t.mtime;
     if (previous?.revision !== revision || (!recordedAt && !previous?.addedAt)) {
-      this.updates[key] = { revision, ...(!recordedAt && { addedAt:createdAt }), updatedAt:Math.max(t.mtime, ...details.map(d => d.mtime), ...artifacts.map(a => a[1] || 0)) };
+      // A Line with a review read before reviews were left out was read at the version that counted them: that one still reads it,
+      // until the Line next changes. Worked out only when the version moves, so once a Line.
+      const was = previous?.revision === revision ? previous.readAlso || ""
+        : reviewed && previous?.revision && !previous.readAlso && versionOf(content, details.map(d => d.result.text)) === previous.revision ? previous.revision : "";
+      this.updates[key] = { revision, ...(!recordedAt && { addedAt:createdAt }), ...(was ? { readAlso:was } : {}), updatedAt:was && previous.updatedAt ? previous.updatedAt : Math.max(t.mtime, ...details.map(d => d.mtime), ...artifacts.map(a => a[1] || 0)) };
       writeAtomic(this.updatesFile, JSON.stringify(this.updates));
     }
     // A new task is compared with the conversation its agent would otherwise have resumed: that agent's latest measured Work here.
@@ -10644,8 +11939,10 @@ class Service {
     const lastBy = new Map(), readBy = new Map(), rawTokens = new Map(stations.map(s => [s.id, s.tokens]));
     for (const s of stations) {
       if (!s.tokenEvidencePath) continue;
+      // A review is no Work's conversation: it is not compared, is not compared with, and has no run log to read back.
+      if (s.kind === "orch-review") { if (s.tokens) s.tokens = Tokens.forPage(s.tokens); continue; }
       if (!s.tokens) { if (s.state === "done" && s.detail) this.queueTokenBackfill(project, slug, s.id); continue; }
-      if (!s.tokens.readsKnown && s.state === "done") this.queueTokenBackfill(project, slug);
+      if (s.state === "done" && (!s.tokens.readsKnown || (s.tokens.inputTokens != null && !s.tokens.requests))) this.queueTokenBackfill(project, slug, s.id);
       // Keyed by the agent the usage reports, which is the one that ran, even when the step names another.
       const role = who => `${who}:${s.kind === "review" ? "review" : "work"}`, mine = role(s.tokens.startup?.first?.agent || s.agent);
       const prior = readBy.has(mine) ? { keys:readBy.get(mine) } : null;
@@ -10678,8 +11975,9 @@ class Service {
     const lastActivityAt = Math.max(0, ...stations.map(s => (s.kind === "merge" || s.kind === "deliver" ? 0 : s.kind === "orch-review" ? (Date.parse(s.when) || 0) : F.AGENT_LIKE(s) ? Math.max(s.startedAt || 0, s.endedAt || 0) : labelTime(s.when))), run?.started || 0) || labelTime(doc.front.created) || t.mtime;
     const ownHasMarkdownQs = Boolean(own && qsState.byStep.get(own.stepId)?.some(q => !q.ticked));
     const ownCanSteerHeld = !ownHasMarkdownQs || heldMode(own).mode === "continue";
-    const runSteers = Boolean(own?.steer && !own.stopping && !own.inputClosed && !live && ownCanSteerHeld && local.every(r => r === own && !this.hasPendingPrompt(r)) && doc.steps.some(s => s.id === own.stepId && !s.done && !doc.steps.slice(s.index + 1).some(F.isSentAsk)));
-    const runSteerMode = runSteers ? "live" : (run && !run.stopping && !live && this.canInterruptResume(run) ? "interrupt-resume" : "none");
+    const ownEligibleForSteer = Boolean(own && !own.stopping && !live && ownCanSteerHeld && local.every(r => r === own && !this.hasPendingPrompt(r)) && doc.steps.some(s => s.id === own.stepId && !s.done && !doc.steps.slice(s.index + 1).some(F.isSentAsk)));
+    const runSteers = Boolean(ownEligibleForSteer && own.steer && !own.inputClosed);
+    const runSteerMode = runSteers ? "live" : (ownEligibleForSteer && !own.steer && !own.inputClosed && !own.turnOver && this.canInterruptResume(own) ? "interrupt-resume" : "none");
     const runAsking = Boolean((this.hasBlockingAsking(own) || local.some(r => this.hasBlockingAsking(r))) || (doc.status === "waiting" && qsState.allQuestions.some(q => !q.ticked)));
     const isOrch = /^(?:yes|true)$/i.test(doc.front.orchestrator);
     const orchRoute = isOrch && (doc.front.route === "self" || doc.front.route === "delegate" || doc.front.route === "split")
@@ -10696,20 +11994,22 @@ class Service {
       ...(doc.front["orchestrated by slug"] ? { orchestratedBySlug:doc.front["orchestrated by slug"] } : {}),
       ...(ARCHIVED.has(status) && doc.front["archive operation"] ? { archiveOperation:doc.front["archive operation"], ...(doc.front["archived with"] ? { archivedWith:doc.front["archived with"] } : {}) } : {}),
       ...(ARCHIVED.has(status) ? { archivedAt:F.archiveTime(doc.front, t.mtime) } : {}),
-      readRevision:revision, createdAt, updatedAt:this.updates[key].updatedAt, lastActivityAt, pinned:/^(?:yes|true)$/i.test(String(doc.front.pinned || "")),
-      id:slug, slug, code:doc.front.id || slug, title:F.shownTitle(doc) || t.title, parent:doc.parent || "", parts:doc.parts.map(p => p.slug).filter(Boolean), partList:doc.parts, mergedInto:doc.front["merged into"] || "", mergedFrom:String(doc.front["merged from"] || "").split(",").map(x => x.trim()).filter(Boolean), titleBy:doc.front["title by"] || "", topicHash:F.hashText(t.text), topicAbsolutePath:this.store.full(project, t.path), job:doc.front.job || "", area:doc.front.area || "General", priority:Number(doc.front.priority) || 1,
-      labels:String(doc.front.labels || "").split(",").map(x => x.trim()).filter(Boolean), agent:(doc.front.who || "").replace(/^@/, ""), branch:this.lineBranch(project, doc), noBranch:!doc.front.branch, offMain:Boolean(this.codePath(project)) && offMainDoc(doc), base:doc.front.branch ? doc.front.base || "" : "", newBranchFrom:doc.front["new branch from"] || "",
+      readRevision:revision, ...(this.updates[key].readAlso ? { readAlso:this.updates[key].readAlso } : {}), createdAt, updatedAt:this.updates[key].updatedAt, lastActivityAt, pinned:/^(?:yes|true)$/i.test(String(doc.front.pinned || "")),
+      id:slug, slug, code:doc.front.id || slug, title:F.shownTitle(doc) || t.title, parent:doc.parent || "", parts:doc.parts.map(p => p.slug).filter(Boolean), partList:doc.parts, mergedInto:doc.front["merged into"] || "", mergedFrom:String(doc.front["merged from"] || "").split(",").map(x => x.trim()).filter(Boolean), titleBy:doc.front["title by"] || "", topicHash:F.hashText(t.text), topicAbsolutePath:this.store.full(project, t.path, { trust:!strict }), job:doc.front.job || "", area:doc.front.area || "General", priority:Number(doc.front.priority) || 1,
+      labels:String(doc.front.labels || "").split(",").map(x => x.trim()).filter(Boolean), agent:(doc.front.who || "").replace(/^@/, ""), branch:this.lineBranch(project, doc), ...((project.codePaths || []).length > 1 ? { codeFolder:this.folderOfDoc(project, doc), ...this.touchedFolders(project, doc, qsState.detailByStep) } : {}), noBranch:!doc.front.branch, offMain:Boolean(this.codePath(project)) && offMainDoc(doc), base:doc.front.branch ? doc.front.base || "" : "", newBranchFrom:doc.front["new branch from"] || "",
       commit:doc.front.commit || "", combined:doc.front["combined into"] || "", mergeInto:doc.front["merge into"] || "", mergeOf:doc.front["merge of"] || "", landed:finished, closed:status === "closed", archived:ARCHIVED.has(status), outdated:F.isOutdated(doc), todo:/^(?:yes|true)$/i.test(String(doc.front.todo || "")), queued:status === "not-started", status:asking?.kind === "tool" && asking.isBlocking !== false && status === "working" ? "waiting" : status, why:doc.front.why || "", waitingForReply, statusAt:t.mtime, asking,
-      diff:gitState?.diff || null, running:Boolean(run), runAgent:run?.agent || "", runSetup:run?.setup || "", runStep:own?.stepId || "", runLaunch:own?.launchId || "", runHasQuestions:ownHasMarkdownQs, runSteers, runSteerMode, runAsking, runStarted:run?.started || 0, workdir:this.workdirOf(project, slug, doc, run), folder:this.workdirOf(project, slug, doc, run) || this.codePath(project) || project.docsPath, activitySeq:this.activity.seqOf(project, slug),
+      diff:gitState?.diff || null, running:Boolean(run), runAgent:run?.agent || "", runSetup:run?.setup || "", runStep:own?.stepId || "", runLaunch:own?.launchId || "", runHasQuestions:ownHasMarkdownQs, runSteers, runSteerMode, runAsking, runStarted:run?.started || 0, workdir:this.workdirOf(project, slug, doc, run), folder:this.workdirOf(project, slug, doc, run) || this.codePath(this.lineGit(project, doc)) || project.docsPath, activitySeq:this.activity.seqOf(project, slug),
       started:[...stations.map(s => s.when), doc.front.created].find(when => /^\d{4}-\d\d-\d\d/.test(when || "")) || new Date(t.mtime).toISOString().slice(0, 16).replace("T", " "),
       source:doc.front.source || "", elsewhere:Boolean(live), conversation:this.conversationOf(project, slug, doc), conversations:Object.fromEntries(Object.keys(this.sessions[this.key(project, slug)] || {}).filter(k => !k.includes(":")).map(k => [k, this.conversationOf(project, slug, doc, k)])),
       ask:{ ...askOf(asks[0]), later:asks.slice(1).map(askOf) },
-      stations, tokens:Tokens.aggregate(stations.map(s=>s.tokens)), questionRev:qsState.combinedRev, questions:qsState.allQuestions.map(q => ({ id:q.id, ...(q.workId ? { workId:q.workId } : {}), ...(q.source ? { source:q.source } : {}), from:q.from, text:q.text, options:q.options, optionLines:q.optionLines })), decided:doc.decided, handoffs:doc.handoffs,
+      stations, tokens:Tokens.aggregate(stations.map(s=>s.tokens)), size:conversationSize(stations), ...lineCostOf(this, project, slug, stations), questionRev:qsState.combinedRev, questions:qsState.allQuestions.map(q => ({ id:q.id, ...(q.workId ? { workId:q.workId } : {}), ...(q.source ? { source:q.source } : {}), from:q.from, text:q.text, options:q.options, optionLines:q.optionLines })), decided:doc.decided, handoffs:doc.handoffs,
       ...(stations[defaultContinue?.index]?.canContinue ? { canContinue:true, continueStep:defaultContinue.id } : {}),
       result:{ text:resultText, files:[] },
       pictures:[...doc.pictures.filter(pic => !outside(pic.href)).map(pic => ({ title:pic.name, path:resolve(pic.href) })), ...drawn], topicPath:t.path, landedAt:doc.front.landed || doc.front.finished || "", arrow:doc.front.arrow || "",
     };
     LINKED.set(line, linked);
+    if (lineDeps.size) LINE_DEPS.set(line, lineDeps);
+    if (Number.isFinite(reviewDeadline)) REVIEW_DEADLINE.set(line, reviewDeadline);
     return line;
   }
   // Where a Work's detail file is: beside its line, or, for a Work merged in from another line (P4), where its own link says.
@@ -10723,6 +12023,17 @@ class Service {
   }
   // A Work's detail file, read and taken apart once for each time it changes.
   // `entry`: the file's entry when the caller has just read it.
+  // The other code folders a line's Works wrote in, as each Work's "How it was done" says (Edited, Wrote): the line shows in those folders' trees too.
+  // A Work's file is read for it once for each version, so nothing is worked out again until a Work adds to it. A step that failed wrote nothing.
+  touchedFolders(project, doc, details) {
+    const home = Boolean(this.codePath(project)) && offMainDoc(doc) ? "" : this.folderOfDoc(project, doc), found = new Set();
+    for (const { entry } of details?.values() || []) {
+      if (!entry) continue;
+      entry.wrote ||= [...new Set([...(F.sectionText(entry.text, "How it was done") || "").matchAll(/^- (?:Edited|Wrote) `([^`\n]+)`(?! \(failed\))/gm)].map(m => m[1]).filter(file => path.isAbsolute(file)))];
+      for (const file of entry.wrote) { const folder = this.folderMatch(project, file); if (folder && folder !== home) found.add(folder); }
+    }
+    return found.size ? { touched:project.codePaths.filter(folder => found.has(folder)) } : {};
+  }
   detailOf(project, detail, { trust = false, entry = null } = {}) {
     entry ||= this.store.readText(project, detail, { trust });
     if (!entry.detail) {
@@ -10732,6 +12043,42 @@ class Service {
       entry.detail = { front, result:F.resultOf(F.sectionText(entry.text, "Result")), questions:F.parseDetailQuestions(entry.text, { workId:workMatch?.[1] || "", fallbackFrom:front.who }), orchReview, mtime:entry.mtime };
     }
     return entry.detail;
+  }
+  // Older Claude runs could save only the last background reply. Recover the answer
+  // when the person opens that Work, using the recorded launch as proof. No file is changed.
+  async recoveredWorkResult(project, detail, entry = null) {
+    const work = /^works\/([^/]+)\/([a-z][a-z0-9-]+)\.md$/.exec(detail || "");
+    if (!work) return null;
+    try {
+      entry ||= this.store.readText(project, detail);
+      const { front, result } = this.detailOf(project, detail, { entry });
+      if (front.who !== "@claude" || !front.ended || !front["launch id"] || !result.text) return null;
+      const [, slug, id] = work, evidence = this.tokenRecord(project, detail)?.evidence;
+      const attempt = evidence?.attempts?.at(-1);
+      if (evidence?.workId !== `${project.id}/${slug}/${id}` || attempt?.id !== front["launch id"] || attempt.agent !== "claude" || attempt.workResultSelected
+          || !attempt.endedAt || !attempt.sessionId || !Array.isArray(attempt.results) || attempt.results.length < 2
+          || new Set(attempt.results).size !== attempt.results.length) return null;
+      const line = this.store.parsed(project, L.linePath(slug)), step = line.steps.find(step => step.id === id);
+      if (!step?.done || step.off || !AGENT_STEPS.has(step.kind) || step.who !== "claude" || this.stepDetail(project, slug, step) !== detail
+          || F.asksFor(line.steps, step).length !== 1) return null;
+      const file = this.runLogOf(project, slug), stat = await fs.promises.stat(file);
+      if (!stat.isFile() || !stat.size || stat.size > BACKFILL_MAX_BYTES) return null;
+      const version = fileVersion(stat), key = this.key(project, slug) + "/" + id;
+      const cache = this.recoveredResults ||= new Map();
+      let cached = cache.get(key);
+      if (cached?.entry !== entry || cached.evidence !== evidence || cached.version !== version) {
+        const pending = ClaudeResults.recover(file, stat.size, { ...attempt, label:step.label }, F.takeMeta(result.text).text.trim())
+          .catch(() => null);
+        cached = { entry, evidence, version, pending };
+      }
+      cache.delete(key); cache.set(key, cached);
+      if (cache.size > 32) cache.delete(cache.keys().next().value);
+      const text = await cached.pending;
+      if (!text || this.store.readText(project, detail) !== entry || this.tokenRecord(project, detail)?.evidence !== evidence
+          || this.store.parsed(project, L.linePath(slug)) !== line || fileVersion(await fs.promises.stat(file)) !== version
+          || this.activity.load(project, slug, { keepRunning:true }).rows.some(row => row.step === id && row.kind === "note" && /^You steered:/.test(row.text))) return null;
+      return { text, recovered:true };
+    } catch { return null; /* Missing or ambiguous records leave the saved result in place. */ }
   }
   // What you are being asked on this line, if anything. Only when it is really waiting for you: a reply that merely ends in "Want me to…?" has stopped nothing.
   askingOn(doc, stations, waiting, resultText, at, openQuestionsList = doc.questions) {
@@ -10800,7 +12147,7 @@ class Service {
       if (this.runs.has(key)) return { opened:false };
       const doc = F.parseLine(this.readDoc(project, slug)), who = agent || this.conversationOf(project, slug, doc)?.agent || "", session = this.sessions[key]?.[who];
       if (!who) return { opened:false };
-      const folder = session?.id ? session.cwd : offMainDoc(doc) ? project.docsPath : (await this.placeForLine(project, slug, doc))?.folder || this.codePath(project) || project.docsPath;
+      const folder = session?.id ? session.cwd : offMainDoc(doc) ? project.docsPath : (await this.placeForLine(project, slug, doc))?.folder || this.codePath(this.lineGit(project, doc)) || project.docsPath;
       if (folder && !fs.existsSync(folder)) return { opened:false };
       const command = session?.id ? await this.conversations.stillOpens(who, session.id) && (this.agents.desktop?.(who, session.id) || this.agents.openApp?.(who, session.id) || this.terminalWindow(this.agents.terminalLine?.(who, session.id), folder)) : this.agents.desktopNew?.(who, folder) || this.agents.openApp?.(who) || this.terminalWindow(this.agents.terminalLine?.(who), folder);
       if (!command) return { opened:false };
@@ -10822,21 +12169,46 @@ class Service {
     if (run) return run.workdir;
     const session = this.sessions[this.key(project, slug)]?.[(doc.front.who || "").replace(/^@/, "")];
     if (doc.front.source && session?.cwd) return session.cwd;
-    if (!doc.front.branch) return !doc.front.source && this.codePath(project) && !offMainDoc(doc) ? this.codePath(project) : project.docsPath;
+    const code = this.codePath(this.lineGit(project, doc));
+    if (!doc.front.branch) return !doc.front.source && code && !offMainDoc(doc) ? code : project.docsPath;
     const worktree = this.worktreeFor(project, slug);
     return fs.existsSync(worktree) ? worktree : "";
   }
   // How much each line's branch changed against its base. One look at the branch tips says which branches moved since they were
   // measured; only those are measured again, three at a time. With nothing moved this is one Git call, however many lines there are.
-  refreshGit(project, topics) {
+  // The Topics, or lines, of one code folder's stand-in.
+  topicsIn(g, topics) { const folder = this.codePath(g); return topics.filter(t => this.folderOfDoc(g, t.doc) === folder); }
+  refreshGit(project, topics, one = false) {
+    const now = Date.now();
+    if (!one && (project.codePaths || []).length > 1) {
+      // Check the 2-second throttle per code folder before calling folderGits()/folderMatch().
+      const codePaths = project.codePaths;
+      let anyDue = false;
+      for (let i = 0; i < codePaths.length; i++) {
+        const f = codePaths[i];
+        if (!f || (i > 0 && f === codePaths[0])) continue;
+        const round = this.gitRounds.get(i === 0 ? project.id : `${project.id}\0${f}`);
+        if (!round || (!round.running && now - round.at >= 2000)) { anyDue = true; break; }
+      }
+      if (!anyDue) return;
+      const due = this.folderGits(project).filter(g => {
+        if (!this.codePath(g)) return false;
+        const round = this.gitRounds.get(this.gitId(g));
+        return !round || (!round.running && now - round.at >= 2000);
+      });
+      if (!due.length) return;
+      const branched = topics.filter(t => t.doc.front.branch && !F.FINISHED.has(t.doc.status));
+      for (const g of due) this.refreshGit(g, branched.length ? this.topicsIn(g, branched) : branched, true);
+      return;
+    }
     const code = this.codePath(project);
     if (!code) return;
-    const round = this.gitRounds.get(project.id) || { at:0, running:null };
-    if (round.running || Date.now() - round.at < 2000) return;
+    const round = this.gitRounds.get(this.gitId(project)) || { at:0, running:null };
+    if (round.running || now - round.at < 2000) return;
     const trunk = this.trunkOf(project);
     const wanted = topics.filter(t => t.doc.front.branch && !F.FINISHED.has(t.doc.status)).map(t => ({ key:this.key(project, t.slug), branch:t.doc.front.branch, base:t.doc.front.base || trunk }));
     round.at = Date.now();
-    this.gitRounds.set(project.id, round);
+    this.gitRounds.set(this.gitId(project), round);
     if (!wanted.length) return;
     round.running = (async () => {
       const tips = await tipsOf(code), moved = [];
@@ -10856,8 +12228,9 @@ class Service {
     })().catch(() => {}).finally(() => { round.running = null; round.at = Date.now(); });
   }
   // How the branches on the map relate. One look at the branch tips says whether anything has moved, so this costs next to nothing when nothing has.
-  refreshBranches(project, lines) {
-    const code = this.codePath(project), cached = this.branchCache.get(project.id), trunk = this.trunkOf(project);
+  refreshBranches(project, lines, one = false) {
+    if (!one && (project.codePaths || []).length > 1) { for (const g of this.folderGits(project)) { const folder = this.codePath(g); this.refreshBranches(g, lines.filter(l => (l.codeFolder || this.codePath(project)) === folder), true); } return; }
+    const code = this.codePath(project), cached = this.branchCache.get(this.gitId(project)), trunk = this.trunkOf(project);
     if (!code || cached?.running) return;
     const known = lines.filter(l => l.branch && l.branch !== trunk).map(l => [l.branch, l.started]), names = JSON.stringify(known);
     if (cached && cached.names === names && Date.now() - cached.at < 8000) return;
@@ -10868,34 +12241,53 @@ class Service {
       entry.tree = await branchTree(code, trunk, known.map(([branch, started]) => ({ branch, started })));
       entry.sig = sig;
     })().catch(() => {}).finally(() => { entry.running = null; });
-    this.branchCache.set(project.id, entry);
+    this.branchCache.set(this.gitId(project), entry);
   }
   // A look at the map waits briefly for this, so a new branch does not appear under main and then move. A slow Git only delays the answer until the next look.
   async branchesSettled(project) {
-    const running = this.branchCache.get(project.id)?.running;
-    if (!running) return false;
-    await Promise.race([running, new Promise(resolve => { setTimeout(resolve, 1500).unref?.(); })]);
+    const running = (project.folderKey ? [project] : this.folderGits(project)).map(g => this.branchCache.get(this.gitId(g))?.running).filter(Boolean);
+    if (!running.length) return false;
+    await Promise.race([Promise.all(running), new Promise(resolve => { setTimeout(resolve, 1500).unref?.(); })]);
     return true;
   }
   // ---------- A project's state, made again only when something it is made from changed (S1) ----------
   // Something changed through PenEcho itself: every project's state is made again the next time it is asked for, and the folder's list is taken again.
   // One project's change makes that project's state again, not every other's: stateVersion counts all of them, projectVersions each project's own.
-  changed(project = null, names = null) {
+  changed(project = null, names = null, { routed = false } = {}) {
     this.stateVersion++;
     if (project?.id) { this.scopedVersions++; this.projectVersions.set(project.id, (this.projectVersions.get(project.id) || 0) + 1); }
-    this.folderWatch.touch(project?.docsPath || null, names);
+    this.folderWatch.touch(project?.docsPath || null, names, { routed });
   }
   // Something changed that only memory holds: every project's state is made again, and every folder's list is kept.
   changedState() { this.stateVersion++; }
   // What a project's state is made from, besides its folder: what runs, what Git said, sessions, the project's own settings.
   // Cheap to work out: it is all in memory. A change to any of it gives a new key.
   memoryKey(project) {
-    const prefix = `${project.id}/`, parts = [this.stateVersion - this.scopedVersions, this.projectVersions.get(project.id) || 0, this.store.deletedVersion || 0, recordOf(project, STATE_BLIND), this.trunkKey(project), this.branchCache.get(project.id)?.sig || ""];
-    for (const [key, run] of this.localRunEntries()) if (key.startsWith(prefix)) parts.push(key, run.stepId, run.now, run.agent, run.started, run.workdir, Boolean(run.stopping), Boolean(run.reserved));
+    const prefix = `${project.id}/`, parts = [this.stateVersion - this.scopedVersions, this.projectVersions.get(project.id) || 0, this.store.deletedVersion || 0, recordOf(project, STATE_BLIND), this.offerSkillFor(project), this.trunkKey(project), this.branchCache.get(this.gitId(project))?.sig || ""];
+    for (const [key, run] of this.localRunEntries()) if (key.startsWith(prefix)) parts.push(key, run.stepId, run.now, run.agent, run.started, run.workdir, run.sessionId || "", run.threadId || "", Boolean(run.stopping), Boolean(run.reserved), Boolean(run.inputClosed), Boolean(run.turnOver), Boolean(run.steer), run.asking ? JSON.stringify(run.asking) : "");
+    if (this.leftRunning?.length) {
+      for (const entry of this.leftRunning) {
+        const k = typeof entry === "string" ? entry : entry?.key;
+        if (!k || !k.startsWith(prefix)) continue;
+        const pids = this.orphanPidsOf(entry);
+        if (entry?.discoveryIncomplete || pids.length) parts.push("orphan", k, entry?.stepId || "", entry?.agent || "", entry?.now || "", Boolean(entry?.discoveryIncomplete), pids.join(","));
+      }
+    }
+    for (const [key, count] of this.stopActiveCounts) if (count > 0 && key.startsWith(prefix)) parts.push("stop", key, count);
+    for (const [key, count] of this.startsNow) if (count > 0 && key.startsWith(prefix)) parts.push("start", key, count);
+    const records = this.conversations?.records;
+    if (records) {
+      const appOwners = [];
+      for (const k in records) {
+        const rec = records[k];
+        if (rec?.appStep && rec.projectId === project.id && rec.stepId === rec.appStep) appOwners.push(`${rec.slug}\u0003${rec.appStep}`);
+      }
+      if (appOwners.length) { appOwners.sort(); parts.push("appOwners", ...appOwners); }
+    }
     for (const [key, all] of this.live) if (key.startsWith(prefix)) for (const e of all.values()) parts.push(key, e.stepId, e.now, e.agent, e.sessionId, e.asking ? JSON.stringify(e.asking) : "");
     for (const [key, git] of this.gitCache) if (key.startsWith(prefix)) parts.push(key, git.sig, JSON.stringify(git.diff));
     for (const [key, log] of this.activity.logs) if (key.startsWith(prefix)) parts.push(key, log.seq);
-    for (const key in this.sessions) if (key.startsWith(prefix)) parts.push(key, JSON.stringify(this.sessions[key]));
+    parts.push("sess", this.sessionsGlobalVersion || 0, this.projectSessionVersions?.get(project.id) || 0);
     // What was taken off each line lies in .trash/removed, which the folder's list leaves out. A few small files, looked at each time.
     try {
       const dir = path.join(project.docsPath, REMOVED);
@@ -10913,23 +12305,47 @@ class Service {
     try { return this.readCachedState(project, options); } finally { release(); }
   }
   // The folder's list, as fresh as its watcher keeps it (folder-watch.js): files PenEcho or the watcher named are looked at again, a walk only when that cannot do.
+  // A big folder's is its everyday list (store.js everydayWalk): the Lines, their Works and what is right in each Line's folder.
   folderList(project, fresh = WATCH_MS) {
-    return this.folderWatch.key(project.docsPath, () => this.store.walk(project), fresh, (files, names) => this.store.relisted(project, files, names)).listed;
+    return this.folderWatch.key(project.docsPath, () => this.store.everydayWalk(project), fresh, (files, names) => this.store.relisted(project, files, names)).listed;
+  }
+  // Every file of the folder, for what shows or changes them all (Canvases & files, a file put away). Kept beside the everyday list
+  // by the same watcher once something asks for it; a small folder has one list for both.
+  wholeList(project, fresh = WATCH_MS) {
+    const everyday = this.folderList(project, fresh);
+    if (!this.store.isEveryday(everyday)) return everyday;
+    return this.folderWatch.key(project.docsPath, () => this.store.walk(project), fresh, (files, names) => this.store.relisted(project, files, names), "whole").listed;
+  }
+  // The state with every file of the folder in it: the same Lines as the state kept (`entry`), with the Canvases, the shelf and
+  // the list of files made from `files`. Kept with the state it was made from until either changes.
+  wholeOf(project, entry, files) {
+    if (!entry.everyday) return entry;
+    const sig = listSig(files);
+    if (entry.whole?.sig !== sig) entry.whole = { sig, state:this.makeState(project, files, { lined:entry }).state, views:new Map() };
+    return entry.whole;
+  }
+  wholeStateOf(project) {
+    const read = () => { const entry = this.readCachedState(project); return entry.everyday ? this.wholeOf(project, entry, this.wholeList(project, STATE_FRESH_MS)).state : entry.state; };
+    if (this.releaseRuntime) return read();
+    const { release } = this.claimRuntime(false);
+    try { return read(); } finally { release(); }
   }
   readCachedState(project, { fresh = STATE_FRESH_MS, want = "state" } = {}) {
-    const folder = this.folderWatch.key(project.docsPath, () => this.store.walk(project), fresh, (files, names) => this.store.relisted(project, files, names)), key = `${folder.key}\u0002${this.memoryKey(project)}`;
+    const folder = this.folderWatch.key(project.docsPath, () => this.store.everydayWalk(project), fresh, (files, names) => this.store.relisted(project, files, names)), key = `${folder.key}\u0002${this.memoryKey(project)}`;
     // Making the state runs in one go, so nothing else can change what is in memory meanwhile; making it can (an activity log read
     // the first time), so the key kept is the one after. The folder's part stays the one from before: a file changed meanwhile is seen next time.
     let entry = this.states.get(project.id);
-    const now = Date.now(), current = entry && entry.key === key && now - entry.madeAt < STATE_MOST_MS;
+    const now = Date.now();
+    const resumeOk = !entry?.resumeChecks?.length || entry.resumeChecks.every(([id, had]) => (this.agents.hasResumeSession?.("penecho", id) !== false) === had);
+    const current = Boolean(entry && entry.key === key && resumeOk && !(entry.nextReviewDeadline <= now));
     if (want === "state") { if (entry) entry.wantedAt = now; }
     if (current && (entry.state || (want === "summary" && entry.summary))) {
       // Git is still asked, as before, whether a branch moved; what it finds changes the key.
       if (entry.topics) { this.refreshGit(project, entry.topics); this.refreshBranches(project, entry.state.lines); }
       return entry;
     }
-    const made = this.makeState(project, folder.files || folder.listed);
-    entry = { key:`${folder.key}\u0002${this.memoryKey(project)}`, madeAt:now, wantedAt:want === "state" ? now : entry?.wantedAt || 0, state:made.state, topics:made.topics, views:new Map(), summary:null };
+    const list = folder.files || folder.listed, made = this.makeState(project, list);
+    entry = { key:`${folder.key}\u0002${this.memoryKey(project)}`, everyday:this.store.isEveryday(list), madeAt:now, wantedAt:want === "state" ? now : entry?.wantedAt || 0, nextReviewDeadline:made.nextReviewDeadline ?? Infinity, resumeChecks:made.resumeChecks || [], state:made.state, topics:made.topics, views:new Map(), summary:null };
     this.states.set(project.id, entry);
     return entry;
   }
@@ -10952,7 +12368,7 @@ class Service {
     if (!project?.id || !slug || !stepId) return false;
     const key = this.key(project, slug);
     if (this.stepPresets?.has(`${key}:${stepId}`)) return true;
-    try { if (this.activity?.load(project, slug).rows.some(r => r.step === stepId)) return true; } catch {}
+    try { if (this.activity?.hasStep ? this.activity.hasStep(project, slug, stepId) : this.activity?.load(project, slug).rows.some(r => r.step === stepId)) return true; } catch {}
     for (const rec of Object.values(this.conversations?.records || {})) {
       if (rec?.projectId === project.id && rec?.slug === slug && (rec.stepId === stepId || rec.appStep === stepId)) return true;
     }
@@ -10963,11 +12379,30 @@ class Service {
   // "light" is what a project's pages open with (light-state.js): full and parts are what the page asked for besides.
   stateFor(project, view, { line = "", full = "", parts = "" } = {}) {
     const wants = view === "light" ? Light.wantsOf({ full, parts }) : null;
-    const entry = this.cachedState(project), name = view === "line" ? `line\u0001${line}` : wants ? `light\u0001${wants.full}\u0001${wants.parts}` : view, made = entry.views.get(name);
+    const kept = this.cachedState(project), name = view === "line" ? `line\u0001${line}` : wants ? `light\u0001${wants.full}\u0001${wants.parts}` : view;
+    // The page that lists the folder's files is given every one of them; the others are made from the everyday list.
+    // So is a project small enough to be sent whole by its everyday list alone (a few Lines beside a big folder of files).
+    const entry = kept.everyday && wants && (wants.parts.includes("files") || (kept.small ??= Light.isSentWhole(kept.state))) ? this.wholeOf(project, kept, this.wholeList(project, STATE_FRESH_MS)) : kept, made = entry.views.get(name);
     if (made) return made;
-    const shaped = wants ? Light.lightState(entry.state, wants) : STATE_VIEWS[view](entry.state, { line });
+    let shaped = wants ? Light.lightState(entry.state, wants) : STATE_VIEWS[view](entry.state, { line });
+    // An open Line shows what is in its folder: the folders inside it are read now, for the Lines that are open.
+    if (kept.everyday && entry === kept && (shaped.lineFiles || view === "line")) shaped = this.withLineFolders(project, shaped, view === "line" ? [line] : shaped.full);
     entry.views.set(name, shaped);
     return shaped;
+  }
+  withLineFolders(project, shaped, open) {
+    const wanted = new Set(open), list = shaped.lineFiles || shaped.files || [], had = new Set(list.map(f => f.path)), more = [];
+    const memo = (this.besideMemo ||= new Map());
+    for (const l of [...shaped.lines, ...shaped.landed, ...shaped.backlog]) {
+      if (!(wanted.has(l.id) || wanted.has(l.slug)) || !l.slug) continue;
+      // Read again when the watcher named something in them (store.besideCount), after each walk of the folder, and where nothing watches it.
+      const id = this.key(project, l.slug), key = `${this.store.besideWalks(project)}\u0001${this.store.besideCount(project, l.slug)}\u0001${l.archived ? 1 : 0}`, was = memo.get(id);
+      const found = was?.key === key && this.folderWatch.watching(project.docsPath) ? was : { key, files:this.store.besideFilesOf(project, l.slug) };
+      if (found !== was) { if (memo.size > 200) memo.clear(); memo.set(id, found); }
+      for (const f of found.files) if (!had.has(f.path)) { had.add(f.path); more.push(f); }
+    }
+    if (!more.length) return shaped;
+    return shaped.lineFiles ? { ...shaped, lineFiles:[...list, ...more] } : { ...shaped, files:[...list, ...more] };
   }
   filesSince(state, key, since) { return filesSince(state, key, since); }
   // The whole state for a page that holds the state tagged `base`: only what changed when that one is still kept, else all of it (stateChanges).
@@ -10987,16 +12422,38 @@ class Service {
   // Each line as lineFrom makes it, made again only when something it is made from changed (PE-460). While agents run, a project's
   // state is made again every few seconds; making all its lines took up to a second on a big project, though only the running ones changed.
   // A line's key: its file, the files of its Works and its own folder, its run and what that run is doing now, its conversations,
-  // what Git said of it, its activity, and the project. A line kept for LINE_MOST_MS is made again anyway, for what no key sees
-  // (a Work linked from another line's folder, an app installed).
+  // what Git said of it, its activity, and the project. An active line kept for LINE_MOST_MS (staggered 15–30 min) is made again
+  // anyway for rare external changes (an app installed, codePaths file, link to another line's folder); archived lines never expire on a timer.
   keptLines(project, scan, ratings, { fresh = false } = {}) {
     const memo = (this.lineMemo ||= new Map()), now = Date.now(), folders = new Map(), fileMap = new Map();
     for (const f of scan.files) {
       fileMap.set(f.path, f);
       const m = /^(?:works|files)\/([^/]+)\//.exec(f.path);
-      if (m) folders.set(m[1], `${folders.get(m[1]) || ""}${f.path}\u0003${f.mtime}\u0003${f.size}\u0003${f.gen || ""}\u0004`);
+      if (m) { const part = `${f.path}\u0003${f.mtime}\u0003${f.size}\u0003${f.gen || ""}`, parts = folders.get(m[1]); if (parts) parts.push(part); else folders.set(m[1], [part]); }
     }
-    const shared = [recordOf(project, LINE_BLIND), this.trunkKey(project), this.store.deletedVersion || 0, scan.topics.length].join("\u0002"), alive = new Set();
+    // In one order whatever the list's: a file the watcher named is at the list's end until the folder is next walked, and the
+    // same files must not make the Line again then. What changed beside the everyday list counts too (store.besideCount).
+    const folderKey = slug => { const parts = folders.get(slug); if (parts && parts.length > 1 && !parts.sorted) { parts.sort(); parts.sorted = true; } return `${parts ? parts.join("\u0004") : ""}\u0005${this.store.besideCount(project, slug)}`; };
+    const appOwnersBySlug = new Map();
+    for (const rec of Object.values(this.conversations?.records || {})) {
+      if (rec.projectId === project.id && rec.appStep && rec.stepId === rec.appStep) {
+        const list = appOwnersBySlug.get(rec.slug);
+        if (list) list.push(rec.appStep); else appOwnersBySlug.set(rec.slug, [rec.appStep]);
+      }
+    }
+    for (const list of appOwnersBySlug.values()) if (list.length > 1) list.sort();
+    // Not how many lines there are: a new line would then make every line again. A line that names other lines keeps which of them
+    // were lines (LINE_DEPS) and is made again only when that changes.
+    const shared = [recordOf(project, LINE_BLIND), this.trunkKey(project), this.store.deletedVersion || 0, this.orchestrator?.pricesKept?.().key || ""].join("\u0002"), alive = new Set();
+    let lineSlugs = null;
+    const depsHold = deps => {
+      if (!deps) return true;
+      lineSlugs ||= new Set(scan.topics.map(t => t.slug));
+      for (const [slug, was] of deps) if (lineSlugs.has(slug) !== was) return false;
+      return true;
+    };
+    const resumeChecks = new Map();
+    const meta = { nextReviewDeadline:Infinity, resumeChecks };
     const linkedKey = t => {
       let out = "";
       for (const s of t.doc.steps || []) {
@@ -11008,42 +12465,89 @@ class Service {
       }
       return out;
     };
+    const stoppedSessionsKey = (t, key) => {
+      if (ARCHIVED.has(t.doc.status)) return "";
+      const entries = this.sessions[key];
+      if (!entries) return "";
+      let agents = null;
+      for (const s of t.doc.steps || []) {
+        if (F.AGENT_LIKE(s) && s.who && s.who !== "you" && this.stoppedWork(t.doc, s)) (agents ||= new Set()).add(s.who);
+      }
+      if (!agents) return "";
+      const parts = [];
+      for (const [name, saved] of Object.entries(entries)) {
+        if (!saved?.id || saved.dropped || (saved.from && saved.from !== project.id)) continue;
+        const entryName = saved.name || name;
+        const agent = saved.agent || [...agents].find(a => entryName === a || entryName.startsWith(`${a}:`) || entryName.startsWith(`${a}#`));
+        if (!agent || !agents.has(agent)) continue;
+        const running = this.isSessionRunning(agent, saved.id) ? 1 : 0;
+        let has = 1;
+        if (agent === "penecho" && this.agents.hasResumeSession) {
+          has = this.agents.hasResumeSession("penecho", saved.id) !== false ? 1 : 0;
+          resumeChecks.set(saved.id, has === 1);
+        }
+        parts.push(`${agent}\u0003${saved.id}\u0003${running}\u0003${has}`);
+      }
+      if (parts.length > 1) parts.sort();
+      return parts.join("\u0004");
+    };
     const keyOf = t => {
-      const key = this.key(project, t.slug), local = this.heldWorks(project, t.slug), live = this.live.get(key), git = this.gitCache.get(key);
-      return [shared, t.path, t.mtime, t.text.length, t.hash || "", folders.get(t.slug) || "", linkedKey(t), JSON.stringify(ratings.get(t.slug)),
-        local.map(run => [run.stepId, run.now, run.agent, run.started, run.workdir, Boolean(run.stopping), Boolean(run.reserved), Boolean(run.inputClosed), Boolean(run.steer), run.asking ? JSON.stringify(run.asking) : ""].join("\u0003")).join("\u0004"),
+      const key = this.key(project, t.slug), local = this.heldWorks(project, t.slug), orphans = this.orphansOf(project, t.slug), live = this.live.get(key), git = this.gitCache.get(key);
+      return [shared, t.path, t.mtime, t.text.length, t.hash || "", folderKey(t.slug), linkedKey(t), JSON.stringify(ratings.get(t.slug)),
+        local.map(run => [run.stepId, run.now, run.agent, run.started, run.workdir, run.sessionId || "", run.threadId || "", Boolean(run.stopping), Boolean(run.reserved), Boolean(run.inputClosed), Boolean(run.turnOver), Boolean(run.steer), run.asking ? JSON.stringify(run.asking) : ""].join("\u0003")).join("\u0004"),
+        orphans.length ? orphans.map(o => [o.stepId || "", o.agent || "", o.now || "", Boolean(o.discoveryIncomplete), o.started || 0].join("\u0003")).join("\u0004") : "",
+        this.isStoppingLine(project, t.slug) ? "1" : "0",
+        this.startsNow.has(key) ? "1" : "0",
+        (appOwnersBySlug.get(t.slug) || []).join("\u0003"),
+        stoppedSessionsKey(t, key),
         live ? [...live.values()].map(e => [e.stepId, e.now, e.agent, e.sessionId, e.asking ? JSON.stringify(e.asking) : ""].join("\u0003")).join("\u0004") : "",
         git ? `${git.sig}\u0003${JSON.stringify(git.diff)}` : "", this.activity.seqOf(project, t.slug), JSON.stringify(this.sessions[key] || null)].join("\u0001");
+    };
+    const realCache = new Map();
+    const realOf = file => {
+      if (realCache.has(file)) return realCache.get(file);
+      let real = ""; try { real = (fs.realpathSync.native || fs.realpathSync)(file); } catch { real = ""; }
+      realCache.set(file, real);
+      return real;
     };
     // What was taken off the line is part of its key, so a line in a state is never changed afterwards: a page sent only the lines
     // that changed (stateChanges) finds the unchanged ones by being the same object.
     const kept = (t, removed = []) => {
       const id = this.key(project, t.slug), taken = `\u0005${JSON.stringify(removed)}`, key = keyOf(t) + taken, had = memo.get(id);
       alive.add(id);
-      if (!fresh && had && had.key === key && now < had.until) return had.line;
-      const line = this.lineFrom(project, t, ratings.get(t.slug) || []);
+      if (!fresh && had && had.key === key && now < had.until && depsHold(had.deps)) {
+        if (had.reviewDeadline < meta.nextReviewDeadline) meta.nextReviewDeadline = had.reviewDeadline;
+        return had.line;
+      }
+      const line = this.lineFrom(project, t, ratings.get(t.slug) || [], { fileMap, realOf });
       line.removed = removed;
       kept.fresh.add(line);
-      // Spread over half a minute, so the lines made together are not all made again together.
-      memo.set(id, { key:keyOf(t) + taken, line, until:now + LINE_MOST_MS + Math.random() * LINE_MOST_MS });
+      const reviewDeadline = REVIEW_DEADLINE.get(line) ?? Infinity;
+      if (reviewDeadline < meta.nextReviewDeadline) meta.nextReviewDeadline = reviewDeadline;
+      // Archived lines never expire on a timer; active lines stagger over 15–30 min so lines made together are not rebuilt together.
+      const baseUntil = ARCHIVED.has(t.doc.status) ? Infinity : now + LINE_MOST_MS + Math.random() * LINE_MOST_MS;
+      memo.set(id, { key:keyOf(t) + taken, line, until:Math.min(baseUntil, reviewDeadline), reviewDeadline, deps:LINE_DEPS.get(line) || null });
       return line;
     };
     // The lines made in this pass, not yet in any state.
     kept.fresh = new WeakSet();
+    kept.meta = meta;
     // Lines gone from the project (deleted, renamed) are let go after this pass.
     queueMicrotask(() => { for (const id of memo.keys()) if (id.startsWith(`${project.id}/`) && !alive.has(id)) memo.delete(id); });
     return kept;
   }
-  makeState(project, files = null, { fresh = false } = {}) {
-    if (this.ensureLayout(project)) files = null;
-    if (this.upgradeAll(project)) files = null;
+  // `lined`: a state made from the folder's everyday list ({ state, topics }), whose Lines this one takes as they are, with every
+  // file of the folder in `files` (wholeOf): only what is made from the files is made here.
+  makeState(project, files = null, { fresh = false, lined = null } = {}) {
+    if (!lined && this.ensureLayout(project)) files = null;
+    if (!lined && this.upgradeAll(project)) files = null;
     // Making the state only reads: files the watcher has said nothing about are not looked at again (store.js TRUST_MS).
-    const scan = this.store.scan(project, files, { trust:true });
-    this.refreshGit(project, scan.topics);
-    const lines = [], landed = [], backlog = [], removed = this.removedByLine(project);
+    const scan = lined ? { files, topics:lined.topics, notes:lined.state.notes } : this.store.scan(project, files, { trust:true });
+    if (!lined) this.refreshGit(project, scan.topics);
+    const lines = lined ? [...lined.state.lines] : [], landed = lined ? [...lined.state.landed] : [], backlog = lined ? [...lined.state.backlog] : [], removed = this.removedByLine(project);
     const ratings = this.orchestrator?.scoresByLine?.(project) || new Map();
-    const kept = this.keptLines(project, scan, ratings, { fresh });
-    for (const t of scan.topics) {
+    const kept = lined ? Object.assign(() => null, { fresh:new WeakSet(), meta:{ nextReviewDeadline:lined.nextReviewDeadline ?? Infinity, resumeChecks:new Map(lined.resumeChecks || []) } }) : this.keptLines(project, scan, ratings, { fresh });
+    for (const t of lined ? [] : scan.topics) {
       const line = kept(t, (removed.get(t.slug) || []).slice(0, 12));
       if (line.archived) landed.push(line); else if (line.queued) backlog.push(line); else lines.push(line);
     }
@@ -11051,13 +12555,28 @@ class Service {
     // "In use" still have it however many files come before it (PE-549).
     const listed = new Set(scan.files.map(f => f.path)), past = [];
     for (const line of [...lines, ...landed, ...backlog]) for (const f of LINKED.get(line) || []) if (!listed.has(f.path)) { listed.add(f.path); past.push(f); }
-    if (past.length) scan.files = [...scan.files, ...past];
+    if (past.length) {
+      // The same list with the same files past it is the list made before, so what is made from it can tell nothing changed.
+      const was = (this.pastMemo ||= new Map()).get(project.id), same = was && was.base === scan.files && was.past.length === past.length && past.every((f, i) => f === was.past[i]);
+      const joined = same ? was.joined : [...scan.files, ...past];
+      if (!same && !lined) this.pastMemo.set(project.id, { base:scan.files, past, joined });
+      scan.files = joined;
+    }
     // What is still going stays where it is. What has finished is under it, latest first, until you archive it. Lines on one branch stay side by side.
-    lines.sort((a, b) => a.landed - b.landed || (a.landed ? b.statusAt - a.statusAt : a.statusAt - b.statusAt) || a.slug.localeCompare(b.slug));
-    const onBranch = l => (l.branch ? lines.filter(x => x.branch === l.branch) : [l]);
-    lines.splice(0, lines.length, ...new Set(lines.flatMap(onBranch)));
-    this.refreshBranches(project, lines);
-    landed.sort((a, b) => (a.archivedAt || 0) - (b.archivedAt || 0) || String(a.landedAt).localeCompare(String(b.landedAt)) || a.id.localeCompare(b.id));
+    if (!lined) lines.sort((a, b) => a.landed - b.landed || (a.landed ? b.statusAt - a.statusAt : a.statusAt - b.statusAt) || a.slug.localeCompare(b.slug));
+    // Found by branch once: looking through every line for each line took a third of a second on a project of a thousand Lines.
+    const byBranch = new Map();
+    for (const l of lines) {
+      if (!l.branch) continue;
+      let folders = byBranch.get(l.branch);
+      if (!folders) byBranch.set(l.branch, folders = new Map());
+      const group = folders.get(l.codeFolder);
+      if (group) group.push(l); else folders.set(l.codeFolder, [l]);
+    }
+    const onBranch = l => (l.branch ? byBranch.get(l.branch).get(l.codeFolder) : [l]);
+    if (!lined) lines.splice(0, lines.length, ...new Set(lines.flatMap(onBranch)));
+    if (!lined) this.refreshBranches(project, lines);
+    if (!lined) landed.sort((a, b) => (a.archivedAt || 0) - (b.archivedAt || 0) || String(a.landedAt).localeCompare(String(b.landedAt)) || a.id.localeCompare(b.id));
     const names = new Set(scan.files.map(f => f.path)), lineSlugs = new Set(scan.topics.map(t => t.slug));
     const pictures = scan.files.filter(f => f.path.endsWith(".penecho.json") && !f.path.startsWith("files/_incoming/")).map(f => {
       const png = pictureOf(f.path), meta = this.canvasMeta(project, f), own = OWN_CANVAS.exec(f.path), folder = (/^files\/([^/]+)\/[^/]+$/.exec(f.path) || [])[1] || "";
@@ -11077,7 +12596,10 @@ class Service {
         if (pic.source === hit.source) return;
         if (freshLines.has(line)) pic.source = hit.source; else (pics ||= [...line.pictures])[i] = { ...pic, source:hit.source };
       });
-      return pics ? { ...line, pictures:pics } : line;
+      if (!pics) return line;
+      const copy = { ...line, pictures:pics };
+      if (LINKED.has(line)) LINKED.set(copy, LINKED.get(line));
+      return copy;
     };
     for (const list of [lines, landed, backlog]) for (let i = 0; i < list.length; i++) list[i] = sourced(list[i]);
     for (const pic of pictures) {
@@ -11089,10 +12611,11 @@ class Service {
     // Canvases & files (N3): each file's kind, line, step and maker, and the Claude Artifacts the lines link to (project-files.js).
     // It is half the work of making a big project's state, and while an agent works its line is made again every few seconds for
     // what it is doing now, with the same files: the shelf of the state before is kept while nothing it is made from changed (PE-927).
-    const everyLine = [...lines, ...landed, ...backlog], references = this.fileReferences(project, scan);
+    const everyLine = [...lines, ...landed, ...backlog], references = this.fileReferences(project, scan, lined ? "whole" : "");
+    const shelfId = lined ? `${project.id}\u0001whole` : project.id;
     const deletedLines = Object.values(this.store.deleted).filter(r => r.projectId === project.id && r.phase === "completed").map(r => r.slug);
     const timeOf = s => s.endedAt || s.startedAt || labelTime(s.when) || 0;
-    const shelfKey = this.shelfKey(project, scan, pictures, everyLine, references, deletedLines, timeOf), hadShelf = fresh ? null : (this.shelfMemo ||= new Map()).get(project.id);
+    const shelfKey = this.shelfKey(project, scan, pictures, everyLine, references, deletedLines, timeOf), hadShelf = fresh ? null : (this.shelfMemo ||= new Map()).get(shelfId);
     let shelf = hadShelf?.key === shelfKey ? hadShelf.shelf : null;
     if (!shelf) {
       const canvasParts = new Map(pictures.map(c => [c.source, [c.source, c.path, ...this.sourceFiles(project, c.source)].filter(file => names.has(file))]));
@@ -11110,30 +12633,28 @@ class Service {
       items.set(f, item);
       return item;
     });
-    (this.shelfMemo ||= new Map()).set(project.id, { key:shelfKey, shelf, files:scan.files, classified:classifiedFiles, items });
-    let codeConflict = null;
-    try {
-      const other = project.codePaths[0] ? this.store.codeOwner(project.codePaths[0], { excludeId:project.id }) : null;
-      if (other) codeConflict = { id:other.id, name:other.name, archived:Boolean(other.archived) };
-    } catch { /* A legacy or missing code folder still leaves the project readable. */ }
-    const sig = F.hashText(JSON.stringify([[...ratings], scan.files.map(f => [f.path, f.mtime, f.size, f.gen || ""]), this.localRunEntries().map(([key, r]) => [key, r.stepId, r.now, Boolean(r.stopping), Boolean(r.reserved)]), [...this.live.values()].flatMap(all => [...all.values()].map(r => r.now)), lines.map(l => [l.diff, l.activitySeq, l.conversations]), project.name, project.autoWake, project.follow, project.projectMemory, project.projectTopics, project.pinned, project.favoriteFiles, project.codePaths, codeConflict, project.docsPath, project.roles, this.trunkKey(project), project.trunkCache?.git, this.branchCache.get(project.id)?.tree || {}]));
+    (this.shelfMemo ||= new Map()).set(shelfId, { key:shelfKey, shelf, files:scan.files, classified:classifiedFiles, items });
+    // The Lines' part of the state is the one kept: only the files, and what is made from them, are this state's own.
+    if (lined) return { state:{ ...lined.state, rev:F.hashText(`${lined.state.rev}\u0001${listSig(scan.files)}`), lines, landed, backlog, pictures, files:classifiedFiles, artifacts:shelf.artifacts, latestFiles:latestFilesOf(classifiedFiles, pictures) }, topics:scan.topics, nextReviewDeadline:kept.meta.nextReviewDeadline, resumeChecks:lined.resumeChecks || [] };
+    const offerSkill = this.offerSkillFor(project);
+    const sig = F.hashText(JSON.stringify([[...ratings], scan.files.map(f => [f.path, f.mtime, f.size, f.gen || ""]), this.localRunEntries().map(([key, r]) => [key, r.stepId, r.now, Boolean(r.stopping), Boolean(r.reserved)]), [...this.live.values()].flatMap(all => [...all.values()].map(r => r.now)), kept.meta.nextReviewDeadline === Infinity ? 0 : kept.meta.nextReviewDeadline, lines.map(l => [l.diff, l.activitySeq, l.conversations, l.running, Boolean(l.canContinue), l.stations.filter(s => s.state === "active" || s.reviewing || s.reviewStopped || s.canContinue).map(s => [s.id, s.state, Boolean(s.reviewing), s.reviewStopped?.stoppedAt || "", Boolean(s.canContinue)])]), project.name, project.autoWake, project.follow, project.projectMemory, project.projectTopics, project.prompt || "", project.pinned, project.favoriteFiles, project.codePaths, project.docsPath, project.roles, offerSkill, this.trunkKey(project), project.trunkCache?.git, this.branchCache.get(this.gitId(project))?.tree || {}]));
     const state = {
       format:2,
       deleted:this.deletedOf(project, removed, new Map(scan.topics.map(t => [t.slug, t.title]))),
       deletionWarnings:Object.values(this.store.deleted).filter(d => d.projectId === project.id && d.phase === "blocked").map(d => ({ slug:d.slug, message:d.error, original:d.original, recovery:d.trash })),
       rev:sig,
-      project:{ id:project.id, name:project.name, color:project.color, pinned:project.pinned, example:project.example || "", trunk:this.trunkOf(project), here:this.hereOf(project), git:project.trunkCache?.git, code:project.codePaths.length > 0, autoWake:project.autoWake !== false, follow:project.follow !== false, defaultAgent:project.defaultAgent, roles:project.roles || {}, archived:Boolean(project.archived), archivedAt:project.archivedAt || 0, myCanvases:Boolean(project.myCanvases), createdAt:project.createdAt || 0, lineOrder:project.lineOrder || [], lineSort:project.lineSort || "time", favoriteFiles:project.favoriteFiles || [], canvasSkill:Boolean(project.canvasSkill), offerSkill:Boolean(project.offerSkill), synced:Boolean(project.synced), skillFolders:(project.canvasSkillFolders || []).length, projectMemory:project.projectMemory !== false, projectTopics:Knowledge.topicsOn(project), ...(Knowledge.TOPICS.hidden ? { topicsHidden:true } : {}), memorySkill:project.memorySkill !== false, memoryFolders:(project.memorySkillFolders || []).length, memoryCommand:Memory.commandFor(project.docsPath), ...(codeConflict ? { codeConflict } : {}), vault:{ path:project.docsPath, code:project.codePaths.map(p => ({ path:p })) } },
-      tokens:this.projectTokens(project, [...lines, ...landed, ...backlog], { pinned:fresh }),
+      project:{ id:project.id, name:project.name, color:project.color, pinned:project.pinned, example:project.example || "", trunk:this.trunkOf(project), here:this.hereOf(project), git:project.trunkCache?.git, code:project.codePaths.length > 0, ...this.foldersOf(project), autoWake:project.autoWake !== false, follow:project.follow !== false, defaultAgent:project.defaultAgent, roles:project.roles || {}, archived:Boolean(project.archived), archivedAt:project.archivedAt || 0, myCanvases:Boolean(project.myCanvases), quickLines:Boolean(project.quickLines), createdAt:project.createdAt || 0, lineOrder:project.lineOrder || [], lineSort:project.lineSort || "time", favoriteFiles:project.favoriteFiles || [], canvasSkill:Boolean(project.canvasSkill), offerSkill, synced:Boolean(project.synced), skillFolders:(project.canvasSkillFolders || []).length, projectMemory:project.projectMemory !== false, projectTopics:Knowledge.topicsOn(project), ...(Knowledge.TOPICS.hidden ? { topicsHidden:true } : {}), memorySkill:project.memorySkill !== false, memoryFolders:(project.memorySkillFolders || []).length, memoryCommand:Memory.commandFor(project.docsPath), prompt:project.prompt || "", vault:{ path:project.docsPath, code:project.codePaths.map(p => ({ path:p })) } },
+      tokens:this.projectTokens(project, [...lines, ...landed, ...backlog], { pinned:fresh, freshLines:kept.fresh }),
       // The knowledge Topics agents keep (knowledge.js), each with the Lines its Lines table names.
       knowledge:this.store.layoutOf(project) === 2 && Knowledge.topicsOn(project) ? Knowledge.topicsOf(project.docsPath).map(t => ({ path:t.path, id:t.id, area:t.area, title:t.title, goal:t.goal, left:t.left, parent:t.parent, lines:t.lines, status:t.status, by:t.by, sig:t.sig })) : [],
       areas:this.store.layoutOf(project) === 2 ? Knowledge.areasOf(project.docsPath) : [],
       areaDetails:this.store.layoutOf(project) === 2 ? Knowledge.areaDetailsOf(project.docsPath) : {},
       understanding:this.store.layoutOf(project) === 2 && Knowledge.topicsOn(project) && fs.existsSync(path.join(project.docsPath, L.UNDERSTANDING)),
-      lines, landed, backlog, branches:this.branchCache.get(project.id)?.tree || {}, notes:scan.notes, pictures, files:classifiedFiles, artifacts:shelf.artifacts, latestFiles:latestFilesOf(classifiedFiles, pictures),
+      lines, landed, backlog, branches:this.branchCache.get(this.gitId(project))?.tree || {}, notes:scan.notes, pictures, files:classifiedFiles, artifacts:shelf.artifacts, latestFiles:latestFilesOf(classifiedFiles, pictures),
       // Kept in Cloud: files both sides changed that could not be merged, both kept until the person chooses.
       conflicts:this.cloudConflicts?.(project) || [],
     };
-    return { state, topics:scan.topics };
+    return { state, topics:scan.topics, nextReviewDeadline:kept.meta.nextReviewDeadline, resumeChecks:[...kept.meta.resumeChecks.entries()] };
   }
   // The files each Markdown text names (pathsIn), for "Could be cleaned up": a line's file and its Works count for that line;
   // Topics, understanding.md, MEMORY.md and notes count for the whole project. Read again only when a text changes.
@@ -11166,13 +12687,13 @@ class Service {
       pictures.map(c => [c.source, c.path, c.topic || "", c.canvas ? 1 : 0, c.slides ? 1 : 0, c.folder || ""].join("\u0003")).join("\u0004"),
       lines.map(ofLine).join(""), scan.topics.map(t => `${t.slug}\u0003${ofSteps(t.doc)}`).join("\u0004")].join("\u0001");
   }
-  fileReferences(project, scan) {
+  fileReferences(project, scan, mode = "") {
     const memo = (this.referenceMemo ||= new Map()), out = [];
     const read = (f, line) => {
       const key = `${project.id}\u0000${f.path}`, had = memo.get(key);
       if (had && had.mtime === f.mtime && had.size === f.size) { if (had.paths.length) out.push({ line, paths:had.paths }); return; }
       let paths = [];
-      try { paths = pathsIn(this.store.readText(project, f.path).text, f.path); } catch { /* Too large or gone: it names nothing. */ }
+      try { paths = pathsIn(this.store.readText(project, f.path, { trust:true }).text, f.path); } catch { /* Too large or gone: it names nothing. */ }
       // A text read again that names what it named keeps its list, so the whole list below can be told unchanged.
       if (had && had.paths.join("\u0003") === paths.join("\u0003")) paths = had.paths;
       memo.set(key, { mtime:f.mtime, size:f.size, paths });
@@ -11187,9 +12708,9 @@ class Service {
       else if (/^topics\//.test(f.path) || f.path === L.UNDERSTANDING || f.path === "MEMORY.md" || notes.has(f.path)) read(f, "");
     }
     // The same texts naming the same files give the list given before, so what is made from it knows nothing changed (shelfKey).
-    const lists = (this.referenceLists ||= new Map()), last = lists.get(project.id);
+    const lists = (this.referenceLists ||= new Map()), id = `${project.id}\u0001${mode}`, last = lists.get(id);
     if (last && last.length === out.length && out.every((x, i) => x.line === last[i].line && x.paths === last[i].paths)) return last;
-    lists.set(project.id, out);
+    lists.set(id, out);
     return out;
   }
   // A project in the list: kept with its state, and made again only when that is. The state of a project nobody opened in the last
@@ -11257,12 +12778,12 @@ class Service {
     });
   }
   summaryFacts(project) {
-    return { id:project.id, name:project.name, color:project.color, pinned:project.pinned, archived:Boolean(project.archived), archivedAt:project.archivedAt || 0, docsPath:project.docsPath, docsParent:shortParent(project.docsPath), code:project.codePaths[0] || "", lastOpenedAt:project.lastOpenedAt, example:project.example || "", myCanvases:Boolean(project.myCanvases) };
+    return { id:project.id, name:project.name, color:project.color, pinned:project.pinned, archived:Boolean(project.archived), archivedAt:project.archivedAt || 0, docsPath:project.docsPath, docsParent:shortParent(project.docsPath), code:project.codePaths[0] || "", lastOpenedAt:project.lastOpenedAt, example:project.example || "", myCanvases:Boolean(project.myCanvases), quickLines:Boolean(project.quickLines) };
   }
   summaryFrom(project, state) {
     // What the sidebar lists under a project that is not on screen: when a line was created and last busy, where it stands, whether it is pinned, and what the browser needs to tell if it is new.
-    const compact = l => ({ id:l.id, code:l.code, title:l.title, landed:l.landed, status:l.status, stations:l.stations.map(s => ({ kind:s.kind, state:s.state, ...(s.off ? { off:s.off } : {}), ...(s.reviewing ? { reviewing:true } : {}) })), questions:l.questions.length,
-      createdAt:l.createdAt, at:l.lastActivityAt || l.statusAt || 0, shown:LINE_STATUS.shownState(l), canReviewLine:LINE_STATUS.canMarkReviewed(l), asking:Boolean(l.asking), unsent:l.stations.some(s => s.unsent), running:Boolean(l.running), pinned:Boolean(l.pinned), readRevision:l.readRevision || "",
+    const compact = l => ({ id:l.id, code:l.code, ...(l.codeFolder ? { codeFolder:l.codeFolder } : {}), title:l.title, landed:l.landed, status:l.status, stations:l.stations.map(s => ({ kind:s.kind, state:s.state, ...(s.off ? { off:s.off } : {}), ...(s.reviewing ? { reviewing:true } : {}) })), questions:l.questions.length,
+      createdAt:l.createdAt, at:l.lastActivityAt || l.statusAt || 0, shown:LINE_STATUS.shownState(l), canReviewLine:LINE_STATUS.canMarkReviewed(l), asking:Boolean(l.asking), unsent:l.stations.some(s => s.unsent), running:Boolean(l.running), pinned:Boolean(l.pinned), readRevision:l.readRevision || "", ...(l.readAlso ? { readAlso:l.readAlso } : {}), ...(l.size ? { size:l.size } : {}), ...(l.cost ? { cost:l.cost } : {}),
       ...(l.orchestratorRef ? { orchestratorRef:l.orchestratorRef } : {}), ...(l.orchestratedBy ? { orchestratedBy:l.orchestratedBy } : {}) });
     // Detect duplicate orchestratorRef across ALL lines (including landed beyond the 6-item cap) so background sidebars match full-project ambiguity.
     let ambiguousOrchestratorRefs = null;
@@ -11277,7 +12798,7 @@ class Service {
       if (dupRefs.size) ambiguousOrchestratorRefs = [...dupRefs];
     }
     return {
-      id:project.id, name:project.name, color:project.color, pinned:project.pinned, archived:Boolean(project.archived), archivedAt:project.archivedAt || 0, docsPath:project.docsPath, docsParent:shortParent(project.docsPath), code:project.codePaths[0] || "", lastOpenedAt:project.lastOpenedAt, missing:!state, example:project.example || "", myCanvases:Boolean(project.myCanvases),
+      id:project.id, name:project.name, color:project.color, pinned:project.pinned, archived:Boolean(project.archived), archivedAt:project.archivedAt || 0, docsPath:project.docsPath, docsParent:shortParent(project.docsPath), code:project.codePaths[0] || "", lastOpenedAt:project.lastOpenedAt, missing:!state, example:project.example || "", myCanvases:Boolean(project.myCanvases), quickLines:Boolean(project.quickLines),
       lines:state ? state.lines.map(compact) : [], landed:state ? state.landed.slice(-6).map(compact) : [], backlog:state ? state.backlog.map(compact) : [], pictures:state ? state.pictures.length : 0, notes:state ? state.notes.length : 0, thumb:state?.pictures.find(p => p.hasPicture)?.path || state?.files.find(f => /^files\/(?!_incoming\/).+\.(png|jpe?g|gif|webp|svg)$/i.test(f.path) && !/merge-arrow\.svg$|my-marks/.test(f.path))?.path || "",
       ...(ambiguousOrchestratorRefs ? { ambiguousOrchestratorRefs } : {}),
     };

@@ -2,19 +2,24 @@
 // The complete viewBox, semantic layout and outer Canvas camera stay unchanged.
 export function bindDiagramViewport(root) {
   const map=root.querySelector('.pa-map'), controls=root.querySelector('.pa-view-controls');
-  let svg, full, scale=1, overview=1;
+  let svg, full, scale=1, overview=1, overviewHeight=0, maxZoomHeight=0;
   const offsetX=()=>Math.max(0,(map.clientWidth-full.width*scale)/2);
   function zoom(next,center) {
     if(!svg)return;
     const width=map.clientWidth,height=map.clientHeight;
     const anchor=center||{x:(map.scrollLeft+width/2-offsetX())/scale,y:(map.scrollTop+height/2)/scale};
     scale=Math.max(overview,Math.min(4,next));
+    if(overviewHeight>0&&maxZoomHeight>overviewHeight){
+      const targetHeight=scale<=overview+1e-6?overviewHeight:Math.min(maxZoomHeight,Math.max(overviewHeight,Math.ceil(full.height*scale+24)));
+      map.style.height=`${targetHeight}px`;
+    }
+    const nextHeight=map.clientHeight;
     svg.style.width=`${full.width*scale}px`;svg.style.height=`${full.height*scale}px`;
     controls.querySelector('output').textContent=`${Math.round(scale*100)}%`;
     controls.querySelector('[data-view="out"]').disabled=scale<=overview;
     controls.querySelector('[data-view="in"]').disabled=scale>=4;
     map.scrollLeft=anchor.x*scale+Math.max(0,(width-full.width*scale)/2)-width/2;
-    map.scrollTop=anchor.y*scale-height/2;
+    map.scrollTop=anchor.y*scale-nextHeight/2;
   }
   function fit(){
     // Reserve the rendered header/toolbar inside this Widget's viewport. A fixed
@@ -31,7 +36,9 @@ export function bindDiagramViewport(root) {
       const topInset=Math.max(0,mapTop-rootTop)+Math.min(24,Math.max(0,rootTop+view.scrollY));
       availableHeight=Math.max(240,view.innerHeight-topInset-24);
     }
-    map.style.height=`${Math.min(maximumHeight,availableHeight,Math.max(nodeHeight,full.height*Math.min(1,map.clientWidth/full.width)))}px`;
+    maxZoomHeight=Math.min(maximumHeight,availableHeight);
+    overviewHeight=Math.min(maxZoomHeight,Math.max(nodeHeight,full.height*Math.min(1,map.clientWidth/full.width)));
+    map.style.height=`${overviewHeight}px`;
     overview=Math.min(1,map.clientWidth/full.width,map.clientHeight/full.height);
     controls.hidden=overview>=1;
     zoom(overview,{x:full.width/2,y:0});map.scrollLeft=0;map.scrollTop=0;

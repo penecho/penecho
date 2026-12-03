@@ -1,15 +1,17 @@
 /* One Topic on one page: the line down the side, its one file in the middle, one piece of work on the right. */
 body.projects-hidden { --rail-w: 0px; }
 body.projects-hidden .rail { display: none; }
-.rail-top { display: flex; flex: none; align-items: center; gap: 2px; margin-bottom: 8px; }
+.rail-top { display: flex; flex: none; align-items: center; gap: 2px; margin-bottom: 8px; container: rail-header / inline-size; }
 .rail-top .brand { flex: 1; min-width: 0; margin-bottom: 0; }
+.rail-top .brand > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container rail-header (max-width: 190px) {
+  .rail-top .brand { gap: 6px; padding-inline: 4px; }
+  .rail-top :is(.brand-lines, .brand-release) { display: none; }
+}
 /* Only one Show projects at a time: at the start of the bar above, except on a line, where it sits atop the line, or in the head when the line is folded away or opens from the head. */
 .projects-show { display: none; }
 body.projects-hidden:not(.on-line) .projbar .projects-show { display: inline-grid; margin-right: -6px; }
-.projbar.bare { display: none; }
-body.projects-hidden .projbar.bare { display: flex; }
 body.projects-hidden .lp-side-top .projects-show { display: inline-grid; }
-body.projects-hidden .lp-side-top .lp-back { margin-right: auto; }
 body.projects-hidden .folded .lp-side-top .projects-show { display: none; }
 body.projects-hidden .folded .lp-head .projects-show { display: inline-grid; margin-left: -8px; }
 body.on-line #view { container: lineview / inline-size; position: relative; overflow: hidden; }
@@ -40,8 +42,7 @@ body.on-line #view { container: lineview / inline-size; position: relative; over
 /* The line, as a compact, scannable outline of stops and states. */
 .lp-side { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); border-right: 1px solid var(--line); }
 .lp-side-top { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 4px; height: 52px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--line); }
-.lp-back { min-width: 0; max-width: 132px; padding: 0 6px 0 3px; color: var(--ink2); font-size: 13.5px; }
-.lp-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-side-acts { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .lp-fold { flex: none; }
 .lp-list { --lps-rail: 34px; flex: 1; min-height: 0; padding: 6px 6px 18px; overflow: hidden auto; }
 .lps-day { position: relative; padding: 10px 8px 4px calc(var(--lps-rail) + 2px); color: var(--ink3); font-size: 10.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
@@ -112,7 +113,8 @@ body.on-line #view { container: lineview / inline-size; position: relative; over
 .lps-pics { display: flex; gap: 4px; margin-top: 4px; }
 .lps-pics img { display: block; width: 44px; height: 32px; object-fit: cover; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; }
 .folded .lp-side-top { justify-content: center; padding: 0; }
-.folded .lp-back, .folded .lps-txt, .folded .lps-day { display: none; }
+.folded .lp-side-acts { margin-left: 0; }
+.folded .lps-txt, .folded .lps-day { display: none; }
 .folded .lp-list { padding: 8px 4px 18px; scrollbar-width: none; }
 .folded .lps { grid-template-columns: 1fr; width: 100%; padding: 6px 0; justify-items: center; }
 .folded .lps::before { left: calc(50% - 1px); }
@@ -159,7 +161,6 @@ body.on-line #view { container: lineview / inline-size; position: relative; over
 .lp-refer-btn, .lp-from .lp-copy-btn { opacity: 0; transition: opacity .12s; }
 .lp-ask:hover .lp-refer-btn, .lp-refer-btn:focus-visible, .lp-ask:hover .lp-copy-btn, .lp-from .lp-copy-btn:focus-visible, .lp-from.is-copied .lp-copy-btn { opacity: 1; }
 @media (hover: none) { .lp-refer-btn, .lp-from .lp-copy-btn { opacity: 1; } }
-.lpp-copy { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
 /* What an Ask refers to, as a quote: above its words, and in the box until it is sent. */
 .lp-quote { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; margin: 0 0 6px; padding: 4px 8px; color: var(--ink2); font-size: 13px; line-height: 1.35; text-align: left; background: var(--hover); border-left: 2px solid var(--ink3); border-radius: 4px; }
 button.lp-quote { cursor: pointer; }
@@ -279,7 +280,8 @@ button.lp-quote:hover { color: var(--ink); background: var(--line); }
 @container sheet (max-width: 340px) { .lp-work .lp-word { display: none; } .lp-work .lp-mark { padding: 0 5px; } }
 /* The line down the side, and how far through it you are. */
 /* A Result is a teal diamond, as the start page's legend draws it, beside a Note's dot, an Ask's ring and a Canvas's square.
-   Not reviewed, it is a plain diamond; reviewed, it turns green and carries a tick. Work still under way keeps its turning ring. */
+   A Work done by an agent is that agent's face instead; the diamond is left for Works with no agent. Reviewed, the mark turns green;
+   Work still under way keeps its turning ring, around the face when there is one. */
 .lps.k-work:not(.st-active) .lps-node { background: none; box-shadow: none; }
 .lps.k-work:not(.st-active) .lps-node::before { content: ""; grid-area: 1 / 1; width: 11px; height: 11px; background: var(--c-work); border-radius: 2px; transform: rotate(45deg); }
 .lps.k-work:not(.st-active) .lps-node > * { grid-area: 1 / 1; position: relative; }
@@ -292,6 +294,20 @@ button.lp-quote:hover { color: var(--ink); background: var(--line); }
 .lps.k-work.st-off .lps-node svg { display: none; }
 .lps.st-off .lps-say, .lps.st-off .lps-meta { color: var(--ink3); }
 .lps.k-work.is-reviewed .lps-node::before { width: 12px; height: 12px; background: var(--c-end); box-shadow: 0 0 0 2px var(--green-soft); }
+/* A Work's face takes the node's place: the agent's initials and colour, with how the Work went as a ring around it.
+   A running Work keeps its turning ring outside the face, so a folded rail still shows it is alive. */
+.lps.k-work.has-face .lps-node { width: 20px; height: 20px; background: none; box-shadow: none; }
+.lps.k-work.has-face .lps-node::before { display: none; }
+.lps.k-work.has-face .lps-node .av { box-shadow: 0 0 0 2px var(--paper); font-size: 9px; pointer-events: none; }
+.lps.k-work.has-face .lps-node > .spin { position: absolute; inset: -3px; width: auto; height: auto; border-width: 2px; color: var(--c-run); }
+.lps.k-work.has-face.st-active .lps-node { background: none; border-radius: 50%; box-shadow: 0 0 0 6px var(--c-run-soft); }
+.lps.k-work.has-face.st-active .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c-run); }
+.lps.k-work.has-face.st-wait .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--amber-mark); }
+.lps.k-work.has-face.st-error .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--red); }
+.lps.k-work.has-face.st-todo .lps-node .av { opacity: .6; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px #aeb4bf; }
+.lps.k-work.has-face.st-off .lps-node .av { opacity: .45; }
+.lps.k-work.has-face.is-reviewed .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--c-end); }
+.lps.k-work.has-face.st-active.is-reviewed .lps-node .av { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c-run); }
 .lps.is-reviewed.k-work .lps-title, .lps.is-reviewed.k-work .lps-say { color: var(--ink2); font-weight: 540; }
 .lps.is-reviewed.k-work.sel .lps-title, .lps.is-reviewed.k-work.sel .lps-say { color: var(--ink); font-weight: 600; }
 .lps-rev { display: inline-flex; align-items: center; gap: 3px; color: var(--ink3); font-weight: 560; }
@@ -376,6 +392,10 @@ button.lp-quote:hover { color: var(--ink); background: var(--line); }
 .menu.run-menu button, .menu.run-menu button.has-note { height: auto; min-height: 34px; padding-top: 7px; padding-bottom: 7px; }
 .menu.run-menu button span { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .menu.run-menu button span small { overflow: visible; }
+.menu.rev-menu button.is-recent-reviewer { background: color-mix(in srgb, var(--amber-mark) 12%, var(--paper)); box-shadow: inset 3px 0 0 var(--amber-mark); }
+.menu.rev-menu button.is-recent-reviewer > span { font-weight: 560; }
+.menu.rev-menu button.is-recent-reviewer.on > span { font-weight: 620; }
+.menu.rev-menu button.is-recent-reviewer:hover, .menu.rev-menu button.is-recent-reviewer:focus-visible { background: color-mix(in srgb, var(--amber-mark) 20%, var(--paper)); box-shadow: inset 3px 0 0 var(--amber-mark); }
 /* Paste uses the same two halves, with context selected until another mode is used. */
 .paste-split { display: inline-flex; }
 .paste-split > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
@@ -476,20 +496,51 @@ button.lp-quote:hover { color: var(--ink); background: var(--line); }
 }
 .lpp-scroll { flex: 1; min-height: 0; padding: 14px 16px 18px; overflow: auto; overscroll-behavior: contain; }
 .lpp-summary { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
-.lpp-summary:not(:has(.token-work, .lpp-result-tools)) { display: none; }
+.lpp-summary:not(:has(.token-work)) { display: none; }
 #lppTokens { flex: 1; min-width: 0; }
-#lppTokens:empty, #lppResultTools:empty { display: none; }
-#lppResultTools { flex: none; margin-left: auto; }
+#lppTokens:empty { display: none; }
 .lp-panel .result { padding: 0; background: none; border: 0; box-shadow: none; }
-.lpp-result-tools { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .lpp-src[aria-pressed="true"] { color: var(--accent-label); background: var(--accent-soft); }
-/* Keep the hover controls in the summary row (PE-562), clear of result text; touch screens always show them. */
-@media (hover: hover) {
-  .lpp-result-tools { opacity: 0; pointer-events: none; transition: opacity .12s; }
-  .lpp-scroll:hover .lpp-result-tools, .lpp-result-tools:focus-within, .lpp-result-tools.is-held { opacity: 1; pointer-events: auto; }
-}
 .lp-panel .result-pics { margin-bottom: 12px; }
 .lp-panel .result-pic { position: relative; }
+/* Direct visual HTML page preview cards in the Line detail page (along with the result, and on the Work card). */
+.result-pages,
+.lp-page-cards { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 8px 0 12px; }
+.result-pages.is-grid,
+.lp-page-cards.is-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.lp-page-card { margin: 0; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); overflow: hidden; transition: border-color .15s, box-shadow .18s; }
+.lp-page-card:hover { border-color: var(--line2); box-shadow: 0 4px 16px rgba(15, 23, 42, .07); }
+.lp-page-preview-btn { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.lp-page-preview-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 11px 11px 0 0; }
+.lp-page-stage { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--raised); border-bottom: 1px solid var(--line); }
+.lp-page-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink3); opacity: .55; }
+.lp-page-badge {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, .76);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 560;
+  opacity: .88;
+  transition: opacity .15s, transform .18s;
+  pointer-events: none;
+}
+.lp-page-preview-btn:hover .lp-page-badge,
+.lp-page-preview-btn:focus-visible .lp-page-badge { opacity: 1; transform: translateY(-1px); }
+.lp-page-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; min-width: 0; }
+.lp-page-meta { display: inline-flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+.lp-page-meta strong { font-size: 13px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-page-tag { flex: none; display: inline-flex; align-items: center; height: 19px; padding: 0 6px; border-radius: 5px; background: var(--soft); color: var(--ink3); font-size: 10.5px; font-weight: 580; letter-spacing: .01em; }
+.lp-page-foot .link { flex: none; font-size: 12.5px; }
 .lp-panel .result-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .lp-panel .result-files:empty { display: none; }
 .lpp-fig { margin: 0; min-width: 0; }
@@ -591,8 +642,13 @@ svg.fly-layer { position: fixed; inset: 0; z-index: 40; width: var(--lines-viewp
 .lp-rise:not(.lp-title-flight) > .lp-head, .lp-rise > .lp-main, .lp-rise > .lp-panel { animation: lp-pop .42s cubic-bezier(.2,.8,.2,1) .12s both; }
 .lp-rise > .lp-panel { animation-delay: .2s; }
 .lp-rise .lp-side-top { animation: lp-fade .36s ease-out .16s both; }
+.lp.qs-entering > .lp-side,
+.lp.qs-entering > .lp-head,
+.lp.qs-entering > .lp-panel,
+.lp.qs-entering .lp-dock,
+.lp.qs-entering .lp-sheet > * { will-change: transform, opacity; }
 @keyframes lp-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .lp-rise *, .lp-rise > *, .lp-new, .flash, .lp-panel.is-popped, .lp-panel-backdrop { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .lp-rise *, .lp-rise > *, .lp.qs-entering *, .lp-new, .flash, .lp-panel.is-popped, .lp-panel-backdrop { animation: none !important; } }
 
 /* When the project rail takes more room, the timeline opens from the header. */
 @container lineview (max-width: 860px) {
@@ -664,11 +720,19 @@ svg.fly-layer { position: fixed; inset: 0; z-index: 40; width: var(--lines-viewp
   .rail-row { min-height: 44px; }
   .rail-new { min-width: 36px; min-height: 36px; }
 }
-/* Touch, with the lines listed: a row and the fold button are 44px, not 30. */
+/* Touch, with the lines listed: rows and fold/action controls stay comfortable touch targets. */
 @media (pointer: coarse) and (min-width: 1101px) {
   .rail-line, .rail-more { min-height: 44px; }
-  .rail-fold { left: 0; width: 32px; height: 32px; }
-  .rail-project { --guide: 16px; --text: 32px; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold,
+  .rail-quick-group > .rail-item.has-fold { min-height: 38px; padding-right: 52px; }
+  .rail-quick-group > .rail-item.has-fold { padding-right: 30px; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-row,
+  .rail-quick-group > .rail-item.has-fold > .rail-row { min-height: 38px; height: 38px; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > .rail-fold,
+  .rail-quick-group > .rail-item.has-fold > .rail-fold { width: 32px; height: 32px; opacity: 1; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold .rail-cloud { display: none; }
+  .rail-project:not(.rail-shared) > .rail-item.has-fold > :is(.rail-add, .rail-pin),
+  .rail-quick-group > .rail-item.has-fold > .rail-add { opacity: 1; }
 }
 /* Where the head is short of room, Archive and Merge keep one word each, so the menu still shows; the branch Merge goes to is in the panel it opens. */
 @media (max-width: 760px) { .lp-merge-to { display: none; } }
@@ -740,6 +804,9 @@ svg.fly-layer { position: fixed; inset: 0; z-index: 40; width: var(--lines-viewp
 .lp-draw-view .pic-preview img { object-fit: contain; }
 .lp-drawing > .lp-note-words { padding: 12px 16px 0; }
 .lp-draw-gone { margin: 0; padding: 14px 16px 0; }
+.lp-draw-view .lp-draw-blank { display: grid; place-items: center; color: var(--ink3); cursor: pointer; }
+.lp-draw-view .lp-draw-blank:disabled { cursor: default; }
+.lp-draw-view .lp-draw-blank:not(:disabled):hover { color: var(--ink2); }
 .lp-draw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px 8px 16px; }
 .lp-draw-foot strong { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
 .lp-draw-foot .line-pic-edit { width: auto; min-height: 30px; padding: 0 11px; border-radius: 8px; }
@@ -1101,7 +1168,7 @@ svg.fly-layer { position: fixed; inset: 0; z-index: 40; width: var(--lines-viewp
 
 /* Inline Canvas button inside the Line composer bar (replaces floating Add new canvas below the thread). */
 .cmp-canvas-btn { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink2); font-size: 12.5px; font-weight: 560; white-space: nowrap; transition: background .12s, color .12s; }
-.cmp-canvas-btn svg { flex: none; color: var(--c-canvas); }
+.cmp-canvas-btn svg { flex: none; }
 .cmp-canvas-btn:hover, .cmp-canvas-btn:focus-visible { background: var(--c-canvas-soft); color: var(--ink); }
 
 /* End-of-thread review bar: clean top-divider strip instead of a boxed card. */
@@ -1131,23 +1198,45 @@ svg.fly-layer { position: fixed; inset: 0; z-index: 40; width: var(--lines-viewp
 
 /* Work panel header: quiet inline status + soft Reviewed toggle. */
 .lpp-title .chip { height: auto; padding: 0; background: transparent; border: 0; font-size: 12.5px; font-weight: 580; }
+/* Stop on one Work: a small round stop square that belongs to the Work's own status, on its card and in its panel. Stop on the Line is the labelled button in the header, so the two never read as one. */
+.lp-wstop { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--red); background: var(--paper); border: 1px solid var(--line2); border-radius: 999px; cursor: pointer; transition: background .12s, border-color .12s; }
+.lp-wstop svg { fill: currentColor; stroke-width: 1.2; }
+.lp-wstop:hover { background: var(--red-soft); border-color: color-mix(in srgb, var(--red) 38%, transparent); }
+.lp-wstop:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lp-wstop:disabled { opacity: .5; cursor: default; }
+.lp-work > header > .lp-wstop { margin-left: auto; }
+.lp-wstop + .lp-open { margin-left: 0; }
+.lpp-state { display: inline-flex; align-items: center; gap: 8px; }
 .lpp-tools .lp-mark { background: var(--soft); border-color: transparent; font-weight: 560; }
 .lpp-tools .lp-mark:hover { background: var(--pressed); border-color: transparent; }
 .lpp-tools .lp-mark[aria-checked="true"] { background: var(--green-soft); border-color: transparent; }
 .lpp-tools .lp-mark[aria-checked="true"]:hover { background: color-mix(in srgb, var(--green) 18%, transparent); }
 
 /* Sticky Focused Utility Toolbar right below the Work panel header. */
-.lpp-toolbar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 5px 12px; background: var(--raised); border-bottom: 1px solid var(--line); }
+.lpp-toolbar { flex: none; display: flex; align-items: center; flex-wrap: nowrap; column-gap: 2px; padding: 5px 12px; background: var(--raised); border-bottom: 1px solid var(--line); }
 .lpp-toolbar[hidden], .lpp-toolbar:empty { display: none; }
 .lpp-tb-btn, .lpp-toolbar .wc-act { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 27px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink2); font-size: 12.5px; font-weight: 540; white-space: nowrap; transition: background .12s, color .12s; }
+.lpp-toolbar .wc-cmd { flex: 0 1 auto; }
 .lpp-tb-btn svg, .lpp-toolbar .wc-act svg { flex: none; color: var(--ink3); transition: color .12s; }
 .lpp-tb-btn:hover, .lpp-toolbar .wc-act:hover { background: var(--hover); color: var(--ink); }
 .lpp-tb-btn:hover svg, .lpp-toolbar .wc-act:hover svg { color: var(--ink2); }
 .lpp-tb-btn.is-busy { background: var(--soft); color: var(--c-run-label); }
 .lpp-tb-btn.is-busy .spin { width: 11px; height: 11px; border-width: 1.8px; }
 .lpp-toolbar .wc-desktop { display: none; }
-.lpp-tb-copy { margin-left: auto; width: 27px; height: 27px; color: var(--ink3); border-radius: 7px; }
-.lpp-tb-copy:hover { color: var(--ink); background: var(--hover); }
+.lpp-tb-right { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
+.lpp-tb-copy, .lpp-tb-src { width: 27px; height: 27px; color: var(--ink3); border-radius: 7px; }
+.lpp-tb-copy:hover, .lpp-tb-src:hover { color: var(--ink); background: var(--hover); }
+.lpp-tb-src[aria-pressed="true"] { color: var(--accent-label); background: var(--accent-soft); }
+.lpp-tb-src[aria-pressed="true"]:hover { color: var(--accent-label); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.lpp-tb-copy-split { display: inline-flex; flex: none; align-items: stretch; height: 27px; border-radius: 7px; transition: background .12s; }
+.lpp-tb-copy-split:is(:hover, :focus-within, .is-held), .lpp-tb-copy-split:has([aria-expanded="true"]) { background: var(--hover); }
+.lpp-tb-copy-main, .lpp-tb-copy-pick { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--ink2); font-size: 12.5px; font-weight: 540; white-space: nowrap; transition: background .12s, color .12s, border-color .12s; }
+.lpp-tb-copy-main { gap: 5px; padding: 0 5px 0 7px; border-radius: 7px 0 0 7px; }
+.lpp-tb-copy-pick { width: 18px; padding: 0; color: var(--ink3); border-left: 1px solid transparent; border-radius: 0 7px 7px 0; }
+.lpp-tb-copy-main svg, .lpp-tb-copy-pick svg { flex: none; color: var(--ink3); transition: color .12s; }
+.lpp-tb-copy-split:is(:hover, :focus-within, .is-held) .lpp-tb-copy-pick, .lpp-tb-copy-split:has([aria-expanded="true"]) .lpp-tb-copy-pick { border-left-color: var(--line); }
+.lpp-tb-copy-main:hover, .lpp-tb-copy-pick:hover, .lpp-tb-copy-pick[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.lpp-tb-copy-main:hover svg, .lpp-tb-copy-pick:hover svg, .lpp-tb-copy-pick[aria-expanded="true"] svg { color: var(--ink2); }
 .lp-panel.is-popped .lpp-toolbar { padding: 6px 22px; }
 
 /* In-place Review button below Work output: stays right where the user finishes reading, quiet until hover. */
@@ -1186,6 +1275,16 @@ svg.fly-layer { position: fixed; inset: 0; z-index: 40; width: var(--lines-viewp
 /* Clean footer: Details toggle + quiet where metadata. */
 .lpp-bottom { background: var(--paper); }
 
-@container panel (max-width: 440px) {
+@container panel (max-width: 480px) {
   .lpp-toolbar { padding: 5px 8px; }
+  .lpp-tb-btn, .lpp-toolbar .wc-act { padding: 0 6px; font-size: 12px; gap: 4px; }
+  .lpp-tb-copy-main { padding: 0 4px 0 6px; }
+  .lpp-tb-copy-main span, .lpp-tb-copy-btn span { display: none; }
+  .lpp-tb-copy-pick { width: 16px; }
+}
+@container panel (max-width: 400px) {
+  .lpp-toolbar { padding: 5px 6px; column-gap: 1px; }
+  .lpp-tb-btn, .lpp-toolbar .wc-act { padding: 0 5px; gap: 3px; }
+  .lpp-tb-right { gap: 2px; }
+  .lpp-tb-src, .lpp-tb-copy { width: 25px; }
 }

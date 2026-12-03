@@ -227,3 +227,64 @@ test("Windows patched helpers execute cleanly without detached PowerShell breaka
     fs.rmSync(keepRoot, { recursive:true, force:true, maxRetries:15, retryDelay:100 });
   }
 });
+
+test("on a Mac the folder dialog is made ahead and the click only shows it", async () => {
+  const { EventEmitter } = require("node:events");
+  const started = [], plain = [];
+  // A stand-in for the helper: it answers once the file it was given holds the dialog's words, as the real one does.
+  const spawn = (cmd, args) => {
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.killed = false;
+    child.kill = () => { if (child.killed) return; child.killed = true; clearInterval(child.poll); child.emit("close", null); };
+    child.say = text => { clearInterval(child.poll); if (text) child.stdout.emit("data", text + "\n"); child.emit("close", 0); };
+    child.poll = setInterval(() => { if (fs.existsSync(args[4]) && child.answer !== undefined) child.say(child.answer); }, 5);
+    child.poll.unref();
+    child.asked = () => fs.existsSync(args[4]) ? fs.readFileSync(args[4], "utf8") : null;
+    started.push({ cmd, args, child });
+    return child;
+  };
+  const run = (cmd, args, options, done) => { plain.push({ cmd, args }); done(null, os.tmpdir() + "/\n"); };
+  const picker = createFolderPicker({ platform:"darwin", run, spawn });
+  assert.equal(picker.warm(), true);
+  picker.warm();
+  assert.equal(started.length, 1, "one helper is made ahead, however often a form asks");
+  assert.equal(started[0].cmd, "osascript");
+  assert.deepEqual(started[0].args.slice(0, 3), ["-l", "JavaScript", "-e"]);
+  assert.equal(started[0].args[5], String(process.pid), "the helper is told its server, and ends with it");
+  assert.equal(started[0].child.asked(), null, "nothing is shown before the click");
+
+  started[0].child.answer = "path " + os.tmpdir();
+  const first = picker.pick({ prompt:"Choose a code folder" });
+  assert.equal(picker.pick({ prompt:"again" }), first, "one dialog at a time");
+  assert.equal(started[0].child.asked(), "Choose a code folder");
+  assert.deepEqual(await first, { path:os.tmpdir().replace(/\/+$/, "") });
+  assert.equal(started.length, 2, "the next dialog is made ahead as soon as one closes");
+  assert.equal(fs.existsSync(started[0].args[4]), false, "and the file that asked is gone");
+
+  started[1].child.answer = "canceled";
+  assert.deepEqual(await picker.pick({ prompt:"Choose" }), { canceled:true });
+  started[2].child.answer = "path /no/such/folder/anywhere";
+  assert.deepEqual(await picker.pick({ prompt:"Choose" }), { canceled:true }, "only a folder that is there is handed back");
+  assert.equal(plain.length, 0);
+
+  // A helper that broke before showing anything: the plain dialog opens instead.
+  started[3].child.answer = "";
+  assert.deepEqual(await picker.pick({ prompt:"Choose" }), { path:os.tmpdir() });
+  assert.equal(plain.length, 1);
+  assert.equal(plain[0].cmd, "osascript");
+
+  // A dialog left open is closed after the wait, and no second one opens for it.
+  const short = createFolderPicker({ platform:"darwin", run, spawn, waitMs:30 });
+  const before = started.length;
+  assert.deepEqual(await short.pick({ prompt:"Choose" }), { canceled:true });
+  assert.equal(started[before].child.killed, true);
+  assert.equal(plain.length, 1);
+  short.close(); picker.close();
+  for (const { child } of started) child.kill();
+
+  // Elsewhere nothing is made ahead.
+  const windows = createFolderPicker({ platform:"win32", run, spawn });
+  assert.equal(windows.warm(), false);
+  assert.equal(started.length, before + 2);
+});

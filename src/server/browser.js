@@ -8,7 +8,9 @@ const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const { createBrowserEngine, browserError, ACTIONS, STEP_OPS } = require("./project-lines/browser-engine.js");
+const { createBrowserWorkspace, WORKSPACE_ACTIONS } = require("./project-lines/browser-workspace.js");
 const { BROWSER_HELPER_PATH, expectedBrowserProof } = require("./project-lines/browser-call.js");
+const DesktopLink = require("./desktop-link.js");
 
 const MAX_BODY = 4 * 1024 * 1024;
 const TOKEN = /^[a-f0-9]{64}$/;
@@ -132,27 +134,90 @@ function verifyLiveOwner(entry) {
     req.end();
   });
 }
-function help() {
+function help({ embeddedBrowser = false } = {}) {
+  if (!embeddedBrowser) {
+    return {
+      ok:true,
+      actions:ACTIONS,
+      stepOps:STEP_OPS,
+      inputs:["url", "file", "html", "dir", "entry", "sessionId", "viewport", "waitUntil", "waitFor", "settleMs", "waitMs", "steps", "screenshot", "includeText", "includeHtml", "layoutCheck", "offline", "allowExternal", "keepSession", "timeoutMs"],
+      usage:{
+        helper:`node "$PENECHO_BROWSER_HELPER" '{"file":"/absolute/page.html"}'`,
+        powershell:`'{"file":"C:/absolute/page.html"}' | node "$env:PENECHO_BROWSER_HELPER"`,
+        curl:`curl -s "$PENECHO_BROWSER_URL" -H "x-penecho-token: $PENECHO_BROWSER_PASS" -H "content-type: application/json" -d '{"url":"http://127.0.0.1:3000"}'`,
+        discovery:"$PENECHO_BROWSER_FILE (or ~/.penecho/browser.json)",
+      },
+    };
+  }
   return {
     ok:true,
     actions:ACTIONS,
+    workspaceActions:WORKSPACE_ACTIONS,
+    workspaceParams:{
+      open:"{url?, incognito?, replace?, waitUntil?}",
+      navigate:"{url, tabId?, waitUntil?}",
+      back:"{tabId?}",
+      forward:"{tabId?}",
+      reload:"{tabId?, waitUntil?}",
+      snapshot:"{tabId?, maxChars?}",
+      screenshot:"{fullPage?, selector?, includeBase64?, tabId?}",
+      click:"{ref|selector|x,y, button?, tabId?}",
+      dblclick:"{ref|selector|x,y, button?, tabId?}",
+      hover:"{ref|selector|x,y, tabId?}",
+      fill:"{ref?, selector?, text, submit?, tabId?}",
+      type:"{ref?, selector?, text, submit?, tabId?}",
+      press:"{key, ref?, selector?, tabId?}",
+      select:"{ref|selector, value, tabId?}",
+      scroll:"{ref?, selector?, deltaX?, deltaY?, tabId?}",
+      upload:"{ref|selector, files, tabId?}",
+      eval:"{expression, tabId?}",
+      console:"{clear?, tabId?}",
+      network:"{clear?, tabId?}",
+      handle_dialog:"{accept?, promptText?, tabId?}",
+      tabs:"{}",
+      new_tab:"{url?, activate?}",
+      switch_tab:"{tabId}",
+      close_tab:"{tabId?}",
+      wait:"{ms|selector|text|url, timeoutMs?, tabId?}",
+      wait_for_user:"{reason, timeoutMs?}",
+      close_window:"{}",
+      windows:"{}",
+      open_external:"{browser?:'system'|'chrome'|'edge', url}",
+      open_incognito:"{browser?:'auto'|'chrome'|'edge', url?}",
+      auth_handoff:"{browser?:'auto'|'chrome'|'edge', url?, tabId?}",
+      complete_auth_handoff:"{tabId?}",
+      cancel_auth_handoff:"{tabId?}",
+      recover_auth:"{url?, tabId?}",
+    },
     stepOps:STEP_OPS,
-    inputs:["url", "file", "html", "dir", "entry", "sessionId", "viewport", "waitUntil", "waitFor", "settleMs", "waitMs", "steps", "screenshot", "includeText", "includeHtml", "layoutCheck", "offline", "allowExternal", "keepSession", "timeoutMs"],
+    inputs:["url", "file", "html", "dir", "entry", "sessionId", "conversationId", "incognito", "browser", "tabId", "ref", "selector", "text", "value", "key", "files", "expression", "reason", "viewport", "waitUntil", "waitFor", "settleMs", "waitMs", "steps", "screenshot", "includeText", "includeHtml", "layoutCheck", "offline", "allowExternal", "keepSession", "timeoutMs"],
     usage:{
-      helper:`node "$PENECHO_BROWSER_HELPER" '{"file":"/absolute/page.html"}'`,
-      powershell:`'{"file":"C:/absolute/page.html"}' | node "$env:PENECHO_BROWSER_HELPER"`,
+      helper:`node "$PENECHO_BROWSER_HELPER" '{"action":"open","url":"http://127.0.0.1:3000"}'`,
+      snapshot:`node "$PENECHO_BROWSER_HELPER" '{"action":"snapshot"}'`,
+      headless:`node "$PENECHO_BROWSER_HELPER" '{"file":"/absolute/page.html"}'`,
+      powershell:`'{"action":"snapshot"}' | node "$env:PENECHO_BROWSER_HELPER"`,
       curl:`curl -s "$PENECHO_BROWSER_URL" -H "x-penecho-token: $PENECHO_BROWSER_PASS" -H "content-type: application/json" -d '{"url":"http://127.0.0.1:3000"}'`,
-      discovery:"~/.penecho/browser.json (or $PENECHO_BROWSER_FILE)",
+      discovery:"$PENECHO_BROWSER_FILE (or ~/.penecho/browser.json)",
     },
   };
 }
 
-function createBrowser({ stateDirectory, home = os.homedir(), browserFile = null, engineOptions = {} }) {
+function createBrowser({ stateDirectory, home = os.homedir(), browserFile = null, engineOptions = {}, workspaceOptions = {} }) {
   if (!stateDirectory) throw new TypeError("createBrowser needs stateDirectory.");
   const engine = createBrowserEngine({ stateDirectory, ...engineOptions });
+  const workspace = createBrowserWorkspace({ stateDirectory, ...workspaceOptions });
+  const hasEmbeddedBrowser = () => {
+    if (workspaceOptions && Object.prototype.hasOwnProperty.call(workspaceOptions, "desktopLink")) {
+      const link = workspaceOptions.desktopLink;
+      return Boolean(typeof link?.open === "function" ? link.open() : link);
+    }
+    if (workspaceOptions?.backend) return true;
+    return Boolean(DesktopLink.active());
+  };
   const tokenFile = path.join(stateDirectory, "browser-token.json");
   const proofFile = path.join(stateDirectory, "browser-proof.json");
   const endpointFile = path.join(stateDirectory, "browser-endpoint.json");
+  const instanceFile = path.join(stateDirectory, "browser-instance.json");
   const homeFile = browserFile || process.env.PENECHO_BROWSER_FILE || (process.env.NODE_ENV === "test" ? path.join(stateDirectory, "penecho-browser.json") : path.join(home, ".penecho", "browser.json"));
   const lockFile = `${homeFile}.lock`;
   const token = loadOrCreateSecretFile(tokenFile, "token");
@@ -194,8 +259,11 @@ function createBrowser({ stateDirectory, home = os.homedir(), browserFile = null
     fs.renameSync(temporary, file);
   }
   function writeEndpointFile(port) {
+    const url = `http://127.0.0.1:${port}/api/browser`;
     // Token-less endpoint metadata for same-instance restart recovery (safe for scoped built-in runners).
-    writeJsonAtomic(endpointFile, { port, url:`http://127.0.0.1:${port}/api/browser`, instanceId, proofKey, pid:process.pid });
+    writeJsonAtomic(endpointFile, { port, url, instanceId, proofKey, pid:process.pid });
+    // Instance-pinned discovery file for child agents so CLI and Desktop never cross-route via ~/.penecho/browser.json.
+    writeJsonAtomic(instanceFile, { port, token, url, instanceId, proofKey, pid:process.pid });
   }
   async function announce(port) {
     announcedPort = Number(port);
@@ -239,8 +307,12 @@ function createBrowser({ stateDirectory, home = os.homedir(), browserFile = null
       const ep = JSON.parse(fs.readFileSync(endpointFile, "utf8"));
       if (ep?.instanceId === instanceId) fs.rmSync(endpointFile, { force:true });
     } catch { /* Already gone. */ }
+    try {
+      const inst = JSON.parse(fs.readFileSync(instanceFile, "utf8"));
+      if (inst?.instanceId === instanceId) fs.rmSync(instanceFile, { force:true });
+    } catch { /* Already gone. */ }
   }
-  const onExit = () => { withdraw(); void engine.close(); };
+  const onExit = () => { withdraw(); void engine.close(); void workspace.close(); };
   process.once("exit", onExit);
 
   function refusedOrigin(req) {
@@ -294,9 +366,15 @@ function createBrowser({ stateDirectory, home = os.homedir(), browserFile = null
       try { body = raw ? JSON.parse(raw) : {}; } catch { throw browserError("BAD_JSON", "The browser request is not valid JSON."); }
       if (!body || typeof body !== "object" || Array.isArray(body)) throw browserError("BAD_REQUEST", "Send a JSON object.");
       const action = body.action === undefined ? "inspect" : String(body.action);
-      if (!ACTIONS.includes(action)) throw browserError("BAD_ACTION", "action must be inspect, close, status or help.");
-      if (action === "status") sendJson(res, 200, engine.status());
-      else if (action === "help") sendJson(res, 200, help());
+      const embedded = hasEmbeddedBrowser();
+      if (WORKSPACE_ACTIONS.includes(action)) {
+        if (!embedded) throw browserError("EMBEDDED_BROWSER_UNAVAILABLE", "PenEcho's embedded browser is only available in the PenEcho Desktop app.", 503);
+        const headerConv = typeof req.headers["x-penecho-conversation"] === "string" ? req.headers["x-penecho-conversation"].trim() : "";
+        sendJson(res, 200, await workspace.dispatch(body, { scope, conversationId:headerConv, signal:controller.signal }));
+      } else if (!ACTIONS.includes(action)) {
+        throw browserError("BAD_ACTION", embedded ? "action must be inspect, close, status, help, or an embedded browser workspace action." : "action must be inspect, close, status, or help.");
+      } else if (action === "status") sendJson(res, 200, engine.status());
+      else if (action === "help") sendJson(res, 200, help({ embeddedBrowser:embedded }));
       else if (action === "close") {
         if (typeof body.sessionId !== "string" || !body.sessionId) throw browserError("BAD_SESSION", "close needs a sessionId.");
         sendJson(res, 200, { ok:true, closed:await engine.closeSession(body.sessionId, { scope }) });
@@ -315,12 +393,12 @@ function createBrowser({ stateDirectory, home = os.homedir(), browserFile = null
     closed = true;
     withdraw();
     process.removeListener("exit", onExit);
-    await engine.close();
+    await Promise.allSettled([engine.close(), workspace.close()]);
   }
   return {
     handle, announce, withdraw, close, status:engine.status,
     issueScope, verifyToken, closeScopeSessions:engine.closeScopeSessions,
-    token, proofKey, instanceId, homeFile, endpointFile, refused, engine, helperPath:BROWSER_HELPER_PATH,
+    token, proofKey, instanceId, homeFile, endpointFile, instanceFile, refused, engine, workspace, helperPath:BROWSER_HELPER_PATH,
   };
 }
 

@@ -1,0 +1,582 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="saddle-ochre">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maison Valen — Autumn–Winter Lookbook</title>
+<style>
+:root, html[data-palette="saddle-ochre"] {
+  --bg: #FAF6F0; --surface: #F2EAE0; --ink: #221811; --accent: #C85A17;
+  --accent-deep: #A84708; --on-accent: #FFF9F1; --muted: #6B5A4C; --brass: #B08A3E; color-scheme: light;
+}
+html[data-palette="ivory-forest"] {
+  --bg: #F9F8F3; --surface: #EFECE2; --ink: #18211B; --accent: #214E34;
+  --accent-deep: #214E34; --on-accent: #F9F8F3; --muted: #56635A; --brass: #A8894A; color-scheme: light;
+}
+html[data-palette="silk-burgundy"] {
+  --bg: #FAF5F5; --surface: #F1E6E6; --ink: #241417; --accent: #8B2635;
+  --accent-deep: #8B2635; --on-accent: #FAF5F5; --muted: #6E585B; --brass: #B2905A; color-scheme: light;
+}
+html[data-palette="espresso-gold"] {
+  --bg: #15110E; --surface: #211B16; --ink: #F5EDE3; --accent: #C99A4E;
+  --accent-deep: #C99A4E; --on-accent: #15110E; --muted: #B8A995; --brass: #D9B56C; color-scheme: dark;
+}
+html {
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --line-2: color-mix(in srgb, var(--ink) 32%, transparent);
+  --plate: color-mix(in srgb, var(--ink) 4%, var(--surface));
+  --wash: color-mix(in srgb, var(--accent) 9%, transparent);
+  --leather: var(--accent);
+  --leather-deep: color-mix(in srgb, var(--accent) 66%, var(--ink));
+  --silk: color-mix(in srgb, var(--bg) 82%, var(--accent));
+  --sw0a: #FAF6F0; --sw0b: #C85A17; --sw1a: #F9F8F3; --sw1b: #214E34;
+  --sw2a: #FAF5F5; --sw2b: #8B2635; --sw3a: #15110E; --sw3b: #C99A4E;
+  --hide: #B9692E; --hide-deep: #8A4A1C; --thread: #EFE6D2; --metal: #C9A557; --metal-hi: #F0DCA0; --metal-lo: #8E6F2E;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: system-ui, sans-serif;
+  scroll-behavior: smooth; scroll-padding-top: 96px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.65 var(--serif); -webkit-font-smoothing: antialiased; overflow-x: hidden; transition: background-color .4s, color .4s; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 1px solid var(--accent-deep); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+.cap { font: 500 10.5px/1.5 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.cap b { color: var(--accent-deep); font-weight: 500; }
+svg.lib { position: absolute; width: 0; height: 0; }
+
+/* header */
+.strip { text-align: center; padding: 8px 16px; background: var(--ink); color: var(--bg); font: 10.5px var(--sans); letter-spacing: .22em; text-transform: uppercase; }
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 76px; }
+.nav { display: flex; gap: 30px; }
+.nav button { font: 500 11px var(--sans); letter-spacing: .2em; text-transform: uppercase; padding: 8px 0; color: var(--muted); border-bottom: 1px solid transparent; }
+.nav button:hover { color: var(--ink); }
+.nav button[aria-current="page"] { color: var(--ink); border-color: var(--accent); }
+.brand { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.brand svg { width: 26px; height: 26px; color: var(--accent); }
+.brand span { font-size: 21px; letter-spacing: .26em; text-transform: uppercase; padding-left: .26em; line-height: 1.2; }
+.tools { display: flex; justify-content: flex-end; align-items: center; gap: 22px; }
+.pal { display: flex; gap: 7px; }
+.pal button { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.pal button[aria-pressed="true"] { outline: 1px solid var(--ink); outline-offset: 2px; }
+.link { font: 500 11px var(--sans); letter-spacing: .2em; text-transform: uppercase; border-bottom: 1px solid var(--accent); padding-bottom: 3px; white-space: nowrap; }
+.link:hover { color: var(--accent-deep); }
+.btn { font: 500 11px var(--sans); letter-spacing: .2em; text-transform: uppercase; padding: 16px 26px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); transition: all .25s; }
+.btn:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: var(--on-accent); }
+.btn.ghost { background: none; color: var(--ink); }
+.btn.ghost:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 64px; align-items: center; padding: 64px 0 72px; }
+.hero h1 { font-size: clamp(42px, 5.2vw, 70px); line-height: 1.04; font-weight: 400; letter-spacing: -.015em; margin: 22px 0 26px; text-wrap: balance; }
+.hero h1 i { color: var(--accent-deep); }
+.hero p { font-size: 18px; color: var(--muted); max-width: 44ch; margin: 0 0 36px; }
+.cta { display: flex; gap: 14px; flex-wrap: wrap; }
+.frame { border: 1px solid var(--line-2); padding: 10px; }
+.frame > div { border: 1px solid var(--line); background: var(--plate); position: relative; }
+.frame svg { display: block; width: 100%; height: auto; }
+.plate-cap { display: flex; justify-content: space-between; gap: 16px; padding: 14px 4px 4px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-width: 1px 0; text-align: center; }
+.facts div { padding: 26px 16px; border-left: 1px solid var(--line); }
+.facts div:first-child { border: 0; }
+.facts strong { display: block; font: italic 400 30px/1.2 var(--serif); margin-bottom: 4px; }
+
+/* lookbook */
+.sec { padding: 84px 0 0; }
+.sec-h { text-align: center; margin-bottom: 30px; }
+.sec-h h2 { font-size: 40px; font-weight: 400; margin: 10px 0 0; letter-spacing: -.01em; }
+.chapters { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 34px; border: 1px solid var(--line); border-width: 1px 0; padding: 6px 0; margin-bottom: 40px; }
+.chapters button { font: 500 11px var(--sans); letter-spacing: .2em; text-transform: uppercase; padding: 14px 2px; color: var(--muted); position: relative; }
+.chapters button sup { font-size: 9px; letter-spacing: .05em; margin-left: 5px; color: var(--muted); }
+.chapters button::after { content: ""; position: absolute; left: 0; right: 100%; bottom: 6px; height: 1px; background: var(--accent); transition: right .3s; }
+.chapters button:hover, .chapters button[aria-pressed="true"] { color: var(--ink); }
+.chapters button[aria-pressed="true"]::after { right: 0; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 28px; }
+.card { animation: rise .5s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.card .frame { padding: 7px; transition: border-color .3s; }
+.card:hover .frame { border-color: var(--accent); }
+.card svg { transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.card:hover svg { transform: scale(1.04); }
+.card .frame > div { overflow: hidden; }
+.card .no { position: absolute; top: 12px; left: 14px; z-index: 1; }
+.card h3 { font-size: 20px; font-weight: 400; margin: 16px 0 2px; }
+.card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.card .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.card .price { font-size: 16px; font-variant-numeric: lining-nums; }
+.card .link { font-size: 10px; letter-spacing: .16em; }
+.art .lt { fill: var(--leather); } .art .ld { fill: var(--leather-deep); }
+.art .sk { fill: var(--silk); } .art .bg { fill: var(--bg); } .art .ik { fill: var(--ink); }
+.art .br { fill: var(--brass); } .art .ac { fill: var(--accent); }
+.art .st { fill: none; stroke: var(--bg); stroke-width: 1.2; stroke-dasharray: 4 3; stroke-linecap: round; }
+.art .ln { fill: none; stroke: var(--ink); stroke-width: 1; }
+.art .la { fill: none; stroke: var(--accent); stroke-width: 1.2; }
+.art .lb { fill: none; stroke: var(--brass); stroke-width: 3; }
+.art .ll { fill: none; stroke: var(--leather); }
+.art .ls { fill: none; stroke: var(--bg); stroke-width: 1; opacity: .7; }
+
+/* craft */
+.craft { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-2); }
+.craft article { padding: 34px 34px 10px 0; border-left: 1px solid var(--line); padding-left: 34px; }
+.craft article:first-child { border: 0; padding-left: 0; }
+.craft .num { font: italic 400 44px/1 var(--serif); color: var(--accent); }
+.craft h3 { font-size: 23px; font-weight: 400; margin: 18px 0 10px; }
+.craft p { margin: 0 0 14px; color: var(--muted); font-size: 16px; }
+.quote { text-align: center; padding: 84px 0 0; }
+.quote blockquote { font: italic 400 clamp(26px, 3vw, 36px)/1.3 var(--serif); max-width: 24em; margin: 0 auto 20px; text-wrap: balance; }
+footer { margin-top: 96px; border-top: 1px solid var(--line); padding: 30px 0 44px; }
+footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+
+/* atelier */
+.atelier { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 64px; padding-top: 52px; align-items: start; }
+.stage { position: sticky; top: 104px; }
+.stage h1 { font-size: 40px; line-height: 1.1; font-weight: 400; margin: 10px 0 24px; letter-spacing: -.01em; }
+.stage .frame > div { aspect-ratio: 480 / 420; }
+#piece .hide { fill: var(--hide); stroke: var(--hide-deep); stroke-width: 1; transition: fill .4s; }
+#piece .deep { fill: var(--hide-deep); transition: fill .4s; }
+#piece .strap { fill: none; stroke: var(--hide-deep); stroke-width: 13; stroke-linecap: round; transition: stroke .4s; }
+#piece .stitch { fill: none; stroke: var(--thread); stroke-width: 1.7; stroke-dasharray: 7 4.5; stroke-linecap: round; transition: stroke .4s; }
+#piece .metal { fill: url(#mg); stroke: var(--metal-lo); stroke-width: .8; }
+#piece .shade { fill: var(--hide-deep); opacity: .22; }
+#piece .grain { opacity: .5; pointer-events: none; }
+#piece .floor { fill: var(--ink); opacity: .1; }
+#piece text { font: 22px var(--serif); letter-spacing: .28em; text-anchor: middle; }
+#piece .m1 { fill: color-mix(in srgb, var(--hide) 76%, white); opacity: .55; }
+#piece .m2 { fill: var(--hide-deep); }
+#piece [data-sil] { animation: rise .45s both; }
+.spec { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 16px 4px 0; }
+.opts { min-width: 0; }
+.step { padding: 26px 0 28px; border-top: 1px solid var(--line); }
+.step:first-child { border-top: 1px solid var(--line-2); }
+.step-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+.step-h i { font: italic 400 20px var(--serif); color: var(--accent-deep); width: 26px; }
+.step-h h2 { font-size: 22px; font-weight: 400; margin: 0; }
+.step-h .pick { margin-left: auto; font-size: 15px; color: var(--muted); font-style: italic; text-align: right; }
+.sils { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.sil { border: 1px solid var(--line); padding: 14px 12px 12px; text-align: left; transition: all .25s; }
+.sil svg { width: 100%; height: 54px; display: block; margin-bottom: 10px; fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.sil strong { display: block; font-weight: 400; font-size: 17px; }
+.sil span { color: var(--muted); font-size: 13.5px; }
+.sil:hover { border-color: var(--line-2); }
+.sil[aria-pressed="true"] { border-color: var(--accent); background: var(--wash); }
+.sil[aria-pressed="true"] svg { stroke: var(--accent-deep); }
+.sws { display: flex; flex-wrap: wrap; gap: 14px; }
+.sw { width: 44px; height: 44px; border-radius: 50%; background: var(--c); border: 1px solid var(--line-2); position: relative; transition: transform .2s; }
+.sw.sm { width: 34px; height: 34px; }
+.sw.mt { background: linear-gradient(135deg, var(--h) 0%, var(--c) 45%, var(--l) 100%); }
+.sw:hover { transform: scale(1.06); }
+.sw[aria-pressed="true"]::after { content: ""; position: absolute; inset: -6px; border: 1px solid var(--accent); border-radius: 50%; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); margin-top: 20px; }
+.seg button { font: 500 10.5px var(--sans); letter-spacing: .16em; text-transform: uppercase; padding: 10px 16px; color: var(--muted); border-left: 1px solid var(--line-2); }
+.seg button:first-child { border: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.mono-in { display: flex; align-items: center; gap: 18px; }
+.mono-in input { width: 150px; background: none; border: 0; border-bottom: 1px solid var(--line-2); padding: 6px 0 8px; font: 30px var(--serif); letter-spacing: .3em; text-transform: uppercase; text-align: center; border-radius: 0; }
+.mono-in input::placeholder { color: var(--line-2); }
+.mono-in input:focus { outline: 0; border-color: var(--accent); }
+.mono-in span { color: var(--muted); font-size: 14.5px; max-width: 30ch; }
+.sum { border: 1px solid var(--line-2); padding: 28px 28px 30px; margin-top: 8px; background: var(--surface); }
+.sum dl { margin: 0 0 22px; display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; font-size: 15.5px; }
+.sum dt { color: var(--muted); }
+.sum dd { margin: 0; text-align: right; font-variant-numeric: lining-nums; }
+.tot { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-top: 20px; border-top: 1px solid var(--line-2); margin-bottom: 24px; }
+.tot strong { font: 400 38px/1 var(--serif); font-variant-numeric: lining-nums; }
+.tot div:last-child { text-align: right; }
+.tot em { display: block; font-size: 17px; }
+.sum .btn { width: 100%; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; margin-bottom: 22px; }
+.form label { display: block; }
+.form label.wide { grid-column: 1 / 3; }
+.form input, .form select { display: block; width: 100%; margin-top: 6px; background: var(--bg); border: 1px solid var(--line-2); padding: 11px 12px; font: 16px var(--serif); border-radius: 0; }
+.form input:focus, .form select:focus { outline: 0; border-color: var(--accent); }
+.form .bad { border-color: var(--accent-deep); box-shadow: inset 0 -2px 0 var(--accent-deep); }
+.err { grid-column: 1 / 3; margin: -6px 0 0; color: var(--accent-deep); font-style: italic; }
+.done { text-align: center; padding: 10px 0 4px; }
+.done svg { width: 40px; height: 40px; color: var(--accent); }
+.done h3 { font-size: 26px; font-weight: 400; margin: 12px 0 8px; }
+.done p { margin: 0 auto 20px; color: var(--muted); max-width: 40ch; }
+
+@media (max-width: 940px) {
+  .wrap { padding: 0 28px; }
+  .tools .link { display: none; }
+  .nav { gap: 20px; }
+  .hero { grid-template-columns: 1fr 1fr; gap: 32px; padding: 44px 0 52px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chapters { gap: 4px 22px; }
+  .craft article { padding: 28px 20px 6px; }
+  .atelier { grid-template-columns: 1fr; gap: 28px; padding-top: 36px; }
+  .stage { position: static; max-width: 560px; margin: 0 auto; width: 100%; }
+  .stage h1 { text-align: center; } .stage > .cap { display: block; text-align: center; }
+}
+</style>
+</head>
+<body>
+<svg class="lib" aria-hidden="true">
+  <symbol id="a-satchel" viewBox="0 0 200 200"><g class="art">
+    <path class="ll" d="M72 72C72 34 128 34 128 72" stroke-width="7"/>
+    <rect class="lt" x="40" y="70" width="120" height="96" rx="7"/>
+    <path class="ld" d="M40 78q0-8 8-8h104q8 0 8 8v36q-60 30-120 0z"/>
+    <path class="st" d="M46 80v30q54 25 108 0V80"/><path class="st" d="M46 126v28q0 6 6 6h96q6 0 6-6v-28"/>
+    <circle class="br" cx="72" cy="72" r="4"/><circle class="br" cx="128" cy="72" r="4"/><rect class="ld" x="93" y="104" width="14" height="34" rx="2"/><rect class="br" x="90" y="128" width="20" height="14" rx="2"/>
+    <ellipse class="ik" cx="100" cy="174" rx="62" ry="2.5" opacity=".14"/></g></symbol>
+  <symbol id="a-belt" viewBox="0 0 200 200"><g class="art">
+    <ellipse class="ll" cx="100" cy="104" rx="56" ry="50" stroke-width="15"/><ellipse class="ll" cx="100" cy="104" rx="34" ry="29" stroke-width="13" style="stroke:var(--leather-deep)"/>
+    <ellipse class="ls" cx="100" cy="104" rx="60" ry="54" stroke-dasharray="4 3"/><ellipse class="ls" cx="100" cy="104" rx="52" ry="46" stroke-dasharray="4 3"/>
+    <rect class="lb" x="142" y="88" width="26" height="32" rx="3"/><path class="lb" d="M144 104h22" stroke-width="2"/>
+    <ellipse class="ik" cx="100" cy="172" rx="60" ry="2.5" opacity=".14"/></g></symbol>
+  <symbol id="a-carre" viewBox="0 0 200 200"><g class="art">
+    <rect class="ac" x="36" y="36" width="128" height="128"/><rect class="sk" x="46" y="46" width="108" height="108"/>
+    <rect class="la" x="52" y="52" width="96" height="96"/><circle class="la" cx="100" cy="100" r="34"/>
+    <path class="ac" d="M100 70l7 23 23 7-23 7-7 23-7-23-23-7 23-7z"/><circle class="bg" cx="100" cy="100" r="6"/>
+    <path class="la" d="M58 58h14v14H58zM128 58h14v14h-14zM58 128h14v14H58zM128 128h14v14h-14z"/>
+    <circle class="lb" cx="100" cy="58" r="4" stroke-width="1.5"/><circle class="lb" cx="100" cy="142" r="4" stroke-width="1.5"/><circle class="lb" cx="58" cy="100" r="4" stroke-width="1.5"/><circle class="lb" cx="142" cy="100" r="4" stroke-width="1.5"/></g></symbol>
+  <symbol id="a-losange" viewBox="0 0 200 200"><g class="art">
+    <path class="sk" d="M100 26l74 74-74 74-74-74z"/><path class="ac" d="M100 26l74 74-74 74-74-74zM100 44l-56 56 56 56 56-56z" fill-rule="evenodd"/>
+    <path class="la" d="M100 58l42 42-42 42-42-42z"/><path class="la" d="M100 74l26 26-26 26-26-26z" style="stroke:var(--brass)"/>
+    <path class="ac" d="M92 92h16v16H92z" transform="rotate(45 100 100)"/>
+    <path class="ln" d="M100 44v14M100 142v14M44 100h14M142 100h14" style="stroke:var(--accent)"/></g></symbol>
+  <symbol id="a-watch" viewBox="0 0 200 200"><g class="art">
+    <path class="lt" d="M82 20h36l4 50H78zM78 130h44l-4 52H82z"/><path class="st" d="M88 26l-3 38M112 26l3 38M85 136l3 40M115 136l-3 40"/>
+    <circle class="br" cx="100" cy="100" r="43"/><circle class="bg" cx="100" cy="100" r="37"/><rect class="br" x="141" y="95" width="9" height="10" rx="2"/>
+    <path class="ln" d="M100 68v7M100 125v7M68 100h7M125 100h7M77 77l4 4M119 119l4 4M123 77l-4 4M81 119l-4 4"/>
+    <path class="ln" d="M100 100V78M100 100l15 9" stroke-width="1.8" stroke-linecap="round"/><path class="la" d="M100 100l-12 18" stroke-width=".9"/><circle class="ac" cx="100" cy="100" r="2.5"/></g></symbol>
+  <symbol id="a-clock" viewBox="0 0 200 200"><g class="art">
+    <path class="ld" d="M48 160l16-112h72l16 112z"/><rect class="lt" x="54" y="48" width="92" height="100" rx="6"/><rect class="st" x="60" y="54" width="80" height="88" rx="3"/>
+    <circle class="br" cx="100" cy="98" r="33"/><circle class="bg" cx="100" cy="98" r="28"/>
+    <path class="ln" d="M100 74v5M100 117v5M76 98h5M119 98h5"/><path class="ln" d="M100 98V81M100 98l-11 7" stroke-width="1.8" stroke-linecap="round"/><circle class="ac" cx="100" cy="98" r="2.3"/>
+    <ellipse class="ik" cx="100" cy="166" rx="60" ry="2.5" opacity=".14"/></g></symbol>
+  <symbol id="a-plaid" viewBox="0 0 200 200"><g class="art">
+    <path class="ac" d="M34 62h132v84H34z"/><path class="sk" d="M34 62h132v10H34zM34 84h132v5H34zM34 124h132v12H34z"/>
+    <path class="sk" d="M56 62h7v84h-7zM137 62h7v84h-7z" opacity=".55"/>
+    <path class="ld" d="M34 146h132v12q-66 9-132 0z"/><path class="la" d="M42 160v10M54 161v10M66 162v10M78 163v10M90 163v10M102 163v10M114 163v10M126 162v10M138 162v10M150 161v10M160 160v10"/>
+    <path class="sk" d="M90 98l10 20 10-20h-5l-5 11-5-11z"/></g></symbol>
+  <symbol id="a-tray" viewBox="0 0 200 200"><g class="art">
+    <path class="ld" d="M30 138l24-66h92l24 66q-70 16-140 0z"/><path class="lt" d="M50 132l14-52h72l14 52q-50 9-100 0z"/>
+    <path class="st" d="M38 134l20-56h84l20 56"/>
+    <circle class="br" cx="52" cy="80" r="4"/><circle class="br" cx="148" cy="80" r="4"/><circle class="br" cx="34" cy="134" r="4"/><circle class="br" cx="166" cy="134" r="4"/>
+    <circle class="lb" cx="92" cy="110" r="9" stroke-width="2"/><path class="lb" d="M101 110h20m-6 0v6m6-6v6" stroke-width="2"/>
+    <ellipse class="ik" cx="100" cy="156" rx="68" ry="2.5" opacity=".14"/></g></symbol>
+</svg>
+
+<div class="strip">Autumn — Winter · Collection XXIV · Ateliers of Val d'Orne</div>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav" aria-label="Primary">
+      <button data-go="lookbook" aria-current="page">Lookbook</button>
+      <button data-go="atelier">Atelier</button>
+    </nav>
+    <div class="brand" aria-label="Maison Valen">
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><path d="M7 9c0-7 12-7 12 0v6a6 6 0 0 1-12 0z"/><path d="M4.5 9h17M10 9l3 8 3-8"/></svg>
+      <span>Maison Valen</span>
+    </div>
+    <div class="tools">
+      <div class="pal" role="group" aria-label="Palette">
+        <button data-pal="saddle-ochre" style="--a:var(--sw0a);--b:var(--sw0b)" aria-label="Saddle ochre" title="Saddle ochre"></button>
+        <button data-pal="ivory-forest" style="--a:var(--sw1a);--b:var(--sw1b)" aria-label="Ivory forest" title="Ivory forest"></button>
+        <button data-pal="silk-burgundy" style="--a:var(--sw2a);--b:var(--sw2b)" aria-label="Silk burgundy" title="Silk burgundy"></button>
+        <button data-pal="espresso-gold" style="--a:var(--sw3a);--b:var(--sw3b)" aria-label="Espresso gold" title="Espresso gold"></button>
+      </div>
+      <button class="link" data-go="atelier">Bespoke</button>
+    </div>
+  </div>
+</header>
+
+<main data-view="lookbook">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <span class="cap">The Autumn — Winter Atelier</span>
+        <h1>Made slowly, <i>for the long ride.</i></h1>
+        <p>Eight pieces from our saddlers, silk printers and watchmakers. Each is cut, stitched and finished by one pair of hands, and signed inside by the artisan who made it.</p>
+        <div class="cta">
+          <a class="btn" href="#chapters" style="text-decoration:none">View the collection</a>
+          <button class="btn ghost" data-go="atelier">Compose a bespoke piece</button>
+        </div>
+      </div>
+      <div>
+        <div class="frame"><div><svg viewBox="10 30 180 160"><use href="#a-satchel"/></svg></div></div>
+        <div class="plate-cap"><span class="cap"><b>Plate I</b> · The Cavalière satchel</span><span class="cap">Full-grain calf, linen thread</span></div>
+      </div>
+    </div>
+    <div class="facts">
+      <div><strong>1887</strong><span class="cap">Saddlers since</span></div>
+      <div><strong>Eighteen hours</strong><span class="cap">In every satchel</span></div>
+      <div><strong>Two needles, one thread</strong><span class="cap">The saddle stitch</span></div>
+    </div>
+
+    <section class="sec" id="chapters">
+      <div class="sec-h"><span class="cap">Collection XXIV</span><h2>The lookbook</h2></div>
+      <div class="chapters" id="chap" role="group" aria-label="Chapter"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span class="cap">From the workbench</span><h2>Atelier notes</h2></div>
+      <div class="craft">
+        <article><span class="num">i.</span><h3>The saddle stitch</h3><p>One length of waxed linen, a needle at each end, passed through every hole from both sides. If a stitch is ever cut, its neighbours hold.</p><span class="cap">Nine stitches to the inch</span></article>
+        <article><span class="num">ii.</span><h3>The rolled hem</h3><p>A silk square is finished by rolling its edge towards the printed face and catching it with silk thread, forty-five minutes a side.</p><span class="cap">Rolled by hand, never pressed</span></article>
+        <article><span class="num">iii.</span><h3>The burnished edge</h3><p>Cut edges are sanded, dyed and rubbed with beeswax and a bone folder, five times over, until the layers of hide read as one.</p><span class="cap">Five passes, two days' rest</span></article>
+      </div>
+      <div class="quote">
+        <blockquote>“A stitch you cannot see was still made by someone. We would like her to be proud of it.”</blockquote>
+        <span class="cap">Hélène Valen · Head saddler, fourth generation</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main data-view="atelier" hidden>
+  <div class="wrap atelier">
+    <div class="stage">
+      <span class="cap">Bespoke · Saddle-stitched to order</span>
+      <h1 id="p-name">The Cavalière satchel</h1>
+      <div class="frame"><div>
+        <svg id="piece" viewBox="0 0 480 420" role="img" aria-label="Preview of your piece">
+  <defs>
+    <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--metal-hi)"/><stop offset=".5" style="stop-color:var(--metal)"/><stop offset="1" style="stop-color:var(--metal-lo)"/></linearGradient>
+    <pattern id="g-pebbled" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.5" style="fill:var(--hide-deep)"/><circle cx="7" cy="7" r="1.5" style="fill:var(--hide-deep)"/></pattern>
+    <pattern id="g-crosshatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0l7 7M7 0L0 7" style="stroke:var(--hide-deep);stroke-width:.7;fill:none"/></pattern>
+  </defs>
+          <ellipse class="floor" cx="240" cy="372" rx="170" ry="7"/>
+          <g data-sil="satchel">
+            <path class="strap" d="M186 128C186 52 294 52 294 128"/><path class="stitch" d="M186 122C190 60 290 60 294 122" style="stroke-width:1.2"/>
+            <rect class="hide" x="100" y="120" width="280" height="236" rx="14"/><rect class="grain" x="100" y="120" width="280" height="236" rx="14"/>
+            <rect class="stitch" x="111" y="131" width="258" height="214" rx="7"/>
+            <path class="shade" d="M100 226q140 66 280 0v12q-140 66-280 0z"/>
+            <path class="hide" d="M100 134q0-14 14-14h252q14 0 14 14v90q-140 64-280 0z"/><path class="grain" d="M100 134q0-14 14-14h252q14 0 14 14v90q-140 64-280 0z"/>
+            <path class="stitch" d="M111 132v85q129 57 258 0v-85"/>
+            <rect class="deep" x="225" y="196" width="30" height="86" rx="4"/><path class="stitch" d="M231 202v60M249 202v60" style="stroke-width:1.2"/>
+            <rect class="metal" x="219" y="262" width="42" height="30" rx="5"/><circle class="deep" cx="240" cy="277" r="4"/>
+            <circle class="metal" cx="186" cy="128" r="7"/><circle class="metal" cx="294" cy="128" r="7"/>
+            <g class="mono" transform="translate(240 330)"><text class="m1" y="1.2"></text><text class="m2"></text></g>
+          </g>
+          <g data-sil="tote" hidden>
+            <path class="strap" d="M168 168C168 20 312 20 312 168" style="stroke-width:11"/><path class="stitch" d="M168 160C172 32 308 32 312 160" style="stroke-width:1.2"/>
+            <path class="hide" d="M82 150h316l-26 196q-2 12-14 12H122q-12 0-14-12z"/><path class="grain" d="M82 150h316l-26 196q-2 12-14 12H122q-12 0-14-12z"/>
+            <path class="stitch" d="M95 162h290l-23 180q-1 6-7 6H125q-6 0-7-6z"/>
+            <path class="shade" d="M82 150h316l-3 22H85z"/>
+            <rect class="deep" x="152" y="150" width="32" height="50" rx="4"/><rect class="deep" x="296" y="150" width="32" height="50" rx="4"/>
+            <circle class="metal" cx="168" cy="166" r="5"/><circle class="metal" cx="168" cy="186" r="5"/><circle class="metal" cx="312" cy="166" r="5"/><circle class="metal" cx="312" cy="186" r="5"/>
+            <path class="metal" d="M229 196h22v20a11 11 0 0 1-22 0z"/><path d="M233 196v-8a7 7 0 0 1 14 0v8" style="fill:none;stroke:var(--metal);stroke-width:3"/>
+            <g class="mono" transform="translate(240 286)"><text class="m1" y="1.2"></text><text class="m2"></text></g>
+          </g>
+          <g data-sil="pochette" hidden>
+            <path d="M398 232c44 6 44 78 0 84" style="fill:none;stroke:var(--hide-deep);stroke-width:8;stroke-linecap:round"/><circle class="metal" cx="398" cy="232" r="7"/>
+            <rect class="hide" x="78" y="150" width="324" height="196" rx="10"/><rect class="grain" x="78" y="150" width="324" height="196" rx="10"/>
+            <rect class="stitch" x="88" y="160" width="304" height="176" rx="5"/>
+            <path class="shade" d="M78 172l162 112 162-112v14L240 298 78 186z"/>
+            <path class="hide" d="M78 160q0-10 10-10h304q10 0 10 10v10L240 282 78 170z"/><path class="grain" d="M78 160q0-10 10-10h304q10 0 10 10v10L240 282 78 170z"/>
+            <path class="stitch" d="M92 168l148 101 148-101"/>
+            <circle class="metal" cx="240" cy="256" r="15"/><rect class="deep" x="236" y="245" width="8" height="22" rx="3"/>
+            <g class="mono" transform="translate(240 324)"><text class="m1" y="1.2"></text><text class="m2"></text></g>
+          </g>
+        </svg>
+      </div></div>
+      <div class="spec" id="spec"></div>
+    </div>
+
+    <div class="opts">
+      <div class="step">
+        <div class="step-h"><i>i.</i><h2>Silhouette</h2><span class="pick" id="k-sil"></span></div>
+        <div class="sils" id="o-sil"></div>
+      </div>
+      <div class="step">
+        <div class="step-h"><i>ii.</i><h2>Hide</h2><span class="pick" id="k-hide"></span></div>
+        <div class="sws" id="o-hide"></div>
+        <div class="seg" id="o-grain" role="group" aria-label="Grain"></div>
+      </div>
+      <div class="step">
+        <div class="step-h"><i>iii.</i><h2>Saddle-stitch thread</h2><span class="pick" id="k-thread"></span></div>
+        <div class="sws" id="o-thread"></div>
+      </div>
+      <div class="step">
+        <div class="step-h"><i>iv.</i><h2>Hardware</h2><span class="pick" id="k-metal"></span></div>
+        <div class="sws" id="o-metal"></div>
+      </div>
+      <div class="step">
+        <div class="step-h"><i>v.</i><h2>Monogram</h2><span class="pick" id="k-mono"></span></div>
+        <div class="mono-in">
+          <input id="mono" maxlength="3" placeholder="A·V·M" autocomplete="off" spellcheck="false" aria-label="Up to three initials">
+          <span>Up to three initials, blind-debossed by hand with a heated brass die. Adds one week.</span>
+        </div>
+      </div>
+
+      <div class="sum" id="sum">
+        <div id="sum-main">
+          <dl id="lines"></dl>
+          <div class="tot">
+            <div><span class="cap">Atelier price</span><br><strong id="price"></strong></div>
+            <div><span class="cap">Ready the week of</span><em id="ready"></em><span class="cap" id="weeks"></span></div>
+          </div>
+          <div class="form" id="form" hidden>
+            <label><span class="cap">Name</span><input id="f-name" autocomplete="off"></label>
+            <label><span class="cap">Email</span><input id="f-mail" type="email" autocomplete="off"></label>
+            <label><span class="cap">Salon</span><select id="f-salon"><option>Paris — Rue des Selliers</option><option>London — Albemarle Row</option><option>Kyoto — Sanjō Atelier</option><option>By video with the atelier</option></select></label>
+            <label><span class="cap">Preferred day</span><input id="f-day" type="date"></label>
+            <p class="err" id="err" hidden></p>
+          </div>
+          <button class="btn" id="req">Request atelier appointment</button>
+        </div>
+        <div class="done" id="done" hidden>
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M12 20.5l5.5 5.5L28 15"/></svg>
+          <h3>Your appointment is requested</h3>
+          <p id="done-p"></p>
+          <button class="btn ghost" id="again">Compose another piece</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="cap">Maison Valen · Saddlers at Val d'Orne since 1887</span>
+    <span class="cap">Every piece repaired for life in the atelier that made it</span>
+  </div>
+</footer>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const eur = n => '€ ' + n.toLocaleString('en-US');
+
+/* views */
+function go(view, keep) {
+  $$('main[data-view]').forEach(m => m.hidden = m.dataset.view !== view);
+  $$('.nav [data-go]').forEach(b => b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.title = 'Maison Valen — ' + (view === 'atelier' ? 'Bespoke Atelier' : 'Autumn–Winter Lookbook');
+  if (!keep) { window.scrollTo(0, 0); try { history.replaceState(null, '', '#' + view); } catch {} }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  if (b.dataset.sil) pick('sil', b.dataset.sil);
+  go(b.dataset.go);
+});
+
+/* palette control */
+const syncPal = () => { const p = document.documentElement.dataset.palette; $$('.pal button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === p)); };
+$$('.pal button').forEach(b => b.onclick = () => document.documentElement.dataset.palette = b.dataset.pal);
+new MutationObserver(syncPal).observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
+
+/* lookbook */
+const CHAPTERS = ['All', 'Leather Goods', 'Silk Squares', 'Horology', 'Home'];
+const PIECES = [
+  ['satchel', 'Leather Goods', 'Cavalière Satchel', 'Full-grain calf, saddle-stitched', 4850, 'satchel'],
+  ['carre', 'Silk Squares', 'Carré Les Étriers 90', 'Silk twill, hand-rolled hem', 410],
+  ['watch', 'Horology', 'Heure Sellier 38', 'Gilt case, calf strap, hand-wound', 6200],
+  ['plaid', 'Home', "Plaid Val d'Orne", 'Wool and cashmere jacquard', 1480],
+  ['belt', 'Leather Goods', 'Bridle Belt 32', 'Bridle leather, solid brass buckle', 620],
+  ['losange', 'Silk Squares', 'Losange Manège', 'Silk and cashmere, 140 cm', 520],
+  ['clock', 'Horology', 'Pendulette de Voyage', 'Eight-day movement, calf easel', 2950],
+  ['tray', 'Home', 'Vide-Poche Sellier', 'Stitched calf valet tray', 540]
+];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+let chapter = 'All';
+CHAPTERS.forEach(c => {
+  const n = c === 'All' ? PIECES.length : PIECES.filter(p => p[1] === c).length;
+  const b = el('button', '', `${c}<sup>${n}</sup>`); b.onclick = () => { chapter = c; look(); }; b.dataset.c = c; $('#chap').append(b);
+});
+function look() {
+  $$('#chap button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === chapter));
+  $('#grid').innerHTML = PIECES.map((p, i) => chapter !== 'All' && p[1] !== chapter ? '' : `<article class="card">
+    <div class="frame"><div><span class="cap no">Plate ${ROMAN[i]}</span><svg viewBox="0 0 200 200"><use href="#a-${p[0]}"/></svg></div></div>
+    <h3>${p[2]}</h3><p>${p[3]}</p>
+    <div class="row"><span class="price">${eur(p[4])}</span>${p[5] ? `<button class="link" data-go="atelier" data-sil="${p[5]}">Make it bespoke</button>` : `<span class="cap">${p[1]}</span>`}</div>
+  </article>`).join('');
+  $$('.card').forEach((c, i) => c.style.animationDelay = i * 50 + 'ms');
+}
+look();
+
+/* atelier */
+const O = {
+  sil: [
+    ['satchel', 'Cavalière satchel', '32 cm · flap and strap', 4850, 14, '<path d="M22 20c0-18 26-18 26 0"/><rect x="8" y="20" width="54" height="30" rx="3"/><path d="M8 24v12q27 12 54 0V24M35 34v8"/>'],
+    ['tote', 'Étrier tote', '38 cm · open top', 3900, 12, '<path d="M22 22c0-26 26-26 26 0"/><path d="M6 20h58l-5 30H11z"/>'],
+    ['pochette', 'Galop pochette', '24 cm · envelope', 2450, 9, '<rect x="8" y="16" width="54" height="34" rx="2"/><path d="M8 18l27 20 27-20"/><circle cx="35" cy="36" r="2.5"/>']
+  ],
+  hide: [
+    ['tan', 'Saddle tan calf', '#B9692E', '#8A4A1C', 0], ['chestnut', 'Chestnut calf', '#6E3B22', '#4C2715', 0], ['noir', 'Noir box calf', '#2A2421', '#0F0C0B', 0],
+    ['forest', 'Forest calf', '#2F4A38', '#1E3125', 150], ['burgundy', 'Burgundy calf', '#6B1F2B', '#48131C', 150], ['ivory', 'Ivory calf', '#E6DAC4', '#B9A98C', 240]
+  ],
+  grain: [['smooth', 'Smooth', 0], ['pebbled', 'Pebbled', 180], ['crosshatch', 'Crosshatch', 240]],
+  thread: [['ecru', 'Ecru linen', '#EFE6D2'], ['ochre', 'Ochre linen', '#D9952B'], ['chestnut', 'Chestnut linen', '#7A4526'], ['noir', 'Noir linen', '#1B1715'], ['forest', 'Forest linen', '#2C5A3D'], ['burgundy', 'Burgundy linen', '#8B2635']],
+  metal: [
+    ['brass', 'Brushed brass', '#C9A557', '#F0DCA0', '#8E6F2E', 0, 0], ['palladium', 'Palladium', '#B9BEC4', '#EEF1F4', '#7C838B', 220, 0],
+    ['rose', 'Rose gold', '#C98F7A', '#F2CDBE', '#96604C', 380, 1], ['steel', 'Blackened steel', '#3A3B3E', '#77797E', '#1B1C1E', 160, 0]
+  ]
+};
+const S = { sil: 'satchel', hide: 'tan', grain: 'smooth', thread: 'ecru', metal: 'brass', mono: '' };
+const get = k => O[k].find(o => o[0] === S[k]);
+function build(key, host, make) {
+  O[key].forEach(o => { const b = make(o); b.dataset.v = o[0]; b.title = o[1]; b.onclick = () => pick(key, o[0]); $(host).append(b); });
+}
+build('sil', '#o-sil', o => el('button', 'sil', `<svg viewBox="0 0 70 54">${o[5]}</svg><strong>${o[1]}</strong><span>${o[2]}</span>`));
+build('hide', '#o-hide', o => { const b = el('button', 'sw'); b.style.setProperty('--c', o[2]); b.setAttribute('aria-label', o[1]); return b; });
+build('grain', '#o-grain', o => el('button', '', o[1]));
+build('thread', '#o-thread', o => { const b = el('button', 'sw sm'); b.style.setProperty('--c', o[2]); b.setAttribute('aria-label', o[1]); return b; });
+build('metal', '#o-metal', o => { const b = el('button', 'sw mt'); b.style.setProperty('--c', o[2]); b.style.setProperty('--h', o[3]); b.style.setProperty('--l', o[4]); b.setAttribute('aria-label', o[1]); return b; });
+function pick(k, v) { S[k] = v; render(); }
+
+const mono = $('#mono');
+mono.oninput = () => { S.mono = mono.value = mono.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); render(); };
+
+function render() {
+  const sil = get('sil'), hide = get('hide'), grain = get('grain'), thread = get('thread'), metal = get('metal');
+  const piece = $('#piece').style;
+  piece.setProperty('--hide', hide[2]); piece.setProperty('--hide-deep', hide[3]); piece.setProperty('--thread', thread[2]);
+  piece.setProperty('--metal', metal[2]); piece.setProperty('--metal-hi', metal[3]); piece.setProperty('--metal-lo', metal[4]);
+  $$('#piece [data-sil]').forEach(g => g.toggleAttribute('hidden', g.dataset.sil !== S.sil));
+  $$('#piece .grain').forEach(g => g.setAttribute('fill', S.grain === 'smooth' ? 'none' : `url(#g-${S.grain})`));
+  $$('#piece .mono text').forEach(t => t.textContent = S.mono);
+  ['sil', 'hide', 'grain', 'thread', 'metal'].forEach(k => $$(`#o-${k} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])));
+  $('#p-name').textContent = 'The ' + sil[1];
+  $('#k-sil').textContent = sil[2].split(' · ')[0];
+  $('#k-hide').textContent = `${hide[1]}, ${grain[1].toLowerCase()}`;
+  $('#k-thread').textContent = thread[1];
+  $('#k-metal').textContent = metal[1];
+  $('#k-mono').textContent = S.mono ? S.mono.split('').join(' · ') : 'None';
+  const lines = [[sil[1], sil[3]], [`${hide[1]}, ${grain[1].toLowerCase()} grain`, hide[4] + grain[2]], [thread[1] + ' thread', 0], [metal[1] + ' hardware', metal[5]]];
+  if (S.mono) lines.push([`Monogram ${S.mono}`, 0]);
+  $('#lines').innerHTML = lines.map(([t, p], i) => `<dt>${t}</dt><dd>${i === 0 ? eur(p) : p ? '+ ' + eur(p) : 'Included'}</dd>`).join('');
+  const total = lines.reduce((a, l) => a + l[1], 0), weeks = sil[4] + metal[6] + (S.mono ? 1 : 0) + (S.grain === 'smooth' ? 0 : 1);
+  $('#price').textContent = eur(total);
+  const d = new Date(); d.setDate(d.getDate() + weeks * 7);
+  $('#ready').textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('#weeks').textContent = weeks + ' weeks at the bench';
+  $('#spec').innerHTML = `<span class="cap">${[hide[1], grain[1] + ' grain', thread[1], metal[1]].join(' <b>·</b> ')}</span>`;
+  S.total = total; S.weeks = weeks;
+}
+
+/* appointment */
+const form = $('#form'), req = $('#req');
+req.onclick = () => {
+  if (form.hidden) {
+    form.hidden = false; req.textContent = 'Confirm request';
+    const d = new Date(); d.setDate(d.getDate() + 7); $('#f-day').value = d.toISOString().slice(0, 10);
+    $('#f-name').focus(); return;
+  }
+  const name = $('#f-name'), mail = $('#f-mail'), err = $('#err');
+  const badN = !name.value.trim(), badM = !/^\S+@\S+\.\S+$/.test(mail.value.trim());
+  name.classList.toggle('bad', badN); mail.classList.toggle('bad', badM);
+  err.hidden = !(badN || badM);
+  if (badN || badM) { err.textContent = badN ? 'Please tell us your name.' : 'Please give an email address we can write to.'; (badN ? name : mail).focus(); return; }
+  const day = $('#f-day').value ? new Date($('#f-day').value + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : 'a day of your choosing';
+  $('#done-p').textContent = `Thank you, ${name.value.trim().split(' ')[0]}. Reference MV-${String(S.total).padStart(5, '0')}-${S.weeks}. Your artisan will write within two working days to confirm ${day} — ${$('#f-salon').value}.`;
+  $('#sum-main').hidden = true; $('#done').hidden = false;
+};
+$('#again').onclick = () => {
+  Object.assign(S, { sil: 'satchel', hide: 'tan', grain: 'smooth', thread: 'ecru', metal: 'brass', mono: '' }); mono.value = '';
+  form.hidden = true; req.textContent = 'Request atelier appointment'; $('#done').hidden = true; $('#sum-main').hidden = false;
+  render(); window.scrollTo(0, 0);
+};
+
+render(); syncPal();
+if (location.hash === '#atelier') go('atelier', true);
+(()=>{const a=p=>{if(p)document.documentElement.setAttribute("data-palette",p);};const q=new URLSearchParams(location.search).get("palette");if(q)a(q);window.addEventListener("message",e=>{if(e?.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")a(e.data.palette);});})();
+</script>
+</body>
+</html>

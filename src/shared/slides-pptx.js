@@ -45,9 +45,10 @@ var PenEchoSlidesPptx = (() => {
     if (!raw || typeof raw !== "object" || !["bar", "line", "donut"].includes(raw.kind)) return null;
     const plot = raw.plot && ["x", "y", "w", "h"].every(key => Number.isFinite(raw.plot[key]) && raw.plot[key] >= -0.05 && raw.plot[key] <= 1.05) ? raw.plot : undefined;
     const format = value => typeof value === "string" ? value.slice(0, 40) : "{}";
+    const theme = raw.theme && typeof raw.theme === "object" ? { ink:raw.theme.ink, muted:raw.theme.muted, grid:raw.theme.grid, axis:raw.theme.axis, halo:raw.theme.halo } : null;
     if (raw.kind === "donut") {
       const items = Array.isArray(raw.items) ? raw.items.slice(0, 60).map(entry => ({ label:chartText(entry?.label), value:chartNumber(entry?.value), color:entry?.color })) : [];
-      return items.length && items.every(entry => entry.value != null && entry.value >= 0) ? { kind:"donut", items, inner:chartNumber(raw.inner), plot } : null;
+      return items.length && items.every(entry => entry.value != null && entry.value >= 0) ? { kind:"donut", items, inner:chartNumber(raw.inner), theme, plot } : null;
     }
     const categories = Array.isArray(raw.categories) ? raw.categories.slice(0, 400).map(chartText) : [];
     const series = Array.isArray(raw.series) ? raw.series.slice(0, 24).map(entry => ({ name:chartText(entry?.name), values:categories.map((_, index) => chartNumber(entry?.values?.[index])), color:entry?.color,
@@ -58,7 +59,7 @@ var PenEchoSlidesPptx = (() => {
     if (!main) return null;
     const refLines = Array.isArray(raw.refLines) ? raw.refLines.slice(0, 8).filter(ref => chartNumber(ref?.value) != null).map(ref => ({ value:chartNumber(ref.value), label:chartText(ref.label), color:ref.color,
       from:chartNumber(ref.from), to:chartNumber(ref.to), axis:ref.axis === "right" ? "right" : null })) : [];
-    const spec = { kind:raw.kind, categories, series, refLines, ...main, format:format(raw.format), decimals:chartNumber(raw.decimals) || 0, axis:raw.axis !== false, every:Math.max(1, Math.min(50, Math.round(chartNumber(raw.every) || 1))), plot };
+    const spec = { kind:raw.kind, categories, series, refLines, ...main, format:format(raw.format), decimals:chartNumber(raw.decimals) || 0, axis:raw.axis !== false, every:Math.max(1, Math.min(50, Math.round(chartNumber(raw.every) || 1))), theme, plot };
     if (raw.kind === "bar") {
       const line = raw.line && typeof raw.line === "object" ? { ...range(raw.line.lo, raw.line.hi, raw.line.step), name:chartText(raw.line.name), values:categories.map((_, index) => chartNumber(raw.line.values?.[index])), color:raw.line.color,
         format:format(raw.line.format), decimals:chartNumber(raw.line.decimals) || 0, title:chartText(raw.line.title) } : null;
@@ -76,15 +77,16 @@ var PenEchoSlidesPptx = (() => {
     return `${quote(parts[1])}#,##0${places > 0 ? "." + "0".repeat(places) : ""}${quote(parts[3])}`;
   }
   const tickDecimals = (lo, step) => [lo, step].filter(Number.isFinite).reduce((most, value) => Math.max(most, (/\.(\d+)/.exec(String(Math.round(value * 100) / 100))?.[1] || "").length), 0);
-  const CATEGORY_AXIS = { catAxisLabelFontFace:"Arial", catAxisLabelFontSize:9.5, catAxisLabelColor:"2B333B", catAxisLineShow:true, catAxisLineColor:"9AA3AB", catAxisMajorTickMark:"none", catGridLine:{ style:"none" } };
+  const hexOr = (value, fallback) => (/^#?([0-9a-f]{6})$/i.exec(String(value || ""))?.[1] || fallback).toUpperCase();
+  const categoryAxis = theme => ({ catAxisLabelFontFace:"Arial", catAxisLabelFontSize:9.5, catAxisLabelColor:hexOr(theme?.ink, "2B333B"), catAxisLineShow:true, catAxisLineColor:hexOr(theme?.axis, "9AA3AB"), catAxisMajorTickMark:"none", catGridLine:{ style:"none" } });
   function chartBase(item, box, spec) {
     // The legend is drawn over the chart where the slide had it, with the slide's own entries (highlights, ranges, dots).
-    return { ...box, layout:spec.plot, showLegend:false, ...CATEGORY_AXIS, catAxisLabelFontBold:item.catBold === true,
-      dataLabelFontFace:"Arial", dataLabelFontSize:9, dataLabelFontBold:true, dataLabelColor:"2B333B" };
+    return { ...box, layout:spec.plot, showLegend:false, ...categoryAxis(spec.theme), catAxisLabelFontBold:item.catBold === true,
+      dataLabelFontFace:"Arial", dataLabelFontSize:9, dataLabelFontBold:true, dataLabelColor:hexOr(spec.theme?.ink, "2B333B") };
   }
-  function valueAxis(lo, hi, step, format, decimals, hidden) {
+  function valueAxis(lo, hi, step, format, decimals, hidden, theme) {
     return { valAxisHidden:hidden, valAxisMinVal:lo, valAxisMaxVal:hi, ...(step ? { valAxisMajorUnit:step } : {}), valAxisLabelFormatCode:chartNumberFormat(String(format || "{}").replace(/\{\d?\}/, `{${tickDecimals(lo, step)}}`), decimals),
-      valAxisLabelFontFace:"Arial", valAxisLabelFontSize:9, valAxisLabelColor:"6B7680", valAxisLineShow:false, valAxisMajorTickMark:"none", valGridLine:hidden ? { style:"none" } : { color:"E6E8EA", size:0.75 } };
+      valAxisLabelFontFace:"Arial", valAxisLabelFontSize:9, valAxisLabelColor:hexOr(theme?.muted, "6B7680"), valAxisLineShow:false, valAxisMajorTickMark:"none", valGridLine:hidden ? { style:"none" } : { color:hexOr(theme?.grid, "E6E8EA"), size:0.75 } };
   }
   const lineType = (pptx, name, labels, values, color, options) => ({ type:pptx.ChartType.line, data:[{ name:name || " ", labels, values }], options:{ chartColors:[chartHex(color)], showValue:false, ...options } });
   function barChart(pptx, slide, item, box) {
@@ -103,9 +105,9 @@ var PenEchoSlidesPptx = (() => {
       const perBar = pick(bars[0].colors).map(value => chartHex(value || bars[0].color));
       if (new Set(perBar).size > 1) colors = perBar;
     }
-    const base = chartBase(item, box, spec), axis = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, !spec.axis),
+    const base = chartBase(item, box, spec), axis = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, !spec.axis, spec.theme),
       barOptions = { barDir:flip ? "bar" : "col", barGrouping:spec.stacked ? "stacked" : "clustered", barGapWidthPct:Math.max(0, Math.min(500, Number.isFinite(spec.gap) ? spec.gap : 50)), chartColors:colors,
-        showValue:Boolean(spec.nativeLabels || spec.segmentLabels), dataLabelFormatCode:code, dataLabelPosition:spec.stacked ? "ctr" : "outEnd", dataLabelColor:spec.stacked ? "FFFFFF" : "2B333B", dataLabelFontBold:true, dataLabelFontSize:9 },
+        showValue:Boolean(spec.nativeLabels || spec.segmentLabels), dataLabelFormatCode:code, dataLabelPosition:spec.stacked ? "ctr" : "outEnd", dataLabelColor:spec.stacked ? "FFFFFF" : hexOr(spec.theme?.ink, "2B333B"), dataLabelFontBold:true, dataLabelFontSize:9 },
       catOptions = { catAxisLabelPos:spec.catLabels ? "low" : "none", ...(spec.every > 1 ? { catAxisLabelFrequency:spec.every } : {}) },
       data = bars.map(series => ({ name:series.name || " ", labels:cats, values:pick(series.values) })),
       refs = flip ? [] : spec.refLines;
@@ -115,30 +117,30 @@ var PenEchoSlidesPptx = (() => {
     for (const ref of refs) types.push(lineType(pptx, ref.label, cats, cats.map((_, index) => (ref.from == null || index >= ref.from) && (ref.to == null || index <= ref.to) ? ref.value : null), ref.color, { lineSize:1.5, lineDash:"dash", lineDataSymbol:"none" }));
     if (!spec.line) { slide.addChart(types, { ...base, ...barOptions, ...axis, ...catOptions }); return true; }
     types.push(lineType(pptx, spec.line.name, cats, spec.line.values, spec.line.color, { lineSize:2, lineDataSymbol:"circle", lineDataSymbolSize:6, secondaryValAxis:true, secondaryCatAxis:true }));
-    const right = { ...valueAxis(spec.line.lo, spec.line.hi, spec.line.step, spec.line.format, spec.line.decimals, false), valGridLine:{ style:"none" },
-      ...(spec.line.title ? { showValAxisTitle:true, valAxisTitle:spec.line.title, valAxisTitleFontSize:9, valAxisTitleColor:"6B7680", valAxisTitleRotate:90 } : {}) };
-    slide.addChart(types, { ...base, ...barOptions, valAxes:[axis, right], catAxes:[{ ...CATEGORY_AXIS, ...catOptions, catAxisLabelFontBold:item.catBold === true }, { catAxisHidden:true }] });
+    const right = { ...valueAxis(spec.line.lo, spec.line.hi, spec.line.step, spec.line.format, spec.line.decimals, false, spec.theme), valGridLine:{ style:"none" },
+      ...(spec.line.title ? { showValAxisTitle:true, valAxisTitle:spec.line.title, valAxisTitleFontSize:9, valAxisTitleColor:hexOr(spec.theme?.muted, "6B7680"), valAxisTitleRotate:90 } : {}) };
+    slide.addChart(types, { ...base, ...barOptions, valAxes:[axis, right], catAxes:[{ ...categoryAxis(spec.theme), ...catOptions, catAxisLabelFontBold:item.catBold === true }, { catAxisHidden:true }] });
     return true;
   }
   function lineChart(pptx, slide, item, box) {
     const spec = item.spec, cats = spec.categories;
     // PowerPoint has no step line; such a chart keeps its picture.
     if (spec.series.some(series => series.step)) return false;
-    const base = chartBase(item, box, spec), left = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, false),
+    const base = chartBase(item, box, spec), left = valueAxis(spec.lo, spec.hi, spec.step, spec.format, spec.decimals, false, spec.theme),
       common = { lineDataSymbol:spec.markers ? "circle" : "none", lineDataSymbolSize:6, lineSize:Math.max(1, Math.round((spec.width || 2.5) * 0.75 * 4) / 4), dataLabelPosition:"t" },
       catOptions = spec.every > 1 ? { catAxisLabelFrequency:spec.every } : {}, types = [];
     if (spec.area) types.push({ type:pptx.ChartType.area, data:[{ name:spec.series[0].name || " ", labels:cats, values:spec.series[0].values }], options:{ chartColors:[chartHex(spec.series[0].color)], chartColorsOpacity:12, showValue:false } });
     for (const series of spec.series) types.push(lineType(pptx, series.name, cats, series.values, series.color, { ...common, showValue:spec.pointLabels, dataLabelFormatCode:chartNumberFormat(series.axis === "right" ? spec.rightFormat : spec.format, series.axis === "right" ? spec.rightDecimals : spec.decimals),
       ...(series.dashed ? { lineDash:"dash" } : {}), ...(series.axis === "right" && spec.right ? { secondaryValAxis:true, secondaryCatAxis:true } : {}) }));
     for (const ref of spec.refLines) types.push(lineType(pptx, ref.label, cats, cats.map(() => ref.value), ref.color, { lineSize:1.5, lineDash:"dash", lineDataSymbol:"none", ...(ref.axis === "right" && spec.right ? { secondaryValAxis:true, secondaryCatAxis:true } : {}) }));
-    const right = spec.right ? valueAxis(spec.right.lo, spec.right.hi, spec.right.step, spec.rightFormat, spec.rightDecimals, false) : null;
-    slide.addChart(types, { ...base, ...(right ? { valAxes:[left, { ...right, valGridLine:{ style:"none" } }], catAxes:[{ ...CATEGORY_AXIS, ...catOptions }, { catAxisHidden:true }] } : { ...left, ...catOptions }) });
+    const right = spec.right ? valueAxis(spec.right.lo, spec.right.hi, spec.right.step, spec.rightFormat, spec.rightDecimals, false, spec.theme) : null;
+    slide.addChart(types, { ...base, ...(right ? { valAxes:[left, { ...right, valGridLine:{ style:"none" } }], catAxes:[{ ...categoryAxis(spec.theme), ...catOptions }, { catAxisHidden:true }] } : { ...left, ...catOptions }) });
     return true;
   }
   function donutChart(pptx, slide, item, box) {
     const spec = item.spec;
     slide.addChart(pptx.ChartType.doughnut, [{ name:" ", labels:spec.items.map(entry => entry.label), values:spec.items.map(entry => entry.value) }],
-      { ...box, layout:spec.plot, holeSize:Math.max(10, Math.min(90, Math.round((spec.inner || 0.58) * 100))), chartColors:spec.items.map(entry => chartHex(entry.color)), showLegend:false, showPercent:false, showValue:false, showLabel:false, dataBorder:{ pt:1.5, color:"FFFFFF" }, firstSliceAng:0 });
+      { ...box, layout:spec.plot, holeSize:Math.max(10, Math.min(90, Math.round((spec.inner || 0.58) * 100))), chartColors:spec.items.map(entry => chartHex(entry.color)), showLegend:false, showPercent:false, showValue:false, showLabel:false, dataBorder:{ pt:1.5, color:hexOr(spec.theme?.halo, "FFFFFF") }, firstSliceAng:0 });
     return true;
   }
   function addSlideChart(pptx, slide, item, scaleX, scaleY) {

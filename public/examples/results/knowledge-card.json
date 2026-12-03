@@ -1,0 +1,28 @@
+{
+  "en": {
+    "title": "Chain rule",
+    "style": "card",
+    "category": "formula",
+    "tags": ["calculus", "chain rule", "derivative", "composition"],
+    "summary": "Differentiate a composite function: the outer derivative, evaluated at the inner function, times the inner derivative.",
+    "blocks": [
+      { "type": "formula", "latex": "(f \\circ g)'(x) = f'(g(x)) \\cdot g'(x)", "caption": "Chain rule in Lagrange notation" },
+      { "type": "formula", "latex": "\\frac{d}{dx}\\,\\sin(x^2) = \\cos(x^2) \\cdot 2x", "caption": "Example: the outer function is sin, the inner one is x²" },
+      { "type": "keypoints", "title": "Key points", "items": ["Differentiate the outside first and leave the inside unchanged.", "Multiply by the derivative of the inside.", "Leibniz form: dy/dx = dy/du · du/dx.", "For deeper nesting, apply the rule outward-in, one layer at a time."] },
+      { "type": "qa", "question": "Why multiply by g′(x)?", "answer": "g′ measures how fast the inside changes. The outer derivative is per unit of g, so it must be scaled by how fast g changes per unit of x." }
+    ]
+  },
+  "zh": {
+    "title": "链式法则",
+    "style": "card",
+    "category": "formula",
+    "tags": ["微积分", "链式法则", "导数", "复合函数"],
+    "summary": "求复合函数的导数：先对外层求导（内层保持不变），再乘以内层的导数。",
+    "blocks": [
+      { "type": "formula", "latex": "(f \\circ g)'(x) = f'(g(x)) \\cdot g'(x)", "caption": "拉格朗日记法下的链式法则" },
+      { "type": "formula", "latex": "\\frac{d}{dx}\\,\\sin(x^2) = \\cos(x^2) \\cdot 2x", "caption": "例：外层是 sin，内层是 x²" },
+      { "type": "keypoints", "title": "要点", "items": ["先对外层求导，内层保持不变。", "再乘以内层的导数。", "莱布尼茨写法：dy/dx = dy/du · du/dx。", "多层嵌套时由外向内逐层使用。"] },
+      { "type": "qa", "question": "为什么要乘 g′(x)？", "answer": "g′ 衡量内层变化的速度。外层导数是相对于 g 的变化率，所以要按 g 相对于 x 的变化速度缩放。" }
+    ]
+  }
+}

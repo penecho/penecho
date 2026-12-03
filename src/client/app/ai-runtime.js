@@ -211,11 +211,19 @@
     supersedeActiveAI(reason);
     requestAI("auto");
   }
+  // A dot or a tiny tick is not something to answer: Auto AI waits for more ink (Run AI still sends it). A dot's box is
+  // about the pen's width plus 4, so anything under twice the width plus 6 is no longer than the pen is wide.
+  function autoInkTooSmall() {
+    const box = state.dirty;
+    if (!box || state.latestTypedInput || state.textEditors?.size || state.dirtyImageIds?.size || state.dirtyTextBoxIds?.size) return false;
+    return Math.max(Number(box.w) || 0, Number(box.h) || 0) < Math.max(14, (Number(state.pen) || 4) * 2 + 6);
+  }
   function schedule(delay = state.autoDelayMs) {
     clearTimeout(state.timer);
     state.timer = 0;
     if (canvasAgentSuppressesAutomaticAI()) return;
     if (state.mode === "hand" || !state.auto || !state.dirty || !state.autoEligible) return;
+    if (autoInkTooSmall()) return;
     if (activeWidgetRefinement() || state.widgetRefineConfirmation) return;
     if (currentWidgetRefineCandidate()) {
       if (state.statusKey !== "widgetRefinePending") setStatusKey("widgetRefinePending");

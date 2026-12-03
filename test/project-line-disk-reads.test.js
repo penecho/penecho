@@ -59,6 +59,8 @@ let made = 0;
 function newService({ renderPage = null } = {}) {
   const n = ++made, watcher = fakeWatch();
   const service = new Service({ directory:path.join(temp, `state-${n}`), agents:createAgents({ env:{ PATH:"" } }), autoWatch:false, docsBase:path.join(temp, `docs-${n}`), folderWatch:{ watch:watcher.watch, enabled:true }, ...(renderPage ? { renderPage } : {}) });
+  // Background 50ms token-backfill loops otherwise race with counted()'s global fs hooks during async tests.
+  service.queueTokenBackfill = () => {};
   closing.push(() => service.close());
   const project = name => service.store.create({ name, docsPath:path.join(temp, `docs-${n}`, name) });
   return { service, watcher, project };
@@ -158,7 +160,9 @@ test("a page's state made again reads no Line or Work file the watcher said noth
   const now = Date.now;
   try {
     Date.now = () => now() + 31000;
-    assert.equal(service.store.inArchive(project, "line-9", { trust:true }), true);
+    assert.equal(service.store.inArchive(project, "line-9", { trust:true }), false, "still trusted inside 5-min TRUST_MS");
+    Date.now = () => now() + 5 * 60000 + 1000;
+    assert.equal(service.store.inArchive(project, "line-9", { trust:true }), true, "refreshes once 5-min TRUST_MS elapses");
   } finally { Date.now = now; }
   assert.doesNotThrow(() => service.readCachedState(project, { fresh:0 }), "the page's state is made with the loop and the moves in place");
 });
@@ -192,6 +196,7 @@ test("an Orchestrator call or another project's action does not make a project's
   const base = `http://127.0.0.1:${server.address().port}/api/lines`;
   const call = async (method, route, body) => (await fetch(`${base}${route}`, { method, headers:body !== undefined ? { "content-type":"application/json" } : {}, ...(body !== undefined ? { body:JSON.stringify(body) } : {}) })).status;
   const { service } = lines, walks = new Map(), walk = service.store.walk.bind(service.store);
+  service.queueTokenBackfill = () => {};
   service.store.walk = (project, options) => { walks.set(project.id, (walks.get(project.id) || 0) + 1); return walk(project, options); };
   const a = service.store.create({ name:"A", docsPath:path.join(docsBase, "A") }), b = service.store.create({ name:"B", docsPath:path.join(docsBase, "B") });
   for (const p of [a, b]) write(p, "lines/one.md", lineText("One", "one"));
@@ -251,7 +256,7 @@ test("the rule files beside MEMORY.md are read only when they changed, and one c
     assert.equal(Memory.installTool(docs), false);
   });
   assert.equal(again.readFileSync, 0, "up to date: nothing read");
-  const help = path.join(dir, AgentHelp.NAME), rules = path.join(dir, slides.RULES_NAME);
+  const help = path.join(dir, AgentHelp.nameFor()), rules = path.join(dir, slides.RULES_NAME);
   fs.writeFileSync(help, "changed by hand");
   fs.rmSync(rules);
   assert.equal(AgentHelp.install(dir), true);
@@ -309,6 +314,7 @@ test("Antigravity summary DB and idle historical conversations are not re-querie
   dbDesk.close();
   const env = { HOME:home, PATH:"" };
   const service = new Service({ directory:state, agents:createAgents({ env }), autoWatch:false, docsBase:root });
+  service.queueTokenBackfill = () => {};
   closing.push(() => service.close());
   const project = service.store.create({ name:"AgIdle", docsPath:docs, codePath:code });
   project.createdAt = Date.now() - 30 * 60000; project.followSince = project.createdAt; service.store.save();
@@ -316,7 +322,7 @@ test("Antigravity summary DB and idle historical conversations are not re-querie
   closing.push(() => conv.close());
   // Prime: imports all 40 idle historical conversations and stamps them.
   await conv.tick();
-  assert.equal(listAntigravityConversations(env, home).length, 40);
+  assert.equal((await listAntigravityConversations(env, home)).length, 40);
   await conv.tick();
   const quiet = await counted(() => conv.scanAntigravity([{ project, roots:[docs, code] }]));
   // Before: 40*6+ stats in listAntigravityConversations + 40 stats in antigravityStamp (~280+ stats). Now only DB + WAL stats (<= 10).
@@ -425,7 +431,7 @@ test("store.exists with trust rejects a parent symlink swapped to a different fi
   fs.writeFileSync(path.join(outsideDir, "work-1.md"), workText("one", "Outside secret"));
   fs.renameSync(path.join(project.docsPath, "works/one"), path.join(temp, "one-orig"));
   fs.symlinkSync(outsideDir, path.join(project.docsPath, "works/one"));
-  // Advance past realFolder's 1 s cache (FOLDER_MS) while still well inside TRUST_MS (30 s): without sameFile on exists(), trust would still return true.
+  // Advance past realFolder's 1 s cache (FOLDER_MS) while still well inside TRUST_MS (5 min): without sameFile on exists(), trust would still return true.
   const origNow = Date.now;
   try {
     Date.now = () => origNow() + 1500;
@@ -440,4 +446,210 @@ test("store.exists with trust rejects a parent symlink swapped to a different fi
   fs.writeFileSync(readmePath, "tampered by hand\n");
   service.store.syncGenerated(project, "main");
   assert.equal(fs.readFileSync(readmePath, "utf8"), expected, "hand-edited README.md is restored");
+});
+
+test("rebuilding cached lines reuses trusted token reads, detail entries, and scan stats without extra disk walks", async () => {
+  const { service, watcher, project: make } = newService(), project = make("LineRebuild");
+  const count = 20;
+  for (let i = 1; i <= count; i++) {
+    const slug = `line-${i}`, detail = `works/${slug}/work-1.md`, tok = `works/${slug}/work-1.tokens.json`;
+    write(project, `lines/${slug}.md`, lineText(`Line ${i}`, slug));
+    write(project, detail, workText(slug, `Built [out-${i}.txt](../../files/${slug}/out-${i}.txt).`));
+    write(project, `files/${slug}/out-${i}.txt`, `output ${i}\n`);
+    const ev = Tokens.create({ workId:`${slug}/work-1`, taskId:`t-${i}`, taskMode:"new" });
+    const attempt = Tokens.startAttempt(ev, { agent:"claude", model:"claude-sonnet" });
+    Tokens.observe(ev, attempt, { type:"message_end", message:{ role:"assistant", id:`r-${i}`, usage:{ input:100 + i, output:20, cacheRead:0, cacheWrite:0 } } }, { agent:"pi" });
+    write(project, tok, JSON.stringify(ev));
+  }
+  write(project, "archive/lines/old-1.md", `---\nid: T-99\nstatus: closed\nwho: "@claude"\n---\n\n# Archived\n\n## Ask · 2026-11-12 09:00\n\nOld.\n\n## [x] Work 1 · @claude · 1 min\n\n### Done\n\n[Details](../works/old-1/work-1.md)\n`);
+  write(project, "archive/works/old-1/work-1.md", workText("old-1", "Old result"));
+
+  const first = service.readCachedState(project).state;
+  assert.equal(first.lines.length, count);
+  assert.equal(first.landed.length, 1);
+  assert.equal(first.tokens.records.length, count);
+
+  // Force every line to rebuild through lineFrom while store caches and folder watcher are warm.
+  service.lineMemo.clear();
+  const rebuilt = await counted(() => service.makeState(project, service.folderList(project)));
+  // Each line file (21), work detail (21), and .tokens.json (20) should be checked once via trusted lstat, not re-resolved or re-stat'd multiple times.
+  assert.equal(rebuilt.readFileSync, 0, "warm line rebuild reads no files from disk");
+  assert.ok(rebuilt.statSync <= 20, `warm line rebuild avoids untrusted statSync (${rebuilt.statSync})`);
+  assert.ok(rebuilt.lstatSync <= 120, `warm line rebuild keeps trusted lstatSync bounded (${rebuilt.lstatSync})`);
+
+  // Archived lines are skipped by hasTickedQuestions.
+  const scan = service.store.scan(project, service.folderList(project), { trust:true });
+  const archivedTopic = scan.topics.find(t => t.slug === "old-1");
+  assert.ok(archivedTopic);
+  const archCheck = await counted(() => assert.equal(service.hasTickedQuestions(project, archivedTopic.slug, archivedTopic.doc, { trust:true }), false));
+  assert.equal(archCheck.lstatSync + archCheck.statSync + archCheck.readFileSync, 0, "hasTickedQuestions skips archived lines");
+
+  // Updating a .tokens.json on disk still shows up immediately on the next state.
+  const evUpdated = Tokens.create({ workId:"line-1/work-1", taskId:"t-1", taskMode:"new" });
+  const attUpdated = Tokens.startAttempt(evUpdated, { agent:"claude", model:"claude-sonnet" });
+  Tokens.observe(evUpdated, attUpdated, { type:"message_end", message:{ role:"assistant", id:"r-1", usage:{ input:999, output:50, cacheRead:0, cacheWrite:0 } } }, { agent:"pi" });
+  write(project, "works/line-1/work-1.tokens.json", JSON.stringify(evUpdated));
+  watcher.say(project.docsPath, "works/line-1/work-1.tokens.json");
+  const updated = service.readCachedState(project).state;
+  assert.equal(updated.lines.find(l => l.slug === "line-1").stations.find(s => s.id === "work-1").tokens.inputTokens, 999);
+  assert.equal(updated.tokens.records.find(r => r.lineId === "line-1" && r.stepId === "work-1").inputTokens, 999);
+});
+
+test("archived lines never expire on a timer and are skipped in watchProject, while reopen and manual status edits still work", async () => {
+  const { service, watcher, project: make } = newService(), project = make("ArchivedCache");
+  write(project, "lines/active-1.md", lineText("Active 1", "active-1"));
+  write(project, "works/active-1/work-1.md", workText("active-1", "Active result"));
+  write(project, "archive/lines/old-1.md", `---\nid: T-2\nstatus: closed\nwho: "@claude"\n---\n\n# Old 1\n\n## Ask · 2026-11-12 09:00\n\nOld.\n\n## [x] Work 1 · @claude · 1 min\n\n### Done\n\n[Details](../works/old-1/work-1.md)\n`);
+  write(project, "archive/works/old-1/work-1.md", workText("old-1", "Old result"));
+
+  const first = service.readCachedState(project).state;
+  const activeBefore = first.lines.find(l => l.slug === "active-1");
+  const archivedBefore = first.landed.find(l => l.slug === "old-1");
+  assert.ok(activeBefore && archivedBefore);
+
+  // Even 1 hour later, an idle project does zero makeState() rebuilds (STATE_MOST_MS dropped).
+  let makeCalls = 0;
+  const origMakeState = service.makeState.bind(service);
+  service.makeState = (...args) => { makeCalls++; return origMakeState(...args); };
+  const origNow = Date.now;
+  try {
+    Date.now = () => origNow() + 60 * 60000;
+    const stillIdle = service.readCachedState(project).state;
+    assert.equal(makeCalls, 0, "idle project does zero state rebuilds after 1 hour");
+    assert.equal(stillIdle, first);
+
+    // At 14 min, a forced state rebuild reuses both active and archived lines (LINE_MOST_MS is 15-30 min).
+    Date.now = () => origNow() + 14 * 60000;
+    service.changedState();
+    const at14 = service.readCachedState(project).state;
+    assert.equal(at14.lines.find(l => l.slug === "active-1"), activeBefore, "active line reused before 15 min");
+    assert.equal(at14.landed.find(l => l.slug === "old-1"), archivedBefore, "archived line reused before 15 min");
+
+    // At 31 min, a forced state rebuild refreshes active lines (past 15-30 min stagger) but still reuses archived lines.
+    Date.now = () => origNow() + 31 * 60000;
+    service.changedState();
+    const at31 = service.readCachedState(project).state;
+    assert.notEqual(at31.lines.find(l => l.slug === "active-1"), activeBefore, "active line refreshes after 15-30 min safety net");
+    assert.equal(at31.landed.find(l => l.slug === "old-1"), archivedBefore, "archived line never expires on a timer");
+  } finally {
+    Date.now = origNow;
+    service.makeState = origMakeState;
+  }
+
+  // watchProject skips archived lines completely (no pickUp, hasTickedQuestions, or checkMerged calls on them).
+  const picked = [];
+  const origPickUp = service.pickUp.bind(service);
+  service.pickUp = async (proj, slug, opts) => { picked.push(slug); return origPickUp(proj, slug, opts); };
+  try {
+    await service.watchProject(project);
+    assert.equal(picked.includes("active-1"), true);
+    assert.equal(picked.includes("old-1"), false, "watchProject skips archived lines");
+
+    // Manually editing an archived file's status back to active causes watchProject to process it again.
+    write(project, "archive/lines/old-1.md", lineText("Old 1 revived", "old-1"));
+    watcher.say(project.docsPath, "archive/lines/old-1.md");
+    picked.length = 0;
+    await service.watchProject(project);
+    assert.equal(picked.includes("old-1"), true, "manually unarchived line is picked up by watchProject");
+  } finally {
+    service.pickUp = origPickUp;
+  }
+
+  // reopenLine refreshes markSeen so the reopened line starts with an up-to-date fingerprint.
+  write(project, "archive/lines/old-2.md", `---\nid: T-3\nstatus: closed\nbefore archive: done\nwho: "@claude"\n---\n\n# Old 2\n\n## Ask · 2026-11-12 09:00\n\nReopen me.\n`);
+  watcher.say(project.docsPath, "archive/lines/old-2.md");
+  delete service.seen[project.id]?.["old-2"];
+  await service.reopenLine(project, "old-2", service.parsedDoc(project, "old-2"));
+  assert.ok(service.seen[project.id]?.["old-2"]?.asks?.length === 1, "reopenLine refreshes markSeen");
+});
+
+test("cached state rebuilds at exact 16-min stale-review deadline and immediately on resume-session or run-flag changes", async () => {
+  const { service, project: make } = newService(), project = make("ExactInvalidation");
+  const startedAt = new Date(Date.now()).toISOString();
+  const baseLine = `---\nid: T-1\nstatus: stopped\nwho: "@penecho"\n---\n\n# Review & Resume\n\n## Ask · 2026-11-12 09:00\n\nDo it.\n\n## [ ] Work 1 · @penecho\n\n[Details](../works/rev-line/work-1.md)\n\n## [ ] Orchestrator review · @claude\n\n[Details](../works/rev-line/work-1--review.md)\n`;
+  write(project, "lines/rev-line.md", baseLine);
+  write(project, "works/rev-line/work-1.md", workText("rev-line", "Stopped mid-way"));
+  write(project, "works/rev-line/work-1--review.md", F.renderOrchReviewDetail({
+    slug:"rev-line", title:"Review & Resume", workId:"work-1", workLabel:"Work 1", state:"reviewing",
+    reviewPending:{ agent:"claude", startedAt },
+  }));
+
+  // 1. Disk-stored reviewing stays cached until 16 min, then transitions to stopped right past STALE_REVIEW_MS.
+  const s1 = service.readCachedState(project).state;
+  const rv1 = s1.lines.find(l => l.slug === "rev-line").stations.find(s => s.kind === "orch-review");
+  assert.equal(rv1.reviewing, true);
+  assert.equal(rv1.state, "active");
+
+  let makeCalls = 0;
+  const origMakeState = service.makeState.bind(service);
+  service.makeState = (...args) => { makeCalls++; return origMakeState(...args); };
+  const origNow = Date.now;
+  const baseNow = origNow();
+  try {
+    Date.now = () => baseNow + 15 * 60000;
+    const at15 = service.readCachedState(project).state;
+    assert.equal(makeCalls, 0, "still cached before 16-min stale review deadline");
+    assert.equal(at15.rev, s1.rev);
+
+    Date.now = () => baseNow + 16 * 60000 + 500;
+    const at16 = service.readCachedState(project).state;
+    assert.equal(makeCalls, 1, "rebuilds right past 16-min stale review deadline");
+    assert.notEqual(at16.rev, s1.rev, "state.rev updates when stale review expires");
+    const rv2 = at16.lines.find(l => l.slug === "rev-line").stations.find(s => s.kind === "orch-review");
+    assert.equal(rv2.reviewing, false);
+    assert.equal(rv2.state, "error");
+    assert.ok(rv2.reviewStopped);
+
+    // Once expired, no further rebuilds happen on idle polls.
+    Date.now = () => baseNow + 40 * 60000;
+    service.readCachedState(project);
+    assert.equal(makeCalls, 1, "no further rebuilds once stale review has settled");
+  } finally {
+    Date.now = origNow;
+    service.makeState = origMakeState;
+  }
+
+  // 2. hasResumeSession, isStoppingLine, startsNow, orphansOf, and appOwner all invalidate state & line cache immediately.
+  const key = service.key(project, "rev-line");
+  const sessionId = "11111111-2222-3333-4444-555555555555";
+  service.sessions[key] = { ":work:work-1":{ id:sessionId, agent:"penecho", workId:"work-1", name:"penecho" } };
+  let resumeExists = true;
+  service.agents.hasResumeSession = (agent, id) => (agent === "penecho" && id === sessionId ? resumeExists : undefined);
+
+  const can1 = service.readCachedState(project).state.lines.find(l => l.slug === "rev-line");
+  assert.equal(can1.canContinue, true, "canContinue is true while resume session exists");
+
+  resumeExists = false;
+  const can2 = service.readCachedState(project).state.lines.find(l => l.slug === "rev-line");
+  assert.equal(Boolean(can2.canContinue), false, "canContinue clears immediately when PenEcho resume session disappears");
+
+  resumeExists = true;
+  const can3 = service.readCachedState(project).state.lines.find(l => l.slug === "rev-line");
+  assert.equal(can3.canContinue, true, "canContinue restores immediately when PenEcho resume session reappears");
+
+  // startsNow blocks canContinue immediately.
+  service.startsNow.set(key, 1);
+  assert.equal(Boolean(service.readCachedState(project).state.lines.find(l => l.slug === "rev-line").canContinue), false, "startsNow clears canContinue immediately");
+  service.startsNow.delete(key);
+  assert.equal(service.readCachedState(project).state.lines.find(l => l.slug === "rev-line").canContinue, true);
+
+  // isStoppingLine (stopActiveCounts) blocks canContinue immediately.
+  service.stopActiveCounts.set(key, 1);
+  assert.equal(Boolean(service.readCachedState(project).state.lines.find(l => l.slug === "rev-line").canContinue), false, "isStoppingLine clears canContinue immediately");
+  service.stopActiveCounts.delete(key);
+  assert.equal(service.readCachedState(project).state.lines.find(l => l.slug === "rev-line").canContinue, true);
+
+  // orphansOf (leftRunning) marks running and blocks canContinue immediately.
+  service.leftRunning = [{ key, stepId:"work-1", agent:"penecho", discoveryIncomplete:true, started:Date.now() }];
+  const withOrphan = service.readCachedState(project).state.lines.find(l => l.slug === "rev-line");
+  assert.equal(withOrphan.running, true, "orphansOf shows running immediately");
+  assert.equal(Boolean(withOrphan.canContinue), false, "orphansOf clears canContinue immediately");
+  service.leftRunning = [];
+  assert.equal(service.readCachedState(project).state.lines.find(l => l.slug === "rev-line").canContinue, true);
+
+  // appOwner blocks canContinue immediately.
+  service.conversations.records["penecho:app-1"] = { projectId:project.id, slug:"rev-line", appStep:"work-1", stepId:"work-1", agent:"penecho", id:"app-1" };
+  assert.equal(Boolean(service.readCachedState(project).state.lines.find(l => l.slug === "rev-line").canContinue), false, "appOwner clears canContinue immediately");
+  delete service.conversations.records["penecho:app-1"];
+  assert.equal(service.readCachedState(project).state.lines.find(l => l.slug === "rev-line").canContinue, true);
 });

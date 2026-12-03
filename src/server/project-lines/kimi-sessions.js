@@ -27,7 +27,12 @@ function kimiStores(env, home) {
 const inDesktop = id => String(id || "").startsWith("conv-");
 
 const isFile = file => { try { return Boolean(fs.statSync(file, { throwIfNoEntry:false })?.isFile()); } catch { return false; } };
-const inside = (folder, root) => { const rel = path.relative(root, folder); return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel)); };
+// path.relative is costly in kimiFolders, where a handful of roots meet every listed folder. Resolve each once instead:
+// inside means the same path, or the folder under the root by a whole segment.
+const insidePath = () => process.platform === "win32" ? path.win32 : path.posix;
+const insideKey = value => { const resolved = insidePath().resolve(String(value)); return process.platform === "win32" ? resolved.toLowerCase() : resolved; };
+const insideRoot = root => { const key = insideKey(root); return { key, under:key.endsWith(insidePath().sep) ? key : key + insidePath().sep }; };
+const insideIn = (key, roots) => roots.some(root => key === root.key || key.startsWith(root.under));
 const readJson = file => { try { return JSON.parse(fs.readFileSync(file, "utf8")) || {}; } catch { return {}; } };
 
 // ---------- Which conversations happened in a folder ----------
@@ -38,23 +43,28 @@ const listed = new Map();
 function listedFolders(home) {
   const files = ["workspaces.json", "projects.json"].map(name => path.join(home, name));
   const stamp = files.map(file => { try { return fs.statSync(file, { throwIfNoEntry:false })?.mtimeMs || 0; } catch { return 0; } }).join("|"), known = listed.get(home);
-  if (known?.stamp === stamp) return known.folders;
+  if (known?.stamp === stamp) return known;
   const folders = new Map();
   for (const [file, key] of [[files[0], "workspaces"], [files[1], "projects"]]) {
     for (const [id, entry] of Object.entries(readJson(file)[key] || {})) if (typeof entry?.root === "string" && entry.root) folders.set(id, entry.root);
   }
-  listed.set(home, { stamp, folders });
-  return folders;
+  const keys = new Map([...folders].map(([id, root]) => [id, insideKey(root)]));
+  listed.set(home, { stamp, folders, keys });
+  return listed.get(home);
 }
 // The folders under sessions/ that belong to these linked folders, each with the folder it stands for.
 function kimiFolders(home, roots, names) {
-  const byHash = new Map(roots.map(root => [shortHash(root), root])), out = [];
-  let folders = null; // Looked up once for all the names: once for each made thousands of stats every 3 s.
+  const byHash = new Map(roots.map(root => [shortHash(root), root])), insideRoots = roots.map(insideRoot), out = [];
+  let seen = null; // Looked up once for all the names: once for each made thousands of stats every 3 s.
   for (const name of names) {
     const hash = /^wd_.+_([0-9a-f]{12})$/.exec(name)?.[1];
     if (!hash) continue;
     let cwd = byHash.get(hash);
-    if (!cwd) { const root = (folders ||= listedFolders(home)).get(name); if (root && roots.some(r => inside(root, r))) cwd = root; }
+    if (!cwd) {
+      seen ||= listedFolders(home);
+      const root = seen.folders.get(name);
+      if (root && insideIn(seen.keys.get(name), insideRoots)) cwd = root;
+    }
     if (cwd) out.push({ name, cwd });
   }
   return out;

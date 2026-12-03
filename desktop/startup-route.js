@@ -17,11 +17,12 @@ function hasOwnProjects(stateDir) {
   }
 }
 
-// Decide whether to boot directly into the persistent Projects shell or the first-run
-// Canvas welcome before BrowserWindow.loadURL, eliminating the startup redirect double-load.
-function initialDesktopUrl(baseUrl, { stateDir = "", desktopLaunch = "" } = {}) {
+// Boot directly into the persistent Projects shell at / (served as projects.html).
+// New vs returning landing (My Canvases new canvas vs last stay page) is resolved
+// inside the shell without ever touching ~/Documents on first launch (PE-940).
+function initialDesktopUrl(baseUrl, { desktopLaunch = "" } = {}) {
   const url = new URL(baseUrl);
-  if (hasOwnProjects(stateDir)) url.pathname = "/projects.html";
+  url.pathname = "/";
   if (desktopLaunch) url.searchParams.set("desktopLaunch", desktopLaunch);
   return url.href;
 }

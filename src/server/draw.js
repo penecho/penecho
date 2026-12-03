@@ -11,7 +11,7 @@ const { plotPage, plotRange } = require("./mcp/no-page.js");
 const { pagePicture:defaultPagePicture } = require("./project-lines/page-picture.js");
 const Slides = require("./slides.js");
 const { checkPicture, relaxPicture, inkBox, sourceWidgetId, inCanvas } = require("./project-lines/canvas-file.js");
-const { failure, MY_CANVASES_ID } = require("./project-lines/store.js");
+const { failure, MY_CANVASES_ID, QUICK_LINES_ID } = require("./project-lines/store.js");
 
 // One stateless call puts a picture on a Canvas the person can see and edit, with no session and no open page:
 // an agent sends one file it would otherwise drop in .penecho/drawings/ and its working folder, and gets back
@@ -255,9 +255,17 @@ function createDraw({ service, stateDirectory, origin = () => "", drawFile = nul
     store.syncGenerated(made, "Project");
     return made;
   }
+  function quickLines(create) {
+    const had = store.quickLines({ create:false });
+    if (had || !create) return had;
+    const made = store.quickLines();
+    store.syncGenerated(made, "Project");
+    return made;
+  }
   async function placeOf({ folder, project:id }, { create = true } = {}) {
     if (id) {
       if (id === MY_CANVASES_ID) { const project = myCanvases(create); if (!project) throw bad("NOT_FOUND", "There is no My Canvases yet.", 404); return { project, line:"" }; }
+      if (id === QUICK_LINES_ID) { const project = quickLines(create); if (!project) throw bad("NOT_FOUND", "There are no Quick Lines yet.", 404); return { project, line:"" }; }
       const project = store.projects.find(p => p.id === id);
       if (!project) throw bad("NOT_FOUND", "There is no such project in PenEcho.", 404);
       return { project, line:"" };

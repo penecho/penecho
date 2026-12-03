@@ -1329,6 +1329,10 @@
     if (edit) recordWidgetsBefore();
     return true;
   }
+  function raiseHandWidgetFromPress(widget) {
+    if (!widget || state.viewMode || state.mode !== "hand" || state.spacePan) return false;
+    return commitWidgetToolbarFront(widget);
+  }
   function capturableWidgets(region = null) {
     const widgets = visibleWidgets(region),
       pending = state.pendingWidget;
@@ -1816,12 +1820,75 @@
     }
     widget.styleRule = null;
   }
-  function updateWidgetRenderVisibility(widget, screenX, screenY) {
+  const RESPONSIVE_DIAGRAM_MARKER = /data-penecho-(?:architecture|sequence|workflow)\b/;
+  let lastCompanionDiagramFit = { widgetId:null, active:false, width:0, height:0 };
+  function isResponsiveDiagramWidget(widget) {
+    return Boolean(widget && typeof widget.html === "string" && RESPONSIVE_DIAGRAM_MARKER.test(widget.html));
+  }
+  function soleResponsiveDiagramWidget() {
+    if (tiles.size || state.images.length || state.textBoxes.length || state.animations.length || state.preservedSnapshotAnimations.length) return null;
+    const widgets = visibleWidgets();
+    if (widgets.length !== 1) return null;
+    return isResponsiveDiagramWidget(widgets[0]) ? widgets[0] : null;
+  }
+  function companionResponsiveDiagramFrame(widget, metrics = null) {
+    if (!widget || widget.maximized === true || widget.snapshotCaptureActive === true) return null;
+    if (typeof canvasCompanionMinimal !== "function" || !canvasCompanionMinimal()) return null;
+    if (soleResponsiveDiagramWidget() !== widget) return null;
+    const rect = metrics || canvasViewportMetrics();
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
+    const inset = Math.max(8, Math.min(16, Math.round(rect.width * .03)));
+    const availableW = Math.floor(rect.width - inset * 2);
+    if (availableW >= widget.contentW - 1) return null;
+    return {
+      w: Math.max(240, availableW),
+      h: Math.max(260, Math.floor(rect.height - inset * 2)),
+      inset,
+    };
+  }
+  function syncCompanionDiagramViewport(metrics = null) {
+    if (state.drawing || state.navigationLocked || viewerAutoFitWidgetId || viewerAutoFitCanvas) return false;
+    const rect = metrics || canvasViewportMetrics();
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return false;
+    const minimal = typeof canvasCompanionMinimal === "function" && canvasCompanionMinimal();
+    const soleDiagram = minimal ? soleResponsiveDiagramWidget() : null;
+    const frame = soleDiagram ? companionResponsiveDiagramFrame(soleDiagram, rect) : null;
+    if (frame) {
+      const changed = lastCompanionDiagramFit.widgetId !== soleDiagram.id
+        || !lastCompanionDiagramFit.active
+        || Math.abs(lastCompanionDiagramFit.width - rect.width) >= 1
+        || Math.abs(lastCompanionDiagramFit.height - rect.height) >= 1;
+      if (changed) {
+        state.scale = 1;
+        state.panX = frame.inset - soleDiagram.x;
+        state.panY = frame.inset - soleDiagram.y;
+        lastCompanionDiagramFit = { widgetId:soleDiagram.id, active:true, width:rect.width, height:rect.height };
+        return true;
+      }
+      return false;
+    }
+    if (lastCompanionDiagramFit.active) {
+      const target = soleResponsiveDiagramWidget();
+      lastCompanionDiagramFit = { widgetId:target?.id || null, active:false, width:rect.width, height:rect.height };
+      if (target) {
+        const padding = Math.max(12, Math.min(48, Math.round(Math.min(rect.width, rect.height) * .04)));
+        const box = widgetBox(target);
+        state.scale = Math.max(.03, Math.min(1, (rect.width - padding * 2) / Math.max(1, box.w), (rect.height - padding * 2) / Math.max(1, box.h)));
+        state.panX = (rect.width - box.w * state.scale) / 2 - box.x * state.scale;
+        state.panY = (rect.height - box.h * state.scale) / 2 - box.y * state.scale;
+        return true;
+      }
+    } else if (!soleDiagram) {
+      lastCompanionDiagramFit = { widgetId:null, active:false, width:rect.width, height:rect.height };
+    }
+    return false;
+  }
+  function updateWidgetRenderVisibility(widget, screenX, screenY, renderedW = widget.w * state.scale, renderedH = widget.h * state.scale) {
     if (!widget.shell) return;
     const viewportWidth = view.clientWidth,
       viewportHeight = view.clientHeight,
-      displayWidth = widget.w * state.scale,
-      displayHeight = widget.h * state.scale,
+      displayWidth = renderedW,
+      displayHeight = renderedH,
       dragging = state.widgetGesture?.widget === widget,
       intersectsViewport = viewportWidth <= 0 || viewportHeight <= 0
         || (screenX < viewportWidth && screenY < viewportHeight && screenX + displayWidth > 0 && screenY + displayHeight > 0),
@@ -1847,18 +1914,20 @@
   }
   function positionWidget(widget) {
     if (!widget.shell) return;
-    // Entry and read-only Live Clay presentation resize the existing iframe without rewriting Canvas geometry.
+    // Entry, read-only Live Clay, and narrow companion semantic diagrams resize
+    // the existing iframe without rewriting persisted Canvas geometry.
     const liveClayEntry = document.body.classList.contains("playground-entry") && widget.sourceFormat === "penecho-liveclay+json" && state.interactingWidgetId === widget.id,
       liveClayViewer = window.PENECHO_CONFIG?.runtime === "viewer" && widget.sourceFormat === "penecho-liveclay+json",
       entryMetrics = liveClayEntry ? canvasViewportMetrics() : null,
-      displayW = entryMetrics ? Math.max(1, entryMetrics.width - 24) : liveClayViewer ? Math.max(1, widget.w * state.scale) : widget.contentW,
-      displayH = entryMetrics ? Math.max(160, entryMetrics.height - 64 - (playground.open ? Math.min(300, entryMetrics.height * .4) : 64)) : liveClayViewer ? Math.max(1, widget.h * state.scale) : widget.contentH;
+      companionDiagram = !liveClayEntry && !liveClayViewer ? companionResponsiveDiagramFrame(widget) : null,
+      displayW = entryMetrics ? Math.max(1, entryMetrics.width - 24) : liveClayViewer ? Math.max(1, widget.w * state.scale) : companionDiagram ? companionDiagram.w : widget.contentW,
+      displayH = entryMetrics ? Math.max(160, entryMetrics.height - 64 - (playground.open ? Math.min(300, entryMetrics.height * .4) : 64)) : liveClayViewer ? Math.max(1, widget.h * state.scale) : companionDiagram ? companionDiagram.h : widget.contentH;
     const localX = entryMetrics ? 12 - state.panX : widget.x * state.scale,
       localY = entryMetrics ? 64 - state.panY : widget.y * state.scale,
       screenX = state.panX + localX,
       screenY = state.panY + localY,
-      scaleX = entryMetrics || liveClayViewer ? 1 : state.scale * widget.w / widget.contentW,
-      scaleY = entryMetrics || liveClayViewer ? 1 : state.scale * widget.h / widget.contentH,
+      scaleX = entryMetrics || liveClayViewer ? 1 : companionDiagram ? state.scale : state.scale * widget.w / widget.contentW,
+      scaleY = entryMetrics || liveClayViewer ? 1 : companionDiagram ? state.scale : state.scale * widget.h / widget.contentH,
       declaration = widget.styleRule?.style;
     if (!declaration) return;
     const sizeKey = `${displayW}x${displayH}`;
@@ -1866,8 +1935,8 @@
       widget.styleSizeKey = sizeKey;
       declaration.width = `${displayW}px`;
       declaration.height = `${displayH}px`;
-      declaration.setProperty("--widget-natural-width", `${widget.contentW}px`);
-      declaration.setProperty("--widget-natural-height", `${widget.contentH}px`);
+      declaration.setProperty("--widget-natural-width", `${displayW}px`);
+      declaration.setProperty("--widget-natural-height", `${displayH}px`);
     }
     const transformKey = `${localX}:${localY}:${scaleX}:${scaleY}`;
     if (widget.styleTransformKey !== transformKey) {
@@ -1878,7 +1947,7 @@
       declaration.setProperty?.("--widget-resize-corner-x", `${36 / scaleX}px`);
       declaration.setProperty?.("--widget-resize-corner-y", `${36 / scaleY}px`);
     }
-    updateWidgetRenderVisibility(widget, screenX, screenY);
+    updateWidgetRenderVisibility(widget, screenX, screenY, displayW * scaleX, displayH * scaleY);
     sendWidgetHostState(widget, scaleX, scaleY);
   }
   function positionWidgets() {
@@ -1916,7 +1985,12 @@
     for(const widget of new Set(widgets))if(widget.hostReady&&widget.frame?.contentWindow)widget.frame.contentWindow.postMessage({type:"penecho-widget-language",language:language==="zh"?"zh":"en"},widget.hostOrigin||location.origin);
   }
   window.addEventListener("penecho:languagechange",event=>syncWidgetHostLanguages(event.detail?.language));
-  function sendWidgetHostState(widget, scaleX = state.scale * widget.w / widget.contentW, scaleY = state.scale * widget.h / widget.contentH, force = false) {
+  function sendWidgetHostState(widget, scaleX, scaleY, force = false) {
+    if (scaleX === undefined || scaleY === undefined) {
+      const companionDiagram = companionResponsiveDiagramFrame(widget);
+      scaleX = companionDiagram ? state.scale : state.scale * widget.w / widget.contentW;
+      scaleY = companionDiagram ? state.scale : state.scale * widget.h / widget.contentH;
+    }
     // Presentation uses its page scale independently of Canvas zoom.
     if (widget.maximized) scaleX = scaleY = widgetPresentationScale(widget);
     const interactive = canvasWidgetInteractive(widget),
@@ -2207,6 +2281,10 @@
     if (message.type === "penecho-widget-capture-ready") {
       if (widget.autoContentHeight) widget.autoContentHeight.documentReady = true;
       requestWidgetAutomaticContentFit(widget);
+      return;
+    }
+    if (message.type === "penecho-widget-press") {
+      raiseHandWidgetFromPress(widget);
       return;
     }
     if (validWidgetHostActivate(message)) {
@@ -3710,11 +3788,13 @@
       state.panY = (r.height - SIZE * state.scale) / 2;
       state.viewInitialized = true;
     }
+    if (!viewerBounds && r.width > 0 && r.height > 0) syncCompanionDiagramViewport(r);
     if (liveInkResized && state.drawing) renderLiveInkDrawing(state.drawing);
     else scheduleLiveInkLayerWarmup();
     updateCoordinates();
     requestRender();
   }
+  window.addEventListener("penecho:companion-view", () => fit());
   function fitViewerCanvas() {
     if (window.PENECHO_CONFIG?.runtime !== "viewer") return false;
     viewerAutoFitWidgetId = null;
@@ -4898,6 +4978,9 @@
     if (["select", "hand", "pen"].includes(state.mode) && !widget.pending && options.objectToolbarKey) items.push({
       key:`widget:${widget.id}:interact`, kind:"interact", label:t("widgetInteract"),
       baseWidth:widgetAssistChipWidth(t("widgetInteractShort")), iconOnly:false, activate:() => { enterWidgetInteraction(widget); },
+    }, {
+      key:`widget:${widget.id}:maximize`, kind:"maximize", label:t("widgetMaximize"),
+      baseWidth:28, iconOnly:true, activate:() => { enterWidgetInteraction(widget, { maximized:true }); },
     });
     if (options.copy && copyLabel) items.push({
       key:`widget:${widget.id}:tool-copy`,
@@ -4987,7 +5070,7 @@
     if (options.objectToolbarKey && !widget.pending) {
       if (typeof noteCardWidget === "function" && noteCardWidget(widget)) items.push(...noteCardToolbarItems(widget));
       items.push({key:`widget:${widget.id}:delete`, kind:"delete", label:t("widgetDelete"), baseWidth:28, iconOnly:true, activate:() => deleteWidget(widget)});
-      const order = ["interact", "suggest", "refine", "notecategory", "notebookmark", "notelibrary", "favorite", "copy", "echo", "share", "download", "pptx", "downloadpdf", "delete"];
+      const order = ["interact", "suggest", "refine", "notecategory", "notebookmark", "notelibrary", "favorite", "maximize", "copy", "echo", "share", "download", "pptx", "downloadpdf", "delete"];
       items.sort((a,b) => order.indexOf(a.kind)-order.indexOf(b.kind));
     }
     if (!items.length) return;
@@ -5788,7 +5871,7 @@
       maximize.type = "button";
       maximize.title = t("widgetMaximize");
       maximize.setAttribute("aria-label", t("widgetMaximize"));
-      maximize.innerHTML = OBJECT_CHROME_ICONS.interact;
+      maximize.innerHTML = OBJECT_CHROME_ICONS.maximize;
       maximize.addEventListener("click", () => {
         const current = state.widgets.find(item => item.id === state.interactingWidgetId);
         if (current) switchWidgetPresentation(current, true);

@@ -50,7 +50,7 @@ function createInitialWindowVisibility({ window, app, gate, isQuitting = () => f
 
 // Only the initial page (and user-requested retries) is watched. Feedback never
 // restores a window the user minimized, and stale dialogs cannot reload it.
-function watchInitialWindowLoad({ window, app, gate, load, showDialog, isQuitting = () => false, onEvent = () => {}, setTimer = setTimeout, clearTimer = clearTimeout }) {
+function watchInitialWindowLoad({ window, app, gate, load, showDialog, close = () => window.close(), isQuitting = () => false, onEvent = () => {}, setTimer = setTimeout, clearTimer = clearTimeout }) {
   let done = false, attempt = 0, timer, feedback = null, busy = false, controller = null;
   const alive = () => !done && !window.isDestroyed() && !isQuitting();
   function dispose() {
@@ -79,7 +79,7 @@ function watchInitialWindowLoad({ window, app, gate, load, showDialog, isQuittin
       if (!alive() || current.attempt !== attempt || feedback !== current) return;
       feedback = null;
       if ((current.kind === "failed" && response === 0) || (current.kind === "slow" && response === 1)) start();
-      else if (current.kind === "failed" && response === 1) window.close();
+      else if (current.kind === "failed" && response === 1) close();
     } catch (error) {
       if (alive() && error.name !== "AbortError") onEvent("startup-dialog-error", { code:error.code || "DIALOG_FAILED" });
     } finally {

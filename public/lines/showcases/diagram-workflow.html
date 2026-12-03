@@ -1,0 +1,323 @@
+<!doctype html>
+<!-- MIT License · PenEcho Showcase -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release &amp; Canary Rollout — PenEcho Diagram Showcase</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", sans-serif; color: #0f172a; background: #f4f7fb; -webkit-font-smoothing: antialiased; }
+  .shell {
+    position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+    background-color: #f5f7fb;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .topbar {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px; background: rgba(255, 255, 255, .94); border-bottom: 1px solid #e2e8f0;
+    backdrop-filter: blur(8px); z-index: 5;
+  }
+  .tb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .tb-badge {
+    flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+    border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 11.5px; font-weight: 650;
+    border: 1px solid #bfdbfe;
+  }
+  .tb-title { flex: 0 0 auto; margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; white-space: nowrap; }
+  .tb-sub { flex: 1 1 0; min-width: 0; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1024px) { .tb-sub { display: none; } }
+  .tb-right { display: flex; align-items: center; gap: 6px; flex: none; }
+  .tb-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; padding: 0 10px;
+    border-radius: 7px; border: 1px solid #d7e0ec; background: #fff; color: #334155; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background .12s, border-color .12s, color .12s;
+  }
+  .tb-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
+  .tb-btn.is-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .tb-btn.is-primary:hover { background: #1d4ed8; }
+  .tb-btn.is-on { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+  .tb-btn.is-icon { width: 28px; padding: 0; font-size: 14px; }
+  .zoom-val { min-width: 42px; text-align: center; font-size: 11.5px; font-weight: 600; color: #475569; font-variant-numeric: tabular-nums; }
+  .bar-row {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 16px; background: rgba(255, 255, 255, .82); border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap; z-index: 4;
+  }
+  .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dom-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid color-mix(in srgb, var(--tone) 32%, #fff);
+    background: #fff; color: #334155; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    transition: background .12s, border-color .12s, transform .12s;
+  }
+  .dom-pill i { width: 8px; height: 8px; border-radius: 2px; background: var(--tone); display: block; }
+  .dom-pill:hover { background: var(--wash); border-color: var(--tone); }
+  .dom-pill.is-on { background: var(--wash); border-color: var(--tone); color: var(--tone); box-shadow: 0 0 0 1px var(--tone); }
+  .hint-chip { font-size: 11.5px; color: #64748b; display: inline-flex; align-items: center; gap: 5px; }
+  .stage-wrap {
+    position: relative; flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center;
+    padding: 12px 14px; cursor: grab; user-select: none;
+  }
+  .stage-wrap:active { cursor: grabbing; }
+  .canvas-card {
+    position: relative; background: #fff; border: 1px solid #dbe3ed; border-radius: 14px;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .04);
+    padding: 10px 14px; transform-origin: center center; transition: transform .16s cubic-bezier(.22,1,.36,1);
+    max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center;
+  }
+  .canvas-card.is-dragging { transition: none; }
+  .canvas-card svg { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+  .canvas-card svg [data-node-id], .canvas-card svg [data-edge-id], .canvas-card svg [data-edge-label], .canvas-card svg [data-message-id] { transition: opacity .18s ease, filter .18s ease; }
+  .canvas-card svg .is-dim { opacity: .22; }
+  .canvas-card svg .is-hi [data-node-box] { stroke-width: 3; filter: drop-shadow(0 4px 10px rgba(37, 99, 235, .24)); }
+  .canvas-card svg path.is-edge-hi { stroke: #2563eb !important; stroke-width: 2.6 !important; }
+  .canvas-card svg [data-message-id].is-hi [data-message-route] { stroke-width: 2.8 !important; }
+  .canvas-card svg [data-message-id].is-hi [data-message-box] { stroke: #2563eb; stroke-width: 2; fill: #eff6ff; }
+  .inspector {
+    position: absolute; right: 18px; bottom: 18px; width: min(320px, calc(100% - 36px));
+    background: rgba(255, 255, 255, .97); border: 1px solid #cbd5e1; border-top: 3px solid var(--ins-tone, #2563eb);
+    border-radius: 12px; box-shadow: 0 14px 36px rgba(15, 23, 42, .16); padding: 13px 15px; z-index: 8;
+    backdrop-filter: blur(10px);
+  }
+  .inspector[hidden] { display: none; }
+  .ins-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .ins-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ins-tone, #2563eb); }
+  .ins-title { margin: 3px 0 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+  .ins-sub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+  .ins-close { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: #64748b; font-size: 16px; cursor: pointer; display: grid; place-items: center; flex: none; }
+  .ins-close:hover { background: #f1f5f9; color: #0f172a; }
+  .ins-list { margin: 10px 0 0; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.45; color: #334155; }
+  .ins-links { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 5px; }
+  .ins-tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; background: #f1f5f9; color: #475569; }
+  .step-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .step-pill { height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid #d7e0ec; background: #fff; color: #334155; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .step-pill.is-on { background: #2563eb; border-color: #2563eb; color: #fff; }
+  @media (max-width: 720px) {
+    .tb-sub { display: none; }
+    .topbar { padding: 8px 12px; }
+    .bar-row { padding: 6px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="tb-left">
+      <span class="tb-badge">Workflow</span>
+      <h1 class="tb-title">Release &amp; Canary Rollout</h1>
+      <span class="tb-sub">Automated quality gate, parallel canary rollout, and instant rollback path.</span>
+    </div>
+    <div class="tb-right">
+      <button type="button" class="tb-btn is-primary" id="wfStepBtn">Step flow</button><button type="button" class="tb-btn" id="wfBranchBtn" title="Include retry loop">Path: Fast Pass</button>
+      <button type="button" class="tb-btn is-icon" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+      <span class="zoom-val" id="zoomVal">100%</span>
+      <button type="button" class="tb-btn is-icon" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+      <button type="button" class="tb-btn" id="zoomFit">Fit</button>
+    </div>
+  </header>
+  <div class="bar-row">
+    <div class="legend" id="legend"><button type="button" class="dom-pill" data-domain="ci" style="--tone:#315eea;--wash:#f2f6ff"><i></i><span>Intake</span></button><button type="button" class="dom-pill" data-domain="gate" style="--tone:#c65316;--wash:#fff7ed"><i></i><span>Decision Gate</span></button><button type="button" class="dom-pill" data-domain="deploy" style="--tone:#087f88;--wash:#effbfa"><i></i><span>Parallel Rollout</span></button><button type="button" class="dom-pill" data-domain="outcome" style="--tone:#17814a;--wash:#f0fbf4"><i></i><span>Outcome</span></button></div>
+    <span class="hint-chip" id="hintChip">Click any component to inspect · Drag to pan</span>
+  </div>
+  <main class="stage-wrap" id="stageWrap">
+    <div class="canvas-card" id="canvasCard"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1763 572" width="1763" height="572" role="img" aria-label="Release &amp; Canary Rollout" style="font-family:Arial, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;background:white"><style>[data-node-id]:focus{outline:none}[data-node-id]:focus [data-node-box],[data-node-id][data-selected] [data-node-box]{stroke-width:3}</style><defs><marker id="wf-arrow" viewBox="0 0 10 8" markerWidth="8" markerHeight="7" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 4 L0 8 Z" fill="context-stroke"/></marker></defs><g data-group-id="g_rollout"><rect x="657" y="256" width="833" height="292" fill="#effbfa" fill-opacity=".65" stroke="#087f88" stroke-dasharray="6 5" rx="10"/><text x="671" y="282" text-anchor="start" font-size="14" font-weight="600" fill="#087f88">Parallel Release Stage</text></g><path data-edge-id="wf:edge:0" data-from="start" data-to="check" d="M 220 197 L 264 197" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:1" data-from="check" data-to="fork" d="M 488 197 L 500 197 Q 506 197 506 203 L 506 356 Q 506 362 512 362 L 681 362" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:2" data-from="check" data-to="triage" d="M 488 197 L 616 197 Q 622 197 622 191 L 622 184 Q 622 178 628 178 L 657 178" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:3" data-from="triage" data-to="check" d="M 657 178 L 512 178 Q 506 178 506 184 L 506 191 Q 506 197 500 197 L 488 197" fill="none" stroke="#65748a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:4" data-from="check" data-to="blocked" d="M 488 197 L 500 197 Q 506 197 506 191 L 506 70 Q 506 64 512 64 L 657 64" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:5" data-from="fork" data-to="canary" d="M 877 362 L 889 362 Q 895 362 895 368 L 895 476 Q 895 482 901 482 L 1030 482" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:6" data-from="fork" data-to="notes" d="M 877 362 L 1030 362" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:7" data-from="canary" data-to="join" d="M 1226 482 L 1238 482 Q 1244 482 1244 476 L 1244 368 Q 1244 362 1250 362 L 1270 362" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:8" data-from="notes" data-to="join" d="M 1226 362 L 1270 362" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><path data-edge-id="wf:edge:9" data-from="join" data-to="shipped" d="M 1466 362 L 1543 362" fill="none" stroke="#65748a" stroke-width="1.5"  marker-end="url(#wf-arrow)"/><g data-node-id="start" data-node-type="start" tabindex="0" role="button" aria-label="PR Merged" style="cursor:pointer"><title>PR Merged</title><rect x="24" y="161" width="196" height="72" rx="36" data-node-box="" fill="#f2f6ff" stroke="#315eea" stroke-width="1.5"/><text x="122" y="192" text-anchor="middle" font-size="16" font-weight="600" fill="#315eea">PR Merged</text><text x="122" y="216" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">main branch</text></g><g data-node-id="check" data-node-type="decision" tabindex="0" role="button" aria-label="CI &amp; Risk?" style="cursor:pointer"><title>CI &amp; Risk?</title><polygon points="376,137 488,197 376,257 264,197" data-node-box="" fill="#fff7ed" stroke="#c65316" stroke-width="1.5"/><text x="376" y="203" text-anchor="middle" font-size="16" font-weight="600" fill="#c65316">CI &amp; Risk?</text></g><g data-node-id="fork" data-node-type="fork" tabindex="0" role="button" aria-label="Fan Out" style="cursor:pointer"><title>Fan Out</title><rect x="681" y="330" width="196" height="64" rx="7" data-node-box="" fill="#effbfa" stroke="#087f88" stroke-width="1.5"/><rect x="699" y="339" width="160" height="4" rx="2" fill="#087f88"/><text x="779" y="372" text-anchor="middle" font-size="16" font-weight="600" fill="#087f88">Fan Out</text></g><g data-node-id="canary" data-node-type="process" tabindex="0" role="button" aria-label="Canary 5%" style="cursor:pointer"><title>Canary 5%</title><rect x="1030" y="440" width="196" height="84" rx="7" data-node-box="" fill="#effbfa" stroke="#087f88" stroke-width="1.5"/><text x="1128" y="477" text-anchor="middle" font-size="16" font-weight="600" fill="#087f88">Canary 5%</text><text x="1128" y="501" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">15m SLO watch</text></g><g data-node-id="notes" data-node-type="process" tabindex="0" role="button" aria-label="Release Notes" style="cursor:pointer"><title>Release Notes</title><rect x="1030" y="320" width="196" height="84" rx="7" data-node-box="" fill="#effbfa" stroke="#087f88" stroke-width="1.5"/><text x="1128" y="357" text-anchor="middle" font-size="16" font-weight="600" fill="#087f88">Release Notes</text><text x="1128" y="381" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Tag · Changelog</text></g><g data-node-id="join" data-node-type="join" tabindex="0" role="button" aria-label="SLO Gate" style="cursor:pointer"><title>SLO Gate</title><rect x="1270" y="330" width="196" height="64" rx="7" data-node-box="" fill="#effbfa" stroke="#087f88" stroke-width="1.5"/><rect x="1288" y="339" width="160" height="4" rx="2" fill="#087f88"/><text x="1368" y="372" text-anchor="middle" font-size="16" font-weight="600" fill="#087f88">SLO Gate</text></g><g data-node-id="triage" data-node-type="process" tabindex="0" role="button" aria-label="Fix &amp; Re-test" style="cursor:pointer"><title>Fix &amp; Re-test</title><rect x="657" y="136" width="196" height="84" rx="7" data-node-box="" fill="#fff7ed" stroke="#c65316" stroke-width="1.5"/><text x="755" y="173" text-anchor="middle" font-size="16" font-weight="600" fill="#c65316">Fix &amp; Re-test</text><text x="755" y="197" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Auto-triage</text></g><g data-node-id="blocked" data-node-type="end" tabindex="0" role="button" aria-label="Hold Release" style="cursor:pointer"><title>Hold Release</title><rect x="657" y="28" width="196" height="72" rx="36" data-node-box="" fill="#fff7ed" stroke="#c65316" stroke-width="1.5"/><text x="755" y="59" text-anchor="middle" font-size="16" font-weight="600" fill="#c65316">Hold Release</text><text x="755" y="83" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Needs owner sign-off</text></g><g data-node-id="shipped" data-node-type="end" tabindex="0" role="button" aria-label="100% Live" style="cursor:pointer"><title>100% Live</title><rect x="1543" y="326" width="196" height="72" rx="36" data-node-box="" fill="#f0fbf4" stroke="#17814a" stroke-width="1.5"/><text x="1641" y="357" text-anchor="middle" font-size="16" font-weight="600" fill="#17814a">100% Live</text><text x="1641" y="381" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Production rollout</text></g><g data-edge-label="wf:edge:1"><rect x="539" y="365" width="58" height="25" rx="3" fill="white"/><text x="568" y="381" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Passed</text></g><g data-edge-label="wf:edge:2"><rect x="542.5" y="200" width="51" height="25" rx="3" fill="white"/><text x="568" y="216" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Flaky</text></g><g data-edge-label="wf:edge:3"><rect x="542.5" y="150" width="51" height="25" rx="3" fill="white"/><text x="568" y="166" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Retry</text></g><g data-edge-label="wf:edge:4"><rect x="532" y="67" width="72" height="25" rx="3" fill="white"/><text x="568" y="83" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Critical</text></g><g data-edge-label="wf:edge:5"><rect x="921" y="485" width="65" height="25" rx="3" fill="white"/><text x="953.5" y="501" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Traffic</text></g><g data-edge-label="wf:edge:6"><rect x="931.5" y="334" width="44" height="25" rx="3" fill="white"/><text x="953.5" y="350" text-anchor="middle" font-size="12" font-weight="400" fill="#526277">Docs</text></g></svg></div>
+    <aside class="inspector" id="inspector" hidden>
+      <div class="ins-head">
+        <div>
+          <div class="ins-kicker" id="insKicker"></div>
+          <h2 class="ins-title" id="insTitle"></h2>
+          <p class="ins-sub" id="insSub"></p>
+        </div>
+        <button type="button" class="ins-close" id="insClose" aria-label="Close">×</button>
+      </div>
+      <ul class="ins-list" id="insList"></ul>
+      <div class="ins-links" id="insLinks"></div>
+    </aside>
+  </main>
+</div>
+<script>
+(() => {
+  const DATA = {"version":1,"title":"Release & Canary Rollout","description":"Automated quality gate, parallel canary rollout, and instant rollback path.","direction":"RIGHT","domains":[{"id":"ci","label":"Intake","color":"blue"},{"id":"gate","label":"Decision Gate","color":"orange"},{"id":"deploy","label":"Parallel Rollout","color":"teal"},{"id":"outcome","label":"Outcome","color":"green"}],"groups":[{"id":"g_rollout","label":"Parallel Release Stage","domain":"deploy"}],"nodes":[{"id":"start","type":"start","label":"PR Merged","subtitle":"main branch","domain":"ci","details":["Triggered automatically on merge commit","Generates immutable build SHA & SBOM"]},{"id":"check","type":"decision","label":"CI & Risk?","domain":"gate","details":["Runs unit, contract & bundle integrity checks","Verifies zero critical security advisories"]},{"id":"fork","type":"fork","label":"Fan Out","domain":"deploy","group":"g_rollout","details":["Starts traffic canary and release docs together"]},{"id":"canary","type":"process","label":"Canary 5%","subtitle":"15m SLO watch","domain":"deploy","group":"g_rollout","details":["Routes 5% of production traffic to new SHA","Watches P99 latency, 5xx rate & memory delta"]},{"id":"notes","type":"process","label":"Release Notes","subtitle":"Tag · Changelog","domain":"deploy","group":"g_rollout","details":["Compiles categorized changelog from merged PRs","Publishes signed release manifest"]},{"id":"join","type":"join","label":"SLO Gate","domain":"deploy","group":"g_rollout","details":["Confirms 15m canary burn-rate & manifest"]},{"id":"shipped","type":"end","label":"100% Live","subtitle":"Production rollout","domain":"outcome","details":["Gradually shifts remaining 95% traffic","Posts release summary to team channel"]},{"id":"triage","type":"process","label":"Fix & Re-test","subtitle":"Auto-triage","domain":"gate","details":["Quarantines flaky specs and flags diff owner","Loops back into quality gate once green"]},{"id":"blocked","type":"end","label":"Hold Release","subtitle":"Needs owner sign-off","domain":"gate","details":["Freezes rollout window until blocker clears","Preserves production at last known good SHA"]}],"edges":[{"id":"w1","from":"start","to":"check"},{"id":"w2","from":"check","to":"fork","label":"Passed"},{"id":"w3","from":"check","to":"triage","label":"Flaky"},{"id":"w4","from":"triage","to":"check","label":"Retry","kind":"loop"},{"id":"w5","from":"check","to":"blocked","label":"Critical"},{"id":"w6","from":"fork","to":"canary","label":"Traffic"},{"id":"w7","from":"fork","to":"notes","label":"Docs"},{"id":"w8","from":"canary","to":"join"},{"id":"w9","from":"notes","to":"join"},{"id":"w10","from":"join","to":"shipped"}]};
+  const TONES = {"blue":["#315eea","#f2f6ff"],"teal":["#087f88","#effbfa"],"orange":["#c65316","#fff7ed"],"purple":["#7540d5","#f7f2ff"],"green":["#17814a","#f0fbf4"],"slate":["#5d6b80","#f7f9fc"]};
+  const domainTone = id => {
+    const d = (DATA.domains || []).find(x => x.id === id);
+    return (TONES[d?.color] || TONES.slate)[0];
+  };
+  const domainLabel = id => (DATA.domains || []).find(x => x.id === id)?.label || "Component";
+  const stage = document.getElementById("stageWrap");
+  const card = document.getElementById("canvasCard");
+  const svg = card.querySelector("svg");
+  const zoomVal = document.getElementById("zoomVal");
+  const inspector = document.getElementById("inspector");
+  const insKicker = document.getElementById("insKicker");
+  const insTitle = document.getElementById("insTitle");
+  const insSub = document.getElementById("insSub");
+  const insList = document.getElementById("insList");
+  const insLinks = document.getElementById("insLinks");
+  const hintChip = document.getElementById("hintChip");
+
+  // Responsive fit & pan/zoom
+  let zoom = 1, panX = 0, panY = 0, drag = null;
+  function fitSvg() {
+    const vb = svg.viewBox.baseVal;
+    if (!vb || !vb.width || !vb.height) return;
+    const availW = Math.max(260, stage.clientWidth - 48);
+    const availH = Math.max(180, stage.clientHeight - 40);
+    const scale = Math.min(availW / vb.width, availH / vb.height, 1.35);
+    svg.style.width = Math.round(vb.width * scale) + "px";
+    svg.style.height = Math.round(vb.height * scale) + "px";
+  }
+  function applyTransform() {
+    card.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    zoomVal.textContent = Math.round(zoom * 100) + "%";
+  }
+  function setZoom(next) { zoom = Math.max(0.65, Math.min(2.2, next)); applyTransform(); }
+  document.getElementById("zoomIn").onclick = () => setZoom(zoom + 0.15);
+  document.getElementById("zoomOut").onclick = () => setZoom(zoom - 0.15);
+  document.getElementById("zoomFit").onclick = () => { zoom = 1; panX = 0; panY = 0; fitSvg(); applyTransform(); };
+  stage.addEventListener("wheel", e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+  }, { passive: false });
+  stage.addEventListener("pointerdown", e => {
+    if (e.target.closest("[data-node-id],[data-message-id],.inspector,button")) return;
+    drag = { x: e.clientX - panX, y: e.clientY - panY };
+    card.classList.add("is-dragging");
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!drag) return;
+    panX = e.clientX - drag.x;
+    panY = e.clientY - drag.y;
+    applyTransform();
+  });
+  const endDrag = () => { drag = null; card.classList.remove("is-dragging"); };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+  new ResizeObserver(fitSvg).observe(stage);
+  fitSvg();
+
+  function showInspector({ kicker, title, sub, details = [], links = [], tone = "#2563eb" }) {
+    inspector.style.setProperty("--ins-tone", tone);
+    insKicker.textContent = kicker;
+    insTitle.textContent = title;
+    insSub.textContent = sub || "";
+    insSub.hidden = !sub;
+    insList.innerHTML = details.map(t => `<li>${t.replace(/</g,"&lt;")}</li>`).join("");
+    insList.hidden = !details.length;
+    insLinks.innerHTML = links.map(t => `<span class="ins-tag">${t.replace(/</g,"&lt;")}</span>`).join("");
+    insLinks.hidden = !links.length;
+    inspector.hidden = false;
+  }
+  function clearClasses() {
+    svg.querySelectorAll(".is-dim,.is-hi,.is-edge-hi").forEach(el => el.classList.remove("is-dim", "is-hi", "is-edge-hi"));
+    svg.querySelectorAll("[data-selected]").forEach(el => el.removeAttribute("data-selected"));
+  }
+  document.getElementById("insClose").onclick = () => { stepIdx = -1; inspector.hidden = true; clearClasses(); document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on")); };
+  
+  hintChip.textContent = "Click Step flow to trace branches · Click any step to inspect";
+  let withRetry = false;
+  const pathOf = () => withRetry
+    ? ["start", "check", "triage", "check", "fork", "canary", "notes", "join", "shipped"]
+    : ["start", "check", "fork", "canary", "notes", "join", "shipped"];
+  let stepIdx = -1;
+  function syncEdgeLabels(hitEdgeIds) {
+    svg.querySelectorAll("[data-edge-label]").forEach(el => {
+      if (!hitEdgeIds.has(el.getAttribute("data-edge-label"))) el.classList.add("is-dim");
+    });
+  }
+  function highlightStep(idx) {
+    const seq = pathOf();
+    stepIdx = ((idx % seq.length) + seq.length) % seq.length;
+    const curId = seq[stepIdx];
+    const visited = new Set(seq.slice(0, stepIdx + 1));
+    const traversed = new Set();
+    for (let i = 0; i < stepIdx; i++) traversed.add(seq[i] + "->" + seq[i + 1]);
+    document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on"));
+    clearClasses();
+    svg.querySelectorAll("[data-node-id]").forEach(el => {
+      const nid = el.getAttribute("data-node-id");
+      if (nid === curId) { el.classList.add("is-hi"); el.setAttribute("data-selected", "1"); }
+      else if (!visited.has(nid)) el.classList.add("is-dim");
+    });
+    const hitEdgeIds = new Set();
+    svg.querySelectorAll("[data-edge-id]").forEach(el => {
+      const f = el.getAttribute("data-from"), t = el.getAttribute("data-to");
+      if (traversed.has(f + "->" + t) || (visited.has("fork") && f === "fork" && visited.has(t)) || (visited.has("join") && t === "join" && visited.has(f))) {
+        el.classList.add("is-edge-hi");
+        hitEdgeIds.add(el.getAttribute("data-edge-id"));
+      } else el.classList.add("is-dim");
+    });
+    syncEdgeLabels(hitEdgeIds);
+    const node = DATA.nodes.find(n => n.id === curId);
+    if (node) showInspector({
+      kicker: "Step " + (stepIdx + 1) + " / " + seq.length + " · " + node.type,
+      title: node.label, sub: node.subtitle, details: node.details || [],
+      links: DATA.edges.filter(e => e.from === curId).map(e => "Next → " + (DATA.nodes.find(n => n.id === e.to)?.label || e.to) + (e.label ? " [" + e.label + "]" : "")),
+      tone: domainTone(node.domain),
+    });
+  }
+  document.getElementById("wfStepBtn").onclick = () => highlightStep(stepIdx + 1);
+  const branchBtn = document.getElementById("wfBranchBtn");
+  branchBtn.onclick = () => {
+    withRetry = !withRetry;
+    branchBtn.textContent = withRetry ? "Path: Retry Loop" : "Path: Fast Pass";
+    branchBtn.classList.toggle("is-on", withRetry);
+    if (stepIdx >= 0) highlightStep(stepIdx);
+  };
+  function focusStepNode(el) {
+    const id = el.getAttribute("data-node-id");
+    const node = DATA.nodes.find(n => n.id === id);
+    if (!node) return;
+    stepIdx = -1;
+    document.querySelectorAll(".dom-pill.is-on").forEach(b => b.classList.remove("is-on"));
+    clearClasses();
+    const relEdges = DATA.edges.filter(e => e.from === id || e.to === id);
+    const relNodes = new Set([id, ...relEdges.flatMap(e => [e.from, e.to])]);
+    svg.querySelectorAll("[data-node-id]").forEach(n => {
+      const nid = n.getAttribute("data-node-id");
+      if (nid === id) { n.classList.add("is-hi"); n.setAttribute("data-selected", "1"); }
+      else if (!relNodes.has(nid)) n.classList.add("is-dim");
+    });
+    const out = DATA.edges.filter(e => e.from === id);
+    const hitEdgeIds = new Set();
+    svg.querySelectorAll("[data-edge-id]").forEach(p => {
+      if (p.getAttribute("data-from") === id || p.getAttribute("data-to") === id) { p.classList.add("is-edge-hi"); hitEdgeIds.add(p.getAttribute("data-edge-id")); }
+      else p.classList.add("is-dim");
+    });
+    syncEdgeLabels(hitEdgeIds);
+    showInspector({ kicker: domainLabel(node.domain) + " · " + node.type, title: node.label, sub: node.subtitle, details: node.details || [], links: out.map(e => "→ " + (DATA.nodes.find(n => n.id === e.to)?.label || e.to) + (e.label ? " (" + e.label + ")" : "")), tone: domainTone(node.domain) });
+  }
+  svg.querySelectorAll("[data-node-id]").forEach(el => {
+    el.addEventListener("click", () => focusStepNode(el));
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); focusStepNode(el); } });
+  });
+  document.querySelectorAll(".dom-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const dom = btn.dataset.domain;
+      const on = !btn.classList.contains("is-on");
+      stepIdx = -1;
+      document.querySelectorAll(".dom-pill").forEach(b => b.classList.remove("is-on"));
+      clearClasses();
+      if (!on) { inspector.hidden = true; return; }
+      btn.classList.add("is-on");
+      const ids = new Set(DATA.nodes.filter(n => n.domain === dom).map(n => n.id));
+      svg.querySelectorAll("[data-node-id]").forEach(el => { if (ids.has(el.getAttribute("data-node-id"))) el.classList.add("is-hi"); else el.classList.add("is-dim"); });
+      const hitEdgeIds = new Set();
+      svg.querySelectorAll("[data-edge-id]").forEach(el => {
+        const hit = ids.has(el.getAttribute("data-from")) || ids.has(el.getAttribute("data-to"));
+        if (hit) { el.classList.add("is-edge-hi"); hitEdgeIds.add(el.getAttribute("data-edge-id")); } else el.classList.add("is-dim");
+      });
+      syncEdgeLabels(hitEdgeIds);
+      const list = DATA.nodes.filter(n => n.domain === dom).map(n => n.label + (n.subtitle ? " — " + n.subtitle : ""));
+      showInspector({ kicker: "Stage filter", title: domainLabel(dom), sub: list.length + " steps highlighted", details: list, tone: domainTone(dom) });
+    });
+  });
+  
+})();
+</script>
+</body>
+</html>

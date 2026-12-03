@@ -190,10 +190,13 @@ test("a draft that is all its line holds takes the line with it, until it is res
   assert.equal(F.parseLine(x.read(`lines/${slug}.md`)).title, "Plain note");
   x.service.close();
 });
-test("a merged line loses its Merge too and stays archived; a closed one reopens as what is left", async () => {
+test("a merged line stays active, a legacy archived merged line loses its Merge cleanly, and a closed one reopens as what is left", async () => {
   const x = setup();
   await x.service.land(x.project, "two-jobs", { commit:"abc1234", into:"main" });
-  assert.equal(x.doc().status, "landed");
+  assert.equal(x.doc().status, "done");
+  assert.equal(x.service.store.inArchive(x.project, "two-jobs"), false);
+  // A legacy archived merged line (status: landed) still loses its Merge cleanly and stays archived.
+  x.service.writeDoc(x.project, "two-jobs", F.setFront(x.service.readDoc(x.project, "two-jobs"), { status:"landed" }));
   assert.ok(x.service.store.inArchive(x.project, "two-jobs"));
   const seen = x.seen("merge"), { removed } = await x.service.act(x.project, "two-jobs", "drop-yours", { step:"merge", seen });
   assert.equal(x.doc().status, "landed");

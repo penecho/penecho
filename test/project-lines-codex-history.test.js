@@ -68,12 +68,12 @@ test("API times take precedence, recovered times obey cutoffs, and unknown turns
   await reader.readCodex(client,entry,thread,rec,0);
   assert.equal(delivered.length,3);
 });
-test("explicit discovery paginates, deduplicates, excludes other projects and reports incomplete pages", async t => {
+test("explicit discovery paginates, deduplicates, includes shared history and reports incomplete pages", async t => {
   const {dir,reader,project} = fixture(t), calls=[], warnings=[];
   reader.records["codex:owned"]={projectId:"other"};
   reader.codexOverride={call:async (_method,params)=>{calls.push(params); return !params.cursor ? {data:Array.from({length:60},(_,i)=>({id:`far${i}`,cwd:path.dirname(dir),updatedAt:100})),nextCursor:"second"} : {data:[{id:"match",cwd:dir,updatedAt:90},{id:"match",cwd:dir,updatedAt:90},{id:"owned",cwd:dir,updatedAt:90}],nextCursor:"second"};}};
   const found=await reader.recentCodex({project,roots:[dir]},0,warnings);
-  assert.deepEqual(found.map(x=>x.id),["match"]);assert.equal(calls.length,2);assert.match(warnings[0],/repeated/);
+  assert.deepEqual(found.map(x=>x.id),["match","owned"]);assert.equal(calls.length,2);assert.match(warnings[0],/repeated/);
   reader.codexOverride.call=async ()=>{throw Error("offline")};
   const failed=[];assert.deepEqual(await reader.recentCodex({project,roots:[dir]},0,failed),[]);assert.match(failed[0],/incomplete/);
 });

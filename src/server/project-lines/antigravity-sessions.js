@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { fileURLToPath } = require("node:url");
 const { loadSqlite } = require("./sqlite.js");
-const { agyTool, said, clip, cleanThinking, TEXT_MAX } = require("./activity.js");
+const { agyTool, said, clip, cleanThinking, parseAntigravityRetry, TEXT_MAX } = require("./activity.js");
 const { humanWords } = require("./agent-sessions.js");
 
 const SUMMARY_SQL = "SELECT conversation_id, title, last_modified_time, workspace_uris, status, source, parent_conversation_id, nesting_depth, app_data_dir FROM conversation_summaries";
@@ -61,6 +61,8 @@ const transcriptPath = (store, id) => (id ? path.join(store.brain, id, ".system_
 const compactTranscriptPath = (store, id) => (id ? path.join(store.brain, id, ".system_generated", "logs", "transcript.jsonl") : "");
 const hasFile = file => { try { return Boolean(file && fs.statSync(file, { throwIfNoEntry:false })?.isFile()); } catch { return false; } };
 const hasState = (store, id) => hasFile(path.join(store.convs, `${id}.pb`)) || hasFile(path.join(store.convs, `${id}.db`));
+const hasFileAsync = async file => { if (!file) return false; try { return Boolean((await fs.promises.stat(file)).isFile()); } catch { return false; } };
+const yieldNow = () => new Promise(resolve => setImmediate(resolve));
 
 // Each conversation's live brain directory and protobuf DB live in the single store that owns it.
 function antigravityOwner(id, env = process.env, home = env.HOME || env.USERPROFILE || os.homedir()) {
@@ -76,6 +78,16 @@ function antigravityOwner(id, env = process.env, home = env.HOME || env.USERPROF
 
 const antigravityInDesktop = (id, env = process.env) => antigravityOwner(id, env)?.kind === "desktop";
 const antigravityHasSession = (id, env = process.env) => Boolean(antigravityOwner(id, env));
+async function antigravityOwnerAsync(id, env = process.env, home = env.HOME || env.USERPROFILE || os.homedir()) {
+  const clean = cleanSessionId(id);
+  if (!clean || clean === "tempmediaStorage") return null;
+  const stores = antigravityStores(env, home);
+  if (await hasFileAsync(transcriptPath(stores.cli, clean)) || await hasFileAsync(compactTranscriptPath(stores.cli, clean))) return stores.cli;
+  if (await hasFileAsync(transcriptPath(stores.desktop, clean)) || await hasFileAsync(compactTranscriptPath(stores.desktop, clean))) return stores.desktop;
+  if (await hasFileAsync(path.join(stores.cli.convs, `${clean}.pb`)) || await hasFileAsync(path.join(stores.cli.convs, `${clean}.db`))) return stores.cli;
+  if (await hasFileAsync(path.join(stores.desktop.convs, `${clean}.pb`)) || await hasFileAsync(path.join(stores.desktop.convs, `${clean}.db`))) return stores.desktop;
+  return null;
+}
 
 function antigravityTranscript(id, env = process.env, home = env.HOME || env.USERPROFILE || os.homedir()) {
   const clean = cleanSessionId(id), owner = antigravityOwner(clean, env, home);
@@ -90,6 +102,28 @@ function antigravityLiveTranscript(id, env = process.env, home = env.HOME || env
   if (hasFile(compact)) return compact;
   const full = transcriptPath(owner, clean);
   return hasFile(full) ? full : "";
+}
+// Highest step_index already written to an Antigravity transcript, read from its tail so resumed sessions never recount earlier Works.
+function lastAntigravityStep(file) {
+  let fd = null;
+  try {
+    fd = fs.openSync(file, "r");
+    const size = fs.fstatSync(fd).size;
+    if (size <= 0) return -1;
+    const len = Math.min(size, 65536);
+    const buf = Buffer.allocUnsafe(len);
+    const got = fs.readSync(fd, buf, 0, len, size - len);
+    const lines = buf.subarray(0, got).toString("utf8").split("\n");
+    if (size > len) lines.shift();
+    let max = -1;
+    for (const raw of lines) {
+      if (!raw || !raw.includes('"step_index"')) continue;
+      let o; try { o = JSON.parse(raw); } catch { continue; }
+      if (Number.isInteger(o?.step_index) && o.step_index > max) max = o.step_index;
+    }
+    return max;
+  } catch { return -1; }
+  finally { if (fd !== null) { try { fs.closeSync(fd); } catch {} } }
 }
 
 function readSummaryRows(dbFile, stamp = dbStamp(dbFile)) {
@@ -158,18 +192,20 @@ function mergeRow(existing, row, fromKind, owner, file) {
 
 // Reconciled summaries in both stores are merged per conversation_id and matched to the store whose brain holds the transcript.
 // Cached per DB stamp (60 s backstop) so 3-second polling does not re-open SQLite and stat thousands of idle transcripts (PE-988).
-function listAntigravityConversations(env = process.env, home = "") {
+async function listAntigravityConversations(env = process.env, home = "") {
   const stores = antigravityStores(env, home);
   const dStamp = dbStamp(stores.desktop.db), cStamp = dbStamp(stores.cli.db), stamp = `${dStamp}#${cStamp}`;
   const cacheKey = `${stores.desktop.dir}\0${stores.cli.dir}`, now = Date.now(), cached = listCache.get(cacheKey);
   if (cached && cached.stamp === stamp && now - cached.at < LIST_CACHE_MS) {
     // Re-probe any entry that lacked a transcript file last time, in case it was created without touching the DB.
+    let n = 0;
     for (const item of cached.list) {
+      if (++n % 25 === 0) await yieldNow();
       if (item.file) continue;
-      const owner = antigravityOwner(item.id, env, home);
+      const owner = await antigravityOwnerAsync(item.id, env, home);
       if (owner) {
         const file = transcriptPath(owner, item.id);
-        if (hasFile(file)) { item.store = owner; item.file = file; }
+        if (await hasFileAsync(file)) { item.store = owner; item.file = file; }
       }
     }
     return cached.list.map(item => ({ ...item, folders:[...item.folders] }));
@@ -186,16 +222,18 @@ function listAntigravityConversations(env = process.env, home = "") {
     }
   }
   const byId = new Map();
+  let n = 0;
   for (const [id, rows] of grouped) {
+    if (++n % 25 === 0) await yieldNow();
     // Reuse a previously verified transcript path if still present, otherwise probe owner once.
     const prev = cached?.byId?.get(id);
     let owner = null, file = "";
-    if (prev?.file && hasFile(prev.file)) { owner = prev.store; file = prev.file; }
+    if (prev?.file && await hasFileAsync(prev.file)) { owner = prev.store; file = prev.file; }
     else {
-      owner = antigravityOwner(id, env, home);
+      owner = await antigravityOwnerAsync(id, env, home);
       if (owner) {
         const candidate = transcriptPath(owner, id);
-        if (hasFile(candidate)) file = candidate;
+        if (await hasFileAsync(candidate)) file = candidate;
       } else {
         const cliRow = rows.some(([, r]) => r.source === "CORTEX_TRAJECTORY_SOURCE_CLI" || r.app_data_dir === "antigravity-cli");
         owner = cliRow ? stores.cli : stores.desktop;
@@ -294,6 +332,8 @@ function parseAntigravityStep(line, { readPicture, key = "" } = {}) {
     return { at, changes };
   }
   if (o.type === "ERROR_MESSAGE") {
+    const retry = o.status !== "ERROR" && parseAntigravityRetry(o.error || o.content);
+    if (retry) return { at, changes:[{ add:retry, at }] };
     const msg = clip(String(o.error || o.content || "Antigravity stopped with an error.").trim(), 500);
     return { at, changes:[{ add:{ kind:"note", text:msg }, failed:msg, at }] };
   }
@@ -307,6 +347,7 @@ module.exports = {
   antigravityHasSession,
   antigravityTranscript,
   antigravityLiveTranscript,
+  lastAntigravityStep,
   antigravityDbStamp,
   listAntigravityConversations,
   antigravityTitle,

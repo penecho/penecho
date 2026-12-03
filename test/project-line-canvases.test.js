@@ -356,6 +356,46 @@ test("a line moved to another project keeps its pictures and its work details", 
   assert.equal((await post(`/projects/${b.id}/topics/${slug}/move`, { to:b.id })).code, "SAME_PROJECT");
 });
 
+test("a line copied to another project stays here with its branch, and the copy goes its own way", async () => {
+  const { service, project, post, get } = await setup(), a = project("From"), b = project("To");
+  const { slug } = await service.createTopic(a, { text:"Draw the map.", kinds:["ask", "work"] });
+  await until(() => !service.runs.size && ["done", "ready"].includes(F.parseLine(service.readDoc(a, slug)).status), "the work to finish");
+  // A line with a branch of its own cannot move, but it can be copied.
+  const file = path.join(a.docsPath, `lines/${slug}.md`);
+  fs.writeFileSync(file, F.setFront(fs.readFileSync(file, "utf8"), { branch:"claude/map", "orchestrator request":"abc", "request fingerprint":"def" }));
+  service.store.cache.delete(file);
+  assert.equal((await post(`/projects/${a.id}/topics/${slug}/move`, { to:b.id })).code, "HAS_BRANCH");
+  const before = fs.readFileSync(file, "utf8"), canvasBefore = readJson(path.join(a.docsPath, `files/${slug}/map.penecho.json`));
+  const state = await get(`/projects/${a.id}/state`), line = [...state.lines, ...state.landed].find(l => l.slug === slug), work = line.stations.find(s => s.kind === "work");
+  const activity = service.activityOf(a, slug).rows?.length ?? 0;
+
+  const copied = await post(`/projects/${a.id}/topics/${slug}/copy`, { to:b.id });
+  assert.deepEqual([copied.status, copied.project, copied.slug, copied.warning], [200, b.id, slug, undefined]);
+  assert.equal(fs.readFileSync(file, "utf8"), before, "the line here is as it was");
+  assert.ok(fs.existsSync(path.join(a.docsPath, work.detail)) && fs.existsSync(path.join(a.docsPath, `files/${slug}/map.penecho.json`)));
+  const md = fs.readFileSync(path.join(b.docsPath, `lines/${slug}.md`), "utf8"), front = F.parseLine(md).front;
+  assert.match(md, /^copied from: .+ in From$/m);
+  assert.deepEqual([front.branch, front["orchestrator request"], front["request fingerprint"]], [undefined, undefined, undefined], "the branch and the request stay here");
+  assert.equal(fs.readFileSync(path.join(b.docsPath, work.detail), "utf8"), fs.readFileSync(path.join(a.docsPath, work.detail), "utf8"));
+  const canvasCopy = readJson(path.join(b.docsPath, `files/${slug}/map.penecho.json`));
+  assert.notEqual(canvasCopy.id, canvasBefore.id, "the copied Canvas is one of its own");
+  assert.deepEqual(widgetsOf(canvasCopy).map(w => w.id), widgetsOf(canvasBefore).map(w => w.id));
+  const there = await get(`/projects/${b.id}/state`), arrived = [...there.lines, ...there.landed].find(l => l.slug === slug);
+  assert.ok(arrived && !arrived.branch, "the copy is in the other project, with no branch");
+  assert.match(arrived.code, new RegExp(`^${b.prefix}-\\d+$`));
+  assert.equal(service.activityOf(b, slug).rows?.length ?? 0, activity, "what the agent did is copied");
+  assert.equal(service.activityOf(a, slug).rows?.length ?? 0, activity, "and kept here");
+
+  // Copied again, the copy takes the next free name and its links follow.
+  const again = await post(`/projects/${a.id}/topics/${slug}/copy`, { to:b.id });
+  assert.equal(again.slug, `${slug}-2`);
+  const topic = fs.readFileSync(path.join(b.docsPath, `lines/${slug}-2.md`), "utf8");
+  assert.match(topic, new RegExp(`\\(\\.\\./works/${slug}-2/work-1\\.md\\)`));
+  assert.deepEqual(widgetsOf(readJson(path.join(b.docsPath, `files/${slug}-2/map.penecho.json`))).map(w => w.id), [sourceWidgetId(`files/${slug}-2/map.diagram.json`)]);
+  assert.equal((await post(`/projects/${a.id}/topics/${slug}/copy`, { to:a.id })).code, "SAME_PROJECT");
+  assert.equal((await post(`/projects/${a.id}/topics/nope/copy`, { to:b.id })).status, 404);
+});
+
 test("a renamed Canvas and a deleted Canvas come back as they were", async () => {
   const { service, project, post, get } = await setup(), p = project("Keep"), docs = p.docsPath;
   const made = await post(`/projects/${p.id}/canvases`, { title:"Sketch", blank:true });

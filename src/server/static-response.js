@@ -65,7 +65,12 @@ function createStaticResponder({ maxEntries = 400, maxBytes = 96 * 1024 * 1024 }
     const signature = crypto.createHash("sha256").update(html).update(JSON.stringify([...found])).digest("hex");
     let entry = pages.get(file);
     if (entry?.signature !== signature) {
-      const bytes = Buffer.from(html.replace(pageAsset, (match, before, asset) => found.get(asset) ? `${before}${asset}?v=${found.get(asset).slice(0, 10)}` : match));
+      let stamped = html.replace(pageAsset, (match, before, asset) => found.get(asset) ? `${before}${asset}?v=${found.get(asset).slice(0, 10)}` : match);
+      const app = found.get("app.js");
+      if (app && !/rel="preload"[^>]*\bhref="app\.js\?v=/.test(stamped) && stamped.includes("</head>")) {
+        stamped = stamped.replace("</head>", `  <link rel="preload" as="script" href="app.js?v=${app.slice(0, 10)}" fetchpriority="high">\n</head>`);
+      }
+      const bytes = Buffer.from(stamped);
       entry = { signature, bytes, compressed:gzip(bytes).catch(() => null) };
       pages.set(file, entry);
     }

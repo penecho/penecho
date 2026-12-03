@@ -467,12 +467,21 @@ function recentLinesHTML(p, now = Date.now()) {
   if (!showHomeTopCards(p)) return '';
   const visits = typeof projectLineVisits === 'function' ? projectLineVisits(p) : {};
   const byId = new Map(allLines(p).map(l => [l.id, l]));
-  const items = Object.entries(visits)
+  let items = Object.entries(visits)
     .filter(([, at]) => typeof at === 'number' && Number.isFinite(at) && at > 0)
     .sort((a, b) => b[1] - a[1])
     .map(([id, at]) => ({ l:byId.get(id), at }))
     .filter(x => x.l)
     .slice(0, HOME_RECENT_MAX);
+  // Fewer lines opened in this browser than the card holds (a new browser, or penecho.ai): the lines that changed last fill it.
+  if (items.length < HOME_RECENT_MAX) {
+    const shown = new Set(items.map(x => x.l.id));
+    items = items.concat(allLines(p)
+      .map(l => ({ l, at:Number(l.updatedAt) || Number(l.statusAt) || Number(l.lastActivityAt) || 0 }))
+      .filter(x => !shown.has(x.l.id) && !x.l.archived && x.at > 0)
+      .sort((a, b) => b.at - a.at)
+      .slice(0, HOME_RECENT_MAX - items.length));
+  }
   const body = items.length
     ? `<ol class="hm-rc-list">${items.map(({ l, at }) => {
         const st = recentLineStatus(p, l);
@@ -558,7 +567,7 @@ function homeChartHTML(p, opts = {}) {
   const toggle = data.hasKinds
     ? `<div class="seg hm-ch-seg" role="group" aria-label="Group by">${[['kind', 'Kind of job'], ['agent', 'Agent']].map(([k, label]) => `<button type="button" data-act="home-chart-by" data-by="${k}" aria-pressed="${data.mode === k}">${label}</button>`).join('')}</div>`
     : '';
-  const statsBtn = typeof viewHere !== 'function' || viewHere('stats')
+  const statsBtn = (typeof statsAvailable === 'function' ? statsAvailable(p) : (!(typeof HOSTED !== 'undefined' && HOSTED) && (typeof viewHere !== 'function' || viewHere('stats'))))
     ? '<button type="button" class="hm-ch-go" data-act="go-view" data-view="stats">Statistics</button>'
     : '';
   const body = !data.total
@@ -757,6 +766,15 @@ function tokenWorkHTML(s, line = S.route.line) {
   if (c?.status === 'compared') return tok('quiet', 'Tokens for this Work', `<span>Started with ${esc(tokenShort(c.first.input))} tokens, ${esc(tokenShort(c.difference))} more than continuing</span>`);
   return tok('quiet', 'Tokens for this Work', `<span>${esc(tokenInWords(t))} · ${esc(tokenShort(t.outputTokens ?? 0))} out</span>`);
 }
+// What an Orchestrator review used, in the same words as a Work's. A review is no fresh start, so there is no saving to compare.
+// With its station's own record it opens the token details as a Work's line does; a review only described in its detail file shows the words alone.
+function tokenReviewHTML(s, info, line = S.route.line) {
+  const t = s?.tokens?.inputTokens != null ? s.tokens : info?.tokens;
+  if (t?.inputTokens == null) return '';
+  const inner = `<span>${esc(tokenInWords(t))} · ${esc(tokenShort(t.outputTokens ?? 0))} out</span>`;
+  if (t !== s?.tokens || !line) return `<p class="token-work quiet is-static" aria-label="Tokens for this review">${inner}</p>`;
+  return `<button type="button" class="token-work quiet" data-act="token-proof" data-line="${esc(line)}" data-step="${esc(s.id)}" aria-label="Tokens for this review: details" title="Token details">${inner}</button>`;
+}
 function tokenLineHTML(l) {
   const t = l.tokens, k = t?.cost, starts = `${t?.compared} fresh start${t?.compared === 1 ? '' : 's'}`;
   if (k?.costPercent != null)
@@ -788,7 +806,7 @@ function tokenPeriodData(p, period = S.tokenPeriod || 'week', now = Date.now()) 
 // The most bars the card draws, the newest fresh starts.
 const TOKEN_BARS = 40;
 // Short enough for three numbers side by side: 1.47B, 41.2M, 7.2M.
-const tokenBrief = n => (n == null ? '—' : Math.abs(n) >= 1e9 ? `${+(n / 1e9).toFixed(2)}B` : Math.abs(n) >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : tokenShort(n));
+const tokenBrief = n => (n == null ? '—' : Math.abs(n) >= 1e9 ? `${+(Math.abs(n) / 1e9).toFixed(2)}B` : Math.abs(n) >= 1e6 ? `${+(Math.abs(n) / 1e6).toFixed(1)}M` : tokenShort(n));
 // The saving as a full-width strip above Topics: headline savings, comparison bar + per-start bars, token totals, and Details.
 // With Topics on the page their switch sets the period; with none, the strip has its own.
 function tokenProjectHTML(p) {
@@ -872,7 +890,7 @@ function tokenRequestsOf(evidence, c) {
 }
 function tokenProofWorkHTML({s,l}, p, open) {
   const t=s.tokens, c=t?.startup, b=c?.baseline, f=c?.first, k=c?.status === 'compared' ? c.cost : null;
-  const head = k?.costPercent != null ? `${tokenSavedPct(k)} · ${tokenFewer(k)} than resuming` : c?.status === 'compared' ? (c.difference > 0 ? tokenSaved(c.taskEstimate ?? c.difference) : `${tokenShort(c.difference)} more at the start`) : c?.status === 'continuation' ? 'Continued the same conversation' : c?.status === 'recovered' ? 'Started a new conversation: the earlier one could not be resumed' : c?.status === 'earlier' ? 'Ran before PenEcho chose the context for each task' : c?.status === 'app' || c?.status === 'running' ? c.reason : 'No earlier conversation to compare with';
+  const head = k?.costPercent != null ? `${tokenSavedPct(k)} · ${tokenFewer(k)} than resuming` : c?.status === 'compared' ? (c.difference > 0 ? tokenSaved(c.taskEstimate ?? c.difference) : `${tokenShort(c.difference)} more at the start`) : c?.status === 'continuation' ? 'Continued the same conversation' : c?.status === 'recovered' ? 'Started a new conversation: the earlier one could not be resumed' : c?.status === 'review' ? 'An Orchestrator review: not compared with resuming' : c?.status === 'earlier' ? 'Ran before PenEcho chose the context for each task' : c?.status === 'app' || c?.status === 'running' ? c.reason : 'No earlier conversation to compare with';
   const rereads = k ? (k.rereads === 'matched' ? 'matched with what the earlier conversation read' : k.rereads === 'every read counted' ? 'the earlier conversation’s reads were not recorded, so every read counts' : 'not recorded for this Work') : '';
   const pricesUsed = k ? `${k.prices.source === 'saved' ? `${k.prices.model || k.prices.name}, as saved in Agent record & prices` : `typical ${k.prices.name} prices`}: cache hit ${+k.prices.read.toFixed(3)}×, cache write ${+k.prices.write.toFixed(2)}×, output ${+k.prices.output.toFixed(2)}× new input` : '';
   const costRows = k ? `<div><dt>Tokens in: fresh / resumed</dt><dd>${esc(tokenNumber(k.fresh.tokensIn))} / ≈ ${esc(tokenNumber(k.resumed.tokensIn))} (${esc(tokenFewer(k))})</dd></div><div><dt>Cost${k.fresh.usd != null ? '' : ' in new-input tokens'}: fresh / resumed</dt><dd>${esc(k.fresh.usd != null ? tokenMoney(k.fresh.usd) : tokenNumber(k.fresh.cost))} / ≈ ${esc(k.resumed.usd != null ? tokenMoney(k.resumed.usd) : tokenNumber(k.resumed.cost))} (${esc(tokenSavedPct(k))})</dd></div><div><dt>Cache when it would have resumed</dt><dd>${esc(tokenCacheWords(k))}</dd></div>${k.otherCache?.costPercent != null ? `<div><dt>Had the cache ${k.otherCache.cache === 'expired' ? 'expired' : 'been warm'}</dt><dd>${esc(tokenSavedPct(k.otherCache))}</dd></div>` : ''}<div><dt>Read again by the fresh start</dt><dd>${esc(tokenNumber(k.rereadTokens))} tokens, ${esc(rereads)}${k.skippedRequests ? `; ${k.skippedRequests} request${k.skippedRequests === 1 ? '' : 's'} that only re-read left out` : ''}</dd></div><div><dt>Prices used</dt><dd>${esc(pricesUsed)}</dd></div>` : '';
@@ -884,7 +902,7 @@ function tokenProofWorkHTML({s,l}, p, open) {
   const unsure = k?.cache === 'model' ? `<p class="tkp-note">The earlier conversation ran on ${esc((b?.models || [b?.model]).join(', '))} and this Work on ${esc(f?.model)}. A model cannot use another’s cache, so resuming would have written the whole conversation to it again.</p>` : k?.cache === 'unknown' ? `<p class="tkp-note">Whether the earlier conversation was still in its agent’s cache after ${k.idleMinutes == null ? 'the pause' : esc(tokenIdle(k.idleMinutes))} is not known, so it is counted as if it were: the smaller saving.${k.otherCache?.costPercent != null ? ` Had it expired: ${esc(tokenSavedPct(k.otherCache))}.` : ''}</p>` : '';
   const numbers = `<dl>${c?.status === 'compared' ? `<div><dt>Conversation it would have resumed (last request)</dt><dd>${esc(tokenNumber(b?.input))}</dd></div><div><dt>Fresh start (first request)</dt><dd>${esc(tokenNumber(f?.input))}</dd></div>${costRows || `<div><dt>Saved at the start</dt><dd>${esc(tokenNumber(c.difference))}${c.percent ? ` (${c.percent}%)` : ''}</dd></div>`}<div><dt>Requests in this task</dt><dd>${esc(tokenNumber(c.requests))}</dd></div>` : ''}${tokenNewIn(t) != null ? `<div><dt>New in / out</dt><dd>${esc(tokenNumber(tokenNewIn(t)))} / ${esc(tokenNumber(t.outputTokens))}</dd></div><div><dt>Tokens in, whole context</dt><dd>${esc(tokenNumber(t.inputTokens))}</dd></div>` : `<div><dt>Tokens in / out</dt><dd>${esc(tokenNumber(t?.inputTokens))} / ${esc(tokenNumber(t?.outputTokens))}</dd></div>`}<div><dt>Of which cache reads / writes</dt><dd>${esc(tokenNumber(t?.cacheReadInputTokens))} / ${esc(tokenNumber(t?.cacheWriteInputTokens))}</dd></div>${tokenCachePct(t) ? `<div><dt>Cache hit rate</dt><dd>${esc(tokenCachePct(t))}</dd></div>` : ''}</dl>
     ${t ? `<p class="token-source">${t.backfilled ? 'Read back from PenEcho’s run log' : 'Recorded as the agent ran'} · ${t.requests ?? 0} requests · ${esc(t.coverage)}<br>Model: ${esc(f?.model || b?.model || t.lastRequest?.model || 'not reported')}${b?.requestId ? `<br>Resumed conversation’s last request: ${esc(b.requestId)}` : ''}${f?.requestId ? `<br>First request: ${esc(f.requestId)}` : ''}</p>` : ''}`;
-  return `<section class="token-proof-work"><h3>${esc(l.title)} · ${esc(s.label || s.id)}</h3>${hero}${t?.decision?.why ? `<p class="tkp-why">Why ${t.decision.mode === 'new' ? 'a fresh start' : c?.status === 'recovered' ? 'it was to continue' : 'it continued'}: ${esc(t.decision.why)}.</p>` : ''}
+  return `<section class="token-proof-work"><h3>${esc(l.title)} · ${esc(s.isOrchReview ? `Review of ${s.workLabel || 'Work'}` : s.label || s.id)}</h3>${hero}${t?.decision?.why ? `<p class="tkp-why">Why ${t.decision.mode === 'new' ? 'a fresh start' : c?.status === 'recovered' ? 'it was to continue' : 'it continued'}: ${esc(t.decision.why)}.</p>` : ''}
     ${how}${requests}${k ? tokenCostBarsHTML(k, c) : ''}${unsure}
     ${k ? `<details class="tkp-more"><summary>The figures</summary>${numbers}</details>` : numbers}
     <div class="token-proof-acts"><button type="button" class="link" data-act="token-open-work" data-line="${esc(l.id)}" data-step="${esc(s.id)}">Open Work</button>${evidence ? `<a class="link" href="${esc(evidence)}" download>Usage evidence (JSON)</a>` : ''}${t?.manifest ? `<a class="link" href="${esc(apiUrl(`${pathFor(p.id)}/file?path=${encodeURIComponent(t.manifest)}`))}" download>Context sources (JSON)</a>` : ''}</div></section>`;
@@ -1032,7 +1050,7 @@ function tokenProof(el) {
   let rows;
   if (line) {
     const l = allLines(p).find(x => x.id === line);
-    rows = l ? l.stations.filter(s => isWork(s) && !s.unsent && (!step || s.id === step)).map(s => ({ s, l })) : [];
+    rows = l ? l.stations.filter(s => (isWork(s) && !s.unsent || s.isOrchReview && s.tokens) && (!step || s.id === step)).map(s => ({ s, l })) : [];
   } else {
     const period = S.tokenPeriod || 'week', d = tokenPeriodData(p, period);
     const byLine = new Map(allLines(p).map(l => [l.id, l]));

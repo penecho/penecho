@@ -24,7 +24,7 @@ function fixture(delay = 1000) {
   let now = 0, next = 0;
   const timers = new Map(), launches = [];
   const ctx = vm.createContext({
-    state:{ mode:"pen", auto:true, dirty:{ x:0, y:0, w:10, h:10 }, autoEligible:true, autoDelayMs:delay, timer:0, history:["ink"] },
+    state:{ mode:"pen", auto:true, dirty:{ x:0, y:0, w:40, h:24 }, autoEligible:true, autoDelayMs:delay, timer:0, history:["ink"] },
     penIntel:{ gesture:null, offer:null }, aiPreparation:null,
     setTimeout:(fn, ms) => { const id = ++next; timers.set(id, { fn, at:now + ms }); return id; },
     clearTimeout:id => timers.delete(id),
@@ -38,7 +38,7 @@ function fixture(delay = 1000) {
     runPenGesture:() => assert.fail("An inferred gesture cannot replace Auto AI"),
     offerPenGesture:() => {}, AbortController,
   });
-  vm.runInContext(["schedule", "launchAutomaticAI"].map(name => functionSource(ai, name)).join("\n") + "\n" +
+  vm.runInContext(["autoInkTooSmall", "schedule", "launchAutomaticAI"].map(name => functionSource(ai, name)).join("\n") + "\n" +
     ["clearPenGesture", "dismissPenGestureOffer", "releasePenGestureInk", "resolvePenGesture"].map(name => functionSource(pen, name)).join("\n"), ctx);
   const tick = ms => {
     const end = now + ms;
@@ -123,4 +123,27 @@ test("turning off Auto AI or continuing to draw prevents a pending launch", () =
     ctx.schedule(); Object.assign(ctx.state, change); tick(1000);
     assert.equal(launches.length, 0);
   }
+});
+
+test("a dot or a tiny tick does not start Auto AI; more ink, typed text or Run AI still do", () => {
+  const { ctx, launches, tick } = fixture(1000);
+  ctx.state.dirty = { x:0, y:0, w:8, h:8 };
+  ctx.schedule();
+  tick(5000);
+  assert.deepEqual(launches, []);
+  ctx.state.pen = 12;
+  ctx.state.dirty = { x:0, y:0, w:24, h:24 };
+  ctx.schedule();
+  tick(5000);
+  assert.deepEqual(launches, [], "a dot of a wide pen is still a dot");
+  ctx.state.latestTypedInput = { text:".", box:{ x:0, y:0, w:8, h:8 } };
+  ctx.schedule();
+  tick(1000);
+  assert.equal(launches.length, 1, "typed text is answered however small");
+  ctx.state.latestTypedInput = null;
+  ctx.state.pen = 4;
+  ctx.state.dirty = { x:0, y:0, w:60, h:8 };
+  ctx.schedule();
+  tick(1000);
+  assert.equal(launches.length, 2, "a short line is ink to answer");
 });
