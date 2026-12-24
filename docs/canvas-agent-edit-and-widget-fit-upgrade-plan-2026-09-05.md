@@ -21,7 +21,7 @@
 
 ## 2. 现有 patch 的能力与边界
 
-实现依据：[widget-patch.js](../src/server/widget-patch.js#L326)、[最终严格应用](../src/server/widget-patch.js#L480)、[完整结果验证](../src/server/widget-patch.js#L639)。
+实现依据：[widget-patch.js](../modules/canvas/widget-patch.js#L326)、[最终严格应用](../modules/canvas/widget-patch.js#L480)、[完整结果验证](../modules/canvas/widget-patch.js#L639)。
 
 | 情况 | 当前行为 | 升级取舍 |
 | --- | --- | --- |
@@ -48,7 +48,7 @@
 
 **纠正：下面的源码修改是 VM 人工注入，不是已确认的用户可执行操作。用户无法直接修改 Widget 源码；在找到实际可达路径前，本节不作为升级阻塞项。**
 
-[canvasAgentReplaceWidget](../src/client/app/canvas-agent-runtime.js#L4154) 当前顺序为：检查 revision、检查空闲状态、生成当前 Widget 快照、等待 hash、检查会话有效、写入。等待 hash 之后只检查会话是否仍有效，没有复查 revision。相比之下，Create 与 Edit 已在异步准备后复查版本。
+[canvasAgentReplaceWidget](../apps/web/canvas/app/canvas-agent-runtime.js#L4154) 当前顺序为：检查 revision、检查空闲状态、生成当前 Widget 快照、等待 hash、检查会话有效、写入。等待 hash 之后只检查会话是否仍有效，没有复查 revision。相比之下，Create 与 Edit 已在异步准备后复查版本。
 
 本轮 VM 故障注入结果：
 
@@ -77,7 +77,7 @@ revision 检查记录：只有 expected 7 / current 7 一次
 
 ### 4.1 一次读够，不把“读了一次”当成“读全了”
 
-[canvas_read](../src/client/app/canvas-agent-runtime.js#L3861) 默认只返回 200 行。已有总行数、范围、截断状态、资源 hash、版本和 EOF 信息。
+[canvas_read](../apps/web/canvas/app/canvas-agent-runtime.js#L3861) 默认只返回 200 行。已有总行数、范围、截断状态、资源 hash、版本和 EOF 信息。
 
 完整读取的判据应同时包括 `start=1`、`end=total`、内容未截断。仅 `truncated=false` 不代表从文件开头读过；一个从中间一直读到 EOF 的窗口也可能是 false。局部修改只需覆盖所有计划修改位置及其上下文，不必为形式上的“完整”读取整个大文件。
 
@@ -95,7 +95,7 @@ revision 检查记录：只有 expected 7 / current 7 一次
 
 保持现有单 `patch:string`；不新增 `patches[]`、逐段执行、模型可见 dry-run 工具或“执行几段再确认”的流程。引擎已经在内部先构造并验证完整结果。
 
-[当前 Persona](../src/server/canvas-agent/runtime.mjs#L168) 还要求约 3,000 tokens / 一分钟后先交付 scaffold，再连续小 patch。建议区分：
+[当前 Persona](../modules/canvas-agent/runtime.mjs#L168) 还要求约 3,000 tokens / 一分钟后先交付 scaffold，再连续小 patch。建议区分：
 
 - 编辑已有 Widget：默认集中完成已知改动。
 - 新建较大 Widget：确有首屏等待或输出预算需求时，才渐进交付可用版本；不要先创建注定马上推翻的骨架。
@@ -154,7 +154,7 @@ revision 检查记录：只有 expected 7 / current 7 一次
 
 ### 5.3 Host 实现方式
 
-当前 [positionWidget](../src/client/app/canvas-runtime.js#L1617) 将 `w/h` 映射为画布外框，`contentW/contentH` 作为内部视口。仅增加 `h` 会拉伸内容；应同时按现有比例调整 `h` 和 `contentH`，保持文字缩放比。
+当前 [positionWidget](../apps/web/canvas/app/canvas-runtime.js#L1617) 将 `w/h` 映射为画布外框，`contentW/contentH` 作为内部视口。仅增加 `h` 会拉伸内容；应同时按现有比例调整 `h` 和 `contentH`，保持文字缩放比。
 
 设本次调整前 `s = h / contentH`，则先把自然内容高度限制到产品上限、Canvas 剩余空间和现有最小尺寸允许的区间，再令 `newH = s × newContentH`。这里不乘 Canvas 的视图缩放 `state.scale`，缩放画布不应触发内容重新定高。
 
@@ -196,10 +196,10 @@ revision 检查记录：只有 expected 7 / current 7 一次
 
 | 范围 | 计划工作 |
 | --- | --- |
-| `src/client/app/canvas-agent-runtime.js` | 内容/几何校验解耦、读取快照一致性、成功回执、保留最新几何的内容提交 |
-| `src/server/canvas-agent/runtime.mjs` 及 General HTML / Visual Explorer contract | 集中修改指令、读取/回执能力协商、分类重试、布局状态等待 |
-| `src/server/widget-patch.js` | 保留匹配和原子应用；按需暴露真实 applied ranges，改善歧义诊断 |
-| `src/client/app/canvas-runtime.js`、`public/widget-host.js` | 尺寸策略、自然高度测量、生命周期、手势与截图协调 |
+| `apps/web/canvas/app/canvas-agent-runtime.js` | 内容/几何校验解耦、读取快照一致性、成功回执、保留最新几何的内容提交 |
+| `modules/canvas-agent/runtime.mjs` 及 General HTML / Visual Explorer contract | 集中修改指令、读取/回执能力协商、分类重试、布局状态等待 |
+| `modules/canvas/widget-patch.js` | 保留匹配和原子应用；按需暴露真实 applied ranges，改善歧义诊断 |
+| `apps/web/canvas/app/canvas-runtime.js`、`apps/web/widget-host/widget-host.js` | 尺寸策略、自然高度测量、生命周期、手势与截图协调 |
 | Widget record、序列化、导入导出、收藏、Cloud 校验 | 持久化 sizing policy，旧字段缺省为 fixed，合法降级 |
 | 对应测试 | 并发竞态、补丁定位、读取/回执契约、几何及交互回归 |
 
@@ -235,7 +235,7 @@ Cloud 的 `public/canvas` 通过 Cloud 仓库中的官方脚本 `tools/sync-publ
 
 已完成：
 
-- `node --test test/widget-patch.test.js`：28 passed，0 failed。
+- `node --test test/canvas/widget-patch.test.js`：28 passed，0 failed。
 - Agent 的 4 个定向 harness 用例：4 passed，0 failed。它们覆盖补丁诊断、防失控、Visual Explorer 捕获约束与渐进交付预算；使用假 CLI，不是浏览器端到端验证。
 - 临时纯函数 probes：前段插入/删除造成行号变化、单独下一补丁行号偏移但唯一上下文不变、旧上下文改变、重复上下文、跨文件末段失败的原子性，结果符合现有严格契约。
 - 新增 deferred-hash VM 故障注入：**复现并发用户编辑被旧 patch 覆盖**。未改源码；此用例目前揭示缺陷，不能算修复后通过。
@@ -243,7 +243,7 @@ Cloud 的 `public/canvas` 通过 Cloud 仓库中的官方脚本 `tools/sync-publ
 可复现的 harness 命令：
 
 ```sh
-node --test --test-name-pattern='PenEcho Agent reports the exact widget patch hunk|PenEcho Agent terminally stops same-target patching|PenEcho Agent bounds Visual Explorer captures|PenEcho Agent progressively delivers complete Visual Explorer' test/canvas-agent.test.js
+node --test --test-name-pattern='PenEcho Agent reports the exact widget patch hunk|PenEcho Agent terminally stops same-target patching|PenEcho Agent bounds Visual Explorer captures|PenEcho Agent progressively delivers complete Visual Explorer' test/canvas-agent/canvas-agent.test.js
 ```
 
 临时 probe 文件已清理。尚未实施新协议、自适应尺寸或 P0 修复；没有新功能截图验收、真机手势测试或升级后延迟测量。此前称作 P0 的源码并发场景已按用户产品约束降级为非阻塞候选。

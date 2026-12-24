@@ -1,0 +1,25 @@
+{
+  "api": 1,
+  "id": "week-review",
+  "name": "Week in review",
+  "version": "1.0.0",
+  "description": "Writes down what your projects finished in the last days and what still waits for you, as Markdown to paste anywhere.",
+  "author": "PenEcho",
+  "license": "AGPL-3.0-only",
+  "main": "main.mjs",
+  "permissions": ["projects:read"],
+  "contributes": {
+    "capabilities": [
+      {
+        "id": "week-review.write",
+        "title": "Write the week in review",
+        "description": "Markdown with the Tasks each project finished in the last days, and those that wait for the person.",
+        "input": { "type": "object", "properties": { "days": { "type": "integer", "minimum": 1, "maximum": 92, "default": 7 } }, "additionalProperties": false },
+        "button": "Write the review"
+      }
+    ]
+  },
+  "names": {
+    "zh": { "name": "一周回顾", "description": "把各项目最近几天完成的任务和仍在等你的任务写成 Markdown，可以贴到任何地方。" }
+  }
+}

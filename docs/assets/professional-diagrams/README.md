@@ -7,7 +7,7 @@ same proportions in Markdown renderers without custom CSS.
 Regenerate the previews from the repository root:
 
 ```sh
-node scripts/build-readme-diagram-previews.js
+node tooling/build/build-readme-diagram-previews.js
 ```
 
 The generator contains each complete diagram in a 1120 × 640 white preview,

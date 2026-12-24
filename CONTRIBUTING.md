@@ -4,7 +4,7 @@ Thank you for improving PenEcho.
 
 ## Development Setup
 
-1. Install Node.js 18 or newer.
+1. Install Node.js 22.19 or newer.
 2. Install dependencies and link this checkout's command:
 
    ```bash
@@ -17,13 +17,22 @@ Thank you for improving PenEcho.
 
 The default development configuration is the same global `~/.penecho/config.env` used by the installed package. For an isolated test setup, use `penecho configure --config ./local.env` and `penecho --config ./local.env`. Project `.env` files are not loaded automatically.
 
+## Finding Your Way
+
+[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) describes the parts of the project, which of them may use which, and where a new feature goes. The page files in `public/build/` are built from `apps/web/`: a server started from a checkout builds them when a source changed, and `npm run build` does it by hand.
+
 ## Before Submitting Changes
 
-Run:
+Run the full check suite before opening a PR:
 
 ```bash
 npm run check
 ```
+
+For fast localized checks while iterating:
+
+- Run the scoped verifier (builds the pages + syntax + repo-local `TMPDIR` + timed targeted tests): `npm run verify -- <file ...>` (omit file args to check git changes without writing the page files; add `--list`, `--check-only`, or `--build`).
+- For isolated live UI checks without touching port `3888` or `~/.penecho`, run `node tooling/dev/dev-sandbox.cjs --preset=lines-rich --run '<browser check>'`.
 
 For browser-facing changes, verify desktop and mobile layouts and test stylus/mouse drawing, touch navigation, Manual/Auto AI delay controls, AI draft confirmation, New canvas choices, and local snapshots.
 

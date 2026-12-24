@@ -43,12 +43,12 @@ Scope correction (2026-09-25): this document records plugin development work onl
 
 Canvas 正式来源：`/Users/heack/workspace/penecho_071_version`。
 
-- `src/client/app/canvas-documents.js`：独立草稿存储、刷新恢复、登录前 flush、同草稿窗口锁、MCP 本地作用域。
-- `src/client/app/core.js`、`persistence.js`、`canvas-agent-runtime.js`：默认设备草稿、登录保存、来宾 Agent 入口和首次启动状态。
-- `src/client/app/mcp-runtime.js`：稳定草稿 canvasId、重复窗口连接处理。
-- `public/remote-canvas.js`、`mcp-cloud-transport.js`、`cloud-connect.js`：草稿打开、受限 WebSocket、续租、登录返回。
-- `src/server/mcp/service.js`：浏览器 hello 精确目标校验。
-- `public/app.js`：正式源码构建产物，不手改。
+- `apps/web/canvas/app/canvas-documents.js`：独立草稿存储、刷新恢复、登录前 flush、同草稿窗口锁、MCP 本地作用域。
+- `apps/web/canvas/app/core.js`、`persistence.js`、`canvas-agent-runtime.js`：默认设备草稿、登录保存、来宾 Agent 入口和首次启动状态。
+- `apps/web/canvas/app/mcp-runtime.js`：稳定草稿 canvasId、重复窗口连接处理。
+- `apps/web/canvas/kit/remote-canvas.js`、`mcp-cloud-transport.js`、`cloud-connect.js`：草稿打开、受限 WebSocket、续租、登录返回。
+- `modules/mcp/service.js`：浏览器 hello 精确目标校验。
+- `public/build/app.js`：正式源码构建产物，不手改。
 
 Cloud 正式服务：`/Users/heack/workspace/penecho_cloud`。
 
@@ -67,7 +67,7 @@ Canvas 资源和 runtime 已通过 Cloud 官方同步脚本同步；上述镜像
 
 Codex / Cursor 走原生远程 MCP OAuth。当前安装的 Hermes portable HTTP 翻译没有传递 OAuth 开关，因此 portable 包使用固定 `mcp-remote@0.1.38`（Node.js 20+）；其实际发布版本已完成 PKCE + 自动凭证持久化 + 工具调用验证。Hermes 原生 MCP 目录采用直接 HTTP OAuth，不需要这层兼容桥。两者选一，避免重复 MCP。
 
-市场提交的固定 SHA 必须来自真正提交并推送的版本。`scripts/prepare-penecho-marketplaces.cjs --sha=<40位发布SHA>` 校验版本和包完整性，生成 Hermes 目录与 pack 文件，不伪造提交、不自动发布。
+市场提交的固定 SHA 必须来自真正提交并推送的版本。`tooling/release/prepare-penecho-marketplaces.cjs --sha=<40位发布SHA>` 校验版本和包完整性，生成 Hermes 目录与 pack 文件，不伪造提交、不自动发布。
 
 ## 本机验证与待验收
 

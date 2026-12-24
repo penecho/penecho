@@ -1,0 +1,79 @@
+/* Study Tasks (study.js): the Study panel inside aside.lp-study, the Hints first chip, the folded tail row, and the Full solution
+   fold of a Hints first answer (markdown.js hintFoldHTML). Where the aside docks and how wide it is belongs to line.css. Colours
+   come from the Lines tokens, so dark mode follows. */
+.st-panel { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.st-hd { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.st-tabs { display: flex; gap: 4px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.st-tab { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 30px; padding: 0 11px; border-radius: 8px; color: var(--ink2); font-size: 13px; font-weight: 600; }
+.st-tab:hover { background: var(--hover); color: var(--ink); }
+.st-tab[aria-pressed="true"] { background: var(--selected); color: var(--accent-label); }
+.st-n { font-size: 12px; font-weight: 600; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.st-tab[aria-pressed="true"] .st-n { color: inherit; }
+.st-close { flex: none; }
+.st-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+.st-empty, .st-quiet { margin: 0; font-size: 13px; color: var(--ink3); }
+.st-loading { display: flex; justify-content: center; margin: 18px 0; }
+.st-tab:focus-visible, .st-close:focus-visible, .st-pv:focus-visible, .st-act:focus-visible, .st-tail-row:focus-visible, .st-fixed > summary:focus-visible, .md-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Canvases & pages: one large preview per card. */
+.st-sec { display: flex; flex-direction: column; gap: 8px; }
+.st-sec-h { display: flex; align-items: baseline; gap: 8px; }
+.st-sec-h h3 { margin: 0; font-size: 13px; font-weight: 650; color: var(--ink2); }
+.st-cards { display: flex; flex-direction: column; gap: 12px; }
+.st-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.st-pv { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); cursor: pointer; }
+.st-pv:hover { border-color: var(--line2); }
+.st-pv img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.st-pv .fl-page-preview { position: absolute; inset: 0; pointer-events: none; }
+.st-card-m { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.st-kind { display: inline-flex; color: var(--ink3); flex: none; }
+.st-card.is-canvas .st-kind { color: #0f766e; }
+.st-card-t { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 620; overflow-wrap: anywhere; }
+.st-acts { display: inline-flex; gap: 2px; flex: none; }
+.st-act { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 7px; color: var(--ink2); font-size: 12.5px; font-weight: 600; }
+.st-act:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.st-act:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Practice */
+.st-box { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); display: flex; flex-direction: column; gap: 10px; }
+.st-box h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--ink); }
+.st-due-n { margin-left: auto; font-size: 24px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.st-fc { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.st-fc-front { font-size: 15px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.st-fc-back { padding-top: 10px; border-top: 1px dashed var(--line2); font-size: 14.5px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.st-flip { align-self: flex-start; }
+.st-grades { display: flex; gap: 6px; flex-wrap: wrap; }
+.st-grade { flex: 1; min-width: 72px; justify-content: center; }
+.st-grade.is-again { color: #b91c1c; }
+.st-mis-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.st-mis { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); font-size: 13.5px; }
+.st-mis-t { flex: 1; min-width: 150px; overflow-wrap: anywhere; }
+.st-mis-t small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink3); }
+.st-mis.is-fixed { color: var(--ink2); }
+.st-fix:disabled, .st-box .btn:disabled { opacity: .45; cursor: not-allowed; }
+.st-fixed > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ink3); }
+.st-fixed[open] > summary { margin-bottom: 6px; }
+.st-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.st-err-box { align-items: flex-start; }
+.st-err { margin: 0; font-size: 13px; color: #b91c1c; }
+.st-stale { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; font-size: 13px; color: #b91c1c; }
+:root[data-mode="dark"] .st-stale { color: #fca5a5; }
+
+/* The folded tail of a study Task's thread. */
+.st-tail { margin: 4px 0; }
+.st-tail-row { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink2); font-size: 13px; font-weight: 600; text-align: left; }
+.st-tail-row:hover { background: var(--hover); color: var(--ink); }
+.st-tail-row .ic { transition: transform .15s ease; }
+.st-tail-row[aria-expanded="true"] .ic { transform: rotate(90deg); }
+.st-tail-body { margin-top: 8px; }
+
+/* Hints first: the Full solution of an answer, folded until you open it. */
+.md-fold { margin: 10px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.md-fold > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; color: var(--accent-label); list-style-position: inside; }
+.md-fold[open] > summary { border-bottom: 1px solid var(--line); }
+.md-fold-b { padding: 6px 12px 10px; }
+.md-fold.is-partial > summary { color: var(--ink2); }
+
+:root[data-mode="dark"] .st-card.is-canvas .st-kind { color: #2dd4bf; }
+:root[data-mode="dark"] .st-grade.is-again, :root[data-mode="dark"] .st-err { color: #fca5a5; }
+@media (prefers-reduced-motion: reduce) { .st-tail-row .ic { transition: none; } }

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-palette="obsidian-indigo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseBoard — Service Status &amp; Incident Triage</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <defs><linearGradient id="pbMark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8E97FF"/><stop offset="1" stop-color="#5E6AD2"/></linearGradient></defs>
+        <rect width="22" height="22" rx="6" fill="url(#pbMark)"/>
+        <path d="M4.5 12h3.2l1.8-4.4 2.7 7.6 1.9-3.2h3.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>PulseBoard</span>
+      <span class="env-pill">Production</span>
+    </div>
+    <div class="nav-right">
+      <button class="incident-pill" id="activeIncidentBtn" type="button"></button>
+      <div class="palette-seg" role="group" aria-label="Theme">
+        <button type="button" data-theme="obsidian-indigo" aria-pressed="true">Obsidian</button>
+        <button type="button" data-theme="chalk-violet" aria-pressed="false">Light</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero-bar">
+      <div>
+        <h1>Service health &amp; incident triage</h1>
+        <p class="sub" id="heroSub"></p>
+      </div>
+      <div class="kbd-hints" aria-hidden="true">
+        <span><kbd>1</kbd> All</span>
+        <span><kbd>2</kbd> Degraded</span>
+        <span><kbd>3</kbd> Operational</span>
+        <span><kbd>Esc</kbd> Close drawer</span>
+      </div>
+    </section>
+
+    <section class="kpis" id="kpiStrip" aria-label="Fleet telemetry"></section>
+
+    <section class="board">
+      <div class="toolbar">
+        <div class="filters" id="filterPills" role="tablist" aria-label="Filter services"></div>
+        <span class="toolbar-meta" id="updatedMeta"></span>
+      </div>
+      <div class="service-list" id="serviceList" role="list"></div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="incidentDrawer" aria-label="Incident details" hidden></aside>
+
+  <script src="data.js"></script>
+  <script src="metrics.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

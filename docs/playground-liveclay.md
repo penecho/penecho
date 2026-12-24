@@ -1,8 +1,8 @@
 # Live Clay Playground
 
-当前前端入口暂时隐藏：普通画布 Agent 旁边的 Playground 按钮不显示，`/play/liveclay`（071 本地转到 `/?playground=liveclay`）也不会自动打开窗口或创建 Widget。已有场景 Widget 的数据与渲染代码仍保留。以后启用时，将 `src/client/app/playground.js` 中的 `playgroundUiEnabled` 设为 `true`，运行 `npm run build:client`，再按官方流程同步 Cloud 前端镜像。
+当前前端入口暂时隐藏：普通画布 Agent 旁边的 Playground 按钮不显示，`/play/liveclay`（071 本地转到 `/?playground=liveclay`）也不会自动打开窗口或创建 Widget。已有场景 Widget 的数据与渲染代码仍保留。以后启用时，将 `apps/web/canvas/app/playground.js` 中的 `playgroundUiEnabled` 设为 `true`，运行 `npm run build:client`，再按官方流程同步 Cloud 前端镜像。
 
-源代码在 `src/playground/liveclay/`；`scripts/build-playground.cjs` 用项目自己的 Three.js 与 esbuild 打包为 `public/playground/liveclay-v1.js`。构建不读取 Demo 项目。客户端接入在 `src/client/app/playground.js`，Cloud 从本仓库官方同步公开资源和经审查的场景规划代码。
+源代码在 `apps/web/playground/liveclay/`；`tooling/build/build-playground.cjs` 用项目自己的 Three.js 与 esbuild 打包为 `public/playground/liveclay-v1.js`。构建不读取 Demo 项目。客户端接入在 `apps/web/canvas/app/playground.js`，Cloud 从本仓库官方同步公开资源和经审查的场景规划代码。
 
 场景是普通 HTML Widget，`sourceFormat=penecho-liveclay+json`，`copyText` 保存版本为 1 的描述与场景 JSON。沿用画布历史、草稿、Cloud 保存和实时分享。入口只改变展示状态；响应式 iframe 大小不会修改原始画布几何。动态更新保留 iframe 实例，离屏和后台暂停渲染。画布工具按钮回到完整画布。
 
@@ -18,5 +18,5 @@
 
 - `npm run build:client`
 - `npm run check:playground`
-- `node --test test/liveclay-world.test.mjs test/widget-import-viewport.test.js test/widget-public-fetch-routing.test.js`
+- `node --test test/canvas/liveclay-world.test.mjs test/widget-import-viewport.test.js test/widget-public-fetch-routing.test.js`
 - Cloud `tools/verify-playground.mjs` 验证游客、登录返回、保存、分享与手机视图（确定性场景，不调用外部模型）。

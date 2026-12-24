@@ -254,11 +254,11 @@ scores. Thumbnails serve display and preview only.
 
 ## Files
 
-- `public/note-card.js` — source validation, document, deck geometry, local card,
+- `packages/shared/note-card.js` — source validation, document, deck geometry, local card,
   ranking, review (shared by browser and server; unit-tested).
-- `src/client/app/note-cards.js` — Organize as Note, chooser, Notes view, PenEchoLLM
+- `apps/web/canvas/app/note-cards.js` — Organize as Note, chooser, Notes view, PenEchoLLM
   ranking, Agent/MCP helpers.
-- `public/smart-suggest.js` — the `note` action (selection only).
-- `src/server/main.js` — `note` suggestion focus, `normalizedNoteCommand`, retry.
-- `src/server/mcp/*`, `src/server/canvas-agent/runtime.mjs`, `src/server/widget-patch.js`.
-- `test/note-card.test.js`.
+- `packages/shared/smart-suggest.js` — the `note` action (selection only).
+- `apps/server/main.js` — `note` suggestion focus, `normalizedNoteCommand`, retry.
+- `src/server/mcp/*`, `modules/canvas-agent/runtime.mjs`, `modules/canvas/widget-patch.js`.
+- `test/canvas/note-card.test.js`.

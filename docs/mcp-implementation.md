@@ -10,7 +10,7 @@ AI 的标准 stdio 配置启动 `session-client.js`（打包为 `client.js`）�
 
 当前 Settings 默认不带进程闲置退出参数。30 分钟只释放 HTTP，保留 stdin，在途工作受保护。EOF/signals 退出并尽力 DELETE。AI host 决定子进程启动/重启，通用协议不保证死进程自动重启。进程内保留的绑定支持 HTTP 重建；跨进程需要 AI 使用原 client/sessionKey/documentId 调用 start_session。64 个打开文档和 64 个注册浏览器上限不变。
 
-Windows 生命周期脚本 `scripts/mcp-codex-session-lifecycle.cjs` 默认测试 40 个真实 Codex 任务、1 分钟 HTTP 空闲释放及原任务自动恢复，不调用模型；使用隔离 CODEX_HOME，不修改日常配置。只有显式 `--idle-exit-ms` 才测试真正退出进程，手动 reload 恢复单独记录，不能计入自动恢复。当前 Windows / 真实 Edge 验收见 [自动验收记录](mcp-acceptance.md)。此前真正退出 CLI 的诊断得到自动恢复 0/2、手动 reload 恢复原模拟文档 2/2，因此默认仅释放 HTTP。
+Windows 生命周期脚本 `tooling/verify/mcp-codex-session-lifecycle.cjs` 默认测试 40 个真实 Codex 任务、1 分钟 HTTP 空闲释放及原任务自动恢复，不调用模型；使用隔离 CODEX_HOME，不修改日常配置。只有显式 `--idle-exit-ms` 才测试真正退出进程，手动 reload 恢复单独记录，不能计入自动恢复。当前 Windows / 真实 Edge 验收见 [自动验收记录](mcp-acceptance.md)。此前真正退出 CLI 的诊断得到自动恢复 0/2、手动 reload 恢复原模拟文档 2/2，因此默认仅释放 HTTP。
 
 `penecho_start_session` 的 title 必填，instanceId/canvasId 可省。新对话可使用最新注册的授权浏览器；显式目标仍使用准确 ID。稳定 client + sessionKey 保持 documentId；重连恢复原对话，不改投当前最新文档。已关闭的持久文档可后台恢复，restore 默认 true，show 默认 false；仅明确 DOCUMENT_NOT_FOUND 时允许替代新建，restore:false 禁止替代，权限/存储失败不得降级成 missing。
 
@@ -26,7 +26,7 @@ Windows 生命周期脚本 `scripts/mcp-codex-session-lifecycle.cjs` 默认测�
 
 ## 前一轮原生 HTTPS 验证（2026-09-10；不代表新的 CLI 验收）
 
-- `node --test test/mcp-*.test.js test/canvas-documents.test.js test/canvas-fit-viewport.test.js`：307/307 通过。覆盖 TLS 信任、共享证书、独立协议 owner、发现缓存、配置冲突、重启绑定、关闭 Canvas 恢复、并发隔离、闲置与压力回收，以及 legacy 回归。
+- `node --test test/mcp-*.test.js test/canvas/canvas-documents.test.js test/canvas-fit-viewport.test.js`：307/307 通过。覆盖 TLS 信任、共享证书、独立协议 owner、发现缓存、配置冲突、重启绑定、关闭 Canvas 恢复、并发隔离、闲置与压力回收，以及 legacy 回归。
 - 安装的 Codex 0.153.0 隔离验证：两个 task 独立 owner；同 task 复用；过期 404 后自动 initialize 并重试原调用成功；app-server 正常退出发送 DELETE，服务 session/socket 均清零。未发模型请求，未修改真实客户端配置；`thread/unsubscribe` 没有立即发 DELETE。
 - HTTP 协议会话 256；总并发 32、单会话并发 8；TCP 512、空闲 keep-alive 约 5 秒。画布业务句柄总计 4096、每协议 owner 16；两层闲置 30 分钟回收，容量压力仅回收闲置至少 60 秒且无在途工作的候选。浏览器接收 dispose-session 后释放临时句柄，保留文档和作品绑定。完整分层限制见设置文档。
 - 客户端生成文件检查与 diff whitespace 检查通过。当前运行的完整 PenEcho 未重启；新建浏览器验证标签页停在访问码页面，未完成本次新增状态的完整视觉验收。Windows 已检查公共启动路径和平台目录处理，尚未运行 Windows 应用验收。
@@ -220,7 +220,7 @@ Virtual source tools never touch Node's filesystem APIs. Listing and reading are
 browser operations over public Canvas virtual files. Patch requests are limited
 to 800,000 bytes, reject traversal/backslash/NUL paths, and parse exactly one
 existing-file unified diff whose headers match the requested virtual path.
-The shared `src/shared/canvas-file-patch.js` parser validates the same strict diff on both server and browser. The server sends exactly one `mcp_patch_file` RPC with `{sessionId,path,patch,expectedHash,requestId,completion?}`. The browser checks the current source hash and applies the patch atomically using fuzz factor zero, retaining a receipt before returning. Completed retries return the cached result; unknown outcomes resend identical arguments and requestId. `SOURCE_CONFLICT` requires a fresh read and new requestId. No source is transferred back for a preparatory round trip.
+The shared `packages/shared/canvas-file-patch.js` parser validates the same strict diff on both server and browser. The server sends exactly one `mcp_patch_file` RPC with `{sessionId,path,patch,expectedHash,requestId,completion?}`. The browser checks the current source hash and applies the patch atomically using fuzz factor zero, retaining a receipt before returning. Completed retries return the cached result; unknown outcomes resend identical arguments and requestId. `SOURCE_CONFLICT` requires a fresh read and new requestId. No source is transferred back for a preparatory round trip.
 
 Canvas edits use strict action-specific arguments. Image replacement accepts a
 bounded PNG/JPEG/WebP data URL or `penecho-ref:objects/<encoded-id>/image`, which
@@ -375,4 +375,4 @@ All content mutations require requestId, including present_widget/draw/plot. Mut
 
 Session start returns guidanceVersion instead of repeating instructions. penecho_get_guidance defaults to detail:"brief"; detail:"full" retains full source guidance and examples. Reuse returned version/hash. Resources and initialization contain compact operational rules rather than repeated design manuals.
 
-Run `node scripts/check-mcp-contract-budget.js` to report reproducible character/4 estimates (not provider-tokenizer counts). Use `--strict` to fail on all budget targets; validation semantics take priority over the 6000/all and 3000/common targets. The script always checks 19 tools, six common tools, and the 250-token public instruction target. Runtime latency must be measured separately from token estimates.
+Run `node tooling/verify/check-mcp-contract-budget.js` to report reproducible character/4 estimates (not provider-tokenizer counts). Use `--strict` to fail on all budget targets; validation semantics take priority over the 6000/all and 3000/common targets. The script always checks 19 tools, six common tools, and the 250-token public instruction target. Runtime latency must be measured separately from token estimates.

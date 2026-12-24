@@ -122,7 +122,7 @@ The model crop emphasizes dirty text and images at full contrast, like dirty ink
 Open text drafts and image placement defer ranking until confirmation or focus
 loss settles the edit. A settled object can show suggestions with Lasso selected.
 Auto AI resumes its existing scheduling and mode/refinement rules at that point.
-Validation: `test/smart-suggest.test.js` and `scripts/verify-manual-dirty.cjs` exercise
+Validation: `test/canvas/smart-suggest.test.js` and `tooling/verify/verify-manual-dirty.cjs` exercise
 zero-stroke input, deduplication, dismissal, stale replies, real clipboard events,
 submitted pixels, and Auto AI enabled/disabled behavior in isolated runtimes.
 
@@ -238,9 +238,9 @@ whole-Canvas initial capture. A tool-required layout overview does not expand th
 task scope. All dirty input is consumed only after a Canvas AI result is committed, or an Agent turn completes successfully with an actual Canvas write. Agent text-only and read-only turns preserve dirty input. Submission, ranking, cancellation, rejection and failure do not consume dirty input. Closing, changing
 Canvas, changing selection or undoing target strokes invalidates pending work.
 
-Implementation: `src/client/app/assist-agent.js`. Validation:
+Implementation: `apps/web/canvas/app/assist-agent.js`. Validation:
 `test/assist-agent-routing.test.js`, `test/assist-agent-context.test.js` and
-`scripts/verify-assist-agent.cjs`.
+`tooling/verify/verify-assist-agent.cjs`.
 
 ## Sketch illustrations: Storybook and 3D (2026-10-04)
 
@@ -255,7 +255,7 @@ Settings → Canvas → AI on the canvas has two per-device choices (localStorag
   nothing around the subjects was drawn; None adds no scenery (a plain card). In both modes a background the
   user drew (ground, sky, sun, plants, water, buildings) is kept and restyled.
 
-One English policy per style/background lives in `src/shared/illustration-style.js` and is used by Canvas AI
+One English policy per style/background lives in `packages/shared/illustration-style.js` and is used by Canvas AI
 (`SUGGESTION_FOCUS.vivid`), the Agent route (`ASSIST_AGENT_TASKS.vivid`) and Widget Refine (label and
 instruction). It asks the model to render the subjects as drawn: every drawn subject, part and detail in its
 drawn number, place, size, pose, facing and expression, with no invented parts, hair, ears, clothing,
@@ -280,13 +280,13 @@ Fixes: only the newest loop may count raster ink as enclosed content; a confiden
 (`kind` drawing ≥ 0.8, finished) uses the drawing prior, disables enclosure note priority and credits
 `create_visual` to the illustration (typed words keep Create visual); and the shared criterion now says a
 finished picture without written instructions invites the illustration (Cloud `penecho-llm-actions.mjs` and
-`public/smart-suggest.js` stay identical; selection worst case 1533/1536 tokens). Replaying the three recorded
+`packages/shared/smart-suggest.js` stay identical; selection worst case 1533/1536 tokens). Replaying the three recorded
 drawing answers gives Illustration · Finish drawing · Answer for each; the 98-sample instant-order calibration
 is unchanged (first chip 45.9%, previously 44.9%).
 
 ## Finish drawing completion (2026-10-03)
 
-Canvas AI and Agent share the completion policy in `src/shared/finish-drawing.js`.
+Canvas AI and Agent share the completion policy in `packages/shared/finish-drawing.js`.
 It identifies the whole subject, its missing silhouette and repeated parts before
 choosing anchors, and asks for only missing native ink/shapes in place. It keeps
 the original composition and avoids decorative additions or a separate HTML
@@ -307,7 +307,7 @@ The prompt and geometry policy are based on the 32 UAT model examples in
 `docs/verification/finish-drawing-20261002/report.md`; that experiment does not
 establish an end-to-end latency improvement or reliable completion of every
 repeated pattern. Validation: `test/finish-drawing.test.js`, the Finish drawing API
-case in `test/server-security.test.js`, and `scripts/verify-finish-drawing.cjs`.
+case in `test/platform/server-security.test.js`, and `tooling/verify/verify-finish-drawing.cjs`.
 
 ## Instant order (2026-10-03)
 
@@ -477,7 +477,7 @@ Users can turn automatic offers off in **Settings → Canvas → AI on the canva
   - An 8-second gap starts a new local writing unit, and one unit spans at most 30 s. These limits and the 64-stroke cache affect local tools, not the mandatory dirty input in a PenEchoLLM image.
   - The log follows the current Canvas and excludes undone or erased strokes.
   - Snapped and tool-drawn strokes are marked exact: they still count as diagram context, but are never offered for clean-up again.
-- **Local prediction.** `localPredict` in `public/smart-suggest.js` works from:
+- **Local prediction.** `localPredict` in `packages/shared/smart-suggest.js` works from:
   - rows (merged vertical bands)
   - aspect ratio
   - shape coverage (closed shapes, arrows, rectangles)
@@ -541,21 +541,21 @@ Users can turn automatic offers off in **Settings → Canvas → AI on the canva
 
 ## Files
 
-- `public/smart-suggest.js`: action registry, questions, facts, local prediction, ranking, follow-ups, shape fitting, shape-tool geometry, graph widget. It is pure code and unit-tested.
-- `src/client/app/smart-suggestions.js`:
+- `packages/shared/smart-suggest.js`: action registry, questions, facts, local prediction, ranking, follow-ups, shape fitting, shape-tool geometry, graph widget. It is pure code and unit-tested.
+- `apps/web/canvas/app/smart-suggestions.js`:
   - stroke log, clustering, crop and the non-cancelling PenEchoLLM lifecycle
   - the Assist bar, including its progress, result and follow-up states
   - executors, Ask, the instant graph, shape tools and hold-to-snap
-- `src/client/app/living-ink.js`: preserves editing, Undo and export for existing saved Ink Lab widgets; it offers no creation tools or suggestions.
-- `src/client/app/ui-bootstrap.js`: pointer hooks for the shape tools.
-- `src/server/jevision.js` and `src/server/main.js`: the relay and the `suggestion` focus, including `ask`.
+- `apps/web/canvas/app/living-ink.js`: preserves editing, Undo and export for existing saved Ink Lab widgets; it offers no creation tools or suggestions.
+- `apps/web/canvas/app/ui-bootstrap.js`: pointer hooks for the shape tools.
+- `modules/canvas/jevision.js` and `apps/server/main.js`: the relay and the `suggestion` focus, including `ask`.
 - `public/index.html`: the toolbar button `#assistToolsBtn`.
-- `public/style.css`: `.assist-*` styles.
-- `test/smart-suggest.test.js`: pure model, VM lifecycle (non-cancelling, retries, documents, undo, erase) and wiring.
+- `apps/web/canvas/styles/style.css`: `.assist-*` styles.
+- `test/canvas/smart-suggest.test.js`: pure model, VM lifecycle (non-cancelling, retries, documents, undo, erase) and wiring.
 - `test/assist-context.test.js`: widget capture bounds, nearby context and committed result geometry.
-- `scripts/verify-result-suggestions.cjs`: isolated Electron acceptance for Widget and native result capture, next-action requests, `none`, rejection, Undo and image budgets in local and synchronized Cloud clients.
-- `scripts/verify-assist-context.cjs`: isolated browser acceptance with intercepted model payloads and pixel checks for complete widget capture, follow-up attention, adjacent handwriting and clipped Ask questions.
-- `scripts/verify-suggest-dirty.cjs`: isolated Electron acceptance proving that request images retain earlier dirty lines after ranking, pauses, cache/history pruning and viewport changes, without redrawing erased pixels or expanding explicit selections and routing targets.
+- `tooling/verify/verify-result-suggestions.cjs`: isolated Electron acceptance for Widget and native result capture, next-action requests, `none`, rejection, Undo and image budgets in local and synchronized Cloud clients.
+- `tooling/verify/verify-assist-context.cjs`: isolated browser acceptance with intercepted model payloads and pixel checks for complete widget capture, follow-up attention, adjacent handwriting and clipped Ask questions.
+- `tooling/verify/verify-suggest-dirty.cjs`: isolated Electron acceptance proving that request images retain earlier dirty lines after ranking, pauses, cache/history pruning and viewport changes, without redrawing erased pixels or expanding explicit selections and routing targets.
 
 ## Known limits
 

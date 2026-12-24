@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="sage-morning">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Round</title>
+<style>
+:root,html[data-palette="sage-morning"]{--bg:#DDE8D8;--card:#F3F8F0;--ink:#14281C;--ink-2:#52685A;--accent:#E4572E;--sun:#F2B632;--sleep:#2F5D8C;--calm:#1E8E5A}
+html[data-palette="carbon-volt"]{color-scheme:dark;--bg:#0A0C0B;--card:#171C19;--ink:#F0F6F1;--ink-2:#8C998F;--accent:#C8F43A;--sun:#FF9B4A;--sleep:#4F7DF0;--calm:#C8F43A}
+html[data-palette="sunrise-coral"]{--bg:#FFD9C7;--card:#FFF1E9;--ink:#3A1710;--ink-2:#855A4C;--accent:#E0411F;--sun:#F6A821;--sleep:#7A4E9E;--calm:#D9603F}
+html[data-palette="dusk-violet"]{color-scheme:dark;--bg:#17103A;--card:#241A54;--ink:#F3EFFF;--ink-2:#ABA0D6;--accent:#FF8FB1;--sun:#FFC46B;--sleep:#7C8CFF;--calm:#A78BFA}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.4 "DIN Alternate",Bahnschrift,"DIN Next LT Pro","Avenir Next","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:20px}
+
+/* A whole day on one dial: night at the bottom, noon at the top */
+.day{min-height:100dvh;display:grid;place-items:center;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;position:relative;overflow:hidden}
+.dial{width:min(98vw,94dvh,900px);touch-action:none;cursor:grab;display:block}
+.dial:active{cursor:grabbing}
+.dial text{fill:var(--ink)}
+.mid{position:absolute;display:grid;justify-items:center;text-align:center;pointer-events:none;gap:2px}
+.mid b{font-size:clamp(66px,min(19vw,17dvh),158px);line-height:.86;letter-spacing:-.05em;font-weight:400}
+.mid span{font-size:clamp(18px,2.4dvh,24px);max-width:11em;line-height:1.2}
+.mid span+span{color:var(--ink-2)}
+
+.more{background:var(--card);border-radius:40px 40px 0 0;padding:clamp(34px,5vw,72px) clamp(20px,5vw,72px) clamp(40px,5vw,80px)}
+h1{font-weight:400;font-size:clamp(36px,5vw,68px);letter-spacing:-.04em;line-height:1}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.2vw,18px);margin-top:26px}
+.days button{padding:6px 0;border-radius:22px;color:var(--ink-2)}.days svg{width:100%;display:block}
+.days [aria-pressed="true"]{color:var(--ink);background:var(--bg)}
+
+/* Breathe with it */
+.air{background:var(--calm);color:var(--card);min-height:88dvh;display:grid;place-items:center;overflow:hidden;position:relative;width:100%}
+html:is([data-palette="carbon-volt"],[data-palette="dusk-violet"]) .air{color:#0B0D0C}
+.air i{position:absolute;width:min(74vw,62dvh);aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.13;transform:scale(.5)}
+.air i:nth-child(2){width:min(58vw,48dvh)}.air i:nth-child(3){width:min(42vw,34dvh);opacity:.2}
+.air.on i{animation:air 19s cubic-bezier(.4,0,.4,1) infinite}.air.on i:nth-child(2){animation-delay:.12s}.air.on i:nth-child(3){animation-delay:.24s}
+@keyframes air{0%{transform:scale(.42)}21%,58%{transform:scale(1.18)}100%{transform:scale(.42)}}
+.air span{position:relative;font-size:clamp(40px,7vw,84px);letter-spacing:-.04em}
+@media (max-width:700px){.day{min-height:auto;padding-block:26px 30px}.dial{width:100%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="day"><svg class="dial" viewBox="58 58 684 684" role="slider" tabindex="0" aria-label="Hour of the day"></svg><div class="mid" role="status"><b></b><span></span><span></span></div></section>
+<section class="more"><h1></h1><div class="days" role="group" aria-label="Week"></div></section>
+<button class="air" aria-label="Start breathing"><i></i><i></i><i></i><span>Breathe</span></button>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),root=document.documentElement,T=2*Math.PI;
+/* start and end of sleep, runs [hour, length], meals, for each day */
+const W=[["Mon",23.4,6.6,[[18.2,.7]],[7.4,13,20]],["Tue",23,6.9,[],[7.5,12.6,19.6]],["Wed",22.7,6.5,[[7,.8],[17.5,.5]],[8.2,13.1,19.2]],["Thu",24.2,7,[],[7.8,13.4,21]],["Fri",23.1,6.7,[[12.2,.6]],[7.2,13.3,20.4]],["Sat",25.1,8.8,[[10.5,1.6]],[9.4,14.6,20.8]],["Sun",23.2,8.1,[[9.6,.9]],[9,13.8,19.4]]];
+let d=2,h=7.4;const pt=(hh,r)=>{const a=(hh/24+.5)*T;return [400+r*Math.sin(a),400-r*Math.cos(a)];},arc=(a,b,r)=>{const [x,y]=pt(a,r),[u,v]=pt(b,r);return `M${x.toFixed(1)} ${y.toFixed(1)}A${r} ${r} 0 ${((b-a+24)%24)>12?1:0} 1 ${u.toFixed(1)} ${v.toFixed(1)}`;};
+const slept=(w,x)=>{const s=w[1]%24,e=w[2];return s>12?x>=s||x<e:x>=s&&x<e;},run=(w,x)=>w[3].find(r=>x>=r[0]&&x<r[0]+r[1]);
+const beat=(w,x)=>{const n=Math.sin(x*37.7)*.5+Math.sin(x*91.3)*.5;if(slept(w,x))return 52+n*3+4*Math.sin(x*4);const r=run(w,x);if(r)return 148+n*14;return 70+n*6+(w[4].some(m=>x>m&&x<m+.8)?9:0)+6*Math.sin((x-9)/3);};
+/* 144 bars, one every ten minutes, as long as the heart was fast */
+function ring(w,small){let s="";const n=small?72:144;for(let i=0;i<n;i++){const x=i/n*24,b=beat(w,x),r0=small?228:262,[x1,y1]=pt(x,r0),[x2,y2]=pt(x,r0+(b-44)*(small?1.35:.68));s+=`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="var(--${slept(w,x)?"sleep":run(w,x)?"accent":"sun"})" stroke-width="${small?13:7}" stroke-linecap="round"/>`;}return s;}
+function dial(){
+  const w=W[d],[hx,hy]=pt(h,238),[ox,oy]=pt(h,346);
+  $(".dial").innerHTML=ring(w)+`<path d="${arc(w[1]%24,w[2],238)}" stroke="var(--sleep)" stroke-width="14" fill="none" stroke-linecap="round"/><path d="${arc(6.9,18.6,238)}" stroke="var(--sun)" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1 9"/>`+w[4].map(m=>{const [x,y]=pt(m,238);return `<circle cx="${x}" cy="${y}" r="7" fill="var(--ink)"/>`;}).join("")+[0,6,12,18].map(k=>{const [x,y]=pt(k,206);return `<text x="${x}" y="${y+7}" text-anchor="middle" font-size="21">${k||24}</text>`;}).join("")+`<path d="M${hx} ${hy}L${ox} ${oy}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="${hx}" cy="${hy}" r="15" fill="var(--bg)" stroke="var(--ink)" stroke-width="5"/>`;
+  const r=run(w,h),b=Math.round(beat(w,h)),m=w[4].find(x=>Math.abs(x-h)<.35),say=slept(w,h)?(Math.sin(h*4)<0?"deep asleep":"asleep"):r?"running":m?["breakfast","lunch","dinner"][w[4].indexOf(m)]:h<12?"a slow morning":h<18?"at your desk":"winding down";
+  $(".mid b").textContent=b;$(".mid span").textContent=say;$(".mid span+span").textContent=`${String(Math.floor(h)).padStart(2,"0")}:${String(Math.floor(h%1*60)).padStart(2,"0")}`;$(".dial").setAttribute("aria-valuetext",`${$(".mid span+span").textContent}, ${b} beats, ${say}`);$(".dial").setAttribute("aria-valuenow",h.toFixed(1));
+}
+function week(){const w=W[d],n=(w[2]-w[1]%24+24)%24;$("h1").textContent=`${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][d]}, ${Math.floor(n)} h ${Math.round(n%1*60)} asleep${w[3].length?" and a run":""}`;$(".days").innerHTML=W.map((x,i)=>`<button data-d="${i}" aria-pressed="${i===d}"><svg viewBox="40 40 720 720" aria-hidden="true">${ring(x,true)}</svg>${x[0]}</button>`).join("");}
+const at=e=>{const r=$(".dial").getBoundingClientRect(),a=Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)/T;h=((a-.5+2)%1)*24;dial();};let on=false;
+$(".dial").addEventListener("pointerdown",e=>{on=true;$(".dial").setPointerCapture(e.pointerId);at(e);});$(".dial").addEventListener("pointermove",e=>on&&at(e));$(".dial").addEventListener("pointerup",()=>on=false);
+$(".dial").addEventListener("keydown",e=>{const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(k){e.preventDefault();h=(h+k/4+24)%24;dial();}});
+let t=0;const air=$(".air");document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.d){d=+b.dataset.d;week();dial();}if(b===air){const go=air.classList.toggle("on");clearInterval(t);let s=0;const say=()=>{air.querySelector("span").textContent=s<4?"In":s<11?"Hold":"Out";s=(s+1)%19;};if(go){say();t=setInterval(say,1000);}else air.querySelector("span").textContent="Breathe";}});
+dial();week();
+const paint=p=>p&&root.setAttribute("data-palette",p);paint(new URLSearchParams(location.search).get("palette"));
+addEventListener("message",e=>{if(e.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")paint(e.data.palette);});
+})();
+</script>
+</body>
+</html>

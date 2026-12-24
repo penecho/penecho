@@ -8,7 +8,7 @@ Understanding, learning, analysis, and organization use Visual Explorer. Product
 
 `penecho_get_guidance` loads `visual-explorer`, `general-html`, `math-2d`, `physics-2d`, or `math-3d` on demand. Both clients receive the same version, hash, and document. The default prompt contains only routing and execution rules; full design/scientific documents do not inflate every request. Existing MCP prompt templates remain available.
 
-The Visual Explorer design body is sourced directly from `src/server/canvas-agent/visual-explorer-contract.md`. Its semantic grammar, Macro/Meso/Micro hierarchy, typography, information density, and visual quality requirements remain authoritative. Only delivery instructions are adapted to the shared tools. Scientific guidance retains its deterministic equations, calibrated evidence, static fallback, and verified rendering examples.
+The Visual Explorer design body is sourced directly from `modules/canvas-agent/visual-explorer-contract.md`. Its semantic grammar, Macro/Meso/Micro hierarchy, typography, information density, and visual quality requirements remain authoritative. Only delivery instructions are adapted to the shared tools. Scientific guidance retains its deterministic equations, calibrated evidence, static fallback, and verified rendering examples.
 
 ## Shared operations
 

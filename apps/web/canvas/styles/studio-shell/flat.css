@@ -1,0 +1,1158 @@
+/* Flat surfaces, and the bars on every screen size. */
+/* ---------- No frosted glass ----------
+   A surface that blurs what lies behind it is paid for again on every frame the Canvas under it repaints, and drawing is
+   what has to stay fast. So nothing blurs its background any more: this one block switches it off everywhere, and the
+   surfaces that leaned on the blur to stay readable are solid. The blur rules earlier in the style sheets no longer do
+   anything; take one out only together with the test that names it. */
+*, *::before, *::after, ::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body[data-theme="studio"] { --studio-glass: var(--studio-titlebar); --studio-glass-strong: var(--studio-titlebar); --studio-agent-overlay: var(--studio-panel); }
+body[data-theme="studio"] :is(.eraser-tool-menu, .color-orbit, .effort-popover, .auto-delay-popover) { background: var(--studio-panel, #ffffff); }
+.selected-widget-material, body[data-theme="studio"] .selected-widget-material { background: var(--panel-raised, #ffffff); filter: none; }
+.widget-interaction-status, .canvas-view-actions, .canvas-navigation-actions { background: var(--studio-panel, #ffffff); }
+body[data-theme="studio"] .object-chrome-button.widget-chrome-control { background: var(--studio-panel, #ffffff); }
+:is(#pe-button-contract, .object-toolbar-shell) { background: var(--panel-raised, #ffffff); }
+
+/* Native desktop titlebar drag region and traffic-light / Windows overlay insets for Canvas. */
+html[data-desktop="win32"], html[data-desktop="darwin"]:not(.is-desktop-fullscreen) { --win-bar: 46px; }
+/* Keep the Canvas top bar uncovered everywhere it is shown (both web and desktop),
+   and keep the 46px native window bar uncovered on desktop even in view mode. */
+html:not(.viewer-mode) body[data-theme="studio"]:not(.canvas-view-mode) { --canvas-top-bar: var(--pe-shell-bar-h, 46px); }
+@media (max-width: 700px) {
+  html:not(.viewer-mode) body[data-theme="studio"]:not(.canvas-view-mode) { --canvas-top-bar: max(42px, var(--win-bar, 0px)); }
+}
+html[data-desktop] body[data-theme="studio"].canvas-view-mode { --canvas-top-bar: var(--win-bar, 0px); }
+html[data-desktop] body[data-theme="studio"] .topbar { -webkit-app-region: drag; }
+html[data-desktop] body[data-theme="studio"] .topbar :is(button, a, input, select, textarea, [role="button"], [role="menuitem"], .canvas-more-menu, .canvas-share-menu, #mcpStatusPopover) { -webkit-app-region: no-drag; }
+/* A popup over the top bar takes its own clicks; only the bar itself moves the window. */
+html[data-desktop] body[data-theme="studio"] :is(.settings-panel, .history-panel, .configuration-panel, .plugin-modal, .penecho-cloud-dialog, .pld, .project-lines-error, .example-coach, dialog, [popover]) { -webkit-app-region: no-drag; }
+/* Presentations, dialogs, banners and modal layers open below the top bar so they never cover it (web or desktop) or sit under Windows' native window buttons or macOS's traffic lights. */
+html:not(.viewer-mode) body[data-theme="studio"] #viewport .canvas-widget.widget-maximized {
+  top: var(--canvas-top-bar, 0px);
+  height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px)) !important;
+}
+html:not(.viewer-mode) body[data-theme="studio"] .canvas-image-presentation {
+  top: var(--canvas-top-bar, 0px);
+  height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px));
+}
+html:not(.viewer-mode) body[data-theme="studio"] .canvas-image-presentation::backdrop { background: transparent; }
+html[data-desktop] .canvas-view-actions { top: max(12px, calc(var(--win-bar, 0px) + 8px)); }
+html:not(.viewer-mode) body[data-theme="studio"] .note-reader {
+  top: var(--canvas-top-bar, 0px);
+  height: min(calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px), 1320px);
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] .note-image-viewer {
+  top: var(--canvas-top-bar, 0px);
+  height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px);
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] dialog:not(.canvas-image-presentation):not(.note-reader):not(.note-image-viewer) {
+  top: var(--canvas-top-bar, 0px);
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] dialog::backdrop { top: var(--canvas-top-bar, 0px); }
+html:not(.viewer-mode) body[data-theme="studio"] :is(.settings-layer, .configuration-layer, .plugin-modal-layer, .penecho-cloud-overlay, .history-backdrop, .pld-back) { top: var(--canvas-top-bar, 0px); }
+html:not(.viewer-mode) body[data-theme="studio"] .settings-panel { max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px); }
+html:not(.viewer-mode) body[data-theme="studio"] .configuration-panel { max-height: min(760px, calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px)); }
+html:not(.viewer-mode) body[data-theme="studio"] :is(.plugin-modal, .crafts-modal) { max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px); }
+html:not(.viewer-mode) body[data-theme="studio"] .penecho-cloud-dialog { max-height: min(calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px), 800px); }
+html:not(.viewer-mode) body[data-theme="studio"] .penecho-cloud-dialog.cloud-center {
+  height: min(760px, calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px));
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 32px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] .history-panel,
+html:not(.viewer-mode) body[data-theme="studio"] #historyPanel[data-library-design="reference"].history-panel[data-pe-surface="manager"] {
+  top: calc(50% + var(--canvas-top-bar, 0px) / 2);
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - var(--canvas-top-bar, 0px) - 24px);
+}
+html:not(.viewer-mode) body[data-theme="studio"] .project-lines-error { top: max(16px, calc(var(--canvas-top-bar, 0px) + 10px)); }
+html:not(.viewer-mode) body[data-theme="studio"] .example-done { top: calc(var(--canvas-top-bar, 0px) + 12px); }
+html[data-window-scale="90"] { --window-scale: .9; }
+html[data-window-scale="110"] { --window-scale: 1.1; }
+html[data-window-scale="120"] { --window-scale: 1.2; }
+@media (min-width: 701px) {
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen):not(.project-lines-rail-open):not(.project-lines-in-shell) body[data-theme="studio"] .topbar,
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen).project-lines-in-shell.shell-rail-hidden body[data-theme="studio"] .topbar,
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen).project-lines-in-shell body[data-theme="studio"].project-lines-draft .topbar { padding-left: 84px; }
+  html[data-desktop="win32"] body[data-theme="studio"] .topbar { padding-right: calc(138px / var(--window-scale, 1) + 10px); }
+}
+@media (max-width: 700px) {
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen):not(.project-lines-rail-open):not(.project-lines-in-shell) body[data-theme="studio"] .topbar > .top-row,
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen).project-lines-in-shell.shell-rail-hidden body[data-theme="studio"] .topbar > .top-row,
+  html[data-desktop="darwin"]:not(.is-desktop-fullscreen).project-lines-in-shell body[data-theme="studio"].project-lines-draft .topbar > .top-row { padding-left: 84px !important; }
+  html[data-desktop="win32"] body[data-theme="studio"] .topbar > .top-row { padding-right: calc(138px / var(--window-scale, 1) + 10px) !important; }
+}
+
+/* ------------------------------------------------------------------
+   Canvas AI bar redesign (Direction A): slim 38px single-layer floating
+   pill with hairline dividers, a compact single-button Auto · 5s toggle,
+   and PenEcho Blue for Run AI. Share stays a calm ghost button in the
+   unified 30px header so Run AI is the one primary action on the Canvas.
+   ------------------------------------------------------------------ */
+body[data-theme="studio"] {
+  --pe-run-ai-bg: var(--studio-accent-strong);
+  --pe-run-ai-hover: color-mix(in srgb, var(--studio-accent-strong) 86%, #000);
+}
+body[data-theme="studio"]:is(:not([data-studio-palette]), [data-studio-palette="indigo"], [data-studio-palette="cobalt"]) {
+  --pe-run-ai-bg: #2563eb;
+  --pe-run-ai-hover: #1d4ed8;
+}
+:root[data-penecho-guest-ai="true"]:not([data-penecho-guest-ai-on="true"]) body #autoControl { display: none !important; }
+body[data-theme="studio"] #aiToolsSection #autoDelayBadge:focus-visible { outline: 2px solid var(--studio-text); outline-offset: 2px; }
+
+@media (min-width: 701px) {
+  body[data-theme="studio"] .topbar #shareCanvasBtn:not([data-collaborating="true"]) {
+    padding: 0 9px;
+    color: var(--pe-ink-2, var(--studio-muted));
+    background: transparent;
+    border-color: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: none;
+  }
+  body[data-theme="studio"] .topbar #shareCanvasBtn:not([data-collaborating="true"]):hover:not(:disabled) {
+    color: var(--studio-text);
+    background: var(--canvas-tool-hover);
+    border-color: transparent;
+  }
+  body[data-theme="studio"] .topbar #shareCanvasBtn:not([data-collaborating="true"])[aria-expanded="true"] {
+    color: var(--studio-text);
+    background: var(--canvas-tool-selected);
+    border-color: transparent;
+  }
+
+  body[data-theme="studio"] .primary-tools > .ai-tools-section {
+    height: 38px;
+    min-height: 38px;
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid var(--studio-line);
+    border-radius: 10px;
+    background: var(--studio-panel);
+    box-shadow: 0 6px 20px -6px rgba(15, 23, 42, .11), 0 1px 3px rgba(15, 23, 42, .05);
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiSettingsCluster {
+    order: 1;
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiModelControl {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+  }
+  body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelButton {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 200px;
+    height: 30px;
+    min-height: 30px;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px;
+    color: var(--studio-text);
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background .12s ease;
+  }
+  body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelButton:is(:hover, [aria-expanded="true"]) {
+    background: var(--canvas-tool-hover);
+    box-shadow: none;
+  }
+  body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelButton.is-empty { color: var(--studio-muted); }
+  body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelLabel { max-width: 172px; }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #effortControl {
+    position: relative;
+    display: inline-flex;
+    height: 30px;
+    min-height: 30px;
+    align-items: center;
+    margin-left: 3px;
+    padding-left: 7px;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiModelControl:not([hidden]) + #effortControl::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 16px;
+    background: var(--studio-line);
+    pointer-events: none;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiEffortButton {
+    display: inline-flex;
+    height: 30px;
+    min-height: 30px;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px;
+    color: var(--pe-ink-2, var(--studio-muted));
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiEffortButton:is(:hover, [aria-expanded="true"]) {
+    color: var(--studio-text);
+    background: var(--canvas-tool-hover);
+    box-shadow: none;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars {
+    display: inline-flex;
+    width: 13px;
+    height: 12px;
+    flex: 0 0 13px;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2.2px;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars span {
+    width: 2.2px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--studio-muted) 32%, transparent);
+    transition: background 120ms ease-out;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars span:nth-child(1) { height: 4.5px; }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars span:nth-child(2) { height: 8px; }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars span:nth-child(3) { height: 11.5px; }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars[data-level="low"] span:nth-child(1),
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars[data-level="medium"] span:nth-child(1),
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars[data-level="medium"] span:nth-child(2),
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars[data-level="high"] span {
+    background: var(--pe-run-ai-bg, var(--studio-accent));
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #autoControl {
+    position: relative;
+    order: 2;
+    display: inline-flex;
+    width: max-content;
+    max-width: 100%;
+    height: 30px;
+    min-height: 30px;
+    align-items: center;
+    gap: 1px;
+    margin-left: 3px;
+    padding: 0 2px 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #autoControl::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 16px;
+    background: var(--studio-line);
+    pointer-events: none;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto {
+    display: inline-flex;
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    height: 30px;
+    min-height: 30px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0 7px;
+    color: var(--pe-ink-2, var(--studio-muted));
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto[aria-pressed="true"] {
+    color: var(--studio-text);
+    background: transparent;
+    box-shadow: none;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto:hover:not(:disabled),
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto[aria-expanded="true"] {
+    color: var(--studio-text);
+    background: var(--canvas-tool-hover);
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto::before {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--studio-muted);
+    border-radius: 50%;
+    background: transparent;
+    content: "";
+    opacity: 1;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto.active::before {
+    border-color: transparent;
+    background: var(--pe-success, #16a34a);
+    box-shadow: 0 0 0 2.5px color-mix(in srgb, #16a34a 18%, transparent);
+    opacity: 1;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay {
+    display: inline-flex;
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    min-height: 22px;
+    padding: 0 5px;
+    margin: 0 2px 0 0;
+    border: 0;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--studio-text) 5.5%, transparent);
+    color: var(--pe-ink-3, var(--studio-muted));
+    box-shadow: none;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay:hover:not(:disabled),
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--studio-text) 10%, transparent);
+    color: var(--studio-text);
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay[hidden] { display: none; }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > [data-color-control="ai"] {
+    order: 3;
+    display: flex;
+    height: 30px;
+    align-items: center;
+    margin: 0;
+    padding-left: 6px;
+    border-left: 1px solid var(--studio-line);
+  }
+  body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger {
+    position: relative;
+    display: grid;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    place-items: center;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 7px;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger:hover,
+  body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger[aria-expanded="true"] {
+    background: var(--canvas-tool-hover) !important;
+  }
+  body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger::before {
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--selected-color, #2563eb);
+    outline: 1.5px solid var(--studio-line);
+    outline-offset: 2px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5);
+    transform: translate(-50%, -50%);
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #craftsControl { order: 4; }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label {
+    order: 5;
+    display: inline-flex;
+    height: 30px;
+    min-height: 30px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-left: 3px;
+    padding: 0 12px;
+    color: #ffffff;
+    border: 0;
+    border-radius: 7px;
+    background: var(--pe-run-ai-bg, #2563eb);
+    box-shadow: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    transition: background .12s ease, transform .08s ease;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label:is(:hover, :focus-visible):not(:disabled) {
+    color: #ffffff;
+    background: var(--pe-run-ai-hover, #1d4ed8);
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label:active:not(:disabled) { transform: scale(.985); }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label[data-busy="true"] {
+    color: #ffffff;
+    background: #dc2626;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label[data-busy="true"]:is(:hover, :focus-visible):not(:disabled) {
+    color: #ffffff;
+    background: #b91c1c;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    fill: currentColor;
+    stroke: none;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun .run-ai-stop { display: none; }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun[data-busy="true"] .run-ai-spark { display: none; }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun[data-busy="true"] .run-ai-stop { display: block; }
+}
+
+@media (max-width: 700px) {
+  body[data-theme="studio"] #aiToolsSection { display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 2px; padding: 1px 2px; }
+  body[data-theme="studio"] #aiToolsSection > #aiSettingsCluster {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 2px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster :is(#aiModelControl, #effortControl) {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+  }
+  body[data-theme="studio"] .ai-tools-section #aiSettingsCluster #aiModelButton {
+    max-width: 104px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 5px;
+    font-size: 11.5px;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiModelLabel { max-width: 86px; }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster #aiEffortButton {
+    height: 28px;
+    min-height: 28px;
+    gap: 3px;
+    padding: 0 5px;
+    font-size: 11.5px;
+  }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-bars { display: none; }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-label-full { display: none; }
+  body[data-theme="studio"] #aiToolsSection #aiSettingsCluster .effort-label-short { display: block; }
+  body[data-theme="studio"] #aiToolsSection > #autoControl {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 2px;
+    gap: 2px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto {
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    height: 26px;
+    min-height: 26px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--pe-ink-2, var(--studio-muted));
+    font-size: 11.5px;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl #auto[aria-pressed="true"] {
+    color: var(--studio-text);
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay {
+    width: auto;
+    min-width: 0;
+    flex: 0 0 auto;
+    height: 20px;
+    min-height: 20px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--studio-text) 6%, transparent);
+    color: var(--pe-ink-3, var(--studio-muted));
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay[hidden] { display: none; }
+  body[data-theme="studio"] #aiToolsSection > [data-color-control="ai"] { height: 28px; padding-left: 3px; }
+  body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+  body[data-theme="studio"] .ai-tools-section > [data-color-control="ai"] .color-orb-trigger::before { width: 18px; height: 18px; }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label {
+    height: 28px;
+    min-height: 28px;
+    gap: 4px;
+    margin-left: 1px;
+    padding: 0 9px;
+    border-radius: 7px;
+    color: #ffffff;
+    background: var(--pe-run-ai-bg, #2563eb);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label[data-busy="true"] {
+    background: #dc2626;
+  }
+}
+
+/* Run AI carries its own icon; the older bar label drew a second star. */
+body[data-theme="studio"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label::before {
+  content: none;
+  display: none;
+}
+/* A phone: the Canvas name keeps the room. The browser has its own Forward, and MCP connects agents on a computer. */
+@media (max-width: 480px) {
+  body[data-theme="studio"] .topbar #canvasNavForward { display: none; }
+  body[data-theme="studio"] .topbar #headerMcpPill:not([hidden]) { display: none; }
+}
+
+/* Canvas pages opened inside PenEcho Projects/Lines share the system's neutral
+   slate/white surfaces and PenEcho Blue accent instead of stale Studio palettes
+   (such as teal) persisted in localStorage. */
+body[data-theme="studio"].project-lines-canvas,
+html.project-lines-in-shell body[data-theme="studio"],
+html.project-lines-railed body[data-theme="studio"] {
+  --studio-accent: #2563eb;
+  --studio-accent-strong: #1d4ed8;
+  --studio-accent-soft: #eff6ff;
+  --studio-accent-softer: #f5f9ff;
+  --studio-accent-border: #bfdbfe;
+  --studio-shell: #f8fafc;
+  --studio-titlebar: #ffffff;
+  --studio-toolbar: #f8f9fb;
+  --studio-outside: #f8fafc;
+  --studio-panel: #ffffff;
+  --studio-panel-raised: #f8f9fb;
+  --studio-line: #dde1e8;
+  --studio-text: #0f172a;
+  --studio-muted: #475569;
+  --pe-accent: #2563eb;
+  --pe-accent-strong: #1d4ed8;
+  --pe-accent-label: #1d4ed8;
+  --pe-accent-soft: rgba(37, 99, 235, .10);
+  --pe-accent-focus: rgba(37, 99, 235, .36);
+  --pe-selected: #eff6ff;
+  --pe-run-ai-bg: #2563eb;
+  --pe-run-ai-hover: #1d4ed8;
+}
+/* Project/Lines Canvases follow the unified system palette above, so hide the
+   standalone Studio color-scheme picker if the Canvas settings modal opens there. */
+body[data-theme="studio"].project-lines-canvas .settings-appearance-block:has(#studioPaletteOptions),
+html.project-lines-in-shell body[data-theme="studio"] .settings-appearance-block:has(#studioPaletteOptions),
+html.project-lines-railed body[data-theme="studio"] .settings-appearance-block:has(#studioPaletteOptions) {
+  display: none;
+}
+
+/* Quiet Wire model & mode icons are used in the vertical left rail; keep hidden in horizontal/mobile bars. */
+#aiModelButton .ai-model-icon {
+  display: none;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#auto .ai-mode-icon {
+  display: none;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#auto .ai-mode-knob {
+  transition: transform 140ms ease-out, fill 140ms ease-out;
+}
+#auto:is(.active, [aria-pressed="true"]) .ai-mode-icon {
+  color: var(--pe-success, #16a34a);
+}
+#auto:is(.active, [aria-pressed="true"]) .ai-mode-knob {
+  transform: translateX(6px);
+  fill: currentColor;
+}
+body[data-theme="studio"] .pen-tool-properties #penSizeTrigger output {
+  color: inherit;
+}
+
+/* ------------------------------------------------------------------
+   Desktop Studio Left Vertical Rail:
+   Both the drawing tools (top) and the Canvas AI controls (below)
+   float as a compact 44px vertical column along the left edge of the
+   visible canvas. Popovers open to the right of the rail.
+   ------------------------------------------------------------------ */
+@media (min-width: 701px) {
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section {
+    position: fixed;
+    z-index: 46;
+    left: var(--pe-shell-rail-left, calc(var(--pe-shell-left) + 12px));
+    right: auto;
+    top: var(--pe-shell-ai-top, calc(var(--pe-shell-bar-h) + 12px));
+    bottom: auto;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: auto;
+    min-height: 0;
+    padding: 5px 0;
+    gap: 3px;
+    margin: 0;
+    overflow: visible;
+    border: 1px solid var(--studio-line);
+    border-radius: 12px;
+    background: var(--pe-shell-dock-surface, var(--studio-panel));
+    box-shadow: var(--pe-shell-float-shadow);
+    transition: none;
+  }
+
+  /* Suggestion shelf: it stays in the Canvas's top-right corner, under the title bar,
+     even though the AI controls themselves moved to the left. Its More menu and model
+     note keep their original rightward-anchored popovers inside this edge. */
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection > .assist-bar.in-ai-bar {
+    position: fixed;
+    top: calc(var(--pe-shell-bar-h) + 12px);
+    right: calc(var(--pe-shell-right, 0px) + 12px);
+    left: auto;
+    max-width: calc(100vw - var(--pe-shell-right, 0px) - 24px);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection > .assist-bar.in-ai-bar .assist-menu {
+    transform: translateX(var(--assist-menu-shift, 0px));
+  }
+
+  /* Run AI: primary PenEcho Blue icon button at the top of the AI pill */
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label {
+    order: 1;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    border-radius: 8px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiToolbarRun #aiToolbarRunLabel {
+    display: none;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiToolbarRun svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    stroke: none;
+  }
+
+  /* Auto AI toggle + compact delay badge */
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #autoControl {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 34px;
+    height: auto;
+    min-height: 0;
+    margin: 2px 0 0;
+    padding: 5px 0 0;
+    gap: 2px;
+    border-top: 1px solid var(--studio-line);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #autoControl::before {
+    display: none;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section #autoControl #auto {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 2px 0;
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 560;
+    letter-spacing: -0.01em;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section #autoControl #auto::before {
+    display: none;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section #autoControl #auto .ai-mode-icon {
+    display: block;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay {
+    width: 32px;
+    height: 17px;
+    min-height: 17px;
+    margin: 0;
+    padding: 0 3px;
+    border-radius: 5px;
+    font-size: 9.5px;
+  }
+
+  /* Model + Effort vertical stack */
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiSettingsCluster {
+    order: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 34px;
+    gap: 2px;
+    margin: 2px 0 0;
+    padding: 5px 0 0;
+    border-top: 1px solid var(--studio-line);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiSettingsCluster #aiModelControl {
+    width: 34px;
+    justify-content: center;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .ai-tools-section #aiSettingsCluster #aiModelButton {
+    width: 34px;
+    min-width: 34px;
+    max-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--pe-ink-2, var(--studio-muted));
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .ai-tools-section #aiSettingsCluster #aiModelButton:is(:hover, [aria-expanded="true"]) {
+    color: var(--studio-text);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .ai-tools-section #aiSettingsCluster #aiModelButton .ai-model-icon {
+    display: block;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .ai-tools-section #aiSettingsCluster #aiModelButton :is(#aiModelLabel, .ai-model-chevron) {
+    display: none;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiModelMenu {
+    top: auto;
+    bottom: -4px;
+    left: calc(100% + 12px);
+    right: auto;
+    max-height: min(440px, calc(100dvh - 220px));
+    overflow-y: auto;
+  }
+
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiSettingsCluster #effortControl {
+    width: 34px;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiSettingsCluster #aiModelControl:not([hidden]) + #effortControl::before {
+    display: none;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiSettingsCluster #aiEffortButton {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border-radius: 8px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiSettingsCluster #aiEffortButton :is(.effort-label-full, .effort-chevron) {
+    display: none;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiSettingsCluster #aiEffortButton .effort-label-short {
+    display: block;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  /* Drawing tools vertical pill directly above the AI pill */
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .topbar .tool-group.primary-tools {
+    position: fixed;
+    z-index: 45;
+    left: var(--pe-shell-rail-left, calc(var(--pe-shell-left) + 12px));
+    right: auto;
+    top: var(--pe-shell-tools-top, calc(var(--pe-shell-bar-h) + 190px));
+    bottom: auto;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: auto;
+    min-height: 0;
+    max-height: var(--pe-shell-tools-max-h, calc(100dvh - 140px));
+    margin: 0;
+    padding: 5px 0;
+    gap: 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    border: 1px solid var(--studio-line);
+    border-radius: 12px;
+    background: var(--pe-shell-dock-surface, var(--studio-panel));
+    box-shadow: var(--pe-shell-float-shadow);
+    transition: none;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .topbar .tool-group.primary-tools > * {
+    flex: 0 0 auto;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .mode-tools {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 34px;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 5px;
+    border-right: 0;
+    border-bottom: 1px solid var(--studio-line);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .pen-tool-properties {
+    order: 2;
+    flex-direction: column;
+    align-items: center;
+    width: 34px;
+    gap: 2px;
+    margin: 2px 0 0;
+    padding: 2px 0 5px;
+    border-right: 0;
+    border-bottom: 1px solid var(--studio-line);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > [data-action="undo"] {
+    order: 3;
+    margin-top: 2px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > [data-action="redo"] {
+    order: 4;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .view-tools {
+    order: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 34px;
+    gap: 2px;
+    margin: 2px 0 0;
+    padding: 5px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid var(--studio-line);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .eraser-tool-control,
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .color-orb-control {
+    display: flex;
+    justify-content: center;
+    width: 34px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .mode-tools :is(#pe-button-contract, button[data-pe-button="toolbar"], .icon-button),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > :is(#pe-button-contract, [data-action="undo"], [data-action="redo"]),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .view-tools > :is(#pe-button-contract, button),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties .color-orb-trigger {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    border-radius: 8px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .mode-tools :is(#pe-button-contract, button[data-pe-button="toolbar"], .icon-button) > svg,
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > :is(#pe-button-contract, [data-action="undo"], [data-action="redo"]) > svg,
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .view-tools > :is(#pe-button-contract, button) > svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    stroke-width: 1.65;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .view-tools > :is(#fullscreenBtn, #gridToggle)[data-pe-button]:not(.active) {
+    color: var(--pe-ink-2, var(--studio-muted));
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .view-tools > :is(#fullscreenBtn, #gridToggle)[data-pe-button]:not(.active):hover {
+    color: var(--studio-text);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .view-tools > #gridToggle[data-pe-button].active {
+    color: var(--pe-accent-label, var(--studio-accent));
+    border-color: transparent;
+    background: var(--pe-selected, var(--studio-accent-soft));
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties #penSizeTrigger {
+    width: 34px;
+    min-width: 34px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 7px;
+    color: var(--pe-ink-2, var(--studio-muted));
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties #penSizeTrigger:hover {
+    color: var(--studio-text);
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties #penSizeTrigger svg {
+    display: none;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties .color-orb-trigger::before {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Popovers open to the right of the left rail (top/left placed by positionToolbarPopover relative to .topbar) */
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .topbar > :is(#eraserToolMenu, #inkColorPopover, #effortPopover, #autoDelayPopover).toolbar-anchored-popover {
+    position: absolute;
+    right: auto;
+    bottom: auto;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .pen-size-popover:popover-open {
+    position: fixed;
+    inset: auto;
+    left: var(--pe-shell-tools-x, 66px);
+    top: var(--pe-shell-pen-size-top, 50%);
+    bottom: auto;
+    margin: 0;
+  }
+
+  /* Keep bottom-left zoom pill aligned to the left rail edge */
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #viewport > #canvasZoomControls {
+    left: var(--pe-shell-view-x, calc(var(--pe-shell-left) + 12px));
+    bottom: var(--pe-shell-dock-bottom, 16px);
+    touch-action: manipulation;
+  }
+
+  /* Transient hints float quietly at bottom center now that the bottom dock moved left */
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] main > footer:not(.penecho-desktop-update-visible) .page-hint-slot {
+    position: fixed;
+    left: calc(var(--pe-shell-rail-left, 12px) + 56px);
+    right: calc(var(--pe-shell-right) + 16px);
+    width: auto;
+    bottom: var(--pe-shell-dock-bottom, 16px);
+  }
+}
+
+/* Shorter desktop windows: tighten left-rail vertical cadence so Fullscreen & Grid stay visible without scrolling */
+@media (min-width: 701px) and (max-height: 850px) {
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .topbar .tool-group.primary-tools {
+    padding: 4px 0;
+    gap: 1px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .mode-tools {
+    gap: 1px;
+    padding: 0 0 4px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .pen-tool-properties {
+    gap: 1px;
+    margin: 1px 0 0;
+    padding: 1px 0 4px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > [data-action="undo"] {
+    margin-top: 1px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .view-tools {
+    gap: 1px;
+    margin: 1px 0 0;
+    padding: 4px 0 0;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .mode-tools :is(#pe-button-contract, button[data-pe-button="toolbar"], .icon-button),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > :is(#pe-button-contract, [data-action="undo"], [data-action="redo"]),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .view-tools > :is(#pe-button-contract, button),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties .color-orb-trigger {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
+    border-radius: 7px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties #penSizeTrigger {
+    height: 24px;
+    min-height: 24px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section {
+    padding: 4px 0;
+    gap: 2px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
+    border-radius: 7px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #autoControl {
+    margin: 1px 0 0;
+    padding: 4px 0 0;
+    gap: 1px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section #autoControl #auto {
+    height: 32px;
+    min-height: 32px;
+    padding: 1px 0;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiSettingsCluster {
+    margin: 1px 0 0;
+    padding: 4px 0 0;
+    gap: 1px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .ai-tools-section #aiSettingsCluster #aiModelButton {
+    width: 30px;
+    min-width: 30px;
+    max-width: 30px;
+    height: 30px;
+    min-height: 30px;
+    border-radius: 7px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiSettingsCluster #aiEffortButton {
+    height: 32px;
+    min-height: 32px;
+  }
+}
+
+@media (min-width: 701px) and (max-height: 765px) {
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .topbar .tool-group.primary-tools {
+    padding: 3px 0;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .mode-tools {
+    padding: 0 0 3px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .pen-tool-properties {
+    padding: 1px 0 3px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .view-tools {
+    padding: 3px 0 0;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .mode-tools :is(#pe-button-contract, button[data-pe-button="toolbar"], .icon-button),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > :is(#pe-button-contract, [data-action="undo"], [data-action="redo"]),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .view-tools > :is(#pe-button-contract, button),
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties .color-orb-trigger {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .mode-tools :is(#pe-button-contract, button[data-pe-button="toolbar"], .icon-button) > svg,
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > :is(#pe-button-contract, [data-action="undo"], [data-action="redo"]) > svg,
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .view-tools > :is(#pe-button-contract, button) > svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties .color-orb-trigger::before {
+    width: 15px;
+    height: 15px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools .pen-tool-properties #penSizeTrigger {
+    height: 22px;
+    min-height: 22px;
+    font-size: 10.5px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section {
+    padding: 3px 0;
+    gap: 1px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiToolbarRun.ai-section-label {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiToolbarRun svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #autoControl {
+    padding: 3px 0 0;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section #autoControl #auto {
+    height: 29px;
+    min-height: 29px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section #autoControl #auto .ai-mode-icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section #autoControl .ai-auto-delay {
+    height: 16px;
+    min-height: 16px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .primary-tools > .ai-tools-section > #aiSettingsCluster {
+    padding: 3px 0 0;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .ai-tools-section #aiSettingsCluster #aiModelButton {
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    height: 28px;
+    min-height: 28px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] .ai-tools-section #aiSettingsCluster #aiModelButton .ai-model-icon {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+  }
+  :root:not([data-penecho-companion="minimal"]) body[data-theme="studio"][data-shell-dock-layout="left-rail"] #aiToolsSection #aiSettingsCluster #aiEffortButton {
+    height: 29px;
+    min-height: 29px;
+  }
+}

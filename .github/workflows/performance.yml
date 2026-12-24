@@ -1,0 +1,71 @@
+name: Performance Acceptance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "server.js"
+      - "package.json"
+      - "apps/server/**"
+      - "apps/web/**"
+      - "public/projects.html"
+      - "modules/**"
+      - "packages/**"
+      - "plugins/**"
+      - "tooling/bench/**"
+      - "test/lines/**"
+      - "test/code-map/**"
+      - "test/platform/recurring-work.test.js"
+      - "test/platform/perf-acceptance.test.js"
+      - ".github/workflows/performance.yml"
+  workflow_dispatch:
+    inputs:
+      startup_runs: { description: "Warm startup iterations", default: "3" }
+      idle_ms: { description: "Bounded idle CPU window (ms)", default: "6000" }
+      max_send_ack_ms: { description: "2k Task send ack median budget (ms)" }
+      max_send_list_ms: { description: "2k Task light list median budget (ms)" }
+      max_refresh_ms: { description: "2k/32-active refresh median budget (ms)" }
+      max_startup_config_ms: { description: "Startup /api/config median budget (ms)" }
+      max_startup_page_ms: { description: "Startup /projects.html median budget (ms)" }
+      max_idle_cpu_pct: { description: "Idle CPU % budget" }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.x
+      - run: npm ci
+      - run: npm run build
+      - name: Run performance acceptance gate
+        shell: bash
+        env:
+          PENECHO_PERF_STARTUP_RUNS: ${{ inputs.startup_runs || '3' }}
+          PENECHO_PERF_IDLE_MS: ${{ inputs.idle_ms || '6000' }}
+          PENECHO_PERF_MAX_SEND_ACK_MS: ${{ inputs.max_send_ack_ms }}
+          PENECHO_PERF_MAX_SEND_LIST_MS: ${{ inputs.max_send_list_ms }}
+          PENECHO_PERF_MAX_REFRESH_MS: ${{ inputs.max_refresh_ms }}
+          PENECHO_PERF_MAX_STARTUP_CONFIG_MS: ${{ inputs.max_startup_config_ms }}
+          PENECHO_PERF_MAX_STARTUP_PAGE_MS: ${{ inputs.max_startup_page_ms }}
+          PENECHO_PERF_MAX_IDLE_CPU_PCT: ${{ inputs.max_idle_cpu_pct }}
+        run: |
+          set -o pipefail
+          npm run check:performance -- --out=perf-report.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload performance report
+        if: always() && hashFiles('perf-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-acceptance-report
+          path: perf-report.json
+          retention-days: 14

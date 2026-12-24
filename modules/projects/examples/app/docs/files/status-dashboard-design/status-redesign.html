@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en" data-penecho-prototype data-palette="obsidian-indigo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseBoard — Precision SaaS Status &amp; Incident Triage</title>
+<style>
+:root {
+  --bg: #08090A;
+  --s1: #0F1012;
+  --s2: #15161A;
+  --s3: #1C1D22;
+  --line: rgba(255, 255, 255, .08);
+  --line-2: rgba(255, 255, 255, .14);
+  --tx: #F7F8F8;
+  --tx-2: #B4B8C0;
+  --tx-3: #8A8F98;
+  --tx-4: #62666D;
+  --ac: #5E6AD2;
+  --ac-2: #7C86FF;
+  --ac-soft: rgba(94, 106, 210, .18);
+  --ok: #4CB782;
+  --ok-soft: rgba(76, 183, 130, .16);
+  --warn: #F2994A;
+  --warn-soft: rgba(242, 153, 74, .16);
+  --urgent: #F2555A;
+  --urgent-soft: rgba(242, 85, 90, .16);
+  --sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html[data-palette="chalk-violet"] {
+  --bg: #FAFBFD;
+  --s1: #FFFFFF;
+  --s2: #F3F5FA;
+  --s3: #E9EDF7;
+  --line: rgba(15, 23, 42, .09);
+  --line-2: rgba(15, 23, 42, .16);
+  --tx: #111318;
+  --tx-2: #3F4654;
+  --tx-3: #576072;
+  --tx-4: #6B7280;
+  --ac: #6366F1;
+  --ac-2: #4F46E5;
+  --ac-soft: rgba(99, 102, 241, .13);
+  --ok: #15803D;
+  --ok-soft: rgba(21, 128, 61, .12);
+  --warn: #C26A1B;
+  --warn-soft: rgba(194, 106, 27, .12);
+  --urgent: #DC2626;
+  --urgent-soft: rgba(220, 38, 38, .12);
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--tx);
+  font: 14px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ac-2); outline-offset: 2px; border-radius: 6px; }
+[hidden] { display: none !important; }
+kbd {
+  font: 500 11px/1 var(--mono);
+  color: var(--tx-2);
+  background: var(--s3);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 24px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.env {
+  font: 500 11px/1 var(--mono);
+  color: var(--tx-3);
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--s1);
+}
+.nav-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.inc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 560;
+  background: var(--urgent-soft);
+  color: var(--urgent);
+  border: 1px solid color-mix(in srgb, var(--urgent) 35%, transparent);
+}
+.inc-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--s1);
+}
+.seg button {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 510;
+  color: var(--tx-3);
+}
+.seg button[aria-pressed="true"] { background: var(--s3); color: var(--tx); }
+
+.shell {
+  position: relative;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+.glow {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 360px;
+  pointer-events: none;
+  background: radial-gradient(ellipse 58% 48% at 50% 0, rgba(94, 106, 210, .24), rgba(94, 106, 210, .04) 55%, transparent 78%);
+}
+html[data-palette="chalk-violet"] .glow { opacity: .4; }
+.shell > * { position: relative; }
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.head h1 {
+  font-size: 30px;
+  line-height: 1.08;
+  font-weight: 580;
+  letter-spacing: -0.035em;
+}
+.head p { margin-top: 6px; font-size: 13.5px; color: var(--tx-3); }
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--tx-4);
+}
+.keys span { display: inline-flex; align-items: center; gap: 6px; }
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi {
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 15px 17px;
+}
+.kpi small { display: block; font-size: 12px; color: var(--tx-3); }
+.kpi strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 580;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.kpi em { display: block; margin-top: 4px; font-style: normal; font-size: 12px; color: var(--tx-4); }
+
+.board {
+  background: var(--s1);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 28px 80px -28px rgba(0, 0, 0, .65);
+}
+html[data-palette="chalk-violet"] .board {
+  box-shadow: 0 18px 48px -24px rgba(15, 23, 42, .16);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  color: var(--tx-3);
+  font-size: 12.5px;
+  font-weight: 510;
+}
+.pill:hover { border-color: var(--line-2); color: var(--tx-2); }
+.pill[aria-selected="true"] {
+  background: var(--ac-soft);
+  border-color: color-mix(in srgb, var(--ac-2) 50%, transparent);
+  color: var(--tx);
+}
+.pill em { font: 500 11px var(--mono); color: var(--tx-4); }
+.stamp { font: 12px var(--mono); color: var(--tx-4); }
+
+.rows { display: flex; flex-direction: column; }
+.row {
+  display: grid;
+  grid-template-columns: minmax(185px, 1.05fr) minmax(220px, 1.5fr) 108px 104px auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 18px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  transition: background .12s;
+}
+.row:first-child { border-top: 0; }
+.row:hover { background: color-mix(in srgb, var(--tx) 3%, transparent); }
+.row[aria-current="true"] {
+  background: var(--ac-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac-2) 45%, transparent);
+}
+.svc-name { display: flex; align-items: center; gap: 8px; font-weight: 560; font-size: 14px; }
+.svc-sub { display: block; margin-top: 3px; font: 12px var(--mono); color: var(--tx-3); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ok); }
+.dot.degraded { background: var(--urgent); box-shadow: 0 0 10px color-mix(in srgb, var(--urgent) 65%, transparent); }
+
+.strip-box { display: flex; flex-direction: column; gap: 5px; }
+.strip { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 24px; }
+.u-bar { height: 100%; border-radius: 2px; background: color-mix(in srgb, var(--ok) 76%, transparent); }
+.u-bar.degraded { background: var(--urgent); }
+.strip-meta { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--tx-4); }
+
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.num strong { display: block; font: 560 14px var(--mono); }
+.num span { display: block; font-size: 11.5px; color: var(--tx-4); }
+.num.hot strong { color: var(--urgent); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.badge.degraded { background: var(--urgent-soft); color: var(--urgent); }
+
+.backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .5); }
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: min(440px, 100vw);
+  background: var(--s2);
+  box-shadow: -1px 0 0 var(--line-2), -24px 0 64px rgba(0, 0, 0, .48);
+  display: flex;
+  flex-direction: column;
+}
+.dr-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dr-h code { font: 12px var(--mono); color: var(--tx-3); }
+.xbtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  color: var(--tx-2);
+}
+.xbtn:hover { background: var(--s3); color: var(--tx); }
+.dr-b { padding: 20px; overflow: auto; display: flex; flex-direction: column; gap: 16px; }
+.dr-b h2 { font-size: 19px; letter-spacing: -0.025em; line-height: 1.25; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fact { padding: 11px 12px; border-radius: 9px; background: var(--s1); border: 1px solid var(--line); }
+.fact small { display: block; font-size: 11.5px; color: var(--tx-3); }
+.fact strong { display: block; margin-top: 3px; font: 560 14px var(--mono); }
+.inc {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inc-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.inc-code { font: 600 12px var(--mono); color: var(--urgent); }
+.inc p { font-size: 13px; color: var(--tx-2); }
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--ac);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 550;
+  align-self: flex-start;
+}
+.cta:hover { background: var(--ac-2); }
+.log { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.log li {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--tx-2);
+}
+.log-m { display: flex; justify-content: space-between; font: 11.5px var(--mono); color: var(--tx-4); margin-bottom: 4px; }
+
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row { grid-template-columns: 1fr auto; gap: 10px; }
+  .strip-box { grid-column: 1 / -1; }
+  .num { text-align: left; }
+  .keys { display: none; }
+}
+@media (max-width: 600px) {
+  .nav { padding: 10px 14px; }
+  .shell { padding: 18px 14px 36px; }
+  .head h1 { font-size: 22px; }
+  .pill, .inc-pill, .seg button, .cta { min-height: 44px; }
+}
+</style>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+  <header class="nav">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8E97FF"/><stop offset="1" stop-color="#5E6AD2"/></linearGradient></defs>
+        <rect width="22" height="22" rx="6" fill="url(#pg)"/>
+        <path d="M4.5 12h3.2l1.8-4.4 2.7 7.6 1.9-3.2h3.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>PulseBoard</span>
+      <span class="env">Production</span>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="inc-pill" id="incShortcut"><i></i>INC-418 · Billing Webhook</button>
+      <div class="seg" role="group" aria-label="Color palette">
+        <button type="button" data-pal="obsidian-indigo" aria-pressed="true">Obsidian Indigo</button>
+        <button type="button" data-pal="chalk-violet" aria-pressed="false">Chalk Violet</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="head">
+      <div>
+        <h1>Service health &amp; incident triage</h1>
+        <p>3/4 services operational · 1 active incident under investigation (INC-418)</p>
+      </div>
+      <div class="keys" aria-hidden="true">
+        <span><kbd>1</kbd> All</span>
+        <span><kbd>2</kbd> Degraded</span>
+        <span><kbd>3</kbd> Operational</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </section>
+
+    <section class="kpis" aria-label="Telemetry summary">
+      <div class="kpi"><small>Global 24h Uptime</small><strong>99.66%</strong><em>SLA target 99.90%</em></div>
+      <div class="kpi"><small>Peak Service p95</small><strong>612 ms</strong><em>Billing Webhook elevated</em></div>
+      <div class="kpi"><small>Active Incidents</small><strong>1</strong><em>INC-418 investigating</em></div>
+      <div class="kpi"><small>Monitored Services</small><strong>3 / 4</strong><em>Operational now</em></div>
+    </section>
+
+    <section class="board">
+      <div class="bar">
+        <div class="filters" id="filters" role="tablist" aria-label="Status filter"></div>
+        <span class="stamp">Updated 14s ago · UTC</span>
+      </div>
+      <div class="rows" id="rows" role="list"></div>
+    </section>
+  </main>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Incident details" hidden></aside>
+
+<script>
+const mkHours = (base, hot = {}) => Array.from({ length: 24 }, (_, h) => ({
+  hour: `${String(h).padStart(2, "0")}:00 UTC`,
+  state: hot[h] ? "degraded" : "operational",
+  p95Ms: hot[h] ? hot[h][0] : base + ((h * 7) % 15),
+  note: hot[h] ? hot[h][1] : "All probes healthy",
+}));
+
+const SERVICES = [
+  {
+    id: "api-gateway", name: "API Gateway", region: "us-east-1", owner: "Edge Platform",
+    status: "operational", uptimePct: 99.98, slaPct: 99.95, p95Ms: 84, windowLabel: "5m · 12 samples",
+    hours: mkHours(54),
+    incident: {
+      id: "INC-412", state: "resolved", startedAt: "Yesterday · 19:14 UTC", duration: "11 min",
+      title: "Brief TLS handshake latency bump in us-east-1b",
+      summary: "Edge TLS session cache flushed during certificate rotation; latency normalized in 11 minutes.",
+      updates: [
+        ["Edge Platform", "19:25 UTC", "Session ticket ring synced across 12 edge nodes. Resolved."],
+        ["Automated probe", "19:14 UTC", "p95 briefly reached 142 ms during cert rollover."],
+      ],
+    },
+  },
+  {
+    id: "auth-sso", name: "Auth & SSO", region: "global-edge", owner: "Identity",
+    status: "operational", uptimePct: 99.99, slaPct: 99.95, p95Ms: 52, windowLabel: "5m · 10 samples",
+    hours: mkHours(34),
+    incident: null,
+  },
+  {
+    id: "billing-webhook", name: "Billing Webhook", region: "us-east-1", owner: "Payments",
+    status: "degraded", uptimePct: 98.74, slaPct: 99.90, p95Ms: 612, windowLabel: "5m · 1 sample (sparse)",
+    hours: mkHours(135, {
+      21: [498, "Retry queue depth crossed 400 jobs"],
+      22: [560, "Worker autoscaler adding 4 pods"],
+      23: [612, "INC-418 active — webhook delivery elevated"],
+    }),
+    incident: {
+      id: "INC-418", state: "investigating", startedAt: "Today · 09:42 UTC", duration: "46 min",
+      title: "Webhook retry backlog elevating p95 latency past 600 ms",
+      summary: "Invoice-finalized burst saturated the 8-worker queue in us-east-1. Autoscaler doubled consumers to 16 pods and backlog is draining.",
+      updates: [
+        ["Payments On-Call", "10:18 UTC", "Scaled webhook consumers from 8 to 16 pods; queue depth falling from 640 to 190."],
+        ["Payments On-Call", "10:02 UTC", "Confirmed downstream partner 429s; exponential backoff jitter enabled."],
+        ["Automated probe", "09:42 UTC", "Delivery p95 climbed to 612 ms on Billing Webhook."],
+      ],
+    },
+  },
+  {
+    id: "search-index", name: "Search Index", region: "eu-west-1", owner: "Discovery",
+    status: "operational", uptimePct: 99.94, slaPct: 99.90, p95Ms: 318, windowLabel: "5m · 10 samples",
+    hours: mkHours(96, { 16: [286, "Shard rebalance in eu-west-1a"] }),
+    incident: {
+      id: "INC-415", state: "resolved", startedAt: "Today · 02:15 UTC", duration: "4 min",
+      title: "Shard merge caused 4-minute query tail spike",
+      summary: "Scheduled segment merge briefly increased cold-cache query latency to 286 ms.",
+      updates: [["Discovery", "02:19 UTC", "Merge completed and latency returned to 96 ms."]],
+    },
+  },
+];
+
+let filter = "all";
+let selected = null;
+const acked = new Set();
+
+function drawFilters() {
+  const counts = {
+    all: SERVICES.length,
+    degraded: SERVICES.filter(s => s.status === "degraded").length,
+    operational: SERVICES.filter(s => s.status === "operational").length,
+  };
+  const host = document.getElementById("filters");
+  host.innerHTML = [
+    ["all", "All"],
+    ["degraded", "Degraded"],
+    ["operational", "Operational"],
+  ].map(([id, label]) => `<button type="button" class="pill" role="tab" data-f="${id}" aria-selected="${filter === id}"><span>${label}</span><em>${counts[id]}</em></button>`).join("");
+  host.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; drawFilters(); drawRows(); }));
+}
+
+function drawRows() {
+  const list = filter === "all" ? SERVICES : SERVICES.filter(s => s.status === filter);
+  const host = document.getElementById("rows");
+  host.innerHTML = list.map(svc => {
+    const deg = svc.status === "degraded";
+    const bars = svc.hours.map(h => `<span class="u-bar ${h.state === "degraded" ? "degraded" : ""}" title="${h.hour} · ${h.p95Ms} ms · ${h.note}"></span>`).join("");
+    return `<button type="button" class="row" role="listitem" data-id="${svc.id}" aria-current="${selected === svc.id}">
+      <div><span class="svc-name"><i class="dot ${deg ? "degraded" : ""}"></i>${svc.name}</span><span class="svc-sub">${svc.region} · ${svc.owner}</span></div>
+      <div class="strip-box"><div class="strip">${bars}</div><div class="strip-meta"><span>24h ago</span><span>${svc.uptimePct.toFixed(2)}% uptime</span><span>Now</span></div></div>
+      <div class="num ${svc.p95Ms >= 400 ? "hot" : ""}"><strong>${svc.p95Ms} ms</strong><span>p95 latency</span></div>
+      <div class="num"><strong>${svc.slaPct.toFixed(2)}%</strong><span>SLA target</span></div>
+      <span class="badge ${deg ? "degraded" : ""}">${deg ? "Degraded" : "Operational"}</span>
+    </button>`;
+  }).join("");
+  host.querySelectorAll(".row").forEach(r => r.addEventListener("click", () => openDrawer(r.dataset.id)));
+}
+
+function openDrawer(id) {
+  const svc = SERVICES.find(s => s.id === id);
+  if (!svc) return;
+  selected = id;
+  drawRows();
+  const inc = svc.incident;
+  const isAck = inc && acked.has(inc.id);
+  const drawer = document.getElementById("drawer");
+  drawer.innerHTML = `
+    <div class="dr-h"><code>${svc.id} · ${svc.region}</code><button type="button" class="xbtn" id="closeDr" aria-label="Close">×</button></div>
+    <div class="dr-b">
+      <div><h2>${svc.name}</h2><p class="svc-sub">${svc.owner} · ${svc.status === "degraded" ? "Degraded performance" : "Within SLA"}</p></div>
+      <div class="facts">
+        <div class="fact"><small>24h Uptime</small><strong>${svc.uptimePct.toFixed(2)}%</strong></div>
+        <div class="fact"><small>5m p95</small><strong>${svc.p95Ms} ms</strong></div>
+        <div class="fact"><small>SLA Target</small><strong>${svc.slaPct.toFixed(2)}%</strong></div>
+        <div class="fact"><small>Window</small><strong>${svc.windowLabel}</strong></div>
+      </div>
+      ${inc ? `
+        <div class="inc">
+          <div class="inc-top"><span class="inc-code">${inc.id} · ${isAck ? "ACKNOWLEDGED" : inc.state.toUpperCase()}</span><span class="svc-sub">${inc.startedAt} (${inc.duration})</span></div>
+          <strong>${inc.title}</strong>
+          <p>${inc.summary}</p>
+          <button type="button" class="cta" id="ackBtn">${isAck ? "Acknowledged" : "Acknowledge incident"}</button>
+        </div>
+        <ul class="log">${inc.updates.map(([who, at, text]) => `<li><div class="log-m"><span>${who}</span><span>${at}</span></div>${text}</li>`).join("")}</ul>
+      ` : `<div class="inc"><strong>No recent incidents</strong><p>All 24 hourly probe windows passed SLA thresholds.</p></div>`}
+    </div>`;
+  drawer.hidden = false;
+  document.getElementById("backdrop").hidden = false;
+  document.getElementById("closeDr").addEventListener("click", closeDrawer);
+  const ackBtn = document.getElementById("ackBtn");
+  if (ackBtn && inc) ackBtn.addEventListener("click", () => { acked.has(inc.id) ? acked.delete(inc.id) : acked.add(inc.id); openDrawer(id); });
+}
+
+function closeDrawer() {
+  selected = null;
+  document.getElementById("drawer").hidden = true;
+  document.getElementById("backdrop").hidden = true;
+  drawRows();
+}
+
+document.getElementById("backdrop").addEventListener("click", closeDrawer);
+document.getElementById("incShortcut").addEventListener("click", () => openDrawer("billing-webhook"));
+document.querySelectorAll("[data-pal]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.documentElement.dataset.palette = btn.dataset.pal;
+    document.querySelectorAll("[data-pal]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  });
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "1") { filter = "all"; drawFilters(); drawRows(); }
+  else if (e.key === "2") { filter = "degraded"; drawFilters(); drawRows(); }
+  else if (e.key === "3") { filter = "operational"; drawFilters(); drawRows(); }
+  else if (e.key === "Escape") closeDrawer();
+});
+
+drawFilters();
+drawRows();
+</script>
+</body>
+</html>

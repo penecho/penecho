@@ -1,0 +1,124 @@
+{
+  "cards": [
+    {
+      "title": "Partial Derivatives",
+      "subtitle": "MATH 201 · Card 1 of 6",
+      "style": "card",
+      "category": "formula",
+      "tags": ["math-201", "partials", "calculus"],
+      "summary": "Compute partial derivatives by holding every other variable constant.",
+      "blocks": [
+        {
+          "type": "formula",
+          "latex": "f_x(x,y) = \\frac{\\partial f}{\\partial x}, \\qquad f_y(x,y) = \\frac{\\partial f}{\\partial y}",
+          "caption": "Treat y as constant for f_x and x as constant for f_y."
+        },
+        {
+          "type": "qa",
+          "question": "What are $f_x$ and $f_y$ for $f(x,y) = 4 - x^2 - 2y^2$?",
+          "answer": "$f_x(x,y) = -2x$ (holding $y$ constant) and $f_y(x,y) = -4y$ (holding $x$ constant)."
+        }
+      ]
+    },
+    {
+      "title": "Gradient Vector",
+      "subtitle": "MATH 201 · Card 2 of 6",
+      "style": "card",
+      "category": "formula",
+      "tags": ["math-201", "gradient", "steepest-ascent"],
+      "summary": "The gradient points in the direction of steepest ascent with magnitude equal to the maximum rate of increase.",
+      "blocks": [
+        {
+          "type": "formula",
+          "latex": "\\nabla f(x,y) = \\langle f_x(x,y),\\, f_y(x,y) \\rangle",
+          "caption": "Maximum rate of increase is ||∇f|| in the direction of ∇f."
+        },
+        {
+          "type": "qa",
+          "question": "In which direction does $f(x,y)$ increase fastest, and at what rate?",
+          "answer": "In the direction of $\\nabla f(x,y)$ (unit vector $\\nabla f / \\|\\nabla f\\|$), at maximum rate $\\|\\nabla f(x,y)\\|$."
+        }
+      ]
+    },
+    {
+      "title": "Gradient & Level Curves",
+      "subtitle": "MATH 201 · Card 3 of 6",
+      "style": "card",
+      "category": "concept",
+      "tags": ["math-201", "level-curves", "geometry"],
+      "summary": "The gradient vector is always orthogonal to the level curve passing through that point.",
+      "blocks": [
+        {
+          "type": "formula",
+          "latex": "\\nabla f(x_0, y_0) \\cdot \\mathbf{r}'(t_0) = 0",
+          "caption": "Differentiating f(r(t)) = c along a level curve gives zero dot product."
+        },
+        {
+          "type": "qa",
+          "question": "Why is $\\nabla f(x_0, y_0)$ perpendicular to the level curve $f(x,y) = c$?",
+          "answer": "Along any curve $\\mathbf{r}(t)$ on $f(x,y)=c$, $\\frac{d}{dt}f(\\mathbf{r}(t)) = \\nabla f \\cdot \\mathbf{r}'(t) = 0$, so $\\nabla f$ is orthogonal to the tangent vector $\\mathbf{r}'(t)$."
+        }
+      ]
+    },
+    {
+      "title": "Directional Derivative",
+      "subtitle": "MATH 201 · Card 4 of 6",
+      "style": "card",
+      "category": "formula",
+      "tags": ["math-201", "directional-derivative", "unit-vector"],
+      "summary": "Always verify ||u|| = 1 before taking the dot product with the gradient.",
+      "blocks": [
+        {
+          "type": "formula",
+          "latex": "D_{\\mathbf{u}}f = \\nabla f \\cdot \\mathbf{u} = \\|\\nabla f\\| \\cos\\theta \\qquad (\\|\\mathbf{u}\\| = 1)",
+          "caption": "Normalize any non-unit direction vector v via u = v / ||v|| first."
+        },
+        {
+          "type": "qa",
+          "question": "What must you check before using $D_{\\mathbf{u}}f = \\nabla f \\cdot \\mathbf{u}$ with a given vector $\\mathbf{v}$?",
+          "answer": "Check that $\\|\\mathbf{u}\\| = 1$. If $\\|\\mathbf{v}\\| \\neq 1$, divide by its length first: $\\mathbf{u} = \\mathbf{v}/\\|\\mathbf{v}\\|$."
+        }
+      ]
+    },
+    {
+      "title": "Tangent Plane Equation",
+      "subtitle": "MATH 201 · Card 5 of 6",
+      "style": "card",
+      "category": "formula",
+      "tags": ["math-201", "tangent-plane", "linearization"],
+      "summary": "Linear approximation of a differentiable surface near (x0, y0, z0).",
+      "blocks": [
+        {
+          "type": "formula",
+          "latex": "z - z_0 = f_x(x_0, y_0)(x - x_0) + f_y(x_0, y_0)(y - y_0)",
+          "caption": "Here z_0 = f(x_0, y_0) and normal vector is ⟨f_x, f_y, -1⟩."
+        },
+        {
+          "type": "qa",
+          "question": "What is a normal vector to the surface $z = f(x,y)$ at $(x_0, y_0, z_0)$?",
+          "answer": "$\\mathbf{n} = \\langle f_x(x_0,y_0),\\, f_y(x_0,y_0),\\, -1 \\rangle$ (from rewriting the surface as $F(x,y,z) = f(x,y) - z = 0$)."
+        }
+      ]
+    },
+    {
+      "title": "Worked Paraboloid at (1, 1)",
+      "subtitle": "MATH 201 · Card 6 of 6",
+      "style": "card",
+      "category": "example",
+      "tags": ["math-201", "paraboloid", "worked-example"],
+      "summary": "Gradient, steepest ascent rate, and tangent plane for f(x,y) = 4 - x^2 - 2y^2 at (1,1).",
+      "blocks": [
+        {
+          "type": "formula",
+          "latex": "f(x,y) = 4 - x^2 - 2y^2 \\implies \\nabla f(1,1) = \\langle -2, -4 \\rangle",
+          "caption": "z_0 = 1, ||∇f(1,1)|| = 2√5, tangent plane z = 7 - 2x - 4y."
+        },
+        {
+          "type": "qa",
+          "question": "For $f(x,y) = 4 - x^2 - 2y^2$ at $(1,1)$, find $\\nabla f(1,1)$ and the tangent plane.",
+          "answer": "$z_0 = 1$, $f_x(1,1) = -2$, $f_y(1,1) = -4$, so $\\nabla f(1,1) = \\langle -2, -4 \\rangle$ and $z = 1 - 2(x-1) - 4(y-1) = 7 - 2x - 4y$."
+        }
+      ]
+    }
+  ]
+}

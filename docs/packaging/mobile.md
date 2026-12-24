@@ -13,7 +13,7 @@ PenEcho currently ships a Capacitor connection client. Android continues to use 
 
 ## Build isolation
 
-The 071 repository remains the source of Canvas assets. A mobile build may copy those assets into a disposable staging directory, but it must never write generated mobile files back to `public/` or to PenEcho Cloud's `public/canvas/` mirror. Mobile adapters, native code, credentials, and generated Xcode files stay under `tools/mobile`, ignored staging directories, or `release/mobile`.
+The 071 repository remains the source of Canvas assets. A mobile build may copy those assets into a disposable staging directory, but it must never write generated mobile files back to `public/` or to PenEcho Cloud's `public/canvas/` mirror. Mobile adapters, native code, credentials, and generated Xcode files stay under `apps/mobile`, ignored staging directories, or `release/mobile`.
 
 ## Current connection-client runtime
 
@@ -39,7 +39,7 @@ npm run mobile:apk
 npm run mobile:ipa
 ```
 
-Capacitor generates `tools/mobile/android` and `tools/mobile/ios` during the build. Both directories are disposable and ignored by Git. The committed connection page lives under `tools/mobile/web`; mobile icons are generated from `build/icons/penecho-1024.png`.
+Capacitor generates `apps/mobile/android` and `apps/mobile/ios` during the build. Both directories are disposable and ignored by Git. The committed connection page lives under `apps/mobile/web`; mobile icons are generated from `assets/icons/penecho-1024.png`.
 
 ## Android signing
 

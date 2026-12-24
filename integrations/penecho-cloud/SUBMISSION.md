@@ -4,7 +4,7 @@ Prepared 2026-10-10 from canonical `penecho_071_version` source. This is a local
 
 ## Package and listing
 
-Upload `penecho-cloud-plugin.zip`, rebuilt with `python3 scripts/package-penecho-cloud.py`. It contains the root portable `plugin.json`, native `mcp.json`, `.codex-plugin/plugin.json`, logo, and canonical Canvas Skill. The standalone `penecho-canvas.zip` remains a separate Skill distribution.
+Upload `penecho-cloud-plugin.zip`, rebuilt with `python3 tooling/release/package-penecho-cloud.py`. It contains the root portable `plugin.json`, native `mcp.json`, `.codex-plugin/plugin.json`, logo, and canonical Canvas Skill. The standalone `penecho-canvas.zip` remains a separate Skill distribution.
 
 The root portable manifest has no `extensions.com.openai`. Under the current [OpenAI submission rules](https://developers.openai.com/plugins/deploy/submission), OpenAI therefore reads listing, review, and publication settings from the Codex overlay. Package identity still comes from root `plugin.json`, skills from `skills/`, and MCP servers from root `mcp.json`. Do not add a partial root `com.openai` object: it would replace the overlay settings rather than merge them.
 
@@ -68,7 +68,7 @@ These results establish local installer behavior, metadata and archive integrity
 
 ## Historical 1.1.3 packaging evidence (2026-10-10)
 
-`python3 test/penecho-distribution.test.py -v` passed 8 tests, including canonical archive contents, native transport, metadata limits/assets, review-case schema, invalid-input rejection, and deterministic rebuild. Its builds use the official `scripts/package-penecho-cloud.py` implementation. The standalone Skill source and archive were unchanged by this submission preparation; Hermes compatibility output was also unchanged.
+`python3 test/penecho-distribution.test.py -v` passed 8 tests, including canonical archive contents, native transport, metadata limits/assets, review-case schema, invalid-input rejection, and deterministic rebuild. Its builds use the official `tooling/release/package-penecho-cloud.py` implementation. The standalone Skill source and archive were unchanged by this submission preparation; Hermes compatibility output was also unchanged.
 
 | File | SHA-256 before | SHA-256 after |
 | --- | --- | --- |

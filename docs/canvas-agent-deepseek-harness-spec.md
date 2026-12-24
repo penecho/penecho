@@ -6,7 +6,7 @@
 > the linked amendment supersedes their dependency, settings, stream, and vendor-patch details.
 
 > Scope amendment (2026-11-10): the limits in this document ("不允许模型读取任意本地文件、执行 bash", 5.2's forbidden components, the 19-plugin allow-list and the eight Canvas tools) describe the **Canvas** agent scope, and still hold there unchanged.
-> PenEcho Lines now has a second, separate use of the same engine: the built-in **PenEcho** runner (`src/server/project-lines/penecho-runner.mjs`), a process of its own started per Ask. It mounts the same loop from `src/server/agent-core/` (`loop.mjs`, `connection-profile.mjs`, `shell.mjs`; `runtime.mjs` imports them from there, with no change in behaviour) under its own allow-list: the Canvas list without `attachment-local`, `penecho-cli-llm` and `project-fs`, plus a filesystem kept to the run's folders, `working-directory` and `tool-fs`. In that scope the model does read, write and edit files, inside the run's working folder, the docs folder and the folders a merge adds, and does run commands, from the list unattended Claude runs get. It has no Canvas tools, no attachments and no CLI adapters, and it never holds a key: models are reached through a loopback proxy with a secret per run. See "Run with PenEcho" in [project-lines.md](project-lines.md).
+> PenEcho Lines now has a second, separate use of the same engine: the built-in **PenEcho** runner (`modules/agents/penecho-runner.mjs`), a process of its own started per Ask. It mounts the same loop from `packages/agent-core/` (`loop.mjs`, `connection-profile.mjs`, `shell.mjs`; `runtime.mjs` imports them from there, with no change in behaviour) under its own allow-list: the Canvas list without `attachment-local`, `penecho-cli-llm` and `project-fs`, plus a filesystem kept to the run's folders, `working-directory` and `tool-fs`. In that scope the model does read, write and edit files, inside the run's working folder, the docs folder and the folders a merge adds, and does run commands, from the list unattended Claude runs get. It has no Canvas tools, no attachments and no CLI adapters, and it never holds a key: models are reached through a loopback proxy with a secret per run. See "Run with PenEcho" in [project-lines.md](project-lines.md).
 
 > 状态：首版已实施（API + CLI）
 > 基线：`penecho_071_version`
@@ -118,7 +118,7 @@ flowchart LR
 Harness 与 071 HTTP server 同进程运行。CommonJS 主机通过一个动态 `import()` 入口加载 ESM island：
 
 ```text
-src/server/main.js (CommonJS)
+apps/server/main.js (CommonJS)
   -> import("./canvas-agent/runtime.mjs")
      -> Cordis Context
      -> official Harness plugins
@@ -562,7 +562,7 @@ MVP 工具名必须保持扁平、稳定，且精确为以下八个：`canvas_in
 
 规则：
 
-- 复用 071 现有 `src/server/widget-patch.js` 的精确 patch 和验证语义。
+- 复用 071 现有 `modules/canvas/widget-patch.js` 的精确 patch 和验证语义。
 - patch 目标只能是该 widget 的虚拟文件。
 - 服务端先读取当前虚拟 bundle 并生成 hash；浏览器提交时同时校验 Canvas revision 和该完整 bundle hash。
 - patch 上限 256 KiB；禁止 binary diff、路径穿越、新宿主文件和 Git 操作。
@@ -880,7 +880,7 @@ src/server/canvas-agent/
     connection-mirror.mjs
     credentials.mjs
 
-src/client/app/
+apps/web/canvas/app/
   canvas-agent-runtime.js     # socket、Facade、tool executor、session projection
   canvas-agent-ui.js          # composer、references、tool cards、mode state machine
 
@@ -897,10 +897,10 @@ test/
 
 接入规则：
 
-- `src/server/main.js` 只依赖 `canvas-agent/http.js` 和动态 ESM 入口，不散布 Harness imports。
-- `scripts/build-client.js` 把两个新 client source 插在 `ai-runtime.js` 之后、`ui-bootstrap.js` 之前。
-- `public/app.js` 仍由构建生成，不手工编辑。
-- `public/index.html`、`public/style.css` 和 locale 增加 UI 所需 DOM/styles/text。
+- `apps/server/main.js` 只依赖 `canvas-agent/http.js` 和动态 ESM 入口，不散布 Harness imports。
+- `apps/web/outputs.cjs` 把两个新 client source 插在 `ai-runtime.js` 之后、`ui-bootstrap.js` 之前。
+- `public/build/app.js` 仍由构建生成，不手工编辑。
+- `public/index.html`、`apps/web/canvas/styles/style.css` 和 locale 增加 UI 所需 DOM/styles/text。
 - `penecho_cloud/public/canvas` 只能通过 071 的发布流程生成；Cloud 中通过 Linked Device 打开的可编辑 Canvas 必须使用同一 PenEcho Agent 功能，并通过受认证的远程会话桥连接到本地主机执行 Harness。
 - 不删除或改写现有 `/api/ai/command`。
 
@@ -914,7 +914,7 @@ test/
 - 进程级运行时只允许挂载 19 个插件：timer、PenEcho 内存 settings/credentials、local attachment、LLM/session/system-prompt/tools/agent、retry、tool timeout、token meter、tool-result pruner、basic compaction、pi-ai adapter、PenEcho CLI LLM adapter、project filesystem、filesystem observation policy 和 agent loop。
 - 无资源的 agent scope 只允许 `penecho-canvas` 插件注册八个核心工具：`canvas_inspect`、`canvas_read`、`canvas_capture`、`canvas_create`、`canvas_edit`、`canvas_patch_widget`、`canvas_set_view`、`canvas_revert`。选择资源后，额外能力严格来自 10.3 的 folder 或 exact-file 插件。
 - 不挂载通用 shell/sandbox bundle、GitHub、Web、MCP、skills、jobs、goals、delegation、persistence、command UI 或通用 base bundle。folder Bash 是 PenEcho 自己的窄工具并经过 OS 级能力探针和边界执行；浏览器 approval 只是该工具的逐次 RPC，不是 Harness 通用 approval 插件。
-- `llm-pi-ai` 保留是为了沿用 071 已有的 OpenAI-compatible 与 Anthropic-compatible API connections；`penecho-cli-llm` 的持久 session manager 位于 PenEcho Agent ESM island，只复用 CLI 路径解析、环境净化等无状态安全 helper，不复用旧画布 AI 的一次性 request/session 实现。两者都不进入 `public/app.js`，也不在普通画布路径初始化。
+- `llm-pi-ai` 保留是为了沿用 071 已有的 OpenAI-compatible 与 Anthropic-compatible API connections；`penecho-cli-llm` 的持久 session manager 位于 PenEcho Agent ESM island，只复用 CLI 路径解析、环境净化等无状态安全 helper，不复用旧画布 AI 的一次性 request/session 实现。两者都不进入 `public/build/app.js`，也不在普通画布路径初始化。
 
 对应回归测试必须同时断言根依赖精确版本、运行时插件精确白名单和 agent 可见工具精确集合。任何新增 Harness 包、插件或工具都需要显式修改白名单并经过安全审查。
 
@@ -1014,7 +1014,7 @@ test/
 - Desktop macOS/Windows package smoke test，重点验证 ESM 和 native `sharp`。
 - `npm ls` 不出现不可接受的重复 native attachment binaries。
 - 071 的 draw、selection、widget patch、persistence、Undo/Redo、Cloud viewer gates 和 legacy AI 全部回归。
-- 生成的 `public/app.js` 与 source build 一致。
+- 生成的 `public/build/app.js` 与 source build 一致。
 
 ## 17. UAT 验收场景
 

@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Midterm Practice Exam · MATH 201 &amp; PHYS 102</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #f7f6f2; }
+  .ex {
+    box-sizing: border-box;
+    width: 1200px;
+    min-height: 750px;
+    padding: 24px 28px 28px;
+    color: #18202c;
+    background: #f7f6f2;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .ex * { box-sizing: border-box; }
+  .hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e2dfd5;
+  }
+  .hdr-title h1 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #111827;
+  }
+  .hdr-title p {
+    margin: 0;
+    font-size: 13px;
+    color: #5b6472;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pills {
+    display: inline-flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 10px;
+    background: #eae7dd;
+  }
+  .pill {
+    border: 0;
+    border-radius: 7px;
+    padding: 7px 12px;
+    background: transparent;
+    color: #3f4856;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill.active {
+    background: #ffffff;
+    color: #111827;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+  }
+  .progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid #dcd8cc;
+    background: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f2937;
+  }
+  .progress-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 368px);
+    gap: 16px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    min-height: 306px;
+    padding: 16px 18px;
+    border: 1px solid #e2dfd5;
+    border-radius: 14px;
+    background: #ffffff;
+  }
+  .card.hidden { display: none; }
+  .card.solved {
+    border-color: #86efac;
+    background: #f9fefb;
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .badge.math { background: #ede9fe; color: #5b21b6; }
+  .badge.phys { background: #dbeafe; color: #1d4ed8; }
+  .q-num {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+  }
+  .prompt {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+  }
+  .formula {
+    margin: 0 0 12px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: #f5f4ef;
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 17px;
+    color: #111827;
+  }
+  .formula i { font-style: italic; }
+  .panel {
+    display: none;
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .panel.open { display: block; }
+  .panel.hint {
+    background: #fefce8;
+    border: 1px solid #fde68a;
+    color: #713f12;
+  }
+  .panel.solution {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #14532d;
+  }
+  .panel strong { display: block; margin-bottom: 3px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .panel ol { margin: 4px 0 6px; padding-left: 18px; }
+  .panel li { margin-bottom: 3px; }
+  .ans { font-weight: 700; }
+  .actions {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .btn {
+    border: 1px solid #d5d2c7;
+    border-radius: 8px;
+    padding: 6px 10px;
+    background: #ffffff;
+    color: #1f2937;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.active {
+    border-color: #4f46e5;
+    background: #eef2ff;
+    color: #3730a3;
+  }
+  .btn.solve-btn {
+    margin-left: auto;
+  }
+  .card.solved .btn.solve-btn {
+    border-color: #16a34a;
+    background: #16a34a;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+<div class="ex">
+  <header class="hdr">
+    <div class="hdr-title">
+      <h1>Midterm Practice Exam · MATH 201 &amp; PHYS 102</h1>
+      <p>Six college problems covering partial derivatives, gradients, and damped harmonic oscillators. Toggle hints, inspect derivations, and check off solved items.</p>
+    </div>
+    <div class="controls">
+      <div class="pills" role="tablist" aria-label="Filter by course">
+        <button class="pill active" type="button" data-filter="all">All 6</button>
+        <button class="pill" type="button" data-filter="math-201">MATH 201</button>
+        <button class="pill" type="button" data-filter="phys-102">PHYS 102</button>
+      </div>
+      <div class="progress" aria-live="polite">
+        <span class="progress-dot"></span>
+        <span id="progressCount">0 / 6 solved</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <article class="card" data-course="math-201" data-id="1">
+      <div class="card-top">
+        <span class="badge math">MATH 201</span>
+        <span class="q-num">Problem 1 · Gradient</span>
+      </div>
+      <p class="prompt">Find the gradient vector and maximum rate of increase at (2, 1) for:</p>
+      <div class="formula"><i>f</i>(<i>x</i>, <i>y</i>) = <i>x</i><sup>2</sup><i>y</i> &minus; 3<i>y</i><sup>2</sup></div>
+      <div class="panel hint" data-panel="hint">
+        <strong>Hint</strong>
+        Compute <i>f</i><sub>x</sub> (holding <i>y</i> fixed) and <i>f</i><sub>y</sub> (holding <i>x</i> fixed), then evaluate at (2, 1) and take &Vert;&nabla;<i>f</i>&Vert;.
+      </div>
+      <div class="panel solution" data-panel="solution">
+        <strong>Step-by-step derivation</strong>
+        <ol>
+          <li><i>f</i><sub>x</sub>(<i>x</i>,<i>y</i>) = 2<i>xy</i> &rArr; <i>f</i><sub>x</sub>(2,1) = 4.</li>
+          <li><i>f</i><sub>y</sub>(<i>x</i>,<i>y</i>) = <i>x</i><sup>2</sup> &minus; 6<i>y</i> &rArr; <i>f</i><sub>y</sub>(2,1) = 4 &minus; 6 = &minus;2.</li>
+          <li>Magnitude: &Vert;&nabla;<i>f</i>(2,1)&Vert; = &radic;(4<sup>2</sup> + (&minus;2)<sup>2</sup>) = &radic;20 = 2&radic;5.</li>
+        </ol>
+        <div class="ans">Answer: &nabla;<i>f</i>(2,1) = &langle;4, &minus;2&rangle;, max rate = 2&radic;5</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-action="hint">Hint</button>
+        <button class="btn" type="button" data-action="solution">Derivation</button>
+        <button class="btn solve-btn" type="button" data-action="solved">Mark solved</button>
+      </div>
+    </article>
+
+    <article class="card" data-course="math-201" data-id="2">
+      <div class="card-top">
+        <span class="badge math">MATH 201</span>
+        <span class="q-num">Problem 2 · Tangent Plane</span>
+      </div>
+      <p class="prompt">Write the tangent plane equation at (1, &minus;1) for the paraboloid:</p>
+      <div class="formula"><i>z</i> = 4 &minus; <i>x</i><sup>2</sup> &minus; 2<i>y</i><sup>2</sup></div>
+      <div class="panel hint" data-panel="hint">
+        <strong>Hint</strong>
+        Use <i>z</i> &minus; <i>z</i><sub>0</sub> = <i>f</i><sub>x</sub>(<i>x</i><sub>0</sub>,<i>y</i><sub>0</sub>)(<i>x</i> &minus; <i>x</i><sub>0</sub>) + <i>f</i><sub>y</sub>(<i>x</i><sub>0</sub>,<i>y</i><sub>0</sub>)(<i>y</i> &minus; <i>y</i><sub>0</sub>) with <i>z</i><sub>0</sub> = <i>f</i>(1, &minus;1).
+      </div>
+      <div class="panel solution" data-panel="solution">
+        <strong>Step-by-step derivation</strong>
+        <ol>
+          <li><i>z</i><sub>0</sub> = 4 &minus; 1<sup>2</sup> &minus; 2(&minus;1)<sup>2</sup> = 1.</li>
+          <li><i>f</i><sub>x</sub> = &minus;2<i>x</i> &rArr; <i>f</i><sub>x</sub>(1,&minus;1) = &minus;2; <i>f</i><sub>y</sub> = &minus;4<i>y</i> &rArr; <i>f</i><sub>y</sub>(1,&minus;1) = 4.</li>
+          <li><i>z</i> &minus; 1 = &minus;2(<i>x</i> &minus; 1) + 4(<i>y</i> + 1) = &minus;2<i>x</i> + 4<i>y</i> + 6.</li>
+        </ol>
+        <div class="ans">Answer: <i>z</i> = 7 &minus; 2<i>x</i> + 4<i>y</i></div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-action="hint">Hint</button>
+        <button class="btn" type="button" data-action="solution">Derivation</button>
+        <button class="btn solve-btn" type="button" data-action="solved">Mark solved</button>
+      </div>
+    </article>
+
+    <article class="card" data-course="math-201" data-id="3">
+      <div class="card-top">
+        <span class="badge math">MATH 201</span>
+        <span class="q-num">Problem 3 · Directional Derivative</span>
+      </div>
+      <p class="prompt">Find <i>D</i><sub>u</sub><i>f</i>(1, 1) for <i>f</i>(<i>x</i>,<i>y</i>) = 4 &minus; <i>x</i><sup>2</sup> &minus; 2<i>y</i><sup>2</sup> toward:</p>
+      <div class="formula"><b>v</b> = &langle;3, 4&rangle; &nbsp;(check &Vert;<b>u</b>&Vert; = 1!)</div>
+      <div class="panel hint" data-panel="hint">
+        <strong>Hint</strong>
+        <b>v</b> is not a unit vector (&Vert;<b>v</b>&Vert; = 5). Normalize <b>u</b> = <b>v</b> / &Vert;<b>v</b>&Vert; before taking &nabla;<i>f</i>(1,1) &middot; <b>u</b>.
+      </div>
+      <div class="panel solution" data-panel="solution">
+        <strong>Step-by-step derivation</strong>
+        <ol>
+          <li>Normalize: &Vert;<b>v</b>&Vert; = &radic;(3<sup>2</sup> + 4<sup>2</sup>) = 5 &rArr; <b>u</b> = &langle;3/5, 4/5&rangle;.</li>
+          <li>Gradient at (1,1): &nabla;<i>f</i>(1,1) = &langle;&minus;2, &minus;4&rangle;.</li>
+          <li>Dot product: &langle;&minus;2, &minus;4&rangle; &middot; &langle;3/5, 4/5&rangle; = (&minus;6 &minus; 16) / 5 = &minus;22/5.</li>
+        </ol>
+        <div class="ans">Answer: <i>D</i><sub>u</sub><i>f</i>(1,1) = &minus;22/5 = &minus;4.4</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-action="hint">Hint</button>
+        <button class="btn" type="button" data-action="solution">Derivation</button>
+        <button class="btn solve-btn" type="button" data-action="solved">Mark solved</button>
+      </div>
+    </article>
+
+    <article class="card" data-course="phys-102" data-id="4">
+      <div class="card-top">
+        <span class="badge phys">PHYS 102</span>
+        <span class="q-num">Problem 4 · Natural Frequency</span>
+      </div>
+      <p class="prompt">Find the undamped natural frequency &omega;<sub>0</sub> and period <i>T</i> for:</p>
+      <div class="formula"><i>m</i> = 0.5 kg, &nbsp;<i>k</i> = 50 N/m</div>
+      <div class="panel hint" data-panel="hint">
+        <strong>Hint</strong>
+        Use &omega;<sub>0</sub> = &radic;(<i>k</i> / <i>m</i>) and <i>T</i> = 2&pi; / &omega;<sub>0</sub>.
+      </div>
+      <div class="panel solution" data-panel="solution">
+        <strong>Step-by-step derivation</strong>
+        <ol>
+          <li>&omega;<sub>0</sub> = &radic;(50 / 0.5) = &radic;100 = 10 rad/s.</li>
+          <li><i>T</i> = 2&pi; / 10 = &pi; / 5 &approx; 0.628 s.</li>
+        </ol>
+        <div class="ans">Answer: &omega;<sub>0</sub> = 10 rad/s, <i>T</i> = &pi;/5 &approx; 0.628 s</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-action="hint">Hint</button>
+        <button class="btn" type="button" data-action="solution">Derivation</button>
+        <button class="btn solve-btn" type="button" data-action="solved">Mark solved</button>
+      </div>
+    </article>
+
+    <article class="card" data-course="phys-102" data-id="5">
+      <div class="card-top">
+        <span class="badge phys">PHYS 102</span>
+        <span class="q-num">Problem 5 · Damping Regime</span>
+      </div>
+      <p class="prompt">Classify the regime and find &omega;&prime; when damping is added to Problem 4:</p>
+      <div class="formula"><i>m</i> = 0.5 kg, &nbsp;<i>k</i> = 50 N/m, &nbsp;<i>b</i> = 6.0 N&middot;s/m</div>
+      <div class="panel hint" data-panel="hint">
+        <strong>Hint</strong>
+        Compute &gamma; = <i>b</i> / (2<i>m</i>), compare &zeta; = &gamma; / &omega;<sub>0</sub> against 1, then use &omega;&prime; = &radic;(&omega;<sub>0</sub><sup>2</sup> &minus; &gamma;<sup>2</sup>).
+      </div>
+      <div class="panel solution" data-panel="solution">
+        <strong>Step-by-step derivation</strong>
+        <ol>
+          <li>&gamma; = 6.0 / (2 &times; 0.5) = 6.0 s<sup>&minus;1</sup>; &omega;<sub>0</sub> = 10 rad/s.</li>
+          <li>&zeta; = &gamma; / &omega;<sub>0</sub> = 0.6 &lt; 1 &rArr; underdamped.</li>
+          <li>&omega;&prime; = &radic;(10<sup>2</sup> &minus; 6<sup>2</sup>) = &radic;64 = 8 rad/s.</li>
+        </ol>
+        <div class="ans">Answer: Underdamped (&zeta; = 0.6), &omega;&prime; = 8 rad/s</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-action="hint">Hint</button>
+        <button class="btn" type="button" data-action="solution">Derivation</button>
+        <button class="btn solve-btn" type="button" data-action="solved">Mark solved</button>
+      </div>
+    </article>
+
+    <article class="card" data-course="phys-102" data-id="6">
+      <div class="card-top">
+        <span class="badge phys">PHYS 102</span>
+        <span class="q-num">Problem 6 · Quality Factor</span>
+      </div>
+      <p class="prompt">Find the quality factor <i>Q</i> and energy decay constant &tau;<sub>E</sub> for:</p>
+      <div class="formula">&omega;<sub>0</sub> = 20 rad/s, &nbsp;&gamma; = 0.5 s<sup>&minus;1</sup></div>
+      <div class="panel hint" data-panel="hint">
+        <strong>Hint</strong>
+        Energy decays as <i>E</i>(<i>t</i>) &approx; <i>E</i><sub>0</sub><i>e</i><sup>&minus;2&gamma;<i>t</i></sup> = <i>E</i><sub>0</sub><i>e</i><sup>&minus;<i>t</i>/&tau;<sub>E</sub></sup>, and <i>Q</i> = &omega;<sub>0</sub> / (2&gamma;).
+      </div>
+      <div class="panel solution" data-panel="solution">
+        <strong>Step-by-step derivation</strong>
+        <ol>
+          <li><i>Q</i> = &omega;<sub>0</sub> / (2&gamma;) = 20 / (2 &times; 0.5) = 20.</li>
+          <li>&tau;<sub>E</sub> = 1 / (2&gamma;) = 1 / 1.0 = 1.0 s.</li>
+        </ol>
+        <div class="ans">Answer: <i>Q</i> = 20, &tau;<sub>E</sub> = 1.0 s</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-action="hint">Hint</button>
+        <button class="btn" type="button" data-action="solution">Derivation</button>
+        <button class="btn solve-btn" type="button" data-action="solved">Mark solved</button>
+      </div>
+    </article>
+  </main>
+</div>
+
+<script>
+(function () {
+  const cards = Array.from(document.querySelectorAll(".card"));
+  const pills = Array.from(document.querySelectorAll(".pill"));
+  const progressCount = document.getElementById("progressCount");
+
+  function updateProgress() {
+    const solved = cards.filter(c => c.classList.contains("solved")).length;
+    progressCount.textContent = solved + " / " + cards.length + " solved";
+  }
+
+  document.addEventListener("click", function (event) {
+    const pill = event.target.closest("[data-filter]");
+    if (pill) {
+      const filter = pill.dataset.filter;
+      pills.forEach(p => p.classList.toggle("active", p === pill));
+      cards.forEach(card => {
+        const show = filter === "all" || card.dataset.course === filter;
+        card.classList.toggle("hidden", !show);
+      });
+      return;
+    }
+
+    const btn = event.target.closest("[data-action]");
+    if (!btn) return;
+    const card = btn.closest(".card");
+    if (!card) return;
+    const action = btn.dataset.action;
+
+    if (action === "hint" || action === "solution") {
+      const panel = card.querySelector('[data-panel="' + action + '"]');
+      if (panel) {
+        const open = panel.classList.toggle("open");
+        btn.classList.toggle("active", open);
+      }
+      return;
+    }
+
+    if (action === "solved") {
+      const done = card.classList.toggle("solved");
+      btn.textContent = done ? "Solved" : "Mark solved";
+      updateProgress();
+    }
+  });
+})();
+</script>
+</body>
+</html>

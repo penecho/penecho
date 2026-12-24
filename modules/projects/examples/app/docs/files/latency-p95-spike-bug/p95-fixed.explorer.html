@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseBoard — p95 Window Fix Explorer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #f6f8fb; color: #0f172a; }
+  .pb-wrap {
+    width: 1200px;
+    min-height: 750px;
+    margin: 0 auto;
+    padding: 24px 28px 26px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #0f172a;
+    background: #f6f8fb;
+  }
+  .pb-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .pb-top h1 { font-size: 23px; font-weight: 700; letter-spacing: -0.02em; }
+  .pb-top p { font-size: 13.5px; color: #475569; margin-top: 3px; }
+  .pb-seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: #e2e8f0;
+    gap: 3px;
+  }
+  .pb-seg button {
+    border: 0;
+    background: transparent;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+  }
+  .pb-seg button[aria-pressed="true"] {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+  }
+  .pb-card {
+    background: #ffffff;
+    border: 1px solid #dbe2ec;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .pb-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .pb-card-head h2 { font-size: 14.5px; font-weight: 650; }
+  .pb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .pb-pill.ok { background: #ecfdf5; color: #047857; }
+  .pb-pill.bug { background: #fef2f2; color: #b91c1c; }
+  .pb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .pb-table th {
+    text-align: left;
+    padding: 9px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .pb-table td {
+    padding: 12px 18px;
+    font-size: 13.5px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .pb-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .pb-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; }
+  .pb-val.fixed { color: #047857; }
+  .pb-val.broken { color: #dc2626; }
+  .pb-delta {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: #ecfdf5;
+    color: #065f46;
+  }
+  .pb-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .pb-box {
+    background: #ffffff;
+    border: 1px solid #dbe2ec;
+    border-radius: 12px;
+    padding: 15px 18px;
+  }
+  .pb-box h3 { font-size: 14px; font-weight: 650; margin-bottom: 6px; }
+  .pb-box p { font-size: 12.5px; color: #475569; margin-bottom: 10px; }
+  .pb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pb-chip {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+  }
+  .pb-chip.pick {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-color: #93c5fd;
+    font-weight: 700;
+  }
+  .pb-tests {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .pb-tests code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; color: #86efac; }
+</style>
+</head>
+<body>
+<div class="pb-wrap">
+  <header class="pb-top">
+    <div>
+      <h1>PulseBoard · Latency p95 Window Fix</h1>
+      <p>Branch <strong>fix-p95-window</strong> — numeric copy + <code>Math.ceil(0.95 * n) - 1</code> preserves sparse 1-sample and out-of-order buckets</p>
+    </div>
+    <div class="pb-seg" role="group" aria-label="Compare mode">
+      <button type="button" data-mode="after" aria-pressed="true">After fix (fix-p95-window)</button>
+      <button type="button" data-mode="before" aria-pressed="false">Before (main bug)</button>
+    </div>
+  </header>
+
+  <section class="pb-card">
+    <div class="pb-card-head">
+      <h2>5-minute Telemetry Window Across 4 Monitored Services</h2>
+      <span class="pb-pill ok" id="modeBadge">Fixed · Sparse &amp; unsorted accurate</span>
+    </div>
+    <table class="pb-table">
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Region</th>
+          <th>Window Samples (arrival order)</th>
+          <th>24h Uptime</th>
+          <th>Computed 5m p95</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section class="pb-grid">
+    <div class="pb-box">
+      <h3>A · Sparse 1-sample bucket (Billing Webhook)</h3>
+      <p>Quiet-hour window receives <code>[612]</code>. <code>main</code> returned <code>0 ms</code> because of <code>samples.length &lt; 2</code>; the fix keeps <code>sorted[0] = 612 ms</code>.</p>
+      <div class="pb-chips" id="bucketA"></div>
+    </div>
+    <div class="pb-box">
+      <h3>B · Out-of-order telemetry (Search Index · Challenger P1 catch)</h3>
+      <p>Arrival order places <code>318 ms</code> first and <code>101 ms</code> last. Numeric copy sort <code>(a, b) =&gt; a - b</code> puts <code>318 ms</code> at rank index 9 without mutating input.</p>
+      <div class="pb-chips" id="bucketB"></div>
+    </div>
+  </section>
+
+  <footer class="pb-tests">
+    <span>Verified with <code>node metrics.test.js</code> — empty, 1-sample, unsorted/numeric sort, 20-sample rank, non-mutation</span>
+    <code>5/5 tests passed</code>
+  </footer>
+</div>
+
+<script>
+const SERVICES = [
+  { name: "API Gateway", region: "us-east-1", uptime: "99.98%", samples: [42, 38, 51, 47, 44, 63, 39, 49, 58, 41, 46, 84], note: "" },
+  { name: "Auth & SSO", region: "global-edge", uptime: "99.99%", samples: [28, 31, 25, 34, 29, 36, 27, 32, 30, 52], note: "" },
+  { name: "Billing Webhook", region: "us-east-1", uptime: "98.74%", samples: [612], note: "was 0 ms" },
+  { name: "Search Index", region: "eu-west-1", uptime: "99.94%", samples: [318, 92, 84, 112, 97, 88, 104, 95, 89, 101], note: "was 101 ms" },
+];
+
+const buggyP95 = s => (s.length < 2 ? 0 : s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]);
+const fixedP95 = s => {
+  if (!s.length) return 0;
+  const sorted = s.slice().sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.min(sorted.length - 1, Math.ceil(0.95 * sorted.length) - 1))];
+};
+
+let mode = "after";
+
+function render() {
+  const isAfter = mode === "after";
+  const badge = document.getElementById("modeBadge");
+  badge.className = `pb-pill ${isAfter ? "ok" : "bug"}`;
+  badge.textContent = isAfter ? "Fixed · Sparse & unsorted accurate" : "Buggy main · 0 ms drop & hidden spike";
+
+  document.getElementById("rows").innerHTML = SERVICES.map(svc => {
+    const val = isAfter ? fixedP95(svc.samples) : buggyP95(svc.samples);
+    const diff = fixedP95(svc.samples) !== buggyP95(svc.samples);
+    const valCls = diff ? (isAfter ? "fixed" : "broken") : "";
+    const tag = diff && isAfter ? `<span class="pb-delta">${svc.note}</span>` : "";
+    const preview = svc.samples.length <= 6 ? `[${svc.samples.join(", ")}]` : `[${svc.samples.slice(0, 5).join(", ")}, …, ${svc.samples[svc.samples.length - 1]}]`;
+    return `<tr>
+      <td><strong>${svc.name}</strong></td>
+      <td class="pb-mono">${svc.region}</td>
+      <td class="pb-mono">${preview} (${svc.samples.length})</td>
+      <td class="pb-mono">${svc.uptime}</td>
+      <td><span class="pb-val ${valCls}">${val} ms</span>${tag}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("bucketA").innerHTML = isAfter
+    ? `<span class="pb-chip pick">sorted[0] = 612 ms</span><span class="pb-chip">Math.ceil(0.95 × 1) − 1 = 0</span>`
+    : `<span class="pb-chip">samples = [612]</span><span class="pb-chip pick">length &lt; 2 → 0 ms (bug)</span>`;
+
+  const searchSamples = SERVICES[3].samples;
+  const shown = isAfter ? searchSamples.slice().sort((a, b) => a - b) : searchSamples;
+  const pickIdx = shown.length - 1;
+  document.getElementById("bucketB").innerHTML = shown.map((v, i) =>
+    `<span class="pb-chip ${i === pickIdx ? "pick" : ""}">[${i}] ${v}ms</span>`
+  ).join("");
+
+  try { window.parent?.postMessage({ type: "penecho-widget-updated" }, "*"); } catch {}
+}
+
+document.querySelectorAll("[data-mode]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    mode = btn.dataset.mode;
+    document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+/* Windows and their titles. */
+/* Dialog/surface titles share one level regardless of implementation age. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .plugin-modal-header h2, .history-panel > header h2, .new-canvas-dialog h2, .settings-window-header h2,
+  .configuration-panel > header h2,
+  .studio-session-delete-copy h2
+) { color: var(--pe-ink); font-size: var(--pe-type-dialog); font-weight: var(--pe-type-semibold); line-height: 1.3; letter-spacing: normal; }
+
+/* Settings owns the only page-title role inside a dialog. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(.settings-section-heading h3, .settings-quick-heading h3) {
+  color: var(--pe-ink); font-size: var(--pe-type-page); font-weight: var(--pe-type-semibold);
+  line-height: 1.25; letter-spacing: normal; text-transform: none;
+}
+
+:is(#pe-type-contract, body[data-theme="studio"]) .settings-page > .settings-group:first-child > h3 {
+  margin: 0 0 13px;
+  color: var(--pe-ink);
+  font-size: var(--pe-type-page);
+  font-weight: var(--pe-type-semibold);
+  line-height: 1.25;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Compact pane, navigation and empty-state titles. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .canvas-document-name, .canvas-document-name-input,
+  .studio-navigator-title-row h2,
+  .connection-manager > header h3, .crafts-brand h2) { color: var(--pe-ink); font-size: 14px; font-weight: var(--pe-type-semibold); line-height: 1.35; letter-spacing: normal; }
+
+/* The Canvas document name is a medium-weight identity label, not a bold heading. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(.canvas-document-name, .canvas-document-name-input) {
+  font-weight: var(--pe-type-medium);
+}
+
+/* Section headings and row/list labels. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .plugin-create-intro h3, .plugin-server-panel h3,
+  .settings-group > h3,
+  .history-content-heading h3,
+  .crafts-sidebar-section h3) { color: var(--pe-ink); font-size: var(--pe-type-section); font-weight: var(--pe-type-semibold); line-height: 1.3; letter-spacing: normal; text-transform: none; }
+
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .settings-field-heading strong, .settings-field, .settings-fields label,
+  .settings-row,
+  .settings-appearance-row, .studio-palette-option > span:last-child strong,
+  .settings-entry-actions strong, .settings-connection-title strong,
+  .settings-connection-quick strong, .settings-search-test-status > strong,
+  .settings-cli-status strong, .settings-provider-notice strong,
+  .plugin-option strong, .history-activity-copy strong, .history-cloud-auth strong,
+  .history-meta strong, .crafts-copy b) { color: var(--pe-ink); font-size: var(--pe-type-label); font-weight: var(--pe-type-medium); line-height: 1.25; letter-spacing: normal; }
+
+:is(#pe-type-contract, body[data-theme="studio"]) .history-meta .history-card-title {
+  font-weight: var(--pe-type-regular);
+}
+
+:is(#pe-type-contract, body[data-theme="studio"]) .settings-entry-actions strong { flex: none; white-space: nowrap; }
+
+/* Descriptions follow the system role: 13 / 400 / 1.45. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .plugin-modal-header p, .plugin-option small, .plugin-option-meta,
+  .plugin-create-intro p, .plugin-marketplace-note, .plugin-server-panel p,
+  .history-panel > p, .history-title-stack p, .history-activity-copy small,
+  .history-cloud-auth p, .new-canvas-dialog p, .settings-window-header p, .settings-section-heading p,
+  .settings-field-heading small, .settings-entry-actions small, .settings-note,
+  .settings-field small, .studio-palette-option > span:last-child small,
+  .settings-connection-quick small,
+  .settings-save-status, .connection-manager > header p, .settings-connection-copy p,
+  .settings-cli-status small, .settings-provider-notice p, .settings-provider-notice small,
+  .configuration-panel > header p, .crafts-brand div > span, .crafts-refresh-status,
+  .crafts-empty, .crafts-copy small) { color: var(--pe-ink-2); font-size: var(--pe-type-description); font-weight: var(--pe-type-regular); line-height: 1.45; letter-spacing: normal; text-transform: none; }
+
+/* True captions/state metadata use the catalog's 11.5 px floor. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .history-meta small, .history-stat, .plugin-badge, .plugin-count,
+  .settings-saved-badge, .settings-connection-badge,
+  .crafts-kind-badge, .crafts-source) { color: var(--pe-ink-3); font-size: var(--pe-type-meta); font-weight: var(--pe-type-medium); line-height: 1.3; letter-spacing: normal; text-transform: none; }
+
+/* Uppercase is reserved for real group labels. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(.plugin-option-section-title) { color: var(--pe-ink-2); font-size: var(--pe-type-overline); font-weight: var(--pe-type-semibold); line-height: 1.3; letter-spacing: .035em; text-transform: uppercase; }
+
+/* Technical output keeps one mono stack and a legible compact size. */
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .plugin-option-api, .plugin-editor-meta output, .plugin-option-detail pre,
+  .plugin-editor-field textarea, .settings-combobox-options button,
+  .settings-cli-command code, .settings-provider-notice code) { font-family: var(--pe-font-mono); font-size: var(--pe-type-supporting); font-weight: var(--pe-type-regular); line-height: 1.5; letter-spacing: normal; }
+
+/* Closed button labels inherit from the button contract, not legacy child rules. */
+:is(#pe-button-contract, [data-pe-button]) > :where(span, strong, small, b, em):not([data-pe-region]) { font: inherit; letter-spacing: inherit; text-transform: inherit; }
+
+/* Favorites content remains regular-weight; its left navigation follows the
+   same 500-weight primary-label role as Settings. */
+:is(#pe-type-contract, .crafts-modal, .crafts-remove-dialog) :where(*) { font-weight: 400; }
+:is(#pe-type-contract, .crafts-modal) :is(
+  .crafts-nav-item,
+  .crafts-nav-item > span
+) { font-weight: 500; }
+
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .canvas-document-save, #status, .canvas-document-save-state,
+  .ai-section-label, .canvas-agent-trigger
+) { font-size: var(--pe-type-label); font-weight: var(--pe-type-medium); line-height: 1.25; letter-spacing: normal; }
+
+/* CSS zoom keeps media queries in the unscaled viewport. Dialogs therefore
+   use the logical viewport variables so 150–175% text never gets clipped. */
+html.penecho-web-page-scale .plugin-modal {
+  width: min(920px, calc(var(--penecho-canvas-page-viewport-width, 100vw) - 48px));
+  max-height: min(820px, calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - 48px));
+}
+html.penecho-web-page-scale .history-panel {
+  width: min(680px, calc(var(--penecho-canvas-page-viewport-width, 100vw) - 64px));
+  max-height: min(680px, calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - 64px));
+}
+html.penecho-web-page-scale .new-canvas-dialog {
+  width: min(540px, calc(var(--penecho-canvas-page-viewport-width, 100vw) - 32px));
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - 40px);
+}
+html.penecho-web-page-scale .project-dialog { width: min(336px, calc(var(--penecho-canvas-page-viewport-width, 100vw) - 32px)); }
+html.penecho-web-page-scale .text-help-dialog {
+  width: min(440px, calc(var(--penecho-canvas-page-viewport-width, 100vw) - 24px));
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - 24px);
+}
+
+/* Settings keeps the defined select expression on a compact right-hand rail. */
+body[data-theme="studio"] #aiFont[data-pe-control="select"] {
+  width: auto;
+  min-width: 0;
+  max-width: min(168px, 48%);
+  height: 32px;
+  min-height: 32px;
+  flex: 0 0 auto;
+  padding: 0 28px 0 9px;
+  appearance: none;
+  color: var(--pe-ink);
+  border: 1px solid var(--pe-line-strong);
+  border-radius: 5px;
+  background-color: var(--pe-surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--pe-ink-2) 50%),
+    linear-gradient(135deg, var(--pe-ink-2) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 12px, calc(100% - 10px) 12px;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  font: var(--pe-type-regular) var(--pe-type-label)/1.35 var(--pe-font-ui);
+}
+
+/* Keyboard shortcuts use the catalog's Settings XL/nav-content and
+   data-pe-list="settings" anatomy: one bounded group, inset separators,
+   copy first, and a stable compact control rail. */
+.settings-shortcuts-page > .settings-group { padding-top: 0; }
+.settings-shortcuts-heading { align-items: center; }
+.settings-shortcuts-heading > div { min-width: 0; }
+.settings-shortcuts-heading > button { min-width: max-content; }
+.settings-shortcut-instructions {
+  margin: -2px 0 16px;
+  color: var(--pe-ink-2, var(--muted));
+  font: 400 12.5px/1.45 var(--pe-font-ui, system-ui, sans-serif);
+}
+.settings-shortcut-groups { display: grid; gap: 18px; }
+.settings-shortcut-group { min-width: 0; }
+.settings-shortcut-group > h4 {
+  margin: 0 0 7px;
+  color: var(--pe-ink-2, var(--muted));
+  font: 500 13px/1.35 var(--pe-font-ui, system-ui, sans-serif);
+}
+.settings-shortcut-list {
+  overflow: hidden;
+  border: 1px solid var(--pe-line, var(--line));
+  border-radius: 10px;
+  background: var(--pe-surface, var(--panel-raised));
+}
+.settings-shortcut-row[data-pe-list="settings"] {
+  display: grid;
+  min-width: 0;
+  min-height: 56px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--pe-line, var(--line));
+}
+.settings-shortcut-row[data-pe-list="settings"]:last-child { border-bottom: 0; }
+.settings-shortcut-row[data-pe-state="selected"] { background: var(--pe-selected, color-mix(in srgb, var(--gold) 8%, transparent)); }
+.settings-shortcut-copy { min-width: 0; }
+.settings-shortcut-copy > strong {
+  display: block;
+  color: var(--pe-ink, var(--ink));
+  font: 500 13px/1.35 var(--pe-font-ui, system-ui, sans-serif);
+}
+.settings-shortcut-copy > small {
+  display: block;
+  margin-top: 2px;
+  color: var(--pe-ink-2, var(--muted));
+  font: 400 12.5px/1.4 var(--pe-font-ui, system-ui, sans-serif);
+}
+.settings-shortcut-actions {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.settings-shortcut-binding[data-pe-button="secondary"] {
+  width: auto;
+  min-width: 108px;
+  max-width: 220px;
+  height: 32px;
+  min-height: 32px;
+  justify-content: center;
+  overflow: hidden;
+}
+.settings-shortcut-binding > kbd {
+  overflow: hidden;
+  font: 400 12px/1.35 var(--pe-font-mono, ui-monospace, monospace);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-shortcut-binding[aria-pressed="true"] {
+  color: var(--pe-accent-label, var(--gold-bright));
+  border-color: var(--pe-accent, var(--gold));
+  background: transparent;
+  box-shadow: none;
+}
+.settings-shortcut-reset[data-pe-button="icon"] {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+.settings-shortcut-reset > svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.settings-shortcut-status {
+  min-height: 18px;
+  margin: 12px 0 0;
+  color: var(--pe-ink-2, var(--muted));
+  font: 400 12.5px/1.4 var(--pe-font-ui, system-ui, sans-serif);
+}
+.settings-shortcut-status[data-state="success"] { color: var(--pe-success, #277a4c); }
+.settings-shortcut-status[data-state="error"] { color: var(--pe-danger, #b42318); }
+
+@container (max-width: 480px) {
+  .settings-shortcuts-heading { align-items: flex-start; }
+  .settings-shortcut-row[data-pe-list="settings"] {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .settings-shortcut-actions { justify-content: flex-start; }
+  .settings-shortcut-binding[data-pe-button="secondary"] { max-width: min(100%, 220px); }
+}
+
+@media (pointer: coarse) {
+  body[data-theme="studio"] label.settings-row:has(> #aiFont[data-pe-control="select"]) { min-height: 44px; }
+  .settings-shortcut-binding[data-pe-button="secondary"],
+  .settings-shortcut-reset[data-pe-button="icon"] { min-height: 44px; }
+  .settings-shortcut-reset[data-pe-button="icon"] { width: 44px; min-width: 44px; }
+}

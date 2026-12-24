@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseBoard — Service Uptime &amp; Latency Monitor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div>
+        <h1>PulseBoard</h1>
+        <p class="subtitle">Production service uptime and 5-minute latency monitor</p>
+      </div>
+      <div class="meta">
+        <span class="badge" id="overallState"></span>
+        <span class="stamp" id="updatedStamp"></span>
+      </div>
+    </header>
+
+    <section class="summary" id="summaryCards" aria-label="Overview"></section>
+
+    <main class="panel">
+      <div class="panel-head">
+        <h2>Monitored services</h2>
+        <span class="hint">Current 5-minute telemetry window</span>
+      </div>
+      <table class="svc-table">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Region</th>
+            <th>Status</th>
+            <th>24h Uptime</th>
+            <th>Samples</th>
+            <th>5m p95</th>
+          </tr>
+        </thead>
+        <tbody id="serviceRows"></tbody>
+      </table>
+    </main>
+  </div>
+  <script src="data.js"></script>
+  <script src="metrics.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

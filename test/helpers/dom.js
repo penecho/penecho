@@ -1,5 +1,5 @@
 "use strict";
-// linkedom for tests: require it from here, never from "linkedom" itself (test/test-safety.test.js checks). A DOM node drags
+// linkedom for tests: require it from here, never from "linkedom" itself (test/platform/test-safety.test.js checks). A DOM node drags
 // in its whole document, and a failing assert that printed one froze the Mac (PE-927). Here a failing assert with a node in
 // it fails at once with a short message (safety.js), and nodes print short: <div#id.class>, #document, #text "...".
 const util = require("node:util");

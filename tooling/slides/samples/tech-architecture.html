@@ -1,0 +1,58 @@
+<!-- Tech Architecture, five sample slides, written the way an agent writes them. -->
+<!-- slide: Cover · Drawing sheet -->
+<div class="slide cover">
+  <div class="kicker">DESIGN REVIEW 014</div>
+  <div class="title-block"><h1>Moving the ledger without stopping it</h1><div class="sub">How 2.1 billion rows change database while customers keep paying.</div></div>
+  <div class="specs"><div><b>0 s</b><span>planned downtime</span></div><div><b>6 wk</b><span>shadow running</span></div><div><b>1 key</b><span>to go back</span></div></div>
+</div>
+<!-- slide: Flow · Parts and lines -->
+<div class="slide">
+  <div class="hd"><div class="kicker">FIG 1</div><h1>Every write goes to both ledgers until the counts agree</h1></div>
+  <div class="body"><div class="rail">
+    <div class="flow"><div class="node"><b>checkout</b><span>420 writes a second at peak</span></div><div class="to">gRPC<i></i>9 ms</div><div class="node key"><b>ledger-gate</b><span>Writes twice, answers from the old ledger. One switch per customer.</span></div><div class="to">write<i></i>6 ms</div><div class="node"><b>ledger v1</b><span>Postgres 12, one machine. Still the truth.</span></div></div>
+    <div class="flow"><div class="node"><b>reports</b><span>Read the new ledger from week 3</span></div><div class="to">read<i></i>nightly</div><div class="node key"><b>write queue</b><span>Holds 40 minutes of writes if v2 falls behind.</span></div><div class="to">copy<i></i>11 ms</div><div class="node"><b>ledger v2</b><span>Postgres 17, eight shards by customer.</span></div></div>
+    <div class="flow"><div class="node"><b>on call</b><span>Paged at the first mismatch</span></div><div class="to">alarm<i></i>10 s</div><div class="node key"><b>comparer</b><span>Checks 1 in 50 accounts every minute and stops the move at one mismatch.</span></div><div class="to">read<i></i>both</div><div class="node"><b>audit store</b><span>Every difference, kept for seven years.</span></div></div>
+  </div></div>
+  <div class="ft"><span>Source: sample data</span><span class="org">DR-014 rev C</span><b>2</b></div>
+</div>
+<!-- slide: Measurements · Two charts -->
+<div class="slide">
+  <div class="hd"><div class="kicker">FIG 2</div><h1>The new ledger answers in a third of the time, even at the peak</h1></div>
+  <div class="body two-charts wide-left">
+    <div class="panel"><h2>Slowest 1% of writes</h2><p>ms, one day in week 4</p><div id="c1" class="chart"></div></div>
+    <div class="panel"><h2>Mismatches found</h2><p>Accounts a week</p><div id="c2" class="chart"></div></div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><span class="org">DR-014 rev C</span><b>3</b></div>
+</div>
+<script>
+SC.line('#c1',{categories:['00','03','06','09','12','15','18','21','24'],series:[{name:'v1',values:[38,34,41,88,126,119,142,96,52],color:2},{name:'v2',values:[14,13,15,29,38,36,44,31,17],color:1}],format:'{}',zero:true});
+SC.bar('#c2',{categories:['W1','W2','W3','W4','W5','W6'],series:[{values:[318,94,41,7,1,0],color:1}],format:'{}'});
+</script>
+<!-- slide: Decision · Options compared -->
+<div class="slide">
+  <div class="hd"><div class="kicker">TABLE 1</div><h1>Double writing costs six weeks and buys a way back</h1></div>
+  <div class="body">
+    <table class="d"><tr><th>Option</th><th>Downtime</th><th>Way back</th><th>Extra load</th><th>Work</th></tr>
+    <tr class="hi"><td>A. Write to both, then switch</td><td class="ok">none</td><td class="ok">one switch</td><td>+18%</td><td>6 weeks</td></tr>
+    <tr><td>B. Replicate, then cut over</td><td class="no">4 min</td><td class="no">restore, 3 h</td><td>+4%</td><td>3 weeks</td></tr>
+    <tr><td>C. Export and import at night</td><td class="no">5 h</td><td class="no">none after 24 h</td><td>none</td><td>1 week</td></tr>
+    <tr><td>D. Stay and buy a larger machine</td><td>12 min</td><td class="ok">not needed</td><td>none</td><td>2 days</td></tr>
+    <tr><td>E. Managed service</td><td class="no">30 min</td><td>export</td><td>+31% cost</td><td>8 weeks</td></tr></table>
+  </div>
+  <div class="ft"><span>Source: sample data</span><span class="org">DR-014 rev C</span><b>4</b></div>
+</div>
+<!-- slide: Steps · Each with a stop rule -->
+<div class="slide">
+  <div class="hd"><div class="kicker">RUNBOOK</div><h1>Four steps, and each one names the reading that stops it</h1></div>
+  <div class="body narrative">
+    <div class="pillars four">
+      <div class="pillar"><div class="n">01</div><h3>Copy</h3><p>Backfill 2.1 billion rows at night.</p><span class="tag">stop: disk 80%</span></div>
+      <div class="pillar"><div class="n">02</div><h3>Write twice</h3><p>1% of customers, then 10%, then all.</p><span class="tag">stop: p99 180 ms</span></div>
+      <div class="pillar"><div class="n">03</div><h3>Read from v2</h3><p>Reports first, payments last.</p><span class="tag">stop: 1 mismatch</span></div>
+      <div class="pillar"><div class="n">04</div><h3>Let v1 go</h3><p>Read-only for 90 days, then archive.</p><span class="tag done">no way back</span></div>
+    </div>
+    <div class="panel" style="margin-top:20px"><h2>Customers on the new ledger, %</h2><div id="c1" class="chart"></div></div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><span class="org">DR-014 rev C</span><b>5</b></div>
+</div>
+<script>SC.line('#c1',{categories:['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10'],series:[{name:'v2',values:[0,1,1,10,10,35,60,100,100,100],step:true}],format:'{}%',zero:true,ticks:3,max:100});</script>

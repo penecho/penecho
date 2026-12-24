@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="cobalt-vault">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fold</title>
+<style>
+:root,html[data-palette="cobalt-vault"]{color-scheme:dark;--bg:#0F2A7A;--on-bg:#FFFFFF;--card:#FFFFFF;--tint:#EDF1FA;--ink:#0C1838;--ink-2:#5A6685;--accent:#2B5BF0;--k1:#F4C95D;--k2:#F0574B;--k3:#2B5BF0;--k4:#0C1230;--pocket:#173CA6}
+html[data-palette="obsidian-mint"]{color-scheme:dark;--bg:#06100E;--on-bg:#EAF6F1;--card:#111C1A;--tint:#1B2A27;--ink:#EAF6F1;--ink-2:#8BA39B;--accent:#17B884;--k1:#D9F06A;--k2:#17B884;--k3:#E9EDEB;--k4:#2A3835;--pocket:#0D2621}
+html[data-palette="warm-sand"]{color-scheme:light;--bg:#E9D9C2;--on-bg:#2B1C10;--card:#FFFBF4;--tint:#F3E9DA;--ink:#2B1C10;--ink-2:#7C6854;--accent:#BF5A24;--k1:#F2B84B;--k2:#BF5A24;--k3:#6E8F7A;--k4:#2B1C10;--pocket:#C99B6B}
+html[data-palette="indigo-night"]{color-scheme:dark;--bg:#120E33;--on-bg:#F0EDFF;--card:#1D1847;--tint:#2A2461;--ink:#F0EDFF;--ink-2:#A9A2D8;--accent:#8F83FF;--k1:#FF9E7A;--k2:#8F83FF;--k3:#3BC8C0;--k4:#E8E4FF;--pocket:#2A2170}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--on-bg);font:500 17px/1.4 "SF Pro Rounded",ui-rounded,"Segoe UI Variable Text","Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;min-height:100dvh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.app{max-width:460px;margin:auto}
+
+/* Cards stand in a pocket. Pull one and it comes out. */
+.top{display:flex;justify-content:space-between;align-items:end;padding:calc(20px + env(safe-area-inset-top)) 22px 0}
+.top h1{font-size:clamp(46px,13vw,58px);line-height:1;letter-spacing:-.055em;font-weight:700}
+.top span{opacity:.75}
+.wallet{position:relative;height:clamp(330px,92vw,408px);margin:14px 18px 0;overflow:hidden}
+.kard{position:absolute;left:0;right:0;top:0;aspect-ratio:1.586;border-radius:18px;overflow:hidden;padding:18px 20px;background:var(--f);color:var(--t);box-shadow:0 -2px 18px #0004;transform:translateY(var(--y));transition:transform .55s cubic-bezier(.25,1.25,.4,1);display:flex;flex-direction:column;justify-content:space-between}
+.kard svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;opacity:.36}
+.kard>div{position:relative;display:flex;justify-content:space-between;font-weight:650;font-size:18px}
+.pocket{z-index:9;position:absolute;inset:auto -6px 0;height:39%;color:var(--pocket);pointer-events:none;filter:drop-shadow(0 -6px 14px #0005)}
+.pocket svg{width:100%;height:100%;display:block}
+.pocket button{position:absolute;pointer-events:auto;left:22px;right:22px;bottom:16px;color:var(--on-bg);display:flex;justify-content:space-between;font-size:17px;padding:8px 6px}
+
+.sheet{background:var(--card);color:var(--ink);border-radius:30px 30px 0 0;padding:22px 20px calc(16px + env(safe-area-inset-bottom));position:relative;margin-top:-1px;min-height:50dvh;display:flex;flex-direction:column}
+.rows{flex:1;padding-bottom:26px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;height:148px;align-items:end}
+.week button{display:grid;align-content:end;gap:8px;height:100%;padding:0;text-align:center;color:var(--ink-2);font-size:14px}
+.week i{display:block;border-radius:10px;background:var(--tint);height:var(--h);transition:height .5s cubic-bezier(.3,1.2,.4,1),background .2s}
+.week [aria-pressed="true"]{color:var(--ink);font-weight:700}.week [aria-pressed="true"] i{background:var(--accent)}
+.sheet h2{font-size:25px;letter-spacing:-.035em;margin:22px 0 6px;display:flex;justify-content:space-between;font-weight:700}
+.row{display:grid;grid-template-columns:46px 1fr auto;gap:13px;align-items:center;padding:9px 0}
+.row i{width:46px;height:46px;border-radius:15px;background:color-mix(in srgb,var(--h) 22%,var(--card));color:var(--h);display:grid;place-items:center;font-style:normal;font-weight:750}
+html[data-palette="cobalt-vault"] .row i,html[data-palette="warm-sand"] .row i{color:color-mix(in srgb,var(--h) 62%,#000)}
+.row span{color:var(--ink-2);display:block;font-size:15px}.row b{font-weight:650}
+
+/* Slide, do not tap: money should take one deliberate move */
+.pay{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom));flex:none;height:70px;border-radius:99px;background:var(--ink);color:var(--card);touch-action:none;user-select:none;-webkit-user-select:none;z-index:4;box-shadow:0 14px 34px #0005}
+.pay p{position:absolute;inset:0;display:grid;place-items:center;padding-left:50px;font-weight:650}
+.knob{position:absolute;left:6px;top:6px;width:58px;height:58px;border-radius:50%;background:var(--accent);display:grid;place-items:center;cursor:grab;transform:translateX(var(--x,0px));color:#fff;padding:0}
+.pay:not(.held) .knob{transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.knob svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+@media (min-width:900px){
+ .app{max-width:1060px;display:grid;grid-template-columns:420px 1fr;min-height:100dvh;gap:44px;padding:0 36px;align-items:stretch}
+ .app>section{align-self:center}.sheet{border-radius:36px;margin:28px 0;padding:32px;align-self:stretch}.wallet{height:408px}.week{height:200px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section><div class="top"><div><span class="nm"></span><br><h1 class="bal" aria-live="polite"></h1></div></div><div class="wallet"></div></section>
+  <section class="sheet"><div class="week" role="group" aria-label="Spent each day"></div><h2><span class="dn"></span><span class="dt"></span></h2><div class="rows"></div><div class="pay"><p>Pay Noor €18.40 back</p><button class="knob" aria-label="Pay Noor €18.40"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></section>
+</main>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement,E=n=>"€"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const K=[["Rainy days",8204.11,"k4",0],["Together",1316.5,"k3",1],["Trip to Lisbon",640,"k2",2],["Everyday",2418.72,"k1",3]];let on=3;
+/* each card has its own engraved figure, like a banknote */
+const art=k=>{let s="";const R=[[7,3],[5,2],[9,4],[4,1]][k];for(let j=0;j<16;j++){let d="";for(let i=0;i<=240;i++){const a=i/240*6.2832,r=(46+j*10)*(1+.2*Math.sin(R[0]*a+j*.24)+.07*Math.cos(R[1]*a*3));d+=`${i?"L":"M"}${(320+r*Math.cos(a)).toFixed(1)} ${(70+r*Math.sin(a)).toFixed(1)}`;}s+=`<path d="${d}" stroke-width=".8"/>`;}return `<svg viewBox="0 0 400 252" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;};
+const lum=c=>{const m=c.trim().match(/\w\w/g).map(x=>parseInt(x,16));return m[0]*.3+m[1]*.59+m[2]*.11;};
+function wallet(){const css=getComputedStyle(root);$(".wallet").innerHTML=K.map((k,i)=>`<button class="kard" data-c="${i}" style="--f:var(--${k[2]});--t:${lum(css.getPropertyValue("--"+k[2]))>140?"#1A1208":"#fff"}" aria-label="${k[0]}, ${E(k[1])}">${art(i)}<div><span>${k[0]}</span><span>${[4410,7782,1090,2264][i]}</span></div></button>`).join("")+`<div class="pocket"><svg viewBox="0 0 400 150" preserveAspectRatio="none"><path d="M0 22Q0 0 22 0H138C158 0 160 30 200 30S242 0 262 0H378Q400 0 400 22V150H0Z" fill="currentColor"/><path d="M12 24Q12 12 24 12H134C152 12 158 43 200 43S248 12 266 12H376Q388 12 388 24V150" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.6" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/></svg><button data-lock><span></span><span>Freeze</span></button></div>`;lay();}
+function lay(){const o=[0,1,2,3].filter(i=>i!==on).concat(on);$$(".kard").forEach((b,i)=>{const p=o.indexOf(i);b.style.zIndex=p;b.style.setProperty("--y",p*42+8+"px");});
+  $(".nm").textContent=K[on][0];$(".bal").textContent=E(K[on][1]);$("[data-lock] span").textContent=K[on][0];}
+const D=[["Mon",[["Bakery Lune","Breakfast",6.4,"k1"],["Metro","Ten rides",16,"k3"]]],["Tue",[["Green Grocer","Food",38.15,"k2"]]],["Wed",[["Kino Royal","Two seats",23,"k3"],["Ramen Ito","Dinner with Noor",36.8,"k2"],["Bakery Lune","Breakfast",7.1,"k1"]]],["Thu",[["Paper & Co","A notebook",12.5,"k1"]]],["Fri",[["Rent","For January",640,"k2"]]],["Sat",[["Flower stall","For mum",19,"k3"]]],["Sun",[["Swimming hall","One hour",5.5,"k3"]]]];let day=2;
+const sum=d=>d[1].reduce((a,r)=>a+r[2],0);
+function sheet(){$(".week").innerHTML=D.map((d,i)=>`<button data-d="${i}" aria-pressed="${i===day}" aria-label="${d[0]}, ${E(sum(d))}"><i style="--h:${Math.min(100,16+Math.sqrt(sum(d))*7.4)}px"></i>${d[0]}</button>`).join("");$(".dn").textContent=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][day];$(".dt").textContent=E(sum(D[day]));$(".rows").innerHTML=D[day][1].map(r=>`<div class="row" style="--h:var(--${r[3]})"><i>${r[0][0]}</i><div><b>${r[0]}</b><span>${r[1]}</span></div><b>${E(r[2])}</b></div>`).join("");}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.c){on=+b.dataset.c;lay();}if(b.dataset.d){day=+b.dataset.d;sheet();}if("lock" in b.dataset){const l=b.lastElementChild;l.textContent=l.textContent==="Freeze"?"Frozen, tap to use":"Freeze";$$(".kard")[on].style.filter=l.textContent==="Freeze"?"":"grayscale(1)";}});
+const pay=$(".pay"),knob=$(".knob");let x0=null,x=0;const end=()=>pay.clientWidth-70,done=()=>{knob.hidden=true;pay.firstElementChild.style.paddingLeft=0;pay.firstElementChild.textContent="Paid. Noor has it already.";K[3][1]-=18.4;lay();};
+knob.addEventListener("pointerdown",e=>{x0=e.clientX;pay.classList.add("held");knob.setPointerCapture(e.pointerId);});knob.addEventListener("pointermove",e=>{if(x0===null)return;x=Math.max(0,Math.min(end(),e.clientX-x0));pay.style.setProperty("--x",x+"px");});knob.addEventListener("pointerup",()=>{x0=null;pay.classList.remove("held");if(x>end()*.85)done();else pay.style.setProperty("--x","0px");x=0;});
+knob.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();done();}});
+sheet();
+const paint=p=>{if(p)root.setAttribute("data-palette",p);wallet();};paint(new URLSearchParams(location.search).get("palette"));
+addEventListener("message",e=>{if(e.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")paint(e.data.palette);});
+})();
+</script>
+</body>
+</html>

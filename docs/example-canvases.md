@@ -102,14 +102,14 @@ coachmark at Send. It does not record Suggest strokes.
 
 ## Files
 
-- `public/example-ink.js`: a small single-stroke handwriting font and an SVG
+- `apps/web/canvas/kit/example-ink.js`: a small single-stroke handwriting font and an SVG
   path sampler. Deterministic (seeded), UMD, tested in Node.
-- `public/example-scenarios.js`: the catalog, goal ordering and progress
+- `apps/web/canvas/kit/example-scenarios.js`: the catalog, goal ordering and progress
   parsing. Copy is inline in English and Chinese; coachmarks quote the real
   Suggest labels (tested).
-- `src/client/app/example-canvases.js`: the client module (bundled after
+- `apps/web/canvas/app/example-canvases.js`: the client module (bundled after
   `note-cards.js`).
-- `public/example-canvases.css`: loaded before `studio-shell.css`.
+- `apps/web/canvas/styles/example-canvases.css`: loaded before `studio-shell.css`.
 - Tests: `test/example-scenarios.test.js`, `test/example-canvases-ui.test.js`.
 
 Photo examples (`image` in the catalog) are fetched from `public/examples/` and

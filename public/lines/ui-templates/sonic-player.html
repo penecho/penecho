@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="velvet-crimson">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sleeve</title>
+<style>
+/* The record that is playing colours the whole room: --bg, --ink and --accent come from its sleeve. */
+:root,html[data-palette="velvet-crimson"]{color-scheme:dark;--bg:#2A0E16;--ink:#FFF1F3;--accent:#FF5C7A;--on:#2A0E16}
+html[data-palette="studio-amber"]{color-scheme:dark;--bg:#2B140A;--ink:#FFF3E9;--accent:#FF9A4D;--on:#2B140A}
+html[data-palette="paper-indigo"]{color-scheme:light;--bg:#EDE6FF;--ink:#1B1040;--accent:#6D3BE8;--on:#FFFFFF}
+html[data-palette="midnight-emerald"]{color-scheme:dark;--bg:#06211F;--ink:#E9FBF7;--accent:#4FD1BE;--on:#06211F}
+*{box-sizing:border-box;margin:0}
+body{height:100dvh;min-height:560px;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1.5fr) minmax(0,1fr);background:var(--bg);color:var(--ink);transition:background .8s,color .8s;font:500 16px/1.4 "Avenir Next","Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+
+/* Sleeves stand in a crate. The open one shows its face, the others their spine. */
+.crate{display:flex;min-width:0}
+.sleeve{position:relative;flex:1 1 0;min-width:0;padding:0;overflow:hidden;transition:flex-grow .75s cubic-bezier(.3,.8,.2,1)}
+.sleeve[aria-pressed="true"]{flex-grow:15}
+.sleeve img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sleeve::after{content:"";position:absolute;inset:0;box-shadow:inset 1px 0 #ffffff2e,inset -10px 0 16px -10px #0008}
+.sleeve b{position:absolute;left:50%;bottom:22px;writing-mode:vertical-rl;translate:-50% 0;rotate:180deg;color:#fff;text-shadow:0 0 14px #0009;font-size:15px;white-space:nowrap;transition:opacity .3s}
+.sleeve[aria-pressed="true"] b{opacity:0}
+
+.side{display:flex;flex-direction:column;min-width:0;padding:clamp(20px,3vw,44px)}
+.side h1{font:800 clamp(44px,6.4vw,96px)/.88 "Avenir Next Condensed","Arial Narrow","Bahnschrift SemiCondensed",Impact,sans-serif;letter-spacing:-.02em;text-transform:uppercase;text-wrap:balance}
+.side p{margin-top:12px;font-size:18px;opacity:.75}
+.words{flex:1;overflow:hidden;margin-top:28px;-webkit-mask:linear-gradient(#0000,#000 14% 78%,#0000);mask:linear-gradient(#0000,#000 14% 78%,#0000)}
+.words div{transition:translate .6s cubic-bezier(.3,.8,.2,1)}
+.words button{display:block;text-align:left;padding:7px 0;min-height:0;font-size:clamp(21px,2.1vw,31px);font-weight:700;line-height:1.22;opacity:.28;transition:opacity .4s}
+.words button:hover{opacity:.6}.words .now{opacity:1}
+
+/* The song itself is the scrubber */
+.deck{grid-column:1/-1;padding:0 0 max(14px,env(safe-area-inset-bottom))}
+.wave{position:relative;height:clamp(72px,13vh,124px);cursor:pointer;touch-action:none}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%}
+.wave:focus-visible{outline-offset:0}
+.row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 clamp(16px,3vw,44px)}
+.keys{display:flex;align-items:center;gap:6px}
+.keys button{width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
+.keys button:hover{background:color-mix(in srgb,var(--ink) 10%,#0000)}
+.keys .play{width:72px;height:72px;background:var(--accent)!important;color:var(--on);transition:background .8s,scale .15s}
+.keys .play:active{scale:.94}
+svg{width:26px;height:26px;fill:currentColor}
+.right{justify-self:end;display:flex;gap:8px;align-items:center}
+.right button{padding:0 14px;border-radius:99px}
+.right button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 26%,#0000)}
+.right input{width:110px;accent-color:var(--accent)}
+
+@media (max-width:820px){
+ body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+ .crate{height:min(80vw,42vh)}.sleeve b{display:none}.sleeve[aria-pressed="true"]{flex-grow:17}
+ .side{padding:20px 20px 0}.side h1{font-size:clamp(40px,12vw,60px)}.words{margin-top:14px}
+ .row{grid-template-columns:1fr;justify-items:center;padding-bottom:4px}.time{display:none}.right{justify-self:center}.right input{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="crate" role="group" aria-label="Records"></div>
+<div class="side"><h1></h1><p></p><div class="words"><div></div></div></div>
+<div class="deck">
+  <div class="wave" tabindex="0" role="slider" aria-label="Position in the song" aria-valuemin="0"><canvas></canvas></div>
+  <div class="row"><span class="time"></span>
+    <div class="keys"><button data-a="prev" aria-label="Previous record"><svg viewBox="0 0 24 24"><path d="M7 5v14H5V5zM20 5v14L9 12z"/></svg></button><button class="play" data-a="play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg></button><button data-a="next" aria-label="Next record"><svg viewBox="0 0 24 24"><path d="M17 5v14h2V5zM4 5v14l11-7z"/></svg></button></div>
+    <div class="right"><button data-a="sleep" aria-pressed="false">Sleep timer</button><input type="range" value="70" aria-label="Volume"></div></div>
+</div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
+/* name, artist, seconds, picture, dark room [bg, ink, pop], light room [bg, ink, pop], words */
+const R=[
+ ["Pink Stairs","Oro Vidal",214,"walls",["#2A0E16","#FFF1F3","#FF5C7A"],["#FFE7EB","#3A0F1A","#D92B52"],"Third floor and no lift/you were counting every step/a blue ball at the bottom/that nobody had dropped yet/Sun came through the round window/and sat down next to me/We could stay here on the landing/we could call it halfway free"],
+ ["Slow Planets","Mira Holt",187,"spheres",["#2B140A","#FFF3E9","#FF9A4D"],["#FFEADB","#3A1A0A","#D2571A"],"Peaches on the kitchen table/none of them the same/one is rolling to the window/one still has your name/Turn the light a little lower/turn the summer down/everything is moving slower/slower going round"],
+ ["Silk Weather","Nadir",242,"silk",["#170D38","#F4EEFF","#B878FF"],["#EDE6FF","#1B1040","#6D3BE8"],"Rain that never lands/hangs above the street/purple in the puddles/purple on our feet/Hold it by the corner/shake it till it sings/I have seen the weather/folding up its wings"],
+ ["Deep Garden","The Low Tide",203,"petals",["#06211F","#E9FBF7","#4FD1BE"],["#DDF3EE","#0A2C29","#0B7D6E"],"Under every flower/another one is closed/colder than the morning/greener than we know/Breathe until it opens/breathe until it's still/something in the water/something in the hill"],
+ ["Door in the Lake","Ansel Quay",268,"portal",["#07161F","#EAF4F8","#FFCB80"],["#E1ECF2","#0B212C","#9A5B12"],"Someone left a light on/standing in the lake/no walls on either side of it/no key for me to take/I walked until the water/was higher than my coat/and heard the kitchen radio/play every word I wrote"]];
+const PAL={"velvet-crimson":0,"studio-amber":1,"paper-indigo":2,"midnight-emerald":3};
+const st={r:0,t:47,on:false,light:false},cv=$("canvas"),cx=cv.getContext("2d");let bars=[],last=0;
+const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+$(".crate").innerHTML=R.map((r,i)=>`<button class="sleeve" data-r="${i}" aria-label="${r[0]} by ${r[1]}"><img src="media/cover-${r[3]}.webp" alt=""><b>${r[0]}</b></button>`).join("");
+function shape(r){let v=.4,x=r*97+13;const n=()=>(x=(x*16807)%2147483647)/2147483647;bars=Array.from({length:320},(_,i)=>{const p=i/320,part=[.35,.7,.55,1,.5,1,.42][Math.floor(p*7)];v+=(n()-.5)*.5;v=Math.min(1,Math.max(.1,v));return part*(.25+.75*v)*Math.min(1,p*18,(1-p)*14);});}
+function draw(){
+  const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;if(cv.width!==w*d||cv.height!==h*d){cv.width=w*d;cv.height=h*d;}
+  cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);const css=getComputedStyle(root),n=Math.min(bars.length,Math.floor(w/5)),p=st.t/R[st.r][2];
+  for(let i=0;i<n;i++){const a=bars[Math.floor(i/n*bars.length)],y=Math.max(3,a*h*.82);cx.fillStyle=i/n<p?css.getPropertyValue("--accent"):css.getPropertyValue("--ink");cx.globalAlpha=i/n<p?1:.24;cx.beginPath();cx.roundRect(i*w/n+1,(h-y)/2,w/n-2.2,y,2);cx.fill();}
+  cx.globalAlpha=1;
+}
+function words(){const r=R[st.r],l=r[6].split("/"),gap=(r[2]-24)/l.length,k=Math.max(0,Math.min(l.length-1,Math.floor((st.t-12)/gap))),box=$(".words>div"),bs=[...box.children];bs.forEach((b,i)=>b.className=i===k?"now":"");const b=bs[k];if(b)box.style.translate=`0 ${Math.min(0,$(".words").clientHeight*.34-b.offsetTop+box.offsetTop)}px`;}
+function time(){$(".time").textContent=`${clock(st.t)} of ${clock(R[st.r][2])}`;const w=$(".wave");w.setAttribute("aria-valuemax",R[st.r][2]);w.setAttribute("aria-valuenow",Math.round(st.t));w.setAttribute("aria-valuetext",clock(st.t));}
+const tick=()=>{draw();words();time();};
+function open(i,t=0){
+  st.r=(i+R.length)%R.length;st.t=t;const r=R[st.r],c=r[st.light?5:4];
+  ["--bg","--ink","--accent"].forEach((k,j)=>root.style.setProperty(k,c[j]));root.style.setProperty("--on",st.light?"#fff":c[0]);
+  $$(".sleeve").forEach((s,j)=>s.setAttribute("aria-pressed",j===st.r));$("h1").textContent=r[0];$(".side p").textContent=r[1];
+  const l=r[6].split("/"),gap=(r[2]-24)/l.length;$(".words>div").innerHTML=l.map((x,j)=>`<button data-t="${12+j*gap}">${x}</button>`).join("");shape(st.r);tick();
+}
+function play(on){st.on=on;const b=$(".play");b.setAttribute("aria-label",on?"Pause":"Play");b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${on?"M6 4h4v16H6zM14 4h4v16h-4z":"M7 4l14 8-14 8z"}"/></svg>`;if(on){last=performance.now();requestAnimationFrame(run);}}
+function run(n){if(!st.on)return;st.t+=(n-last)/1000;last=n;if(st.t>=R[st.r][2])open(st.r+1);else tick();requestAnimationFrame(run);}
+const seek=t=>{st.t=Math.min(R[st.r][2]-1,Math.max(0,t));tick();};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.r)open(+d.r);if(d.t)seek(+d.t);if(d.a==="play")play(!st.on);if(d.a==="next")open(st.r+1);if(d.a==="prev")st.t>4?seek(0):open(st.r-1);
+  if(d.a==="sleep"){const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on);b.textContent=on?"Stops after this song":"Sleep timer";}});
+const wave=$(".wave"),at=e=>seek((e.clientX-wave.getBoundingClientRect().left)/wave.clientWidth*R[st.r][2]);
+wave.addEventListener("pointerdown",e=>{wave.setPointerCapture(e.pointerId);at(e);wave.onpointermove=at;});wave.addEventListener("pointerup",()=>wave.onpointermove=null);
+addEventListener("keydown",e=>{if(e.key===" "&&!e.target.closest("button")){e.preventDefault();play(!st.on);}if(e.key==="ArrowRight")seek(st.t+5);if(e.key==="ArrowLeft")seek(st.t-5);});
+addEventListener("resize",tick);
+const paint=p=>{if(p)root.setAttribute("data-palette",p);const k=root.getAttribute("data-palette");st.light=k==="paper-indigo";open(PAL[k]??0,47);};
+paint(new URLSearchParams(location.search).get("palette"));
+addEventListener("message",e=>{if(e.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")paint(e.data.palette);});
+})();
+</script>
+</body>
+</html>

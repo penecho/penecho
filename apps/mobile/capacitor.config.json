@@ -1,0 +1,40 @@
+{
+  "appId": "ai.penecho.mobile",
+  "appName": "PenEcho",
+  "webDir": "web",
+  "server": {
+    "allowNavigation": [
+      "penecho.ai",
+      "*.penecho.ai"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#f7f5f0",
+    "preferredContentMode": "mobile",
+    "allowsLinkPreview": false,
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "backgroundColor": "#101827"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    },
+    "Keyboard": {
+      "resize": "none",
+      "resizeOnFullScreen": false
+    },
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DEFAULT"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 400,
+      "backgroundColor": "#101827",
+      "showSpinner": false
+    }
+  }
+}

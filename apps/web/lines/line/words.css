@@ -1,0 +1,240 @@
+/* Words, and what a Work made. */
+/* Words someone typed, read as Markdown: an Ask keeps its line breaks and its formulas. */
+.md-words .md-p { margin: 0 0 .45em; }
+.md-words .md-p:last-child, .md-words > :last-child { margin-bottom: 0; }
+.md-words .md-list { margin: .2em 0 .5em; padding-left: 1.3em; }
+.md-words .md-list .md-list { margin: .15em 0 .25em; }
+.md-words .md-list li > .md-list:last-child { margin-bottom: 0; }
+.md-words .md-list.tasks { padding-left: 0; }
+.md-words .md-code { margin: .4em 0; }
+.md-in-h strong { font-weight: 700; }
+
+/* The middle reads down one column: each node says what it is and when, then its card. */
+.lp-sheet { gap: 0; padding: 6px 0 24px; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.lp-sheet > * + * { margin-top: 14px; }
+.lp-sheet > .lp-kl + * { margin-top: 7px; }
+.lp-sheet > * + .lp-kl { margin-top: 24px; }
+.lp-kl { display: flex; align-items: center; gap: 7px; min-height: 18px; padding-left: 2px; color: var(--ink3); font-size: 12.5px; }
+.lp-kl b { color: var(--ink2); font-weight: 640; }
+.lp-kl time { font-variant-numeric: tabular-nums; }
+.lp-kl time::before { content: "·"; margin-right: 7px; }
+.lp-ask { width: 100%; min-width: 0; max-width: none; margin-left: 0; padding: 12px 16px 6px; border-radius: 11px; box-shadow: inset 0 0 0 1px rgba(37, 99, 235, .16); }
+.lp-ask .lp-words { font-size: 16px; }
+.lp-from > span:first-child::before { content: none; margin: 0; }
+.lp-work { background: var(--paper); }
+.lp-note:not(.is-editing) { padding: 14px 16px 6px; background: var(--selected); border: 1px solid var(--line); border-radius: 11px; }
+.lp-note.is-editing { border-radius: 11px; }
+.lp-yours-foot { gap: 2px; margin-top: 8px; margin-left: -6px; }
+.lp-note .lp-from .ghost { opacity: .78; }
+.lp-note:hover .lp-from .ghost, .lp-note .lp-from .ghost:focus-visible { opacity: 1; }
+.lp-drawing { overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 11px; }
+.lp-draw-view { display: grid; place-items: center; padding: 14px; background: radial-gradient(circle, rgba(15, 23, 42, .11) 1px, transparent 1.3px) 0 0 / 16px 16px, var(--paper); border-bottom: 1px solid var(--line); }
+.lp-draw-view .pic-preview { width: 100%; height: clamp(180px, 34vw, 340px); background: none; }
+.lp-draw-view .pic-preview img { object-fit: contain; }
+.lp-drawing > .lp-note-words { padding: 12px 16px 0; }
+.lp-draw-gone { margin: 0; padding: 14px 16px 0; }
+.lp-draw-view .lp-draw-blank { display: grid; place-items: center; color: var(--ink3); cursor: pointer; }
+.lp-draw-view .lp-draw-blank:disabled { cursor: default; }
+.lp-draw-view .lp-draw-blank:not(:disabled):hover { color: var(--ink2); }
+.lp-draw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px 8px 16px; }
+.lp-draw-foot strong { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
+.lp-draw-foot .line-pic-edit { width: auto; min-height: 30px; padding: 0 11px; border-radius: 8px; }
+.lp-draw-foot .ghost { opacity: .78; }
+.lp-drawing:hover .lp-draw-foot .ghost, .lp-draw-foot .ghost:focus-visible { opacity: 1; }
+@media (max-width: 720px) { .lp-sheet { padding-top: 2px; } .lp-draw-view .pic-preview { height: 200px; } }
+
+/* A node's toolbar: small buttons at its top right, shown while you point at it or move into it with the keyboard. */
+.lp-ask, .lp-note, .lp-drawing { position: relative; }
+.lp-tools { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; gap: 1px; padding: 2px; background: var(--paper); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow-1); opacity: 0; transform: translateY(-2px); pointer-events: none; transition: opacity .12s ease, transform .12s ease; }
+/* On a stopped Work card, Remove shares the header row with Reviewed and the open chevron without overlapping either. */
+.lp-work .lp-tools { position: static; z-index: auto; padding: 0; background: transparent; border: 0; border-radius: 7px; box-shadow: none; transform: translateX(3px); transition: opacity .14s, transform .14s; }
+/* Delete and Open follow the score in the flex row, so neither can cover it. */
+.lp-rv-head .lp-tools { position: static; flex: none; box-shadow: none; border: 0; padding: 0 2px; }
+.lp-end .lp-tools { position: static; margin-left: auto; padding: 0; background: transparent; border: 0; box-shadow: none; }
+.lp-end .lp-tools + .lp-open, .lp-end-actions:not(:empty) + .lp-tools { margin-left: 0; }
+.lp-orch-review:hover .lp-tools, .lp-orch-review:focus-within .lp-tools, .lp-ask:hover > .lp-tools, .lp-note:hover > .lp-tools, .lp-drawing:hover > .lp-tools, .lp-work:hover .lp-tools, .lp-work:focus-within .lp-tools, .lp-tools:focus-within, .lp-tools.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.lp-tool { display: grid; place-items: center; width: 28px; height: 28px; color: var(--ink2); border-radius: 7px; }
+.lp-work .lp-tool { width: 26px; height: 26px; background: var(--paper); box-shadow: 0 0 0 3px var(--paper); }
+.lp-work .lp-tool:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lp-tool:hover { color: var(--ink); background: var(--hover); }
+.lp-tool[data-act="yours-drop"]:hover, .lp-tool[data-act="unsent-drop"]:hover { color: var(--red); background: var(--red-soft); }
+.node-delete-words { padding-left: 12px; color: var(--ink2); border-left: 3px solid var(--line2); }
+.lp-work.is-reviewed .lp-tool { box-shadow: none; }
+.lp-work.is-reviewed:not(.on) .lp-tool:not(:hover) { background: transparent; }
+@media (hover: none) {
+  .lp-tools, .lp-work .lp-tools { opacity: 1; transform: none; pointer-events: auto; background: transparent; border-color: transparent; box-shadow: none; }
+}
+.lp-ask:not(.is-unsent) { padding-bottom: 12px; }
+@media (max-width: 600px) {
+  /* The tools sit in a row under the words, not over them, and are 44px to tap. */
+  .lp-ask > .lp-tools, .lp-note > .lp-tools, .lp-drawing > .lp-tools { position: static; width: fit-content; margin: 4px -10px -8px auto; padding: 0; transform: none; }
+  .lp-tool { position: relative; width: 44px; height: 44px; }
+  .lp-work .lp-tool, .lp-rv-head .lp-tool, .lp-end .lp-tool { width: 28px; height: 28px; }
+  .lp-work .lp-tool::after, .lp-rv-head .lp-tool::after, .lp-end .lp-tool::after { content: ""; position: absolute; inset: -8px; }
+}
+.lp-note:not(.is-editing) { padding-bottom: 14px; }
+.lp-kl-via::before { content: "·"; margin-right: 7px; }
+/* A new Canvas and Add meeting, at the end of the line. */
+/* Two buttons: a Canvas of your own, or something made for you (the box opens on what it can make). */
+.lp-thread-adds { display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-sheet > * + .lp-thread-adds, .lp-sheet > * + .lp-newcv { margin-top: 22px; }
+.lp-newcv, .lp-newmake { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 12px; color: var(--ink2); font-size: 14px; font-weight: 600; background: var(--paper); border: 1px solid var(--line2); border-radius: 10px; transition: color .12s, border-color .12s, background .12s; }
+.lp-newcv svg, .lp-newmake svg { color: var(--c-canvas); }
+.lp-newcv:hover, .lp-newcv:focus-visible, .lp-newmake:hover, .lp-newmake:focus-visible { color: var(--c-canvas); border-color: var(--c-canvas); background: var(--c-canvas-soft); }
+
+/* A Work's line shows the agent's own round logo. */
+.lp-kl-av { display: inline-grid; flex: none; }
+
+/* A picture in a note or an agent's reply: large and first, its name and Edit on canvas under it, as a drawing on its own. */
+.lp-pics.lp-pics-big { display: grid; gap: 10px; margin: 8px 0 10px; }
+.lp-pic.lp-big-pic { width: 100%; padding: 0; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.lp-pic.lp-big-pic:hover { border-color: var(--line2); }
+.lp-big-pic .lp-draw-view .pic-preview { width: 100%; height: clamp(170px, 30vw, 320px); border-radius: 0; background: none; }
+.lp-big-pic .lp-draw-foot { padding: 7px 8px 7px 12px; }
+.lp-note .lp-big-pic { margin: 2px 0 12px; }
+.lp-note .lp-big-pic + .lp-big-pic { margin-top: -2px; }
+/* What a Work made besides its Canvases: its pictures small, then a card for each page, document, Artifact, line or prototype. */
+.lp-out-pics { margin: 8px 0 10px; }
+.lp-outs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.lp-out { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 8px 12px 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-align: left; cursor: pointer; }
+.lp-out:hover, .lp-out.fv-on { border-color: var(--line2); background: var(--raised); }
+.lp-out.fv-on { border-color: var(--accent); }
+.lp-out:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lp-out-ic { display: grid; flex: none; place-items: center; width: 34px; height: 34px; color: var(--accent); background: var(--accent-soft); border-radius: 8px; }
+.lp-out strong { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.lp-out > svg:last-child { flex: none; color: var(--ink3); }
+/* Everything a line's Works made, in one row: under the line's name, and on its job's card on the Orchestrator page. */
+.made { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.made-item { display: inline-flex; align-items: stretch; min-width: 0; max-width: 260px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+.made-item:hover { border-color: var(--line2); }
+.made-open { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 28px; padding: 0 10px 0 8px; color: var(--ink); font-size: 13px; font-weight: 560; text-align: left; border-radius: 7px; }
+.made-open > svg { flex: none; color: var(--accent); }
+.made-open > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.made-edit { display: grid; flex: none; place-items: center; width: 28px; height: 28px; color: var(--ink3); border-left: 1px solid var(--line); border-radius: 0 7px 7px 0; }
+.made-open:hover, .made-edit:hover, .made-more:hover { background: var(--hover); }
+.made-edit:hover { color: var(--c-canvas); }
+.made-more { height: 30px; padding: 0 10px; color: var(--ink2); font-size: 13px; font-weight: 600; border: 1px dashed var(--line2); border-radius: 8px; }
+.made-open:focus-visible, .made-edit:focus-visible, .made-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lp-head > .made { padding: 0 0 10px; }
+@media (hover: none) { .made-open, .made-edit { height: 34px; } .made-edit { width: 36px; } .made-more { height: 36px; } }
+@media (max-width: 720px) { .lp-head > .made { flex-wrap: nowrap; margin: 0 -8px; padding: 0 8px 8px; overflow-x: auto; scrollbar-width: none; } .lp-head > .made > * { flex: none; } }
+/* Download PPT sits beside Edit on canvas on a Canvas that holds slides. */
+.lp-draw-foot .ppt-download { height: 30px; border-radius: 8px; }
+.ppt-download[disabled] { opacity: .7; cursor: progress; }
+
+/* Under a Work's heading (N5, N7): the hand-off from a stopped agent, and how little it started from. Quiet, one line each. */
+.lpp-sub { display: grid; gap: 3px; margin: 2px 0 6px; }
+.lpp-context { margin: 0; color: var(--ink3); font-size: 12.5px; }
+.lpp-docs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink3); }
+.lpp-docs-g { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 3px; min-width: 0; }
+.lpp-docs-k { font-weight: 600; color: var(--ink2); }
+.lpp-doc { color: var(--accent-label); font: inherit; text-align: left; overflow-wrap: anywhere; }
+.lpp-docs-sep { margin-left: -3px; }
+.lpp-handoff { display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 13px; }
+.ho-faces { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.ho-track { position: relative; width: 34px; height: 8px; border-radius: 4px; background: var(--soft); }
+.ho-baton { position: absolute; top: 0; left: calc(100% - 8px); width: 8px; height: 8px; border-radius: 2px; background: var(--amber-mark); }
+@media (prefers-reduced-motion: no-preference) { .lp-work.w-active .ho-baton { animation: ho-pass 2.6s ease-in-out infinite; } }
+@keyframes ho-pass { 0%, 15% { left: 0; } 60%, 100% { left: calc(100% - 8px); } }
+.at-error strong { font-weight: 600; }
+.lp-carry { flex: none; gap: 4px; }
+/* A Work you stopped stays greyed out, but Carry on with under it is a real choice and keeps its colour. */
+.lp-work.w-off.can-carry { opacity: 1; }
+.lp-work.w-off.can-carry > :not(.lp-go) { opacity: .55; }
+
+/* Orchestrator role badge, sub-Line parent bar, sub-Lines card & bulk Mark reviewed popover (PE-764/PE-765). */
+.lp-parent-bar { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0 -16px; padding: 4px 16px; background: var(--raised); border-top: 1px solid var(--line); font-size: 12.5px; flex-wrap: wrap; }
+.lp-parent-tag { display: inline-flex; flex: none; align-items: center; gap: 5px; color: var(--ink3); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.lp-parent-link { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 2px 8px 2px 5px; border-radius: 7px; color: var(--ink); font-size: 12.5px; text-align: left; transition: background .12s; }
+.lp-parent-link:hover { background: var(--hover); }
+.lp-parent-code { flex: none; padding: 1px 5px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-label); font: 600 11.5px var(--mono); }
+.lp-parent-bar.is-missing .lp-parent-code, .lp-parent-bar.is-archived .lp-parent-code { background: var(--soft); color: var(--ink2); }
+.lp-parent-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; color: var(--ink); }
+.lp-parent-arrow { flex: none; color: var(--ink3); font-size: 12px; }
+.lp-parent-link:hover .lp-parent-arrow { color: var(--accent-label); }
+.lp-parent-missing { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink3); }
+.lp-parent-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.lp-sublines { flex: none; width: 100%; max-width: 780px; margin: 4px auto 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-1); overflow: hidden; }
+.lp-sublines-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 6px 10px; background: var(--raised); }
+.lp-sublines-head:has(+ .lp-sublines-body) { border-bottom: 1px solid var(--line); }
+.lp-sublines-toggle { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; padding: 4px 6px; border-radius: 7px; color: var(--ink); font-size: 13px; text-align: left; }
+.lp-sublines-toggle:hover { background: var(--hover); }
+.lp-sublines-toggle > svg { flex: none; color: var(--ink3); }
+.lp-sublines-label { flex: none; font-weight: 650; white-space: nowrap; }
+.lp-sublines-count { display: inline-grid; place-items: center; flex: none; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px; background: var(--soft); color: var(--ink2); font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.lp-sublines-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink3); font-size: 12.5px; }
+.lp-sub-review-btn { flex: none; height: 28px; padding: 0 9px; font-size: 12.5px; gap: 5px; }
+.lp-sublines.is-route-only { background: var(--raised); }
+.lp-route-band { padding: 9px 12px; background: color-mix(in srgb, var(--accent-soft) 35%, var(--paper)); border-bottom: 1px solid var(--line); }
+.lp-sublines.is-route-only .lp-route-band { padding: 10px 14px; background: transparent; border-bottom: 0; }
+.lp-route-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.lp-route-ic { display: inline-grid; place-items: center; flex: none; width: 16px; height: 19px; color: var(--ink3); }
+.lp-route-band.is-active .lp-route-ic { color: var(--accent-label); }
+.lp-route-text { margin: 0; min-width: 0; flex: 1; font-size: 13px; line-height: 1.48; color: var(--ink2); overflow-wrap: anywhere; }
+.lp-route-label { font-weight: 620; color: var(--ink); }
+.lp-route-sep { color: var(--ink3); }
+.lp-route-parts-btn { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink2); font-size: 11.5px; font-weight: 560; line-height: 1.45; vertical-align: baseline; transition: background .12s, color .12s, border-color .12s; }
+.lp-route-parts-btn:hover { background: var(--hover); border-color: var(--line2); color: var(--ink); }
+.lp-route-parts-btn > svg { flex: none; color: var(--ink3); }
+.lp-route-parts { margin: 7px 0 0; padding: 7px 0 0 24px; border-top: 1px dashed var(--line); list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.42; }
+.lp-route-parts li { display: flex; align-items: baseline; gap: 6px; min-width: 0; color: var(--ink2); }
+.lp-route-parts li::before { content: "•"; color: var(--ink3); flex: none; }
+.lp-rp-task { min-width: 0; overflow-wrap: anywhere; }
+.lp-rp-arrow { flex: none; color: var(--ink3); }
+.lp-rp-owner { flex: none; color: var(--ink); font-weight: 560; }
+.lp-sub-list { display: flex; flex-direction: column; }
+.lp-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 38px; padding: 7px 12px; color: var(--ink); font-size: 13.5px; text-align: left; transition: background .12s; }
+.lp-sub-row + .lp-sub-row { border-top: 1px solid var(--line); }
+.lp-sub-row:hover { background: var(--hover); }
+.lp-sub-row.is-unread .lp-sub-title { font-weight: 650; }
+.lp-sub-row.is-archived { opacity: .72; }
+.lp-sub-main { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+.lp-sub-ic { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; color: var(--ink3); }
+.lp-sub-ic.is-working { color: var(--c-run-label); }
+.lp-sub-ic.is-working .spin { width: 12px; height: 12px; }
+.lp-sub-ic.is-wait .dot-b { width: 14px; height: 14px; font-size: 10px; }
+.lp-sub-ic.is-error { color: var(--red); }
+.lp-sub-ic.is-done { color: var(--c-end); }
+.lp-sub-ic.is-review .lp-sub-diamond { width: 9px; height: 9px; background: var(--amber-mark); border-radius: 2px; transform: rotate(45deg); }
+.lp-sub-ic.is-queued::before { content: ""; width: 11px; height: 11px; border: 1.5px dashed var(--ink3); border-radius: 50%; }
+.lp-sub-code { flex: none; color: var(--ink3); font: 550 11.5px var(--mono); }
+.lp-sub-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 520; color: var(--ink); }
+.lp-sub-unread { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.lp-sub-meta { display: flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; }
+.lp-sub-rev { color: var(--ink3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lp-sub-rev.is-pending { color: var(--amber); font-weight: 560; }
+.lp-sub-rev.is-done { color: var(--c-end-text); }
+.lp-sub-rev.is-run { color: var(--c-run-label); }
+.lp-sub-when { color: var(--ink3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lp-sub-go { display: inline-grid; flex: none; color: var(--ink3); transition: transform .12s; }
+.lp-sub-row:hover .lp-sub-go { transform: translateX(2px); color: var(--accent-label); }
+.fl-state.s-archived, .fl-state.s-queued, .fl-state.s-todo { color: var(--ink3); }
+.lp-sublines-foot, .lp-sublines-arch-toggle { display: flex; align-items: center; gap: 5px; width: 100%; padding: 7px 12px; border-top: 1px solid var(--line); background: var(--raised); color: var(--ink2); font-size: 12.5px; font-weight: 550; text-align: left; }
+.lp-sublines-foot:hover, .lp-sublines-arch-toggle:hover { background: var(--soft); color: var(--ink); }
+.lp-sub-list.is-archived-list { border-top: 1px solid var(--line); }
+
+.lp-review-pop { position: fixed; z-index: 65; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(var(--lines-viewport-width, 100vw) - 16px)); max-height: calc(var(--lines-viewport-dynamic-height, 100dvh) - 16px); overflow: auto; padding: 12px; background: var(--paper); border: 1px solid var(--line2); border-radius: 12px; box-shadow: var(--shadow-3); font-size: 13.5px; }
+.lp-rp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lp-rp-head strong { font-size: 14px; font-weight: 660; color: var(--ink); }
+.lp-rp-options { display: flex; flex-direction: column; gap: 6px; }
+.lp-rp-opt { display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; transition: border-color .12s, background .12s; }
+.lp-rp-opt:hover:not(.is-disabled) { background: var(--raised); border-color: var(--line2); }
+.lp-rp-opt.is-on { border-color: var(--accent); background: var(--selected); }
+.lp-rp-opt.is-disabled { opacity: .55; cursor: default; }
+.lp-rp-opt input { flex: none; margin: 3px 0 0; accent-color: var(--accent); }
+.lp-rp-opt-body { display: grid; gap: 2px; min-width: 0; }
+.lp-rp-opt-body strong { font-size: 13.5px; font-weight: 620; color: var(--ink); }
+.lp-rp-opt-body small { font-size: 12px; color: var(--ink2); }
+.lp-rp-preview { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; background: var(--raised); border: 1px solid var(--line); border-radius: 9px; color: var(--ink2); font-size: 12.5px; line-height: 1.4; }
+.lp-rp-row { display: flex; align-items: flex-start; gap: 6px; }
+.lp-rp-row svg, .lp-rp-row .spin, .lp-rp-row .dot-b { flex: none; margin-top: 2px; }
+.lp-rp-row.is-mark svg { color: var(--c-end); }
+.lp-rp-row.is-run .spin { width: 12px; height: 12px; color: var(--c-run-label); }
+.lp-rp-row.is-wait .dot-b { width: 13px; height: 13px; font-size: 9.5px; }
+.lp-rp-row.is-muted { color: var(--ink3); }
+.lp-rp-row b { color: var(--ink); font-weight: 620; }
+.lp-rp-row.is-muted b { color: var(--ink2); }
+.lp-rp-optin { display: flex; align-items: flex-start; gap: 7px; padding-top: 5px; border-top: 1px solid var(--line); color: var(--ink); font-size: 12.5px; cursor: pointer; }
+.lp-rp-optin input { flex: none; margin: 2px 0 0; accent-color: var(--accent); }
+.lp-rp-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 2px; }

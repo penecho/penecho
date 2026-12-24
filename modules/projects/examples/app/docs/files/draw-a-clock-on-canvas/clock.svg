@@ -1,0 +1,349 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Warm Meridian observatory wall clock showing 10:07:27">
+  <title>Warm Meridian</title>
+  <defs>
+    <!-- Sunlit cotton-rag paper wall ground -->
+    <linearGradient id="wallLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F7F3EB"/>
+      <stop offset="52%" stop-color="#F1EADE"/>
+      <stop offset="100%" stop-color="#E5DCCE"/>
+    </linearGradient>
+
+    <radialGradient id="sunPool" cx="28%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#FFFDF8" stop-opacity="0.50"/>
+      <stop offset="58%" stop-color="#FAF6EE" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#E5DCCE" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Ultra-subtle tactile paper grain -->
+    <filter id="paperGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="3" seed="11" result="noise"/>
+      <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise"/>
+      <feComponentTransfer in="grayNoise">
+        <feFuncA type="linear" slope="0.030"/>
+      </feComponentTransfer>
+    </filter>
+
+    <!-- Soft shadow blurs -->
+    <filter id="shadowFar" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <filter id="shadowMid" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="12.5"/>
+    </filter>
+    <filter id="shadowNear" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4.2"/>
+    </filter>
+    <filter id="dialInnerBlur" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="7.5"/>
+    </filter>
+    <filter id="handBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.6"/>
+    </filter>
+    <filter id="secBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.1"/>
+    </filter>
+
+    <!-- Turned-brass cylindrical case flank -->
+    <linearGradient id="caseFlank" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#AE8E59"/>
+      <stop offset="45%" stop-color="#70542E"/>
+      <stop offset="100%" stop-color="#443118"/>
+    </linearGradient>
+
+    <!-- Main outer brushed-brass chamfer bezel (upper-left lit) -->
+    <linearGradient id="brassOuter" x1="15%" y1="12%" x2="86%" y2="88%">
+      <stop offset="0%" stop-color="#F3E6C6"/>
+      <stop offset="22%" stop-color="#DBBE85"/>
+      <stop offset="50%" stop-color="#BC9759"/>
+      <stop offset="78%" stop-color="#8A6A39"/>
+      <stop offset="100%" stop-color="#6A4E27"/>
+    </linearGradient>
+
+    <!-- Directional rim stroke gradient (bright upper-left, deep bronze lower-right) -->
+    <linearGradient id="brassRimStroke" x1="14%" y1="12%" x2="86%" y2="88%">
+      <stop offset="0%" stop-color="#FFF7E2" stop-opacity="0.72"/>
+      <stop offset="35%" stop-color="#C8A568" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#4B361B" stop-opacity="0.62"/>
+    </linearGradient>
+
+    <!-- Reverse-lit concave inner rehaut (shadowed upper-left, glowing lower-right) -->
+    <linearGradient id="brassRehaut" x1="15%" y1="12%" x2="86%" y2="88%">
+      <stop offset="0%" stop-color="#6F532C"/>
+      <stop offset="26%" stop-color="#9A7844"/>
+      <stop offset="58%" stop-color="#C9A669"/>
+      <stop offset="84%" stop-color="#E8D5AB"/>
+      <stop offset="100%" stop-color="#F4E8CA"/>
+    </linearGradient>
+
+    <!-- Central turned-brass cap jewel -->
+    <linearGradient id="brassCap" x1="18%" y1="14%" x2="85%" y2="86%">
+      <stop offset="0%" stop-color="#F7ECD2"/>
+      <stop offset="45%" stop-color="#C9A668"/>
+      <stop offset="100%" stop-color="#76582E"/>
+    </linearGradient>
+
+    <!-- Porcelain cream enamel dial -->
+    <radialGradient id="dialEnamel" cx="42%" cy="38%" r="64%">
+      <stop offset="0%" stop-color="#FDFBF6"/>
+      <stop offset="68%" stop-color="#F7F1E5"/>
+      <stop offset="100%" stop-color="#ECE3D2"/>
+    </radialGradient>
+
+    <!-- Slightly recessed inner meridian sector -->
+    <radialGradient id="innerSector" cx="44%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#FAF6ED"/>
+      <stop offset="75%" stop-color="#F3ECE0"/>
+      <stop offset="100%" stop-color="#EAE0CE"/>
+    </radialGradient>
+
+    <!-- Subtle curved mineral-glass sheen -->
+    <linearGradient id="glassSheen" x1="12%" y1="8%" x2="62%" y2="62%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="42%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Clip paths -->
+    <clipPath id="dialClip">
+      <circle cx="600.00" cy="375.00" r="234"/>
+    </clipPath>
+    <clipPath id="sectorClip">
+      <circle cx="600.00" cy="375.00" r="144"/>
+    </clipPath>
+  </defs>
+
+  <!-- 1. Sunlit cotton-rag paper ground -->
+  <rect width="1200" height="750" fill="url(#wallLight)"/>
+  <rect width="1200" height="750" fill="url(#sunPool)"/>
+  <rect width="1200" height="750" fill="#807058" filter="url(#paperGrain)"/>
+
+  <!-- 2. Layered afternoon architectural cast shadow -->
+  <g id="cast-shadow">
+    <circle cx="644" cy="426" r="266" fill="#4C3D2B" opacity="0.10" filter="url(#shadowFar)"/>
+    <circle cx="622" cy="402" r="263" fill="#3D3021" opacity="0.145" filter="url(#shadowMid)"/>
+    <circle cx="608" cy="386" r="263" fill="#2C2115" opacity="0.21" filter="url(#shadowNear)"/>
+  </g>
+
+  <!-- 3. Turned-brass cylindrical case and bezel -->
+  <g id="brass-case">
+    <!-- Case flank thickness -->
+    <circle cx="604.5" cy="380.0" r="263.5" fill="url(#caseFlank)"/>
+    <!-- Main outer brushed-brass bezel -->
+    <circle cx="600.00" cy="375.00" r="262" fill="url(#brassOuter)"/>
+    <!-- Crisp upper-left metallic rim catchlight -->
+    <path d="M 405 198 A 261 261 0 0 1 774 180" fill="none" stroke="#FFF9EA" stroke-width="1.35" stroke-linecap="round" opacity="0.58"/>
+    <!-- Directional outer bevel contour -->
+    <circle cx="600.00" cy="375.00" r="261.5" fill="none" stroke="url(#brassRimStroke)" stroke-width="1.0"/>
+    <!-- Machined recessed step between outer bezel and concave rehaut -->
+    <circle cx="600.00" cy="375.00" r="247.5" fill="none" stroke="#5C4424" stroke-width="1.35" opacity="0.65"/>
+    <circle cx="600.00" cy="375.00" r="246.2" fill="none" stroke="#F4E7C8" stroke-width="0.75" opacity="0.45"/>
+    <!-- Reverse-lit concave inner rehaut -->
+    <circle cx="600.00" cy="375.00" r="246" fill="url(#brassRehaut)"/>
+    <!-- Crisp bevel seating seam around crystal -->
+    <circle cx="600.00" cy="375.00" r="234.5" fill="none" stroke="#4D391F" stroke-width="1.15" opacity="0.62"/>
+  </g>
+
+  <!-- 4. Porcelain enamel dial and recessed meridian sector -->
+  <g id="dial" clip-path="url(#dialClip)">
+    <circle cx="600.00" cy="375.00" r="234" fill="url(#dialEnamel)"/>
+
+    <!-- Inner bezel cast shadow falling onto upper-left edge of dial -->
+    <path d="M 330 105 H 870 V 645 H 330 Z M 607 148 A 234 234 0 1 0 607 616 A 234 234 0 1 0 607 148 Z"
+          fill-rule="evenodd" fill="#3B2E1E" opacity="0.16" filter="url(#dialInnerBlur)"/>
+
+    <!-- Slightly recessed inner meridian sector -->
+    <circle cx="600.00" cy="375.00" r="144" fill="url(#innerSector)"/>
+    <!-- Whisper-subtle inner step highlight/shadow on sector rim -->
+    <g clip-path="url(#sectorClip)">
+      <path d="M 440 215 H 760 V 535 H 440 Z M 602 233 A 144 144 0 1 0 602 521 A 144 144 0 1 0 602 233 Z"
+            fill-rule="evenodd" fill="#6B5A42" opacity="0.08" filter="url(#shadowNear)"/>
+    </g>
+    <circle cx="600.00" cy="375.00" r="144" fill="none" stroke="#B7955B" stroke-width="1.1" opacity="0.80"/>
+    <circle cx="600.00" cy="375.00" r="143" fill="none" stroke="#FFFBF0" stroke-width="0.6" opacity="0.55"/>
+
+    <!-- Fine broken meridian crosshairs inside inner sector -->
+    <g id="meridian-crosshairs" stroke="#B28F56" stroke-width="0.9" opacity="0.40">
+      <!-- Top vertical axis, stopping cleanly above MERIDIAN -->
+      <line x1="600.00" y1="231" x2="600.00" y2="274"/>
+      <!-- Bottom vertical axis -->
+      <line x1="600.00" y1="412" x2="600.00" y2="519"/>
+      <!-- Left horizontal axis -->
+      <line x1="456" y1="375.00" x2="563" y2="375.00"/>
+      <!-- Right horizontal axis -->
+      <line x1="637" y1="375.00" x2="744" y2="375.00"/>
+    </g>
+
+    <!-- 5. Railway minute track (Chemin de Fer) -->
+    <g id="railway-track">
+      <circle cx="600.00" cy="375.00" r="216" fill="none" stroke="#26231F" stroke-width="1.1" opacity="0.86"/>
+      <circle cx="600.00" cy="375.00" r="206" fill="none" stroke="#26231F" stroke-width="0.9" opacity="0.76"/>
+    <line x1="622.58" y1="160.18" x2="621.53" y2="170.13" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="644.91" y1="163.72" x2="642.83" y2="173.50" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="666.75" y1="169.57" x2="663.66" y2="179.08" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="687.86" y1="177.67" x2="683.79" y2="186.81" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="708.00" y1="187.94" x2="701.10" y2="199.89" stroke="#23201C" stroke-width="2.1" stroke-linecap="butt" opacity="0.90"/>
+    <line x1="726.96" y1="200.25" x2="721.08" y2="208.34" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="744.53" y1="214.48" x2="737.84" y2="221.91" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="760.52" y1="230.47" x2="753.09" y2="237.16" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="774.75" y1="248.04" x2="766.66" y2="253.92" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="787.06" y1="267.00" x2="775.11" y2="273.90" stroke="#23201C" stroke-width="2.1" stroke-linecap="butt" opacity="0.90"/>
+    <line x1="797.33" y1="287.14" x2="788.19" y2="291.21" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="805.43" y1="308.25" x2="795.92" y2="311.34" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="811.28" y1="330.09" x2="801.50" y2="332.17" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="814.82" y1="352.42" x2="804.87" y2="353.47" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="816.00" y1="375.00" x2="800.00" y2="375.00" stroke="#23201C" stroke-width="2.6" stroke-linecap="butt" opacity="0.94"/>
+    <line x1="814.82" y1="397.58" x2="804.87" y2="396.53" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="811.28" y1="419.91" x2="801.50" y2="417.83" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="805.43" y1="441.75" x2="795.92" y2="438.66" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="797.33" y1="462.86" x2="788.19" y2="458.79" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="787.06" y1="483.00" x2="775.11" y2="476.10" stroke="#23201C" stroke-width="2.1" stroke-linecap="butt" opacity="0.90"/>
+    <line x1="774.75" y1="501.96" x2="766.66" y2="496.08" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="760.52" y1="519.53" x2="753.09" y2="512.84" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="744.53" y1="535.52" x2="737.84" y2="528.09" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="726.96" y1="549.75" x2="721.08" y2="541.66" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="708.00" y1="562.06" x2="701.10" y2="550.11" stroke="#23201C" stroke-width="2.1" stroke-linecap="butt" opacity="0.90"/>
+    <line x1="687.86" y1="572.33" x2="683.79" y2="563.19" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="666.75" y1="580.43" x2="663.66" y2="570.92" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="644.91" y1="586.28" x2="642.83" y2="576.50" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="622.58" y1="589.82" x2="621.53" y2="579.87" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="600.00" y1="591.00" x2="600.00" y2="575.00" stroke="#23201C" stroke-width="2.6" stroke-linecap="butt" opacity="0.94"/>
+    <line x1="577.42" y1="589.82" x2="578.47" y2="579.87" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="555.09" y1="586.28" x2="557.17" y2="576.50" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="533.25" y1="580.43" x2="536.34" y2="570.92" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="512.14" y1="572.33" x2="516.21" y2="563.19" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="492.00" y1="562.06" x2="498.90" y2="550.11" stroke="#23201C" stroke-width="2.1" stroke-linecap="butt" opacity="0.90"/>
+    <line x1="473.04" y1="549.75" x2="478.92" y2="541.66" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="455.47" y1="535.52" x2="462.16" y2="528.09" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="439.48" y1="519.53" x2="446.91" y2="512.84" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="425.25" y1="501.96" x2="433.34" y2="496.08" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="412.94" y1="483.00" x2="424.89" y2="476.10" stroke="#23201C" stroke-width="2.1" stroke-linecap="butt" opacity="0.90"/>
+    <line x1="402.67" y1="462.86" x2="411.81" y2="458.79" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="394.57" y1="441.75" x2="404.08" y2="438.66" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="388.72" y1="419.91" x2="398.50" y2="417.83" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="385.18" y1="397.58" x2="395.13" y2="396.53" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="384.00" y1="375.00" x2="400.00" y2="375.00" stroke="#23201C" stroke-width="2.6" stroke-linecap="butt" opacity="0.94"/>
+    <line x1="385.18" y1="352.42" x2="395.13" y2="353.47" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="388.72" y1="330.09" x2="398.50" y2="332.17" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="394.57" y1="308.25" x2="404.08" y2="311.34" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="402.67" y1="287.14" x2="411.81" y2="291.21" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="412.94" y1="267.00" x2="424.89" y2="273.90" stroke="#23201C" stroke-width="2.1" stroke-linecap="butt" opacity="0.90"/>
+    <line x1="425.25" y1="248.04" x2="433.34" y2="253.92" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="439.48" y1="230.47" x2="446.91" y2="237.16" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="455.47" y1="214.48" x2="462.16" y2="221.91" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="473.04" y1="200.25" x2="478.92" y2="208.34" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="492.00" y1="187.94" x2="498.90" y2="199.89" stroke="#23201C" stroke-width="2.1" stroke-linecap="butt" opacity="0.90"/>
+    <line x1="512.14" y1="177.67" x2="516.21" y2="186.81" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="533.25" y1="169.57" x2="536.34" y2="179.08" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="555.09" y1="163.72" x2="557.17" y2="173.50" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+    <line x1="577.42" y1="160.18" x2="578.47" y2="170.13" stroke="#2B2722" stroke-width="1.05" stroke-linecap="butt" opacity="0.74"/>
+      <!-- 12 o'clock faceted vermilion meridian diamond crown -->
+      <polygon points="600.00,155.80 600.00,164.00 600.00,172.20 596.00,164.00" fill="#D6523C"/>
+      <polygon points="600.00,155.80 604.00,164.00 600.00,172.20 600.00,164.00" fill="#B43926"/>
+      <polygon points="600.00,155.80 604.00,164.00 600.00,172.20 596.00,164.00" fill="none" stroke="#852719" stroke-width="0.6"/>
+    </g>
+
+    <!-- 6. Applied faceted brass batons (1, 2, 4, 5, 7, 8, 10, 11) -->
+    <g id="hour-batons">
+    <polygon points="696.58,207.43 701.52,210.28 683.57,239.18 680.80,240.47 680.53,237.43" fill="#2B2318" opacity="0.16"/>
+    <polygon points="697.25,206.56 699.72,207.98 681.77,236.88 679.00,238.17" fill="#8D6D3B"/>
+    <polygon points="697.25,206.56 679.00,238.17 678.73,235.13 694.78,205.13" fill="#EEE0B8"/>
+    <polygon points="694.78,205.13 699.72,207.98 681.77,236.88 679.00,238.17 678.73,235.13" fill="none" stroke="#6E532B" stroke-width="0.45" opacity="0.58"/>
+    <line x1="697.25" y1="206.56" x2="679.00" y2="238.17" stroke="#FFF7E2" stroke-width="0.55" opacity="0.45"/>
+    <polygon points="768.82,277.58 771.67,282.52 741.67,298.57 738.63,298.30 739.92,295.53" fill="#2B2318" opacity="0.16"/>
+    <polygon points="768.44,277.75 769.87,280.22 739.87,296.27 736.83,296.00" fill="#8D6D3B"/>
+    <polygon points="768.44,277.75 736.83,296.00 738.12,293.23 767.02,275.28" fill="#EEE0B8"/>
+    <polygon points="767.02,275.28 769.87,280.22 739.87,296.27 736.83,296.00 738.12,293.23" fill="none" stroke="#6E532B" stroke-width="0.45" opacity="0.58"/>
+    <line x1="768.44" y1="277.75" x2="736.83" y2="296.00" stroke="#FFF7E2" stroke-width="0.55" opacity="0.45"/>
+    <polygon points="771.67,472.08 768.82,477.02 739.92,459.07 738.63,456.30 741.67,456.03" fill="#2B2318" opacity="0.16"/>
+    <polygon points="768.44,472.25 767.02,474.72 738.12,456.77 736.83,454.00" fill="#B09769"/>
+    <polygon points="768.44,472.25 736.83,454.00 739.87,453.73 769.87,469.78" fill="#CBB68A"/>
+    <polygon points="769.87,469.78 767.02,474.72 738.12,456.77 736.83,454.00 739.87,453.73" fill="none" stroke="#6E532B" stroke-width="0.45" opacity="0.58"/>
+    <line x1="768.44" y1="472.25" x2="736.83" y2="454.00" stroke="#FFF7E2" stroke-width="0.55" opacity="0.45"/>
+    <polygon points="701.52,544.32 696.58,547.17 680.53,517.17 680.80,514.13 683.57,515.42" fill="#2B2318" opacity="0.16"/>
+    <polygon points="697.25,543.44 694.78,544.87 678.73,514.87 679.00,511.83" fill="#CBB68A"/>
+    <polygon points="697.25,543.44 679.00,511.83 681.77,513.12 699.72,542.02" fill="#B09769"/>
+    <polygon points="699.72,542.02 694.78,544.87 678.73,514.87 679.00,511.83 681.77,513.12" fill="none" stroke="#6E532B" stroke-width="0.45" opacity="0.58"/>
+    <line x1="697.25" y1="543.44" x2="679.00" y2="511.83" stroke="#FFF7E2" stroke-width="0.55" opacity="0.45"/>
+    <polygon points="507.02,547.17 502.08,544.32 520.03,515.42 522.80,514.13 523.07,517.17" fill="#2B2318" opacity="0.16"/>
+    <polygon points="502.75,543.44 500.28,542.02 518.23,513.12 521.00,511.83" fill="#EEE0B8"/>
+    <polygon points="502.75,543.44 521.00,511.83 521.27,514.87 505.22,544.87" fill="#8D6D3B"/>
+    <polygon points="505.22,544.87 500.28,542.02 518.23,513.12 521.00,511.83 521.27,514.87" fill="none" stroke="#6E532B" stroke-width="0.45" opacity="0.58"/>
+    <line x1="502.75" y1="543.44" x2="521.00" y2="511.83" stroke="#FFF7E2" stroke-width="0.55" opacity="0.45"/>
+    <polygon points="434.78,477.02 431.93,472.08 461.93,456.03 464.97,456.30 463.68,459.07" fill="#2B2318" opacity="0.16"/>
+    <polygon points="431.56,472.25 430.13,469.78 460.13,453.73 463.17,454.00" fill="#EEE0B8"/>
+    <polygon points="431.56,472.25 463.17,454.00 461.88,456.77 432.98,474.72" fill="#8D6D3B"/>
+    <polygon points="432.98,474.72 430.13,469.78 460.13,453.73 463.17,454.00 461.88,456.77" fill="none" stroke="#6E532B" stroke-width="0.45" opacity="0.58"/>
+    <line x1="431.56" y1="472.25" x2="463.17" y2="454.00" stroke="#FFF7E2" stroke-width="0.55" opacity="0.45"/>
+    <polygon points="431.93,282.52 434.78,277.58 463.68,295.53 464.97,298.30 461.93,298.57" fill="#2B2318" opacity="0.16"/>
+    <polygon points="431.56,277.75 432.98,275.28 461.88,293.23 463.17,296.00" fill="#CBB68A"/>
+    <polygon points="431.56,277.75 463.17,296.00 460.13,296.27 430.13,280.22" fill="#B09769"/>
+    <polygon points="430.13,280.22 432.98,275.28 461.88,293.23 463.17,296.00 460.13,296.27" fill="none" stroke="#6E532B" stroke-width="0.45" opacity="0.58"/>
+    <line x1="431.56" y1="277.75" x2="463.17" y2="296.00" stroke="#FFF7E2" stroke-width="0.55" opacity="0.45"/>
+    <polygon points="502.08,210.28 507.02,207.43 523.07,237.43 522.80,240.47 520.03,239.18" fill="#2B2318" opacity="0.16"/>
+    <polygon points="502.75,206.56 505.22,205.13 521.27,235.13 521.00,238.17" fill="#B09769"/>
+    <polygon points="502.75,206.56 521.00,238.17 518.23,236.88 500.28,207.98" fill="#CBB68A"/>
+    <polygon points="500.28,207.98 505.22,205.13 521.27,235.13 521.00,238.17 518.23,236.88" fill="none" stroke="#6E532B" stroke-width="0.45" opacity="0.58"/>
+    <line x1="502.75" y1="206.56" x2="521.00" y2="238.17" stroke="#FFF7E2" stroke-width="0.55" opacity="0.45"/>
+    </g>
+
+    <!-- 7. Cardinal classical lining serif numerals (12, 3, 6, 9) -->
+    <!-- Baskerville gives crisp, uniform-height lining numerals; optically centered at r = 175.5 -->
+    <g id="typography" fill="#221F1B" font-family="Baskerville, 'Times New Roman', serif" font-size="37" font-weight="400" text-anchor="middle" style="font-variant-numeric: lining-nums;">
+      <text x="599.0" y="211.8" letter-spacing="-1.4">12</text>
+      <text x="775.5" y="387.2">3</text>
+      <text x="600.0" y="562.8">6</text>
+      <text x="424.5" y="387.2">9</text>
+    </g>
+
+    <!-- Single quiet tracked dial mark, poised high in the meridian arch well clear of hands -->
+    <text x="602.6" y="296.0" text-anchor="middle" fill="#464038" opacity="0.84"
+          font-family="'Helvetica Neue', -apple-system, Arial, sans-serif" font-size="11.2" font-weight="500" letter-spacing="5.2">MERIDIAN</text>
+
+    <!-- 8. Hands (10:07:27) with floating drop shadows -->
+    <g id="primary-hand-shadows" transform="translate(3.8, 5.4)" fill="#1D1813" opacity="0.17" filter="url(#handBlur)">
+    <polygon points="489.38,301.16 590.97,361.52 621.07,386.66 618.85,389.99 584.08,371.83"/>
+    <polygon points="743.84,229.64 616.07,365.58 580.04,397.45 577.76,395.20 609.25,358.83"/>
+    </g>
+
+    <g id="hour-hand">
+    <polygon points="489.38,301.16 590.97,361.52 621.07,386.66 619.96,388.32" fill="#324E74"/>
+    <polygon points="489.38,301.16 619.96,388.32 618.85,389.99 584.08,371.83" fill="#284060"/>
+    <polygon points="489.38,301.16 590.97,361.52 621.07,386.66 618.85,389.99 584.08,371.83" fill="none" stroke="#0F1B2C" stroke-width="0.6" stroke-linejoin="round" opacity="0.72"/>
+    <line x1="619.96" y1="388.32" x2="489.38" y2="301.16" stroke="#94B5DE" stroke-width="0.6" opacity="0.48"/>
+    </g>
+
+    <g id="minute-hand">
+    <polygon points="743.84,229.64 616.07,365.58 580.04,397.45 578.90,396.32" fill="#142338"/>
+    <polygon points="743.84,229.64 578.90,396.32 577.76,395.20 609.25,358.83" fill="#466B9C"/>
+    <polygon points="743.84,229.64 616.07,365.58 580.04,397.45 577.76,395.20 609.25,358.83" fill="none" stroke="#0F1B2C" stroke-width="0.6" stroke-linejoin="round" opacity="0.72"/>
+    <line x1="578.90" y1="396.32" x2="743.84" y2="229.64" stroke="#94B5DE" stroke-width="0.6" opacity="0.48"/>
+    </g>
+
+    <g id="seconds-hand-shadow" transform="translate(4.8, 6.8)" fill="#181410" opacity="0.14" filter="url(#secBlur)">
+    <polygon points="665.55,578.19 598.76,375.40 591.51,352.10 593.41,351.49 601.24,374.60 666.40,577.91"/>
+    <circle cx="591.04" cy="347.42" r="4.6" fill="none" stroke="#181512" stroke-width="2.3"/>
+    <line x1="589.62" y1="343.04" x2="587.48" y2="336.48" stroke="#181512" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+
+    <g id="seconds-hand">
+    <polygon points="665.55,578.19 598.76,375.40 591.51,352.10 593.41,351.49 601.24,374.60 666.40,577.91" fill="#C2432F"/>
+    <circle cx="591.04" cy="347.42" r="4.6" fill="none" stroke="#C2432F" stroke-width="2.3"/>
+    <line x1="589.62" y1="343.04" x2="587.48" y2="336.48" stroke="#C2432F" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="600.00" y1="375.00" x2="665.98" y2="578.05" stroke="#EE7F69" stroke-width="0.55" opacity="0.55"/>
+    </g>
+
+    <!-- Central pinion collar and turned-brass cap -->
+    <g id="center-pinion">
+      <circle cx="601.2" cy="376.6" r="10.8" fill="#1A1510" opacity="0.22" filter="url(#secBlur)"/>
+      <circle cx="600.00" cy="375.00" r="10.4" fill="#182841" stroke="#0E192A" stroke-width="0.8"/>
+      <circle cx="600.00" cy="375.00" r="9.4" fill="none" stroke="#5376A3" stroke-width="0.6" opacity="0.45"/>
+      <circle cx="600.00" cy="375.00" r="7.0" fill="url(#brassCap)" stroke="#684E27" stroke-width="0.6"/>
+      <circle cx="600.00" cy="375.00" r="2.2" fill="#231D16"/>
+      <circle cx="599.2" cy="374.2" r="0.85" fill="#FFF8E6" opacity="0.85"/>
+    </g>
+
+    <!-- 9. Subtle curved mineral-glass specular highlight -->
+    <path d="M 388 262 A 226 226 0 0 1 688 158 C 632 230 518 282 388 262 Z"
+          fill="url(#glassSheen)" pointer-events="none"/>
+  </g>
+</svg>

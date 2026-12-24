@@ -1,0 +1,394 @@
+/* Its questions, messages and Library. */
+/* Alerts use the question as their title, without a title bar or icon rail. */
+body[data-theme="studio"] .studio-session-delete-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(var(--penecho-canvas-page-viewport-width, 100vw) - 32px));
+  max-height: calc(var(--penecho-canvas-page-dynamic-height, 100dvh) - 32px);
+  overflow: auto;
+  border-radius: 12px;
+  box-shadow: var(--pe-shell-dialog-shadow);
+}
+body[data-theme="studio"] .studio-session-delete-dialog form { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px; }
+body[data-theme="studio"] .studio-session-delete-icon { display: none; }
+body[data-theme="studio"] .studio-session-delete-actions { margin: 0; flex-wrap: wrap; }
+
+/* Both library implementations and Settings use the L frame. */
+body[data-theme="studio"] :is(#settingsPanel, #historyPanel.history-panel[data-library-design="reference"], .crafts-modal, .penecho-cloud-dialog.cloud-center, .plugin-modal) {
+  width: min(1080px, calc(var(--penecho-canvas-page-viewport-width, 100vw) - 32px));
+  max-width: calc(var(--penecho-canvas-page-viewport-width, 100vw) - 32px);
+  border-radius: 16px;
+}
+body[data-theme="studio"] #historyPanel[data-library-design="reference"].history-panel[data-pe-surface="manager"] { --penecho-workbench-header-h: 56px; --penecho-workbench-navigation-w: 216px; grid-template-rows: 56px minmax(0, 1fr); }
+body[data-theme="studio"] #historyPanel[data-library-design="reference"] > .history-titlebar { min-height: 56px; padding: 10px 12px 10px 20px; }
+@media (min-width: 701px) {
+  body[data-theme="studio"] #historyPanel[data-library-design="reference"] .history-library-browser { grid-template-columns: 216px minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  body[data-theme="studio"] #historyPanel[data-library-design="reference"] .history-library-browser { grid-template-columns: minmax(0, 1fr); }
+  body[data-theme="studio"] :is(.pe-dialog-body, .changelog-scroll) { padding: 16px; }
+}
+@media (pointer: coarse) {
+  body[data-theme="studio"] :is(.new-canvas-close, .changelog-close, .settings-close, .cloud-dialog-close) { width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex-basis: 44px; }
+}
+
+/* Library ↔ Favorites links (studio-shell.js forwards to the existing buttons). */
+.shell-library-links { display: none; }
+body[data-theme="studio"] .shell-library-links { display: grid; gap: 2px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--studio-line) 80%, transparent); }
+body[data-theme="studio"] .shell-library-divider { margin: 6px 0; border-top: 1px solid color-mix(in srgb, var(--studio-line) 45%, transparent); }
+body[data-theme="studio"] .shell-library-link {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  color: var(--pe-ink-2, var(--studio-muted));
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+body[data-theme="studio"] .shell-library-link:hover { color: var(--studio-text); background: var(--pe-hover, color-mix(in srgb, var(--studio-text) 5.5%, transparent)); }
+body[data-theme="studio"] .shell-library-link > svg { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@container history-library (max-width: 700px) {
+  body[data-theme="studio"] #historyPanel .shell-library-links { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; }
+  body[data-theme="studio"] #historyPanel .shell-library-link { flex: none; width: auto; }
+  body[data-theme="studio"] #historyPanel .shell-library-divider { flex: 1 0 100%; }
+}
+body[data-theme="studio"] .crafts-library-link { width: auto; margin: 8px 0 0; }
+
+/* Navigators: selection reads clearly against the neutral rail. */
+body[data-theme="studio"] :is(.penecho-workbench-navigation, .crafts-sidebar, .cloud-navigation) {
+  --pe-selected: color-mix(in srgb, var(--studio-accent) 13%, var(--studio-panel, #ffffff));
+  --pe-hover: color-mix(in srgb, var(--studio-text, #20242c) 6%, transparent);
+}
+
+/* Native dialog scrims use the same light veil. */
+body[data-theme="studio"] :is(.new-canvas-dialog, .studio-session-delete-dialog)::backdrop {
+  background: rgba(0, 0, 0, .22);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  body[data-theme="studio"] :is(.new-canvas-dialog, .studio-session-delete-dialog)::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ------------------------------------------------------------------
+   4. Controls and surfaces
+   ------------------------------------------------------------------ */
+
+/* Switches: neutral track, white knob in every state; only "on" is tinted.
+   (#pe-button-contract matches the specificity of the base contract.) */
+body[data-theme="studio"] :is(#pe-button-contract, [data-pe-control="switch"]):not([aria-checked="true"]) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--studio-text, #20242c) 17%, var(--studio-panel, #ffffff));
+}
+body[data-theme="studio"] :is(#pe-button-contract, [data-pe-control="switch"])::after {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .28);
+}
+
+/* The MCP keep-awake checkbox reads as the same switch. */
+body[data-theme="studio"] :is(#pe-button-contract, #mcpKeepAwake[data-pe-control="checkbox"]) {
+  width: 36px;
+  min-width: 36px;
+  height: 20px;
+  margin: 0;
+  flex: 0 0 36px;
+  border: 0;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 10px 50%, #ffffff 7.2px, transparent 7.9px),
+    color-mix(in srgb, var(--studio-text, #20242c) 17%, var(--studio-panel, #ffffff));
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  transition: background .16s ease;
+}
+body[data-theme="studio"] :is(#pe-button-contract, #mcpKeepAwake[data-pe-control="checkbox"]):checked {
+  background:
+    radial-gradient(circle at 26px 50%, #ffffff 7.2px, transparent 7.9px),
+    var(--pe-accent, var(--studio-accent));
+}
+body[data-theme="studio"] :is(#pe-button-contract, #mcpKeepAwake[data-pe-control="checkbox"]):focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+
+/* Settings → Canvas: rows become grouped cards with a stable height. */
+body[data-theme="studio"] #settingsPageCanvas { display: grid; align-content: start; gap: 18px; }
+body[data-theme="studio"] #settingsPageCanvas[hidden] { display: none; }
+body[data-theme="studio"] #settingsPageCanvas > .settings-group { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+body[data-theme="studio"] #settingsPageCanvas > .settings-group > h3 { margin: 0 0 14px; font-size: 20px; font-weight: 600; line-height: 1.25; }
+body[data-theme="studio"] #settingsPageCanvas > .settings-group > .settings-row {
+  min-height: 50px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--studio-line);
+  border-top-width: 0;
+  border-radius: 0;
+  background: var(--studio-panel, #ffffff);
+  font-size: 13px;
+  font-weight: 500;
+}
+body[data-theme="studio"] #settingsPageCanvas > .settings-group > :is(h3 + .settings-row, .settings-row:first-child) { border-top-width: 1px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+body[data-theme="studio"] #settingsPageCanvas > .settings-group > .settings-row:last-child { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+
+/* Settings navigation: a clear selected row. */
+body[data-theme="studio"] .settings-navigation :is(#pe-button-contract, button[aria-selected="true"]) {
+  color: var(--pe-accent-label, var(--studio-accent-strong));
+  border-color: transparent;
+  background: var(--pe-selected);
+}
+
+/* The Recent-work navigator sits on an opaque surface. */
+body[data-theme="studio"] .studio-navigator {
+  background: color-mix(in srgb, var(--studio-titlebar, #f8f9fb) 97%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Share Canvas (M dialog). */
+body[data-theme="studio"] .penecho-cloud-overlay:has(> .penecho-live-share-dialog) { align-items: center; padding: 16px; }
+body[data-theme="studio"] .penecho-live-share-dialog {
+  width: min(560px, 100%);
+  border-color: var(--studio-line);
+  border-radius: 14px;
+  background: var(--studio-panel, #ffffff);
+  box-shadow: var(--pe-shell-dialog-shadow);
+}
+body[data-theme="studio"] .penecho-live-share-dialog > [data-pe-region="header"] { min-height: 56px; box-sizing: border-box; padding: 10px 12px 10px 20px; background: var(--studio-panel-raised, #f8f9fb); }
+body[data-theme="studio"] .penecho-live-share-dialog h2 { font-size: 17px; font-weight: 600; }
+body[data-theme="studio"] .penecho-live-share-dialog > [data-pe-region="body"] { padding: 20px; color: var(--pe-ink-2, var(--studio-muted)); font-size: 13px; line-height: 1.45; }
+body[data-theme="studio"] .penecho-live-share-dialog > [data-pe-region="body"] > p:not([role="status"]) { max-width: 60ch; }
+body[data-theme="studio"] .penecho-live-share-dialog [role="status"]:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  color: var(--studio-text);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--studio-accent) 8%, var(--studio-panel, #ffffff));
+}
+body[data-theme="studio"] .penecho-live-share-dialog [role="status"]:not(:empty)::before {
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--studio-accent);
+  content: "";
+}
+body[data-theme="studio"] .penecho-live-share-dialog > footer { min-height: 56px; box-sizing: border-box; align-items: center; padding: 10px 20px; background: var(--studio-panel-raised, #f8f9fb); }
+body[data-theme="studio"] .penecho-live-share-dialog button[data-pe-button="primary"] { padding-inline: 12px; background: var(--studio-accent-strong, var(--studio-accent)); }
+body[data-theme="studio"] .penecho-live-share-dialog button:disabled { opacity: .45; }
+
+/* The general navigation tip stays quiet text; contextual hints keep the pill. */
+@media (min-width: 701px) {
+  body[data-theme="studio"] main > footer:not(.penecho-desktop-update-visible) .page-hint-slot > #tip {
+    color: var(--pe-ink-3, var(--studio-muted));
+    border-color: transparent;
+    background: color-mix(in srgb, var(--studio-panel, #ffffff) 80%, transparent);
+    box-shadow: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   5. Title bar More menu, zoom controls, merged Library, Account & Cloud,
+      Share checklist and the object toolbar move grip.
+   ------------------------------------------------------------------ */
+body:not([data-theme="studio"]) .canvas-more-control, .canvas-zoom-controls { display: none; }
+body[data-theme="studio"] .topbar .canvas-more-control { position: relative; order: 3; display: flex; align-items: center; flex: 0 0 auto; margin-left: -2px; }
+body[data-theme="studio"] .topbar #canvasMoreBtn {
+  width: 30px; min-width: 30px; height: 30px; min-height: 30px; flex: 0 0 30px;
+  margin-inline: 0; padding: 0; border: 1px solid transparent; border-radius: 7px;
+  color: var(--studio-muted); background: transparent;
+}
+body[data-theme="studio"] .topbar #canvasMoreBtn:hover:not(:disabled) {
+  color: var(--studio-text); background: var(--canvas-tool-hover); border-color: transparent;
+}
+body[data-theme="studio"] .topbar #canvasMoreBtn[aria-expanded="true"] { color: var(--studio-text); background: var(--canvas-tool-selected); border-color: transparent; }
+body[data-theme="studio"] .canvas-more-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 212px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  gap: 1px;
+  padding: 4px;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  background: var(--studio-panel, #ffffff);
+  box-shadow: 0 6px 14px rgba(17, 24, 39, .14);
+}
+body[data-theme="studio"] .canvas-more-menu[hidden] { display: none; }
+
+@media (min-width: 701px) {
+  /* New, Library, Export and Echo move into More; the originals stay in the DOM. */
+  body[data-theme="studio"] .topbar :is(#newCanvasBtn, #echoCanvasBtn, #exportPngBtn, #historyBtn) { display: none; }
+  body[data-theme="studio"] .canvas-more-menu > :is(#pe-button-contract, button[role="menuitem"]) {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px;
+    color: var(--studio-text);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+  }
+  body[data-theme="studio"] .canvas-more-menu > :is(#pe-button-contract, button[role="menuitem"])[hidden] { display: none; }
+  body[data-theme="studio"] .canvas-more-menu > :is(#pe-button-contract, button[role="menuitem"]):is(:hover, :focus-visible) { background: var(--pe-hover, color-mix(in srgb, var(--studio-text) 6%, transparent)); outline: none; }
+  body[data-theme="studio"] .canvas-more-menu > button > svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--studio-muted); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Zoom joins the bottom-left view cluster; the percentage resets to 100%. */
+  body[data-theme="studio"] #viewport > .canvas-zoom-controls {
+    position: absolute;
+    z-index: 7;
+    bottom: calc(var(--pe-shell-corner-bottom) + (var(--pe-shell-dock-h) - 32px) / 2);
+    left: calc(var(--studio-navigator-edge-shift, 0px) + 86px);
+    display: flex;
+    height: 32px;
+    box-sizing: border-box;
+    align-items: center;
+    padding: 0 2px;
+    border: 1px solid var(--studio-line);
+    border-radius: 9px;
+    background: var(--pe-shell-dock-surface);
+    box-shadow: var(--pe-shell-float-shadow);
+    transition: left .22s cubic-bezier(.2,.72,.2,1), bottom .22s cubic-bezier(.2,.72,.2,1);
+  }
+  body[data-theme="studio"] #viewport > .canvas-zoom-controls > :is(#pe-button-contract, button) {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+    color: var(--studio-muted);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+  }
+  body[data-theme="studio"] #viewport > .canvas-zoom-controls > :is(#pe-button-contract, #canvasZoomLevel) {
+    width: 48px;
+    min-width: 48px;
+    color: var(--studio-text);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  body[data-theme="studio"] #viewport > .canvas-zoom-controls > :is(#pe-button-contract, button):hover { color: var(--studio-text); background: var(--pe-hover, color-mix(in srgb, var(--studio-text) 6%, transparent)); }
+  body[data-theme="studio"] #viewport > .canvas-zoom-controls svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  body[data-theme="studio"] main > footer:not(.penecho-desktop-update-visible) #coords { display: none; }
+  html.viewer-mode .canvas-zoom-controls,
+  .playground-entry .canvas-zoom-controls { display: none !important; }
+}
+
+/* Canvas Library: Favorites is a view of the Library window. */
+body[data-theme="studio"] .history-favorites-view[hidden] { display: none; }
+body[data-theme="studio"] #historyPanel[data-library-view="favorites"] .history-library-main > :not(#historyFavoritesView) { display: none !important; }
+body[data-theme="studio"] #historyPanel[data-library-view="favorites"] #historyWindowSummary { display: none; }
+body[data-theme="studio"] #historyPanel[data-library-view="favorites"] .history-library-main { grid-template-rows: minmax(0, 1fr); }
+body[data-theme="studio"] #historyPanel[data-library-view="favorites"] .history-library-main > #historyFavoritesView { grid-row: 1 / -1; }
+/* While Favorites is showing, the storage location is not the current page. */
+:is(#pe-button-contract, body[data-theme="studio"]) #historyPanel[data-library-view="favorites"] .snapshot-location-options > label > input:checked + span[data-pe-button="menu-item"] {
+  color: var(--pe-ink-2, var(--studio-muted));
+  background: transparent;
+  font-weight: 400;
+}
+:is(#pe-button-contract, body[data-theme="studio"]) #historyPanel[data-library-view="favorites"] .snapshot-location-options > label > input:checked + span .history-location-count {
+  color: var(--pe-ink-3);
+  background: var(--pe-surface-raised);
+}
+body[data-theme="studio"] .history-favorites-view {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+body[data-theme="studio"] .history-favorites-view > .crafts-workspace { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; border: 0; background: transparent; }
+body[data-theme="studio"] .history-favorites-view #craftsClose { display: none; }
+body[data-theme="studio"] .history-favorites-view .crafts-head { flex-wrap: wrap; gap: 8px 12px; padding: 12px 20px; border-bottom: 1px solid var(--studio-line); background: transparent; }
+body[data-theme="studio"] .history-favorites-view .crafts-list { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* The kind filter reads as a segmented control inside the Favorites header. */
+body[data-theme="studio"] .history-favorites-view #craftsFilters {
+  display: inline-flex;
+  height: 30px;
+  box-sizing: border-box;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--studio-text, #20242c) 6%, var(--studio-panel, #ffffff));
+}
+body[data-theme="studio"] .history-favorites-view #craftsFilters > :is(#pe-button-contract, .crafts-nav-item) {
+  width: auto;
+  height: 26px;
+  min-height: 26px;
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--pe-ink-2, var(--studio-muted));
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 26px;
+}
+body[data-theme="studio"] .history-favorites-view #craftsFilters > :is(#pe-button-contract, .crafts-nav-item)[aria-selected="true"] {
+  color: var(--studio-text);
+  background: var(--studio-panel, #ffffff);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .12);
+}
+body[data-theme="studio"] .history-favorites-view #craftsFilters svg { width: 14px; height: 14px; }
+body[data-theme="studio"] .shell-library-link[aria-current="page"] {
+  color: var(--pe-accent-label, var(--studio-accent-strong));
+  background: var(--pe-selected);
+}
+
+/* Settings → Account & Cloud hosts the Cloud account and Link device panels. */
+body[data-theme="studio"] .settings-cloud-host {
+  --ai-surface: var(--studio-panel, #ffffff);
+  --ai-raised: var(--studio-panel-raised, #fbfbfc);
+  --ai-well: color-mix(in srgb, var(--studio-toolbar, #eef0f2) 74%, var(--studio-panel, #ffffff));
+  --ai-line: color-mix(in srgb, var(--studio-line, #d8dbe2) 72%, transparent);
+  --ai-line-strong: var(--studio-line, #d8dbe2);
+  --ai-ink: var(--studio-text, #1c1f27);
+  --ai-muted: var(--studio-muted, #666d7d);
+  --ai-faint: color-mix(in srgb, var(--studio-muted, #666d7d) 88%, var(--studio-panel, #ffffff));
+  --ai-accent: var(--studio-accent, #4f46e5);
+  --ai-accent-soft: var(--studio-accent-soft, #e7e8fb);
+  --ai-primary: var(--studio-accent-strong, #4338ca);
+  --ai-primary-ink: #ffffff;
+  --ai-primary-hover: color-mix(in srgb, var(--studio-accent-strong, #4338ca) 86%, #111827);
+  --ai-primary-active: color-mix(in srgb, var(--studio-accent-strong, #4338ca) 74%, #111827);
+  --ai-hover: color-mix(in srgb, var(--studio-text, #1c1f27) 5%, transparent);
+  --ai-track: color-mix(in srgb, var(--studio-text, #1c1f27) 10%, transparent);
+  --ai-danger: #b63742;
+  --ai-ok: #137a50;
+  --cloud-link: var(--studio-accent, #4f46e5);
+  display: grid;
+  gap: 28px;
+  color: var(--studio-text);
+}
+body[data-theme="studio"] .settings-cloud-host > .penecho-cloud-panel { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; background: transparent; }
+body[data-theme="studio"] .settings-cloud-host > .cloud-device-panel { padding-top: 24px; border-top: 1px solid var(--studio-line); }
+body[data-theme="studio"] .settings-cloud-host .cloud-content-heading h3 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; }
+body[data-theme="studio"] .settings-cloud-host > .cloud-device-panel .cloud-content-heading h3 { font-size: 15px; }
+body[data-theme="studio"] .settings-cloud-host .cloud-content-heading p,
+body[data-theme="studio"] .settings-cloud-host .penecho-cloud-panel > p { margin: 4px 0 0; color: var(--pe-ink-2, var(--studio-muted)); font-size: 13px; line-height: 1.45; }
+body[data-theme="studio"] .settings-cloud-host .cloud-settings-group { border: 1px solid var(--studio-line); border-radius: 10px; background: var(--studio-panel, #ffffff); }
+body[data-theme="studio"] .settings-cloud-host .cloud-sign-in-group { border: 0; border-radius: 0; background: transparent; }
+body[data-theme="studio"] .settings-cloud-host > .cloud-device-panel { border-radius: 0; }

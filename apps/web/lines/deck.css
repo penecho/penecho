@@ -1,0 +1,37 @@
+/* A deck slide by slide (deck.js): in the Result column, and large over the page. A slide is 1280 × 720 and drawn at --dk. */
+.dk-s { position: relative; display: block; flex: none; width: 100%; border-radius: 9px; }
+.dk-glass { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 9px; background: var(--paper); box-shadow: 0 0 0 1px var(--rp-line, var(--line)), 0 14px 30px -20px rgba(40, 24, 8, .35); }
+.dk-t { position: absolute; inset: 0; display: grid; place-items: center; padding: 6%; color: var(--ink3); font-size: 12.5px; line-height: 1.4; text-align: center; }
+.dk-s iframe, .dv-page iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; border: 0; transform: scale(var(--dk, .2)); transform-origin: 0 0; pointer-events: none; opacity: 0; }
+.dk-s.is-drawn iframe { opacity: 1; }
+.dk-s:hover .dk-glass { box-shadow: 0 0 0 1px var(--ink3), 0 14px 30px -20px rgba(40, 24, 8, .35); }
+
+#lightbox:has(> .dv) { padding: 14px; }
+.dv { display: grid; grid-template: auto minmax(0, 1fr) / 188px minmax(0, 1fr); width: 100%; height: 100%; overflow: hidden; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-3); }
+.dv-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--line); }
+.dv-bar strong { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 620; white-space: nowrap; }
+.dv-count { flex: none; margin-left: 4px; color: var(--ink3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dv-gap { flex: 1; }
+.dv-list { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 18px; overflow: hidden auto; border-right: 1px solid var(--line); background: var(--bg2); }
+.dv-list .dk-glass { border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
+.dv-list .dk-s[aria-current="true"] .dk-glass { box-shadow: 0 0 0 2px var(--accent); }
+.dv-list .dk-t { font-size: 10.5px; }
+.dv-stage { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 26px 58px; outline: 0; }
+.dv-page { position: relative; width: calc(1280px * var(--dk, .5)); height: calc(720px * var(--dk, .5)); overflow: hidden; border-radius: 8px; background: var(--bg2); box-shadow: 0 0 0 1px var(--line), 0 26px 60px -34px rgba(17, 24, 39, .5); }
+.dv-page iframe.is-on.is-drawn { opacity: 1; }
+.dv-turn { position: absolute; top: calc(50% - 20px); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink2); }
+.dv-turn.is-back { left: -50px; }
+.dv-turn.is-next { right: -50px; }
+.dv-turn:hover { background: var(--hover); color: var(--ink); }
+.dv-turn:disabled { visibility: hidden; }
+.dv-stage:fullscreen { margin: 0; background: #000; cursor: none; }
+.dv-stage:fullscreen .dv-page { border-radius: 0; box-shadow: none; }
+.dv-stage:fullscreen .dv-turn { display: none; }
+@media (max-width: 760px) {
+  .dv { grid-template: auto minmax(0, 1fr) 84px / minmax(0, 1fr); }
+  .dv-bar { flex-wrap: wrap; }
+  .dv-list { order: 3; flex-direction: row; padding: 12px; overflow: auto hidden; border: 0; border-top: 1px solid var(--line); }
+  .dv-list .dk-s { width: 106px; }
+  .dv-stage { margin: 14px; }
+  .dv-turn { display: none; }
+}

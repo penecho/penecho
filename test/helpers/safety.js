@@ -1,6 +1,6 @@
 "use strict";
 // Test-only safety for the test process that loads it. Every test file loads it first, or test/helpers/dom.js, which loads
-// it (test/test-safety.test.js checks); PenEcho itself never does. PE-927:
+// it (test/platform/test-safety.test.js checks); PenEcho itself never does. PE-927:
 // 1. A failing assert never prints a huge value. Node's assert prints both sides with util.inspect at depth 1000, ignoring
 //    util.inspect.custom, then diffs the lines with a diff that keeps a copy of its whole state per step: one linkedom node
 //    (it drags in its document) grew a worker by ~5 GB/s until macOS ran out of memory, and --test-timeout cannot stop one

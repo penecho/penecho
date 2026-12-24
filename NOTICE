@@ -27,7 +27,7 @@ licensed worker is not relicensed under the repository's AGPL-only default.
 
 DeepSeek Harness local backports are distributed under the MIT License,
 Copyright (c) 2026 DeepSeek. Local adaptations retain MIT. The complete license
-and upstream commit provenance are included in src/server/canvas-agent/vendor/.
+and upstream commit provenance are included in packages/agent-core/vendor/.
 These vendored modules are excluded from the repository's AGPL-only default;
 PenEcho's own integration remains AGPL-3.0-only.
 
@@ -111,3 +111,24 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Workflow Skills (modules/workflows/library/) include condensed and
+rewritten guidance adapted from the following open-source projects:
+
+- obra/superpowers (https://github.com/obra/superpowers, commit 22f0b463e7),
+  distributed under the MIT License, Copyright (c) 2025 Jesse Vincent.
+  Adapted files: _shared/skills/find-the-root-cause.md (skills/systematic-debugging),
+  _shared/skills/test-first.md (skills/test-driven-development),
+  _shared/skills/prove-it.md (skills/verification-before-completion),
+  _shared/skills/plan-in-parts.md (skills/writing-plans), and
+  _shared/skills/take-review-findings.md (skills/receiving-code-review).
+  The complete MIT license text is included in
+  modules/workflows/library/_shared/licenses/superpowers-MIT.txt.
+
+- anthropics/skills (https://github.com/anthropics/skills, commit c82f95bc9d),
+  distributed under the Apache License 2.0, Copyright (c) Anthropic, PBC.
+  Adapted files: ui-design/skills/distinct-design.md (skills/frontend-design),
+  art/skills/art-direction.md (skills/canvas-design), and
+  art/skills/generative-art.md (skills/algorithmic-art).
+  The complete Apache-2.0 license text is included in
+  modules/workflows/library/_shared/licenses/anthropic-skills-Apache-2.0.txt.

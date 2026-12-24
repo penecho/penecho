@@ -1,0 +1,14 @@
+/* The chip in the New and Line boxes' option strip. skills.js draws the Workflows toggle with .pa-chip (plus .wf-chip, skills.css), so these
+   rules and the --pa-* colours are built even while the Personal agent is paused (tooling/build/web.cjs leaves personal.css out then).
+   The Personal agent's own chip, personal.js, uses the same pill. Kept in the order they had in personal.css, just before it. */
+:root { --pa-violet: #7c3aed; --pa-violet-ink: #5b21b6; --pa-soft: #f3effe; --pa-line: #ddd0fb; }
+:root[data-mode="dark"] { --pa-violet: #8b5cf6; --pa-violet-ink: #c4b5fd; --pa-soft: rgba(139, 92, 246, .14); --pa-line: rgba(167, 139, 250, .34); }
+
+.pa-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 5px; border-radius: 999px; background: var(--pa-soft); color: var(--pa-violet-ink); font-size: 12.5px; font-weight: 600; }
+.pa-chip-x { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--pa-violet-ink); }
+.pa-chip-x:hover { background: var(--pa-line); }
+.pa-chip.is-toggle { padding: 0 10px 0 5px; border: 1px dashed var(--line); background: transparent; color: var(--ink3); cursor: pointer; }
+.pa-chip.is-toggle:hover { color: var(--ink2); border-color: var(--pa-line); }
+.pa-chip.is-toggle.is-on { border: 1px solid transparent; background: var(--pa-soft); color: var(--pa-violet-ink); }
+.pa-chip.is-toggle.is-on:hover { border-color: var(--pa-line); }
+.pa-chip.is-toggle:focus-visible { outline: 2px solid var(--pa-violet); outline-offset: 2px; }

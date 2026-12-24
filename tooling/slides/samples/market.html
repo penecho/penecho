@@ -1,0 +1,64 @@
+<!-- Market chartbook, five sample slides, written the way an agent writes them. -->
+<!-- slide: Cover · Arrow of lines -->
+<div class="slide cover">
+  <h1>Quarterly markets</h1><div class="sub">Forty charts on what moved, what did not, and what is priced in</div><div class="asof">Q4 2026<br>as of 31 December</div>
+  <div class="facts"><div><b>+3.8%</b><span>world shares</span></div><div><b>3.92%</b><span>ten-year yield</span></div><div><b>$71</b><span>a barrel of oil</span></div></div>
+</div>
+<!-- slide: Equities · Two panels -->
+<div class="slide">
+  <div class="tab">Equities</div>
+  <div class="hd"><h1>Shares are dear against history, but not everywhere</h1><div class="tagp"><span>QM</span><span>World</span><span>2</span></div></div>
+  <div class="body">
+    <div class="pnl" style="flex:1.7"><h2>Price paid for a year of earnings</h2><p>Large companies, forward price to earnings</p><div id="c1" class="chart"></div></div>
+    <div class="sep"></div>
+    <div class="pnl"><h2>By region</h2><p>Today and the 20-year average</p><div id="c2" class="chart"></div><div class="note"><h3>Takeaway</h3>Only two of six regions trade above their own average.</div></div>
+  </div>
+  <div class="ft">Source: sample data.</div><div class="pgn">2</div>
+</div>
+<script>
+SC.line('#c1',{categories:['2010','2012','2014','2016','2018','2020','2022','2024','2026'],series:[{name:'Forward P/E',values:[12.9,12.4,15.6,16.8,15.1,22.4,16.9,21.3,20.8],color:1}],format:'{}x',refLines:[{value:16.4,label:'Average 16.4x',color:3}],callouts:[{index:5,text:'2020: 22.4x'}],min:10,max:24});
+SC.bar('#c2',{horizontal:true,categories:['U.S.','India','Japan','Europe','Brazil','U.K.'],series:[{name:'Today',values:[20.8,21.6,14.2,13.1,8.4,11.2],color:1},{name:'Average',values:[16.4,18.0,14.9,13.4,10.1,12.3],color:2}],format:'{1}'});
+</script>
+<!-- slide: Economy · Six small charts -->
+<div class="slide">
+  <div class="tab">Economy</div>
+  <div class="hd"><h1>Inflation is back near target in five of six economies</h1><div class="tagp"><span>QM</span><span>World</span><span>3</span></div></div>
+  <div class="body"><div class="multi">
+    <div class="pnl"><h2>United States</h2><div id="c1" class="chart"></div></div><div class="pnl"><h2>Euro area</h2><div id="c2" class="chart"></div></div><div class="pnl"><h2>United Kingdom</h2><div id="c3" class="chart"></div></div>
+    <div class="pnl"><h2>Japan</h2><div id="c4" class="chart"></div></div><div class="pnl"><h2>Brazil</h2><div id="c5" class="chart"></div></div><div class="pnl"><h2>India</h2><div id="c6" class="chart"></div></div>
+  </div></div>
+  <div class="ft">Source: sample data. Consumer prices, change on a year earlier, %. Dashed line: each central bank’s target.</div><div class="pgn">3</div>
+</div>
+<script>
+[[[1.4,4.7,8.0,4.1,2.9,2.7,2.3],2],[[0.3,2.6,8.4,5.4,2.4,2.1,1.9],2],[[0.9,2.6,9.1,7.3,2.5,3.4,2.4],2],[[0,0.1,2.5,3.3,2.7,3.0,2.1],2],[[3.2,8.3,9.3,4.6,4.4,5.0,5.3],3],[[6.6,5.1,6.7,5.7,4.9,3.2,4.1],4]].forEach(function(d,i){SC.line('#c'+(i+1),{categories:['2020','2021','2022','2023','2024','2025','2026'],series:[{name:'Inflation',values:d[0],color:i===4?5:1}],format:'{1}%',axisFormat:'{0}',min:0,max:10,ticks:3,refLines:[{value:d[1],color:3}],maxCategoryLabels:4});});
+</script>
+<!-- slide: Returns · Quilt -->
+<div class="slide">
+  <div class="tab">Returns</div>
+  <div class="hd"><h1>No asset class stays on top for long</h1><div class="tagp"><span>QM</span><span>World</span><span>4</span></div></div>
+  <div class="body"><div class="quilt">
+    <div><h3>2020</h3><p class="b"><b>Gold</b>25%</p><p class="a"><b>Shares</b>16%</p><p class="c"><b>Bonds</b>8%</p><p class="f"><b>Cash</b>1%</p><p class="d"><b>Property</b>−8%</p><p class="e"><b>Oil</b>−21%</p></div>
+    <div><h3>2021</h3><p class="e"><b>Oil</b>55%</p><p class="d"><b>Property</b>27%</p><p class="a"><b>Shares</b>22%</p><p class="f"><b>Cash</b>0%</p><p class="c"><b>Bonds</b>−2%</p><p class="b"><b>Gold</b>−4%</p></div>
+    <div><h3>2022</h3><p class="e"><b>Oil</b>7%</p><p class="f"><b>Cash</b>2%</p><p class="b"><b>Gold</b>0%</p><p class="c"><b>Bonds</b>−13%</p><p class="a"><b>Shares</b>−18%</p><p class="d"><b>Property</b>−25%</p></div>
+    <div><h3>2023</h3><p class="a"><b>Shares</b>24%</p><p class="b"><b>Gold</b>13%</p><p class="d"><b>Property</b>10%</p><p class="c"><b>Bonds</b>6%</p><p class="f"><b>Cash</b>5%</p><p class="e"><b>Oil</b>−11%</p></div>
+    <div><h3>2024</h3><p class="b"><b>Gold</b>27%</p><p class="a"><b>Shares</b>19%</p><p class="f"><b>Cash</b>5%</p><p class="d"><b>Property</b>4%</p><p class="c"><b>Bonds</b>1%</p><p class="e"><b>Oil</b>0%</p></div>
+    <div><h3>2025</h3><p class="b"><b>Gold</b>41%</p><p class="a"><b>Shares</b>17%</p><p class="c"><b>Bonds</b>7%</p><p class="d"><b>Property</b>6%</p><p class="f"><b>Cash</b>4%</p><p class="e"><b>Oil</b>−14%</p></div>
+    <div><h3>2026</h3><p class="d"><b>Property</b>13%</p><p class="a"><b>Shares</b>9%</p><p class="c"><b>Bonds</b>5%</p><p class="f"><b>Cash</b>4%</p><p class="b"><b>Gold</b>2%</p><p class="e"><b>Oil</b>−3%</p></div>
+  </div></div>
+  <div class="ft">Source: sample data. Total return each year, best at the top.</div><div class="pgn">4</div>
+</div>
+<!-- slide: Rates · Quotes and a curve -->
+<div class="slide">
+  <div class="tab">Rates</div>
+  <div class="hd"><h1>The yield curve slopes upward again</h1><div class="tagp"><span>QM</span><span>U.S.</span><span>5</span></div></div>
+  <div class="body" style="flex-direction:column;gap:20px">
+    <div class="strip"><div><span>3 months</span><b>3.41%</b><em class="down">−0.52</em></div><div><span>2 years</span><b>3.48%</b><em class="down">−0.31</em></div><div><span>5 years</span><b>3.64%</b><em class="down">−0.12</em></div><div><span>10 years</span><b>3.92%</b><em>+0.04</em></div><div><span>30 years</span><b>4.55%</b><em>+0.18</em></div></div>
+    <div style="flex:1;display:flex;gap:26px;min-height:0"><div class="pnl" style="flex:1.5"><h2>Yield by maturity</h2><p>%, end of December</p><div id="c1" class="chart"></div></div><div class="sep"></div>
+      <div class="pnl"><h2>Ten years less two years</h2><p>Percentage points, year end</p><div id="c2" class="chart"></div></div></div>
+  </div>
+  <div class="ft">Source: sample data. Change since September under each yield.</div><div class="pgn">5</div>
+</div>
+<script>
+SC.line('#c1',{categories:['3m','6m','1y','2y','3y','5y','7y','10y','20y','30y'],series:[{name:'2026',values:[3.41,3.40,3.42,3.48,3.52,3.64,3.77,3.92,4.41,4.55],color:1},{name:'2023',values:[5.40,5.26,4.79,4.23,4.01,3.84,3.88,3.88,4.20,4.03],color:2,dashed:true}],format:'{2}%',axisFormat:'{1}'});
+SC.bar('#c2',{categories:['2020','2021','2022','2023','2024','2025','2026'],series:[{values:[0.8,0.79,-0.55,-0.35,0.33,0.7,0.44],colors:[2,2,5,5,2,2,1]}],format:'{2}',axis:false});
+</script>

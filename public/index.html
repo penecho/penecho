@@ -4,27 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#eef0f3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PenEcho">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="penecho-mark.png">
   <link rel="icon" type="image/png" href="penecho-favicon.png">
   <title>PenEcho | Handwritten AI Canvas</title>
   <script src="/api/config.js"></script>
-  <script src="page-scale.js"></script>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="canvas-agent-activity.css">
-  <link rel="stylesheet" href="cloud-connect.css">
-  <link rel="stylesheet" href="cloud-mcp.css">
-  <link rel="stylesheet" href="remote-canvas.css">
-  <link rel="stylesheet" href="viewer.css">
-  <script src="mathjax-config.js"></script>
-  <script
-    defer
-    src="vendor/mathjax-3.2.2/es5/tex-svg.js"
-    integrity="sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L"
-    crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="playground.css">
-  <link rel="stylesheet" href="example-canvases.css">
-  <link rel="stylesheet" href="project-lines-entry.css">
-  <link rel="stylesheet" href="studio-shell.css">
-  <script src="project-lines-cover.js"></script>
+  <script src="build/canvas-first.js"></script>
+  <link rel="stylesheet" href="build/canvas.css">
 </head>
 <body data-theme="studio" data-studio-palette="indigo" data-canvas-mode="pen">
   <main>
@@ -39,9 +29,9 @@
             <h1><span>Pen</span><strong>Echo</strong></h1>
           </div>
         </div>
-        <a id="companionBrandLink" class="companion-brand-link" href="/" target="_blank" rel="noopener" aria-label="PenEcho Lines" title="PenEcho Lines">
+        <a id="companionBrandLink" class="companion-brand-link" href="/" target="_blank" rel="noopener" aria-label="PenEcho" title="PenEcho">
           <img src="penecho-favicon.png" width="22" height="22" alt="">
-          <span>PenEcho <span class="brand-lines">Lines</span></span>
+          <span>PenEcho</span>
         </a>
         <div id="canvasDocumentMeta" class="canvas-document-meta">
           <button id="canvasDocumentName" class="canvas-document-name" type="button" data-i18n-aria="canvasRenameCurrent" aria-label="Rename current canvas" data-pe-button="ghost" data-pe-density="compact"><span id="canvasDocumentNameLabel" data-i18n="canvasUntitledName">Untitled canvas</span></button>
@@ -168,7 +158,7 @@
           <div id="aiToolsSection" class="ai-tools-section" role="group" data-i18n-aria="aiTools" aria-label="AI tools">
           <div id="aiSettingsCluster" class="ai-settings-cluster">
           <div id="aiModelControl" class="ai-model-control">
-            <button id="aiModelButton" class="ai-model-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="aiModelMenu" title="Model for Canvas AI" data-pe-button="secondary" data-pe-density="compact"><span id="aiModelLabel">Choose a model</span><svg class="ai-model-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button>
+            <button id="aiModelButton" class="ai-model-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="aiModelMenu" title="Model for Canvas AI" data-pe-button="secondary" data-pe-density="compact"><svg class="ai-model-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.9 4.85Q12 4.2 13.1 4.85l4.5 2.6Q18.75 8.1 18.75 9.4v5.2q0 1.3-1.15 1.95l-4.5 2.6Q12 19.8 10.9 19.15l-4.5-2.6Q5.25 15.9 5.25 14.6V9.4q0-1.3 1.15-1.95Z"/><circle cx="12" cy="12" r="2.3"/></svg><span id="aiModelLabel">Choose a model</span><svg class="ai-model-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button>
             <div id="aiModelMenu" class="ai-model-menu" role="menu" data-i18n-aria="aiModelPick" aria-label="Model for Canvas AI" hidden></div>
           </div>
           <div id="effortControl" class="effort-control" data-effort="medium">
@@ -194,7 +184,7 @@
           </div>
           </div>
           <div id="autoControl" class="auto-control" role="group" data-i18n-aria="aiMode" aria-label="AI run mode">
-            <button id="auto" class="ai-mode-opt" type="button" aria-pressed="false" aria-expanded="false" aria-controls="autoDelayPopover" data-i18n-aria="autoAI" aria-label="Auto AI" data-i18n-title="autoAI" title="Auto AI" data-pe-button="ghost" data-pe-density="compact"><span id="autoLabel">Auto</span></button>
+            <button id="auto" class="ai-mode-opt" type="button" aria-pressed="false" aria-expanded="false" aria-controls="autoDelayPopover" data-i18n-aria="autoAI" aria-label="Auto AI" data-i18n-title="autoAI" title="Auto AI" data-pe-button="ghost" data-pe-density="compact"><svg class="ai-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="ai-mode-track" x="4.5" y="7.5" width="15" height="9" rx="4.5"/><circle class="ai-mode-knob" cx="9" cy="12" r="2.2"/></svg><span id="autoLabel">Auto</span></button>
             <button id="autoDelayBadge" class="ai-auto-delay" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="autoDelayPopover" data-i18n-aria="autoDelay" aria-label="Auto AI delay" data-i18n-title="autoDelay" title="Auto AI delay" data-pe-button="ghost" data-pe-density="compact" hidden></button>
             <div id="autoDelayPopover" class="auto-delay-popover" hidden>
               <label for="autoDelayRange"><span data-i18n="autoDelay">Auto AI delay</span><output id="autoDelayValue" for="autoDelayRange">5 s</output></label>
@@ -207,24 +197,24 @@
             </button>
           </div>
             <button id="aiToolbarRun" class="ai-section-label" type="button" data-shell-forward="#aiOrb" aria-label="Run AI" title="Run AI">
-              <svg class="run-ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.55 4.2L13.75 7.25l-4.2 1.55L8 13l-1.55-4.2-4.2-1.55 4.2-1.55L8 1.5Z"/></svg>
+              <svg class="run-ai-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4.2c.65 4.8 2.95 7.1 7.8 7.8-4.85.7-7.15 3-7.8 7.8-.65-4.8-2.95-7.1-7.8-7.8 4.85-.7 7.15-3 7.8-7.8Z"/></svg>
               <svg class="run-ai-stop" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
               <span id="aiToolbarRunLabel">Run AI</span>
             </button>
           </div>
           <div class="mode-tools">
             <button id="canvasViewBtn" class="icon-button" type="button" aria-pressed="false" data-i18n-aria="enterCanvasViewMode" aria-label="View canvas" data-i18n-title="enterCanvasViewMode" title="View canvas" data-pe-button="toolbar" data-pe-density="compact">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 12Q12 5.4 20.4 12Q12 18.6 3.6 12Z"/><circle cx="12" cy="12" r="2.4"/></svg>
             </button>
             <button id="handToolBtn" data-mode="hand" class="icon-button" type="button" aria-pressed="false" data-i18n-aria="hand" aria-label="Hand tool: move canvas and objects" data-i18n-title="hand" title="Hand tool: move canvas and objects" data-pe-button="toolbar" data-pe-density="compact">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v8"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M6 13.5 5.9 12a2 2 0 0 0-4 0c0 .7.1 1.5.2 2l.8 5a6 6 0 0 0 6 5h2a8 8 0 0 0 8-8v-5a2 2 0 1 0-4 0v1"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(0.6 0)"><path d="M8.6 13.6V7.4a1.55 1.55 0 0 1 3.1 0V6.2a1.55 1.55 0 0 1 3.1 0v1.8a1.55 1.55 0 0 1 3.1 0v6.2a5.2 5.2 0 0 1-5.2 5.2h-1.1a4.7 4.7 0 0 1-3.9-2.1l-3.0-3.6a1.5 1.5 0 0 1 2.25-1.95l1.65 1.85"/><path d="M11.7 7.4v3.8M14.8 8.0v3.2"/></g></svg>
             </button>
             <button id="penToolBtn" data-mode="pen" class="active icon-button" type="button" aria-pressed="true" data-i18n-aria="pen" aria-label="Pen" data-i18n-title="pen" title="Pen" data-pe-button="toolbar" data-pe-density="compact">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m14.5 7.5 3 3"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 19.2l1.5-5.2 8.7-8.7a2 2 0 0 1 2.83 0l.87.87a2 2 0 0 1 0 2.83l-8.7 8.7-5.2 1.5Z"/></svg>
             </button>
             <div id="eraserToolControl" class="eraser-tool-control">
               <button id="eraserToolBtn" data-mode="eraser" data-active-eraser="eraser" class="icon-button" type="button" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" aria-controls="eraserToolMenu" data-i18n-aria="eraser" aria-label="Eraser" data-i18n-title="eraser" title="Eraser" data-pe-button="toolbar" data-pe-density="compact">
-                <svg data-eraser-icon="freehand" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 20-4-4L14 5a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20H7Z"/><path d="m11 8 6 6M7 20h12"/></svg>
+                <svg data-eraser-icon="freehand" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-42 12 12)"><rect x="4.8" y="8.1" width="14.4" height="7.8" rx="2.4"/><line x1="10.8" y1="8.1" x2="10.8" y2="15.9"/></g></svg>
                 <svg data-eraser-icon="area" data-eraser-glyph="area" viewBox="0 0 24 24" aria-hidden="true"><rect class="eraser-area-frame" x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path class="eraser-area-tool" d="m11.8 17.5 5.1-5.1a1.4 1.4 0 0 1 2 0l1.2 1.2a1.4 1.4 0 0 1 0 2L15.7 20h-2.8l-1.8-1.8.7-.7Z"/><path class="eraser-area-seam" d="m16 13.4 3.2 3.2"/></svg>
               </button>
               <div id="eraserToolMenu" class="eraser-tool-menu" role="menu" data-i18n-aria="eraserOptions" aria-label="Eraser options" hidden>
@@ -236,17 +226,20 @@
                 </button>
               </div>
             </div>
+            <button id="fillToolBtn" data-mode="fill" class="icon-button" type="button" aria-pressed="false" data-i18n-aria="fill" aria-label="Fill" data-i18n-title="fill" title="Fill" data-pe-button="toolbar" data-pe-density="compact">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 11.4 11 5.6l6.4 6.4-5.8 5.8a1.6 1.6 0 0 1-2.26 0L5.2 13.66a1.6 1.6 0 0 1 0-2.26Z"/><path d="M5.6 11.2h11.6"/><path d="M19.2 15.2c.9 1.3 1.4 2.2 1.4 2.9a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.6 1.4-2.9Z"/></svg>
+            </button>
             <button id="lassoToolBtn" data-mode="select" class="icon-button lasso-tool-button" type="button" aria-pressed="false" data-i18n-aria="lassoToolPurpose" aria-label="Lasso · circle content and ask AI (V)" data-i18n-title="lassoToolPurpose" title="Lasso · circle content and ask AI (V)" data-pe-button="toolbar" data-pe-density="compact">
-              <svg class="lasso-glyph" viewBox="0 0 24 24" aria-hidden="true"><path class="lasso-loop" d="M6.4 15.9C4 14.8 2.5 12.9 2.5 10.6 2.5 6.5 6.9 3.4 12.4 3.4s9.9 3.1 9.9 7.2-4.4 7.2-9.9 7.2c-1.2 0-2.4-.1-3.5-.4"/><ellipse cx="7.2" cy="17.5" rx="1.6" ry="1.9"/><path d="M7.4 19.4c.2 1.3 1.4 2.1 3.1 2.1"/><path class="lasso-spark" d="M11.6 6.2q.5 3.4 3.8 3.9-3.3.5-3.8 3.9-.5-3.4-3.8-3.9 3.3-.5 3.8-3.9Z"/><path class="lasso-spark lasso-spark-small" d="M16.9 11.4q.25 1.4 1.6 1.65-1.35.25-1.6 1.65-.25-1.4-1.6-1.65 1.35-.25 1.6-1.65Z"/></svg>
+              <svg class="lasso-glyph" viewBox="0 0 24 24" aria-hidden="true"><path class="lasso-loop" d="M17.2 14.8a6.3 6.3 0 1 1-7.8-7.8"/><path class="lasso-spark" d="M16.9 3.2c.5 2.45 1.45 3.4 3.9 3.9-2.45.5-3.4 1.45-3.9 3.9-.5-2.45-1.45-3.4-3.9-3.9 2.45-.5 3.4-1.45 3.9-3.9Z"/></svg>
             </button>
             <button id="textToolBtn" data-mode="text" class="icon-button" type="button" aria-pressed="false" data-i18n-aria="text" aria-label="Text input" data-i18n-title="text" title="Text input" data-pe-button="toolbar" data-pe-density="compact">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M12 5v14M8.5 19h7"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6h11.6M12 6v12.5"/></svg>
             </button>
             <button id="assistToolsBtn" class="icon-button" type="button" aria-pressed="false" aria-haspopup="menu" data-i18n-aria="assistTools" aria-label="Shapes, graph and tools" data-i18n-title="assistTools" title="Shapes, graph and tools" data-pe-button="toolbar" data-pe-density="compact">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="8" height="8" rx="1"/><circle cx="16.5" cy="7.5" r="4"/><path d="m13 20 4-7 4 7Z"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.3" width="8.8" height="8.8" rx="1.4"/><path d="M11.1 10.3a4.2 4.2 0 1 1 2.2 2.2"/></svg>
             </button>
             <button id="imagePickerBtn" class="icon-button" type="button" data-i18n-aria="addImage" aria-label="Add image or photo" data-i18n-title="addImage" title="Add image or photo" data-pe-button="toolbar" data-pe-density="compact">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m4 17 5-5 4 4 2-2 5 5"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.8"/><path d="M4.6 16.2Q11 10.6 19.4 16.4"/><circle class="icon-dot" cx="9.2" cy="9.4" r="1.25" fill="currentColor" stroke="none"/></svg>
             </button>
             <button id="clipboardCopyBtn" class="icon-button" type="button" data-i18n-aria="copyFromClipboard" aria-label="Copy from clipboard" data-i18n-title="copyFromClipboard" title="Copy from clipboard" data-pe-button="toolbar" data-pe-density="compact">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 10h6M9 14h6M9 18h4"/></svg>
@@ -287,18 +280,18 @@
 
           </div>
           <button id="canvasUndoBtn" data-action="undo" class="icon-button" data-i18n-aria="undo" aria-label="Undo" data-i18n-title="undo" title="Undo" data-pe-button="toolbar" data-pe-density="compact">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-5 5 5 5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 6.2 6 9.6l3.6 3.4"/><path d="M6.4 9.6h7.4a4.2 4.2 0 0 1 0 8.4h-3.4"/></svg>
           </button>
           <button id="canvasRedoBtn" data-action="redo" class="icon-button" data-i18n-aria="redo" aria-label="Redo" data-i18n-title="redo" title="Redo" data-pe-button="toolbar" data-pe-density="compact">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5-5 5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.4 6.2 18 9.6l-3.6 3.4"/><path d="M17.6 9.6h-7.4a4.2 4.2 0 0 0 0 8.4h3.4"/></svg>
           </button>
           <span class="view-tools">
             <button id="fullscreenBtn" class="icon-button" type="button" data-i18n-aria="fullscreen" aria-label="Fullscreen" data-i18n-title="fullscreen" title="Fullscreen" aria-pressed="false" data-pe-button="toolbar" data-pe-density="compact">
-              <svg class="fullscreen-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
-              <svg class="fullscreen-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H3V3M16 8h5V3M8 16H3v5M16 16h5v5"/></svg>
+              <svg class="fullscreen-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2V6.8A1.8 1.8 0 0 1 6.8 5h2.4M14.8 5h2.4A1.8 1.8 0 0 1 19 6.8v2.4M19 14.8v2.4a1.8 1.8 0 0 1-1.8 1.8h-2.4M9.2 19H6.8A1.8 1.8 0 0 1 5 17.2v-2.4"/></svg>
+              <svg class="fullscreen-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h2.4A1.8 1.8 0 0 0 9.2 7.4V5M19 9.2h-2.4a1.8 1.8 0 0 1-1.8-1.8V5M19 14.8h-2.4a1.8 1.8 0 0 0-1.8 1.8V19M5 14.8h2.4a1.8 1.8 0 0 1 1.8 1.8V19"/></svg>
             </button>
             <button id="gridToggle" class="active icon-button" type="button" aria-pressed="true" data-i18n-aria="grid" aria-label="Canvas grid" data-i18n-title="grid" title="Canvas grid" data-pe-button="toolbar" data-pe-density="compact">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="2.6"/><path d="M12 4.8v14.4M4.8 12h14.4"/></svg>
             </button>
           </span>
         </div>
@@ -523,7 +516,7 @@
     </dialog>
 
     <section class="canvas-frame">
-      <div id="projectLinesContextStrip" class="project-lines-context-strip" role="region" aria-label="Line attachment" hidden></div>
+      <div id="projectLinesContextStrip" class="project-lines-context-strip" role="region" aria-label="Task attachment" hidden></div>
       <!-- Companion rail (mode=companion): presentation-only forwarders to the
            existing tool controls; studio-shell.js mirrors their state. -->
       <nav id="companionRail" class="companion-rail" aria-label="Canvas tools" hidden>
@@ -531,13 +524,14 @@
         <button id="companionCanvasSwitch" type="button" class="companion-rail-button" popovertarget="companionCanvasMenu" aria-label="Switch canvas" title="Switch canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="2"/><path d="M17 7V3H3v14h4"/></svg></button>
         <button type="button" class="companion-rail-button" data-shell-forward="#studioNavigatorToggle" data-shell-mirror="#studioNavigatorToggle" aria-label="Open recent work" title="Open recent work"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
         <button id="companionRailMcp" type="button" class="companion-rail-button companion-rail-mcp" data-shell-mirror="#mcpToolbarToggle" aria-haspopup="dialog" aria-controls="mcpStatusPopover" aria-label="MCP status" title="MCP status"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="6" rx="1"/><rect x="2.5" y="15.5" width="6" height="6" rx="1"/><rect x="15.5" y="15.5" width="6" height="6" rx="1"/><path d="M12 8.5v3.5M5.5 15.5V12h13v3.5"/></svg><i class="companion-rail-dot" aria-hidden="true"></i></button>
+        <button id="companionRailAi" type="button" class="companion-rail-button" aria-pressed="false" aria-controls="aiToolsSection" aria-label="Show AI bar" title="Show AI bar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 4 1.9 5.1L17 11l-5.1 1.9L10 18l-1.9-5.1L3 11l5.1-1.9Z"/><path d="m18 3 .7 1.8L20.5 5.5l-1.8.7L18 8l-.7-1.8-1.8-.7 1.8-.7Z"/></svg></button>
         <span class="companion-rail-divider" aria-hidden="true"></span>
-        <button type="button" class="companion-rail-button" data-shell-forward="#handToolBtn" data-shell-mirror="#handToolBtn" aria-label="Hand tool" title="Hand tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v8"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M6 13.5 5.9 12a2 2 0 0 0-4 0c0 .7.1 1.5.2 2l.8 5a6 6 0 0 0 6 5h2a8 8 0 0 0 8-8v-5a2 2 0 1 0-4 0v1"/></svg></button>
-        <button type="button" class="companion-rail-button" data-shell-forward="#penToolBtn" data-shell-mirror="#penToolBtn" aria-label="Pen" title="Pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m14.5 7.5 3 3"/></svg></button>
-        <button type="button" class="companion-rail-button" data-shell-forward="#eraserToolBtn" data-shell-mirror="#eraserToolBtn" aria-label="Eraser" title="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 20-4-4L14 5a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20H7Z"/><path d="m11 8 6 6M7 20h12"/></svg></button>
+        <button type="button" class="companion-rail-button" data-shell-forward="#handToolBtn" data-shell-mirror="#handToolBtn" aria-label="Hand tool" title="Hand tool"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(0.6 0)"><path d="M8.6 13.6V7.4a1.55 1.55 0 0 1 3.1 0V6.2a1.55 1.55 0 0 1 3.1 0v1.8a1.55 1.55 0 0 1 3.1 0v6.2a5.2 5.2 0 0 1-5.2 5.2h-1.1a4.7 4.7 0 0 1-3.9-2.1l-3.0-3.6a1.5 1.5 0 0 1 2.25-1.95l1.65 1.85"/><path d="M11.7 7.4v3.8M14.8 8.0v3.2"/></g></svg></button>
+        <button type="button" class="companion-rail-button" data-shell-forward="#penToolBtn" data-shell-mirror="#penToolBtn" aria-label="Pen" title="Pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 19.2l1.5-5.2 8.7-8.7a2 2 0 0 1 2.83 0l.87.87a2 2 0 0 1 0 2.83l-8.7 8.7-5.2 1.5Z"/></svg></button>
+        <button type="button" class="companion-rail-button" data-shell-forward="#eraserToolBtn" data-shell-mirror="#eraserToolBtn" aria-label="Eraser" title="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-42 12 12)"><rect x="4.8" y="8.1" width="14.4" height="7.8" rx="2.4"/><line x1="10.8" y1="8.1" x2="10.8" y2="15.9"/></g></svg></button>
         <span class="companion-rail-divider" aria-hidden="true"></span>
-        <button type="button" class="companion-rail-button" data-shell-forward="#canvasUndoBtn" data-shell-mirror="#canvasUndoBtn" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-5 5 5 5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-        <button type="button" class="companion-rail-button" data-shell-forward="#canvasRedoBtn" data-shell-mirror="#canvasRedoBtn" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5-5 5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+        <button type="button" class="companion-rail-button" data-shell-forward="#canvasUndoBtn" data-shell-mirror="#canvasUndoBtn" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 6.2 6 9.6l3.6 3.4"/><path d="M6.4 9.6h7.4a4.2 4.2 0 0 1 0 8.4h-3.4"/></svg></button>
+        <button type="button" class="companion-rail-button" data-shell-forward="#canvasRedoBtn" data-shell-mirror="#canvasRedoBtn" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.4 6.2 18 9.6l-3.6 3.4"/><path d="M17.6 9.6h-7.4a4.2 4.2 0 0 0 0 8.4h3.4"/></svg></button>
         <button type="button" class="companion-rail-button" data-shell-forward="#canvasFitContents" data-shell-mirror="#canvasFitContents" aria-label="Fit all content" title="Fit all content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button>
         <button id="companionRailProjects" type="button" class="companion-rail-button companion-rail-projects" aria-label="PenEcho Projects" title="PenEcho Projects" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M3.5 10h6"/></svg></button>
       </nav>
@@ -625,8 +619,6 @@
       </aside>
       <section id="viewport" data-i18n-aria="canvas" aria-label="Zoomable handwritten AI canvas">
         <div id="canvasViewActions" class="canvas-view-actions" role="toolbar" data-i18n-aria="canvasViewModeActions" aria-label="View mode actions" hidden>
-          <button id="canvasViewHand" type="button" data-i18n-aria="canvasViewHand" aria-label="Move canvas" data-i18n-title="canvasViewHand" title="Move canvas" aria-pressed="true" data-pe-button="toolbar" data-pe-density="compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-5a2 2 0 0 1 4 0v8c0 5-3 7-7 7-3 0-5-2-6-4l-3-5a2 2 0 0 1 3-2l1 2"/></svg></button>
-          <button id="canvasViewSelect" type="button" data-i18n-aria="canvasViewSelect" aria-label="Select a widget to interact" data-i18n-title="canvasViewSelect" title="Select a widget to interact" aria-pressed="false" data-pe-button="toolbar" data-pe-density="compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 9-7 1-3 7z"/></svg></button>
           <button id="canvasViewDownloadBtn" type="button" data-i18n-aria="exportPng" aria-label="Export PNG" data-i18n-title="exportPng" title="Export PNG" data-pe-button="toolbar" data-pe-density="compact">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 15v5h14v-5"/></svg>
           </button>
@@ -669,24 +661,6 @@
           <button id="mcpCanvasNoticeButton" type="button" data-pe-button="secondary" data-pe-density="compact" aria-controls="settingsPanel">MCP open · Waiting for AI</button>
         </div>
 
-        <div id="canvasWelcome" class="canvas-welcome" hidden>
-          <strong data-i18n="canvasWelcomeTitle">Start with a sketch, or try one of these</strong>
-          <span data-i18n="canvasWelcomeBody">Write or draw anywhere. Use Canvas AI right on the page, or Notes &amp; AI to run a Line.</span>
-          <div id="canvasWelcomeExamples" class="canvas-welcome-examples" role="group" data-i18n-aria="canvasWelcomeTitle" aria-label="Start with a sketch, or try one of these" hidden>
-            <div id="canvasWelcomeExampleList" class="canvas-welcome-example-list"></div>
-            <button id="canvasWelcomeExamplesAll" class="canvas-welcome-examples-all" type="button">All 20 examples</button>
-          </div>
-          <div id="canvasWelcomeActions" class="canvas-welcome-actions" role="group" data-shell-aria="welcomeActions" aria-label="Start with PenEcho">
-            <button id="canvasWelcomeDraw" type="button" data-shell-forward="#penToolBtn">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m14.5 7.5 3 3"/></svg>
-              <strong data-i18n="canvasWelcomeDraw">Draw by hand</strong><span data-i18n="canvasWelcomeDrawBody">Ink, text and images. Choose a suggestion or ask AI.</span><kbd data-welcome-shortcut="pen">P</kbd>
-            </button>
-            <button id="canvasWelcomeMcp" type="button" data-shell-forward="#mcpToolbarToggle">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg>
-              <strong data-i18n="canvasWelcomeMcp">Connect your AI</strong><span data-i18n="canvasWelcomeMcpBody">Codex, Claude, Kimi and other MCP clients.</span><span class="welcome-link" data-i18n="canvasWelcomeMcpAction">Set up MCP</span>
-            </button>
-          </div>
-        </div>
         <canvas id="screen" tabindex="-1"></canvas>
         <canvas id="animationLayer" class="animation-layer" aria-hidden="true"></canvas>
         <div id="widgetLayer" class="widget-layer" hidden aria-live="polite">
@@ -1343,7 +1317,7 @@
             <div id="settingsCanvasWhichAi" class="settings-which-ai" aria-label="How PenEcho uses AI">
               <button type="button" class="settings-which-card active" data-settings-page-jump="canvas" data-pe-hit="choice" aria-pressed="true"><strong data-i18n="settingsWhichCanvasTitle">Canvas AI</strong><span data-i18n="settingsWhichCanvasDesc">Get answers beside your ink when you circle it or choose Run AI.</span></button>
               <button type="button" class="settings-which-card" data-settings-page-jump="mcp" data-pe-hit="choice" aria-pressed="false"><strong data-i18n="settingsWhichAppsTitle">MCP</strong><span data-i18n="settingsWhichAppsDesc">Claude, ChatGPT, or Codex drawing on your Canvases via MCP.</span></button>
-              <button type="button" class="settings-which-card" data-settings-page-jump="connections" data-pe-hit="choice" data-penecho-guest-hide aria-pressed="false"><strong data-i18n="settingsWhichAgentsTitle">Agents</strong><span data-i18n="settingsWhichAgentsDesc">Working agents that pick up Tasks &amp; Asks on your Lines.</span></button>
+              <button type="button" class="settings-which-card" data-settings-page-jump="connections" data-pe-hit="choice" data-penecho-guest-hide aria-pressed="false"><strong data-i18n="settingsWhichAgentsTitle">Agents</strong><span data-i18n="settingsWhichAgentsDesc">Working agents that pick up Tasks &amp; Requests.</span></button>
             </div>
             <section id="settingsCanvasAiBox" class="settings-canvas-ai-card" aria-labelledby="settingsCanvasAiTitle">
               <div class="settings-canvas-ai-copy">
@@ -1476,33 +1450,8 @@
       <button id="exampleDoneClose" type="button" aria-label="Close" title="Close" data-pe-button="icon" data-pe-density="compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
   </section>
-  <script src="remote-canvas.js"></script>
-  <script src="mcp-cloud-transport.js"></script>
-  <script src="locales/zh.js"></script>
-  <script src="draw.js"></script>
-  <script src="selection.js"></script>
-  <script src="tour.js"></script>
-  <script src="mixed-text.js"></script>
-  <script src="animation.js"></script>
-  <script src="scene-spec.js"></script>
-  <script src="plugins.js"></script>
-  <script src="summon.js"></script>
-  <script src="living-ink-model.js"></script>
-  <script src="living-ink.js"></script>
-  <script src="example-ink.js"></script>
-  <script src="example-scenarios.js"></script>
-  <script src="live-ops.js"></script>
-  <script src="smart-suggest.js"></script>
-  <script src="pen-intel.js"></script>
-  <script src="note-card.js"></script>
-  <script src="app.js"></script>
-  <script src="canvas-agent-activity.js"></script>
-  <script src="cloud-mcp.js"></script>
-  <script src="cloud-connect.js"></script>
-  <script src="mcp-settings.js"></script>
-  <script src="lines/start.js"></script>
-  <script src="viewer-fetch.js" defer></script>
-  <script src="viewer.js" defer></script>
-  <script src="studio-shell.js" defer></script>
+  <script src="build/canvas-kit.js"></script>
+  <script src="build/app.js"></script>
+  <script src="build/canvas-more.js"></script>
 </body>
 </html>

@@ -1,0 +1,45 @@
+<!-- Swiss Editorial, five sample slides, written the way an agent writes them. -->
+<!-- slide: Cover · Poster -->
+<div class="slide cover">
+  <div class="kicker">City Works<br>Annual water report 2026</div>
+  <div class="title-block"><h1>Water</h1></div>
+</div>
+<!-- slide: Chart · One message -->
+<div class="slide">
+  <div class="hd"><div class="kicker">1</div><h1>Use fell 11% while the city grew 14%</h1><p>People and litres parted ways in 2019, the year every flat got its own meter.</p></div>
+  <div class="body chart-full"><div class="panel"><h2>People and water</h2><p>Index, 2014 = 100</p><div id="c1" class="chart"></div></div></div>
+  <div class="ft"><span>Source: sample data</span><b>2</b></div>
+</div>
+<script>SC.line('#c1',{categories:['2014','2016','2018','2020','2022','2024','2026'],series:[{name:'People',values:[100,103,105,108,110,112,114],color:2},{name:'Water',values:[100,101,102,97,94,91,89],color:1}],format:'{}'});</script>
+<!-- slide: Statement · Three rules -->
+<div class="slide">
+  <div class="hd"><div class="kicker">2</div><h1>Three rules did the work</h1></div>
+  <div class="body narrative">
+    <div class="manifesto"><h2>Charge for what is spilled, not for what is drunk.</h2></div>
+    <div class="pillars">
+      <div class="pillar"><div class="n">a</div><h3>A meter per flat</h3><p>41,000 fitted. Neighbours no longer pay for each other.</p></div>
+      <div class="pillar"><div class="n">b</div><h3>Two days to fix</h3><p>A reported leak is closed within 48 hours or the fee is waived.</p></div>
+      <div class="pillar"><div class="n">c</div><h3>Gardens cost more</h3><p>Summer sprinkling is billed at three times the kitchen rate.</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><b>3</b></div>
+</div>
+<!-- slide: Split · Chart and figures -->
+<div class="slide">
+  <div class="hd"><div class="kicker">3</div><h1>A third of every litre goes down the shower</h1><p>One minute less saves as much as the whole kitchen uses.</p></div>
+  <div class="body split">
+    <div class="main"><h2>Where a litre goes</h2><p>Share of household use, %</p><div id="c1" class="chart"></div></div>
+    <div class="side"><div class="spec"><b>142</b><span>litres a person, each day</span></div><div class="spec"><b>8.6%</b><span>lost before it reaches a tap</span></div></div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><b>4</b></div>
+</div>
+<script>SC.bar('#c1',{horizontal:true,categories:['Shower','Toilet','Laundry','Kitchen','Other'],series:[{values:[34,27,17,13,9],colors:[1,2,2,2,2]}],format:'{}%'});</script>
+<!-- slide: Table · Ranked rows -->
+<div class="slide">
+  <div class="hd"><div class="kicker">4</div><h1>Six of eight districts met the target early</h1><p>Target for 2028: 145 litres a person, 9% lost.</p></div>
+  <div class="body">
+    <table class="d"><tr><th>District</th><th>Litres</th><th>Lost</th><th>Since 2014</th></tr>
+    <tr class="hi"><td>Harbour</td><td>128</td><td>6.1%</td><td>−19%</td></tr><tr><td>Old Town</td><td>133</td><td>8.8%</td><td>−16%</td></tr><tr><td>Mill Quarter</td><td>137</td><td>7.4%</td><td>−14%</td></tr><tr><td>Northfield</td><td>139</td><td>7.0%</td><td>−12%</td></tr><tr><td>Station</td><td>141</td><td>8.2%</td><td>−12%</td></tr><tr><td>East Bank</td><td>144</td><td>8.9%</td><td>−9%</td></tr><tr><td>Hillside</td><td>158</td><td>9.6%</td><td>−5%</td></tr><tr><td>Lakeshore</td><td>171</td><td>12.3%</td><td>+1%</td></tr></table>
+  </div>
+  <div class="ft"><span>Source: sample data</span><b>5</b></div>
+</div>

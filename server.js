@@ -5,4 +5,6 @@ if (!(Number.isInteger(nodeMajor)&&Number.isInteger(nodeMinor)&&(nodeMajor>22||n
   throw new Error(`PenEcho requires Node.js 22.19 or newer for the embedded DeepSeek Harness (current: ${process.versions.node}).`);
 }
 
-module.exports = require("./src/server/main.js");
+// Node keeps the compiled form of these files, so only the first start after an update compiles them.
+require("node:module").enableCompileCache?.();
+module.exports = require("./apps/server/main.js");

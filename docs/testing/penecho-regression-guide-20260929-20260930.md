@@ -279,7 +279,7 @@ medium和max比较时只改推理级别，裁图完全相同；若同时放大�
 
 ```bash
 npm run check:client
-node --test test/smart-suggest.test.js test/suggest-runtime.test.js test/suggest-placement.test.js test/pen-intelligence.test.js test/suggestion-status-recovery.test.js
+node --test test/canvas/smart-suggest.test.js test/suggest-runtime.test.js test/suggest-placement.test.js test/pen-intelligence.test.js test/suggestion-status-recovery.test.js
 node --test test/assist-agent-routing.test.js test/assist-agent-context.test.js test/assist-request-fidelity.test.js test/suggest-delete.test.js
 node --test test/canvas-agent-mutation-state.test.js test/canvas-agent-concurrent-history.test.js test/canvas-agent-busy-recovery.test.js test/canvas-agent-busy-stop-integration.test.js
 node --test test/graph-equations.test.js test/graph-interaction-history.test.js test/ai-request-errors.test.js
@@ -301,8 +301,8 @@ PostgreSQL／Redis真实集成使用既有fixture配置：`penecho-llm-admission
 本轮增加两个canonical验证入口，运行目录为Canvas。前者通过3921向UAT提交内置合成图片并验证第二次命中缓存；后者创建随机loopback端口的临时PostgreSQL／Redis，仅执行上述6项必需集成，完成后清理自己的容器。运行前确认本地Docker和对应官方镜像可用。
 
 ```bash
-node scripts/verify-basic-uat-services.cjs
-node scripts/verify-basic-cloud-integrations.cjs
+node tooling/verify/verify-basic-uat-services.cjs
+node tooling/verify/verify-basic-cloud-integrations.cjs
 ```
 
 浏览器验收已有canonical脚本可复用：`verify-assist-source-placement.cjs`、`verify-assist-lasso-request.cjs`、`verify-assist-edit-concurrency.cjs`、`verify-suggest-delete.cjs`、`verify-graph-interaction-history.cjs`。先阅读对应验证README／脚本参数，使用独立输出目录和profile；`--cloud`是本地同步Cloud客户端模式，不代表实际UAT。完整发布才执行项目规定的全套检查。

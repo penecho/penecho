@@ -351,7 +351,7 @@ Recommendation: **Compute Engine + JSXGraph + three.js + manim-web.** Desmos and
 
 A working demo of this proposal is on branch `codex/discussion-20260927`. How to configure and try it is in `docs/smart-suggestions.md`. It covers:
 
-- the `/api/suggest` relay (`src/server/jevision.js`)
+- the `/api/suggest` relay (`modules/canvas/jevision.js`)
 - attention-rendered crops, facts and the closed action menu (`kind` / `action` / `finished`), with the agreement gate policy
 - silent chips
 - a live Graph widget with sliders for **Plot graph**

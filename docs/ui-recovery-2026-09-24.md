@@ -45,9 +45,9 @@ Canonical browser scripts live in `scripts/verify-*.cjs`. Outputs and screenshot
 - `verify-mcp-status.cjs`: statuses, follow, update acknowledgment, retry/sign-in, narrow Chinese and idle suppression.
 - `verify-library-design.cjs` and `verify-library-menu.cjs`: Library appearance and real interaction dispatch.
 - `verify-compact-dock.cjs`: edge anchoring, merged AI run/stop and popover placement.
-- `verify-share-viewer.cjs`: real local Cloud share content and retry. Start Cloud's `tools/preview-live-share.mjs` with `scripts/fixtures/ui-recovery-share.json` from this repository and `--signed-in`, then pass its URL through `PENECHO_SHARE_TEST_URL`. The fixture contains no user data.
+- `verify-share-viewer.cjs`: real local Cloud share content and retry. Start Cloud's `tools/preview-live-share.mjs` with `tooling/verify/fixtures/ui-recovery-share.json` from this repository and `--signed-in`, then pass its URL through `PENECHO_SHARE_TEST_URL`. The fixture contains no user data.
 
-The related 563-test Canvas suite passed. Cloud's two live-share tests also passed. The generated client is checked with `npm run check:client`; no hand edits to `public/app.js` are required.
+The related 563-test Canvas suite passed. Cloud's two live-share tests also passed. The generated client is checked with `npm run check:client`; no hand edits to `public/build/app.js` are required.
 
 ## Delivery boundary
 

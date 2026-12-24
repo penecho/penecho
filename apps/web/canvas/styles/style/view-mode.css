@@ -1,0 +1,296 @@
+/* Looking without changing, and small windows. */
+/* View mode uses every live Widget directly, as Hand does in the editor. */
+#viewport.view-mode:not(.temporary-hand) .canvas-widget.is-live,
+#viewport.view-mode:not(.temporary-hand) .canvas-widget.is-live .canvas-widget-frame { pointer-events: auto; touch-action: auto; cursor: auto; }
+#viewport.view-mode .canvas-navigation-lock,
+#viewport.view-mode .image-material-layer,
+#viewport.view-mode .object-chrome-layer,
+#viewport.view-mode .animation-controls,
+#viewport.view-mode .selection-overlay-layer,
+#viewport.view-mode .ai-embodiment,
+#viewport.view-mode .canvas-agent-control,
+#viewport.view-mode #summonLayer,
+#viewport.view-mode .summon-text-layer,
+body.canvas-view-mode .page-hint-slot { display: none !important; }
+#viewport.view-mode .text-editor { pointer-events: none; border-color: transparent; background: transparent; box-shadow: none; }
+#viewport.view-mode .text-editor-header { visibility: hidden; pointer-events: none; }
+#viewport.view-mode .text-editor-handle { display: none; }
+#viewport.view-mode .text-editor-input,
+#viewport.view-mode .text-editor-preview { overflow: hidden; pointer-events: none; caret-color: transparent; }
+
+@media (pointer: coarse) {
+  .canvas-view-actions button { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvas-view-actions { transition: none; }
+}
+
+/* Studio typography harmony: one UI family, four weights, and restrained text roles. */
+body[data-theme="studio"] {
+  --studio-ui-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  --studio-type-heading: color-mix(in srgb, var(--studio-text) 82%, var(--studio-muted));
+  --studio-type-primary: color-mix(in srgb, var(--studio-text) 68%, var(--studio-muted));
+  --studio-type-secondary: var(--studio-muted);
+  --studio-type-faint: color-mix(in srgb, var(--studio-text) 64%, var(--studio-panel));
+  color: var(--studio-type-primary);
+  font-family: var(--studio-ui-font);
+  font-weight: 400;
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(
+  .topbar,
+  .studio-navigator,
+  .history-panel,
+  .new-canvas-dialog,
+  .plugin-modal,
+  .settings-panel,
+  .configuration-panel,
+  .crafts-modal,
+  .studio-session-delete-dialog
+) {
+  color: var(--studio-type-primary);
+  font-family: var(--studio-ui-font);
+  font-weight: 400;
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(.history-panel, .new-canvas-dialog) {
+  --ai-font: var(--studio-ui-font);
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(
+  .canvas-document-name,
+  .canvas-document-name-input,
+  .canvas-document-save,
+  .ai-section-label,
+  .effort-trigger #aiEffortLabel,
+  .canvas-agent-trigger,
+  .studio-navigator-title-row h2,
+  .studio-navigator-search input,
+  .studio-navigator-tabs button,
+  .studio-navigator-item-body strong,
+  .studio-navigator-item-body small,
+  .studio-navigator-empty,
+  .studio-navigator-foot button,
+  .studio-session-delete-copy h2,
+  .studio-session-delete-copy p,
+  .studio-session-delete-actions button
+) {
+  font-family: var(--studio-ui-font);
+}
+
+body[data-theme="studio"] h1,
+body[data-theme="studio"] h1 strong,
+body[data-theme="studio"] .studio-navigator-title-row h2,
+body[data-theme="studio"] .studio-session-delete-copy h2 {
+  color: var(--studio-type-heading);
+  font-weight: 600;
+}
+
+body[data-theme="studio"] .canvas-document-name,
+body[data-theme="studio"] .canvas-document-name-input {
+  color: var(--studio-type-heading);
+  font-weight: 600;
+}
+
+body[data-theme="studio"] .canvas-document-save,
+body[data-theme="studio"] #status,
+body[data-theme="studio"] .canvas-document-save-state,
+body[data-theme="studio"] .ai-section-label,
+body[data-theme="studio"] .effort-trigger #aiEffortLabel,
+body[data-theme="studio"] .canvas-agent-trigger,
+body[data-theme="studio"] .studio-navigator-tabs button,
+body[data-theme="studio"] .studio-navigator-foot button,
+body[data-theme="studio"] .studio-session-delete-actions button {
+  font-weight: 500;
+}
+
+body[data-theme="studio"] #status,
+body[data-theme="studio"] .canvas-document-save-state,
+body[data-theme="studio"] .studio-navigator-item-body small,
+body[data-theme="studio"] .studio-navigator-empty,
+body[data-theme="studio"] .studio-navigator-foot button,
+body[data-theme="studio"] .studio-session-delete-copy p {
+  color: var(--studio-type-secondary);
+}
+
+body[data-theme="studio"] .studio-navigator-tabs button[aria-selected="true"],
+body[data-theme="studio"] .studio-navigator-item.current .studio-navigator-item-body strong,
+body[data-theme="studio"] .studio-navigator-group-heading .studio-navigator-item-body strong,
+body[data-theme="studio"] .studio-session-delete-actions .danger {
+  font-weight: 600;
+}
+
+body[data-theme="studio"] .studio-navigator-item-body strong {
+  color: var(--studio-type-primary);
+  font-weight: 500;
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(
+  .plugin-modal-header h2,
+  .plugin-create-intro h3,
+  .plugin-server-panel h3,
+  .history-panel h2,
+  .new-canvas-dialog h2,
+  .settings-panel h2,
+  .settings-section-heading h3,
+  .configuration-panel > header h2,
+  .connection-manager > header h3,
+  .crafts-brand h2) {
+  color: var(--studio-type-heading);
+  font-family: var(--studio-ui-font);
+  font-weight: 600;
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(
+  .plugin-modal-header p,
+  .plugin-option small,
+  .plugin-option-meta,
+  .plugin-create-intro p,
+  .plugin-marketplace-note,
+  .plugin-server-panel p,
+  .history-panel > p,
+  .history-activity-copy small,
+  .history-cloud-auth p,
+  .new-canvas-dialog p,
+  .settings-window-header p,
+  .settings-section-heading p,
+  .settings-field-heading small,
+  .settings-note,
+  .settings-save-status,
+  .connection-manager > header p,
+  .settings-connection-copy p,
+  .settings-cli-status small,
+  .settings-provider-notice p,
+  .settings-provider-notice small,
+  .configuration-panel > header p,
+  .crafts-brand div > span,
+  .crafts-refresh-status,
+  .crafts-empty,
+  .crafts-copy small,
+  .crafts-source) {
+  color: var(--studio-type-secondary);
+  font-family: var(--studio-ui-font);
+  font-weight: 400;
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(
+  .plugin-tabs button,
+  .plugin-count,
+  .plugin-coming-soon,
+  .plugin-preview,
+  .plugin-badge,
+  .plugin-option-section-title,
+  .plugin-option strong,
+  .plugin-detail-button,
+  .plugin-detail-copy,
+  .plugin-share-button,
+  .plugin-template-fieldset legend,
+  .plugin-editor-field > span,
+  .plugin-template-switch button,
+  .plugin-css-import,
+  .plugin-primary-action,
+  .plugin-secondary-action,
+  #historySaveCurrent,
+  #historySave,
+  .snapshot-location legend,
+  .snapshot-location-options span,
+  .history-activity-copy strong,
+  .history-cloud-auth strong,
+  .history-cloud-auth button,
+  .history-projects label,
+  .history-projects button,
+  .history-meta strong,
+  .history-rename-input,
+  .history-rename-form button,
+  .history-stat,
+  .history-actions button,
+  .new-canvas-project,
+  .new-snapshot-name,
+  .new-canvas-actions button,
+  .settings-navigation button,
+  .settings-panel .settings-segmented button,
+  .settings-field-heading strong,
+  .settings-field,
+  .settings-fields label,
+  .settings-entry-actions strong,
+  .settings-entry-actions button,
+  .settings-fetch-models,
+  .settings-test-connection,
+  .settings-test-search,
+  .settings-install-cli,
+  .settings-save,
+  .settings-editor-cancel,
+  .connection-manager > header button,
+  .settings-connection-title strong,
+  .settings-connection-badge,
+  .settings-connection-actions button,
+  .settings-cli-status strong,
+  .settings-cli-command button,
+  .settings-provider-notice strong,
+  .settings-provider-notice a,
+  .settings-actions button,
+  .settings-links a,
+  .crafts-nav-item,
+  .crafts-copy b,
+  .crafts-add,
+  .crafts-open) {
+  font-family: var(--studio-ui-font);
+  font-weight: 500;
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(
+  .plugin-tabs button.active,
+  .plugin-option:has(input:checked) strong,
+  .plugin-primary-action,
+  #historySaveCurrent,
+  .history-card.current .history-meta strong,
+  .new-canvas-actions .new-canvas-primary,
+  .settings-navigation button.active,
+  .settings-navigation button[aria-selected="true"],
+  .settings-panel .settings-segmented button[aria-pressed="true"],
+  .settings-panel .settings-segmented button[aria-checked="true"],
+  .settings-save,
+  .crafts-nav-item.active) {
+  font-weight: 600;
+}
+
+body[data-theme="studio"] .history-meta small,
+body[data-theme="studio"] .history-stat {
+  color: var(--studio-type-faint);
+  font-family: var(--studio-ui-font);
+  font-weight: 400;
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(
+  .history-save-row input::placeholder,
+  .new-snapshot-name input::placeholder,
+  .text-editor-input::placeholder
+) {
+  color: var(--studio-type-faint);
+}
+
+body[data-theme="studio"] .settings-cli-status small {
+  color: var(--studio-type-secondary);
+}
+
+body[data-theme="studio"] .canvas-document-save,
+body[data-theme="studio"] .effort-trigger #aiEffortLabel {
+  color: var(--studio-type-primary);
+}
+
+body[data-theme="studio"] .studio-navigator-item-body small {
+  font-weight: 400;
+}
+
+body[data-theme="studio"] .plugin-option strong,
+body[data-theme="studio"] .history-meta strong,
+body[data-theme="studio"] .settings-field-heading strong,
+body[data-theme="studio"] .settings-entry-actions strong,
+body[data-theme="studio"] .settings-connection-title strong,
+body[data-theme="studio"] .crafts-copy b {
+  color: var(--studio-type-primary);
+}
+
+body[data-theme="studio"] .history-card.current .history-meta strong {
+  color: var(--studio-accent-strong);
+}
