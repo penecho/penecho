@@ -561,11 +561,11 @@ module.exports = class Launch {
     const detailMeta = this.startDetail(project, slug, step, agent, doc, preset, command.dshSelection);
     this.watchAsks(project, slug);
     if (scheduled) this.markDetail(project, slug, step.id, { "started by":"schedule", access:effectiveAccess || null });
-    const head = gitDir ? continuedFront?.from || await Git.headOf(workdir) : "";
-    let runMapVersion;
+    let head = gitDir ? continuedFront?.from || await Git.headOf(workdir) : "", runMapVersion;
     if (project.codePaths?.length && !this.studyOf(project, slug)) {
       runMapVersion = await CodeMapImpact.start(this, project, slug, step.id, { workdir, from:head, obsolete:() => replaced() || this.ownerLost(reservation) || reservation?.stopping }).catch(() => {});
     }
+    if (!continuation && !this.cloudOnly && this.states.get(project.id)?.topics?.length >= 20) await this.cachedStateAsync(project).catch(() => {}); // Step 1's agents are picked from it below: for more than a few Tasks, made in short turns here, not in one there.
     if (replaced() || this.ownerLost(reservation) || reservation?.stopping) {
       this.endModelRun({ agent, proxyRun:command.proxyRun });
       if (lease) this.releaseLine(project, { lease });

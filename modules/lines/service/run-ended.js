@@ -474,7 +474,12 @@ module.exports = class RunEnded {
     this.stampUntaggedLineQuestions(project, slug, step || { id:run.stepId, who:run.agent }, { excludeIds:run.priorUntaggedQIds });
     this.sync(project, { changedLine:slug });
     // Record silent default route ("self") and inferred kind on Orchestrator Works before next() runs (PE-1097).
-    if (!run.lane && !isChallengerWork(F.parseLine(md), { id:run.stepId })) try { this.orchestrator?.workFinished?.(project, slug, run.stepId); } catch {}
+    const ended = F.parseLine(md);
+    if (!run.lane && !isChallengerWork(ended, { id:run.stepId })) {
+      // It reads the project's state, which this Work just changed: made in short turns here, not in one there.
+      if (ended.front.orchestrator) await this.cachedStateAsync(project).catch(() => {});
+      if (!this.ownerLost(run)) try { this.orchestrator?.workFinished?.(project, slug, run.stepId); } catch {}
+    }
     // ended() advances the queue only after this finalizer has released its hold.
   }
   openDesktop(agent, id, cwd) {

@@ -159,7 +159,7 @@ function addWaiting(orch) {
     if (!yes(doc.front.orchestrator) || doc.front.job === MODEL_PRICES) return null;
     try { line = orch.lineOf(project, slug); } catch { return null; }
     // Finished with a sub-Line's question still open: woken once to answer it, when this run has let go of the Line (PE-1779).
-    if (!isPart(doc.front)) setTimeout(() => orch.wakeFor(project, slug).catch(() => {}), 2000).unref?.();
+    if (!isPart(doc.front)) setTimeout(async () => { try { await orch.service.cachedStateAsync?.(project); await orch.wakeFor(project, slug); } catch { /* Asked again after the next Work. */ } }, 2000).unref?.();
     const works = line.stations.filter(isWork);
     const station = works.find(s => s.id === stepId);
     if (!station || isReviewWork(station, null)) return null;

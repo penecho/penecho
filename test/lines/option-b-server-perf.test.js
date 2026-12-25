@@ -1621,7 +1621,11 @@ test("large project sends keep global work out of the acknowledgement",async t=>
   const walk = t.mock.method(service.store,"everydayWalk");
   const generate = t.mock.method(service.store,"syncGenerated");
   const scan = t.mock.method(service.store,"scanLinesAsync");
+  // The state made in one go holds the server for every Task there is. It is made in short turns from sending to the Task's end,
+  // but for one now and then, when a file changes while that is under way.
+  const rebuild = t.mock.method(service,"makeState");
   const timings = [];
+  let rebuilt = 0;
   for(let i=0;i<samples;i++){
     for (const spy of [walk,generate,scan]) spy.mock.resetCalls();
     const before = service.folderWatch.mark(project.docsPath);
@@ -1642,9 +1646,11 @@ test("large project sends keep global work out of the acknowledgement",async t=>
     await until(()=>!service.runs.size && !service.startingWorks.size && F.parseLine(service.readDoc(project,slug)).status==="done","fixture completion",30000);
     const changes = service.folderWatch.namesSince(project.docsPath, before);
     assert.ok(changes?.includes(L.linePath(slug)), "recording the default route must preserve named writes for the next send");
+    rebuilt += rebuild.mock.callCount(); rebuild.mock.resetCalls();
     await wait(150);
     await service.cachedStateAsync(project);
   }
+  assert.ok(rebuilt < samples, `the whole state made in one go ${rebuilt} times for ${samples} Tasks`);
   if(large){
     const median = key=>timings.map(row=>row[key]).sort((a,b)=>a-b)[Math.floor(samples/2)];
     t.diagnostic(JSON.stringify({size,onBranch,backend:service.projectIndex.backend,node:process.version,platform:process.platform,
