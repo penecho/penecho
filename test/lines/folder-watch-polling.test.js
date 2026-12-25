@@ -323,10 +323,13 @@ test("a project state reads file references again for a same-size replacement wi
     fs.writeFileSync(file,"[item](../files/one/"+name+".md)\n");
     fs.utimesSync(file,1,1);
   };
+  const tick = () => new Promise(r => setTimeout(r, 10)); // Linux gives files written within 4 ms of each other the same time.
   write("a");
   assert.ok(service.fileReferences(project,scan("1"))[0].paths.includes("files/one/a.md"));
+  await tick();
   write("b");
   assert.ok((await service.fileReferencesAsync(project,scan("2")))[0].paths.includes("files/one/b.md"));
+  await tick();
   write("c");
   assert.ok(service.fileReferences(project,scan("3"))[0].paths.includes("files/one/c.md"));
 });

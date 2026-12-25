@@ -321,7 +321,8 @@ test("Codex Native extracts an optional Canvas title from the same completed res
 });
 
 test("Codex Native connects lazily, starts one strict app-server thread, and reuses it", async t => {
-  const harness=await createNativeHarness();
+  // The app-server waits at its start, so the test has its own handler in place before the first turn can be asked for.
+  const harness=await createNativeHarness({deferStart:true});
   t.after(()=>harness.cleanup());
   const session=await harness.connect(false),traceEvents=[];
   harness.host.conversationTrace=event=>traceEvents.push(event);
@@ -363,8 +364,11 @@ test("Codex Native connects lazily, starts one strict app-server thread, and reu
       await waitFor(()=>harness.processes.length===1);
       process=harness.processes[0];
       assert.equal(process.options.runtimeDirectory,path.join(harness.stateDirectory,"codex-native","runtime"));
-      process.requestHandler=requestHandler;
-      assert.deepEqual(process.requests.map(request=>request.method),["initialize","thread/start"]);
+      const start=process.requestHandler;
+      process.requestHandler=async(method,params)=>method==="turn/start"?requestHandler(method):start(method,params);
+      process.releaseStart();
+      await submitted;
+      assert.deepEqual(process.requests.map(request=>request.method),["initialize","thread/start","turn/start"]);
       assert.deepEqual(process.clientNotifications.map(notification=>notification.method),["initialized"]);
     }else process.requestHandler=requestHandler;
     return submitted;

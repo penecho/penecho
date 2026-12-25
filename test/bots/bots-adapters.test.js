@@ -245,7 +245,8 @@ test("Direct adapter classifies quota, context limit, cancellation, and transpor
   assert.equal(timedOut.finish, "interrupted");
 
   // Transport/malformed error failure
-  cloud.script(["error-event"]);
+  // Twice: on a busy computer the call timed out above may arrive only now and take the first.
+  cloud.script(["error-event", "error-event"]);
   const dropped = await runDirectBot({
     request: { botId: "p-d", requestId: "rd", revision: 1, owner: "u", text: "hi", files: [], history: [] },
     preset: { agent: "penecho" },

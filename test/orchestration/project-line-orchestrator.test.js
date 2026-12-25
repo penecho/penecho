@@ -416,7 +416,7 @@ test("an orchestrator's Start moves an attached file into its Line's folder and 
   server.close(); lines.close();
 });
 
-test("a line's cost adds its Works at their own models' saved prices, counts unpriced ones apart and follows a price change", () => {
+test("a line's cost adds its Works at their own models' saved prices, counts unpriced ones apart and follows a price change", async () => {
   const { createOrchestrator } = require("../../modules/orchestration/orchestrator.js");
   const directory = fs.mkdtempSync(path.join(temp, "line-cost-"));
   const orch = createOrchestrator({ service:{ stateOf:() => ({ lines:[] }) }, directory }), project = { id:"p" };
@@ -427,6 +427,7 @@ test("a line's cost adds its Works at their own models' saved prices, counts unp
   assert.deepEqual(orch.lineCost(project, "line", stations), { usd:0, unpriced:2 }, "no price saved yet: both measured Works are unpriced");
   orch.setPrice({ model:"model", input:2, output:10, cached:0.5, cacheWrite:4 });
   assert.deepEqual(orch.lineCost(project, "line", stations), { usd:2.25, unpriced:1 });
+  await new Promise(r => setTimeout(r, 10)); // Linux gives files written within 4 ms of each other the same time.
   orch.setPrice({ model:"model", input:4, output:10, cached:0.5, cacheWrite:4 });
   assert.equal(orch.lineCost(project, "line", stations).usd, 3.45, "a new price is read at once");
   assert.equal(orch.lineCost(project, "line", [{ id:"ask", kind:"ask" }, work("w3", "model", null)]), null, "nothing measured");

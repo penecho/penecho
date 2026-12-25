@@ -46,6 +46,8 @@ test("Task numbering tracks local writes and recovers from imports, changed head
   fs.mkdirSync(folder,{recursive:true});
   let revision = 1, changes = [];
   s.store.watch = { mark:()=>revision, namesSince:()=>changes, still:()=>false };
+  // Linux gives files written within 4 ms of each other the same time.
+  const tick = () => new Promise(r => setTimeout(r, 10));
   const line = n => F.initialLine({ title:"Number", id:prefix+"-"+n, status:"done", steps:[F.askStep({words:"Test"})] });
   fs.writeFileSync(path.join(folder,"a.md"), line(30));
   await Shared.prepareNumbers(p,s.store.watch);
@@ -56,11 +58,14 @@ test("Task numbering tracks local writes and recovers from imports, changed head
   await Shared.prepareNumbers(p,s.store.watch);
   assert.equal(s.store.nextId(p), prefix+"-41");
   assert.equal(read.mock.calls.filter(c=>c.arguments[0]===folder).length,0);
+  await tick();
   fs.writeFileSync(path.join(folder,"a.md"), line(50));
   revision++; changes = ["lines/a.md"];
   assert.equal(s.store.nextId(p), prefix+"-51");
+  await tick();
   fs.writeFileSync(path.join(folder,"added.md"), line(60));
   assert.equal(s.store.nextId(p), prefix+"-61","new file before its event");
+  await tick();
   fs.writeFileSync(path.join(folder,"a.md"), line(70));
   revision++; changes = null;
   assert.equal(s.store.nextId(p), prefix+"-71","event overflow");
@@ -77,6 +82,7 @@ test("Task numbering retries an import that overtakes the cooperative scan", asy
   const folder = path.join(docs,"lines");
   fs.mkdirSync(folder,{recursive:true});
   for (let i=0;i<100;i++) fs.writeFileSync(path.join(folder,i+".md"),"id: "+p.prefix+"-"+i+"\n");
+  await new Promise(r => setTimeout(r, 10)); // Linux gives a folder changed within 4 ms the same time.
   const reading = Shared.prepareNumbers(p,s.store.watch);
   fs.writeFileSync(path.join(folder,"new.md"),"id: "+p.prefix+"-888\n");
   await reading;
