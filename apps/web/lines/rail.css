@@ -1,0 +1,202 @@
+/* The sidebar, drawn like the Line page: one 31px row for every Line and Sub-Line, a chevron in the left gutter (away from Pin, Archive and the menu), a ring on working Lines. Everything here changes only #rail. */
+#rail { background: var(--bg); --x: 37px; --row: 31px; }
+#rail .rail-top { margin-bottom: 4px; }
+:is(#railMine, #railKit) .rail-rule, #railList hr { display: none; }
+#rail .rail-list { gap: 0; scroll-padding-top: calc(var(--row) + 7px); }
+
+/* Places */
+#rail .rail-row { min-height: var(--row); gap: 8px; padding: 0 8px; border-radius: 9px; font-size: 14px; font-weight: 400; line-height: 20px; color: var(--ink); }
+#rail .rail-row .rail-mark { --s: 21px !important; width: 21px; height: 21px; color: var(--ink2); }
+#rail .rail-row:hover .rail-mark { color: var(--ink); }
+#rail :is(#railMine, #railKit) .rail-row.on { font-weight: 400; background: var(--line-active); }
+#rail .rail-meetcue { margin-top: 8px; }
+
+/* Section names & progressive single-slot sticky headers (Pinned -> Quick Tasks -> Projects) */
+#rail .rail-sec { color: var(--ink3); font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 20px; padding: 20px 8px 6px; }
+#rail .rail-sec:first-child { padding-top: 20px; }
+#rail .rail-sec-wrap { position: relative; display: flex; flex-direction: column; flex: none; margin-top: 16px; }
+#rail .rail-sec-wrap:first-child { margin-top: 0; padding-top: 14px; }
+#rail .rail-sec-sentinel { height: 0; pointer-events: none; flex: none; }
+#rail .rail-sec-sticky {
+  position: sticky; top: 0; z-index: 5;
+  height: var(--row); min-height: var(--row); flex: none;
+  display: flex; align-items: center;
+  padding: 0;
+  background: var(--bg);
+}
+#rail .rail-sec-sticky::after {
+  content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 1px;
+  background: var(--line); opacity: 0; pointer-events: none;
+  transition: opacity .16s ease;
+}
+#rail .rail-sec-sticky[data-underflow="true"]::after { opacity: 1; }
+#rail .rail-sec-inner {
+  position: relative; display: flex; align-items: center;
+  width: 100%; height: var(--row); border-radius: 9px;
+  transition: background .12s ease;
+}
+#rail .rail-sec-sticky[data-stuck="true"] .rail-sec-inner:hover,
+#rail .rail-sec-sticky[data-sec-hd="quick"] .rail-sec-inner:hover { background: var(--hover); }
+#rail .rail-quick-group > .rail-sec-sticky.is-home .rail-sec-inner { background: var(--line-active); }
+#rail .rail-sec-ic {
+  position: absolute; left: 8px; top: 50%; width: 21px; height: 21px;
+  display: inline-grid; place-items: center;
+  color: var(--ink2); pointer-events: none;
+  opacity: 0; transform: translateY(-50%) scale(.76);
+  transition: opacity .18s cubic-bezier(.22, 1, .36, 1), transform .22s cubic-bezier(.22, 1, .36, 1), color .12s ease;
+}
+#rail .rail-sec-sticky[data-stuck="true"] .rail-sec-ic { opacity: 1; transform: translateY(-50%) scale(1); }
+#rail .rail-sec-sticky[data-stuck="true"] .rail-sec-inner:hover .rail-sec-ic,
+#rail .rail-quick-group > .rail-sec-sticky.is-home .rail-sec-ic { color: var(--ink); }
+#rail .rail-sec-track {
+  display: inline-flex; align-items: center; gap: 2px;
+  min-width: 0; max-width: calc(100% - 42px); padding-left: 8px;
+  transform: translateX(0);
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1), max-width .22s cubic-bezier(.22, 1, .36, 1);
+}
+#rail .rail-sec-sticky[data-stuck="true"] .rail-sec-track {
+  transform: translateX(29px);
+  max-width: calc(100% - 70px);
+}
+#rail .rail-sec-btn,
+#rail .rail-quick-group .rail-sec-track > .rail-row {
+  position: static; display: inline-flex; align-items: center; flex: 0 1 auto; width: auto; min-width: 0;
+  min-height: var(--row); height: var(--row); padding: 0 2px 0 0; gap: 6px; border-radius: 9px;
+  background: none; color: var(--ink3); font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 20px; text-align: left;
+  transition: color .16s ease;
+}
+#rail .rail-sec-btn:focus-visible { outline-offset: -2px; }
+#rail .rail-sec-btn::after,
+#rail .rail-quick-group .rail-sec-track > .rail-row::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 9px;
+}
+#rail .rail-sec-label,
+#rail .rail-quick-group .rail-sec-track > .rail-row > .rail-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#rail .rail-sec-sticky[data-stuck="true"] :is(.rail-sec-btn, .rail-sec-track > .rail-row),
+#rail .rail-quick-group > .rail-sec-sticky.is-home .rail-sec-track > .rail-row {
+  color: var(--ink); font-weight: 500;
+}
+#rail .rail-quick-group > .rail-sec-sticky.is-home .rail-sec-track > .rail-row { font-weight: 600; }
+#rail .rail-sec-sticky:not([data-stuck="true"]) .rail-sec-btn:hover,
+#rail .rail-quick-group > .rail-sec-sticky:not([data-stuck="true"]):not(.is-home) .rail-sec-inner:hover .rail-row { color: var(--ink2); }
+#rail .rail-quick-group .rail-fold {
+  position: relative; z-index: 2; display: inline-grid; place-items: center; flex: none;
+  width: 20px; height: 20px; margin-left: 1px; border-radius: 5px; color: var(--ink3); opacity: 1;
+  transition: background .12s, color .12s;
+}
+#rail .rail-quick-group .rail-fold:hover { background: var(--pressed); color: var(--ink); }
+#rail .rail-quick-group .rail-fold svg { width: 12px; height: 12px; transition: transform .15s ease; }
+#rail .rail-quick-group > .rail-item.has-fold:not(.is-open) .rail-fold svg { transform: rotate(-90deg); }
+#rail .rail-sec-sticky[data-stuck="true"] .rail-fold { color: var(--ink2); }
+#rail .rail-sec-actions {
+  position: relative; z-index: 2; margin-left: auto;
+  display: inline-flex; align-items: center; gap: 2px; padding-right: 5px; flex: none;
+}
+#rail .rail-sec-actions > :is(.rail-new, .rail-add) {
+  position: static; transform: none; display: inline-grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 6px; color: var(--ink3); opacity: 1;
+  transition: background .12s, color .12s;
+}
+#rail .rail-sec-actions > :is(.rail-new, .rail-add):hover { background: var(--pressed); color: var(--ink); }
+#rail .rail-sec-actions > .rail-new.on { color: var(--ink); background: var(--selected); }
+#rail .rail-sec-sticky[data-stuck="true"] .rail-sec-actions > :is(.rail-new, .rail-add) { color: var(--ink2); }
+#rail .rail-sec-actions > .rail-fold-unread { position: static; margin-left: 0; padding: 0 4px; }
+#rail .rail-sec-meta {
+  position: relative; display: inline-grid; place-items: center;
+  min-width: 22px; height: 22px; padding: 0 4px;
+  font-size: 12px; font-weight: 500; color: var(--ink3);
+  opacity: 0; transform: translateY(2px); pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+#rail .rail-sec-sticky[data-stuck="true"] .rail-sec-meta { opacity: .8; transform: translateY(0); }
+#rail .rail-sec-meta .meta-up { display: none; color: var(--ink2); }
+#rail .rail-sec-sticky[data-stuck="true"][data-underflow="true"] .rail-sec-inner:hover .rail-sec-meta .meta-num { display: none; }
+#rail .rail-sec-sticky[data-stuck="true"][data-underflow="true"] .rail-sec-inner:hover .rail-sec-meta .meta-up { display: block; }
+#rail .rail-projects-body { display: flex; flex-direction: column; }
+#rail .rail-pins, #rail .rail-lines { gap: 0; padding: 0; margin: 0; }
+
+/* Projects */
+#rail .rail-project + .rail-project { margin-top: 0; }
+#rail .rail-project:has(> .rail-lines) { margin-bottom: 9px; }
+#rail .rail-project + .rail-project:has(> .rail-lines) { margin-top: 9px; }
+#rail .rail-project > .rail-item.has-fold { min-height: var(--row); border-radius: 9px; }
+/* A project's name sticks under the Projects header while its lines scroll by, and leaves with its last line. */
+#rail .rail-project > .rail-item.has-fold { position: sticky; top: var(--row); z-index: 4; background-color: var(--bg); }
+#rail .rail-project:not(.rail-shared) > .rail-item.has-fold:not(.is-home):is(:hover, .is-card-open) { background: linear-gradient(var(--hover), var(--hover)) var(--bg); }
+#rail .rail-project > .rail-item.has-fold > .rail-row { min-height: var(--row); height: var(--row); gap: 8px; font-size: 14px; font-weight: 400; }
+#rail .rail-folder { width: 21px; height: 21px; color: var(--ink2); }
+#rail .rail-folder svg { width: 17px; height: 17px; }
+
+/* Lines and sub-Lines: one row each, the same size, a step to the right per level */
+#rail .rail-line-item { margin-left: 0 !important; content-visibility: auto; contain-intrinsic-size: auto 31px; }
+#rail .rail-line-item::before, #rail .rail-line-item::after, #rail .rail-line-unit::before { display: none !important; }
+#rail .rail-sub-lines { gap: 0; padding-left: 0; margin-left: 0 !important; width: 100%; }
+#rail .rail-line-item.is-child { padding-left: 0; }
+#rail .rail-line-item > .rail-line { height: var(--row); min-height: var(--row); margin-left: 0 !important; width: 100%; padding: 0 13px 0 calc(var(--x) + var(--rail-depth, 0) * 20px) !important; gap: 8px; border-radius: 9px; color: var(--ink); font-size: 14px; font-weight: 400; line-height: 20px; }
+#rail .rail-line.on, #rail .rail-line.on.unread .rail-title { font-weight: 400; background: var(--line-active); }
+#rail .rail-line.on.unread .rail-title { background: none; }
+/* The title is as wide as its words plus 26px of air. Only when it has to shrink do words reach that air, and fade in it. */
+#rail .rail-line .rail-title { flex: 0 1 auto; padding-right: 26px; overflow: hidden; overflow-wrap: normal; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+#rail .rail-sub-count { display: none; }
+#rail .rail-more { margin: 0; padding: 0 8px 0 var(--x); width: 100%; min-height: var(--row); border-radius: 9px; color: var(--ink3); font-size: 14px; font-weight: 400; }
+#rail .rail-pins { margin-top: 0; }
+
+/* The chevron: in the left gutter, over the folder icons' column, so it is a clear target on its own. It turns right when the Sub-Lines are folded. */
+#rail .rail-line-item > .rail-disclosure { position: absolute; left: calc(8px + var(--rail-depth, 0) * 20px) !important; right: auto; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border-radius: 6px; color: var(--ink2); z-index: 2; }
+#rail .rail-disclosure svg { transition: transform .15s ease; }
+#rail .rail-disclosure[aria-expanded="false"] svg { transform: rotate(-90deg); }
+
+/* Marks on the right edge. The ring keeps its own position: the signs' rule stops at them so its margin: 0 cannot outrank the ring's -6px centring. */
+#rail .rail-line :is(.rail-sign, .calm-dot) { position: absolute; right: 13px; top: 50%; margin: 0; }
+#rail .rail-sign { width: 8px; height: 8px; transform: translateY(-50%); }
+#rail .rail-line:has(> .rail-sign, > .rail-ring) { padding-right: 34px !important; }
+#rail .rail-ring { position: absolute; top: 50%; right: 11px; width: 12px; height: 12px; margin: -6px 0 0; border-radius: 50%; border: 1.6px solid var(--line2); border-top-color: var(--c-run-label); border-right-color: var(--c-run-label); animation: rail-ring 1.1s linear infinite; }
+@keyframes rail-ring { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { #rail .rail-ring { animation: none; } #rail .rail-disclosure svg, #rail .rail-quick-group .rail-fold svg, #rail :is(.rail-sec-sticky::after, .rail-sec-inner, .rail-sec-ic, .rail-sec-track, .rail-sec-btn, .rail-quick-group .rail-row, .rail-sec-meta) { transition: none; } }
+
+/* Pin, Archive and the menu show over the row's end. Nothing else is there, so they are the same on every row. */
+#rail .rail-line-more, #rail .rail-line-archive, #rail .rail-line-pin { z-index: 2; }
+#rail .rail-line-more { right: 6px; }
+#rail .rail-line-archive { right: 29px; }
+#rail .rail-line-pin { right: 52px; }
+/* A scheduled Line's run count keeps the right edge; the mark moves left of it. */
+#rail .rail-line-item.has-sch-count > .rail-line { padding-right: 58px !important; }
+#rail .rail-line-item.has-sch-count .rail-line :is(.rail-sign, .rail-ring) { right: 36px; }
+@media (hover: hover) and (min-width: 601px) {
+  #rail .rail-line-item:is(:hover, :focus-within) > .rail-line { padding-right: var(--rail-menu-space, 76px) !important; }
+  #rail .rail-line-item.has-sch-count:is(:hover, :focus-within) > .rail-line { padding-right: calc(var(--rail-menu-space, 76px) + 26px) !important; }
+  #rail .rail-sch-runs .rail-line-item:is(:hover, :focus-within) > .rail-line { padding-right: 13px !important; }
+  #rail .rail-line-item:is(:hover, :focus-within) :is(.rail-sign, .rail-ring) { visibility: hidden; }
+}
+#rail .rail-foot { margin-top: 0; }
+
+@media (min-width: 601px) and (max-width: 1100px) {
+  #rail .rail-sec-wrap[data-sec="pinned"] { display: none; }
+  #rail .rail-sec-wrap { margin-top: 0; padding-top: 0; }
+  #rail .rail-sec-sticky { position: static; margin: 0; padding: 0; height: auto; min-height: 0; }
+  #rail .rail-project > .rail-item.has-fold { top: 0; }
+  #rail .rail-sec-sticky::after, #rail .rail-sec-ic, #rail .rail-sec-meta { display: none; }
+  #rail .rail-sec-inner { height: auto; border-radius: 7px; }
+  #rail .rail-sec-track { padding-left: 0; transform: none !important; max-width: none !important; width: 100%; }
+  #rail .rail-sec-sticky[data-sec-hd="projects"] .rail-sec-track { display: none; }
+  #rail .rail-sec-sticky[data-sec-hd="projects"] .rail-sec-actions { width: 100%; padding-right: 0; margin-left: 0; justify-content: center; }
+  #rail .rail-sec-sticky[data-sec-hd="projects"] .rail-new { width: 100%; height: 36px; border-radius: 8px; }
+  #rail .rail-quick-group .rail-sec-inner { min-height: 36px; }
+  #rail .rail-quick-group .rail-sec-track > .rail-row { width: 100%; min-height: 36px; height: auto; padding: 4px 8px; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink2); }
+  #rail .rail-quick-group .rail-sec-actions { display: none; }
+}
+@media (min-width: 601px) and (max-width: 860px) {
+  #rail .rail-quick-group .rail-sec-track > .rail-row { justify-content: center; padding: 0; }
+}
+@media (max-width: 600px), (pointer: coarse) {
+  #rail { --row: 44px; }
+  #rail .rail-line-item { contain-intrinsic-size: auto 44px; }
+  #rail .rail-line-item > .rail-disclosure { left: calc(var(--rail-depth, 0) * 20px) !important; width: 36px; height: 44px; }
+  #rail .rail-quick-group .rail-fold { width: 32px; height: 32px; }
+}
+@media (max-width: 600px) {
+  #rail .rail-sec-track { max-width: calc(100% - 12px); }
+  #rail .rail-sec-sticky[data-stuck="true"] .rail-sec-track { max-width: calc(100% - 40px); }
+}

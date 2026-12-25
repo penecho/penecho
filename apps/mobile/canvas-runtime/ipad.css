@@ -1,0 +1,890 @@
+/* PenEcho for iPad · Clean Canvas chrome matching Work 9/10 simple design.
+   No CSS nesting (iPadOS 16.6 WebKit compatibility). */
+@view-transition { navigation: none; }
+
+:root {
+  --ipad-paper: #ffffff;
+  --ipad-raised: #f6f8fb;
+  --ipad-soft: #eef2f7;
+  --ipad-pressed: #e3e9f1;
+  --ipad-ink: #101828;
+  --ipad-ink2: #475467;
+  --ipad-ink3: #5d6b80;
+  --ipad-line: rgba(16, 24, 40, .09);
+  --ipad-line2: rgba(16, 24, 40, .17);
+  --ipad-hover: rgba(16, 24, 40, .05);
+  --ipad-accent: #2563eb;
+  --ipad-accent2: #1d4ed8;
+  --ipad-accent-soft: rgba(37, 99, 235, .10);
+  --ipad-accent-line: rgba(37, 99, 235, .28);
+  --ipad-green: #16a34a;
+  --ipad-green-text: #15803d;
+  --ipad-amber-text: #92400e;
+  --ipad-red: #b4232c;
+  --ipad-bar-h: 48px;
+  --ipad-btn-h: 34px;
+  --ipad-tool: 36px;
+  --ipad-rail-w: 46px;
+  --ipad-rail-left: max(10px, env(safe-area-inset-left, 0px));
+  --ipad-dock-h: 0px;
+  --ipad-dock-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  --ipad-side-w: 0px;
+  --ipad-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --pe-accent: #2563eb;
+  --pe-accent-strong: #1d4ed8;
+  --pe-accent-label: #1d4ed8;
+  --pe-accent-soft: #eff6ff;
+  --pe-selected: #eff6ff;
+}
+
+/* Hide desktop integrations, welcome overlay, duplicate chrome, and slides tools on iPad. */
+:root :is(
+  #headerMcpPill, #mcpToolbarToggle, #companionRailMcp, #canvasWelcomeMcp,
+  #mcpStatusPopover, #mcpCertificateDialog,
+  #companionCanvasMenu, #companionCanvasTarget, #companionCanvasNew, #companionCanvasSwitch,
+  #projectBridgePopover, #companionTabMenu, #studioMcpMenu,
+  #studioNavigatorMcpTab, #studioNavigatorMcpPanel, #settingsNavMcp,
+  #settingsPageMcp, [data-settings-page-jump="mcp"], #settingsNavConnections,
+  [data-settings-page-jump="connections"], #settingsOpenApi,
+  #moreMoveCanvasBtn, #moreOpenFolderBtn, #moreOpenProjectsLink,
+  #projectLinesSide, #assistAgentMini, #projectLinesContextStrip,
+  [data-tool-kind="pptx"],
+  #canvasWelcome,
+  .topbar .brand,
+  #companionBrandLink,
+  .topbar .project-lines-link,
+  #studioNavigatorToggle,
+  .topbar .toolbar-leading-divider,
+  #guestAccountActions,
+  #headerNewCanvasBtn,
+  #canvasAgentToolbarHome,
+  #aiEmbodiment,
+  #fullscreenBtn,
+  #clipboardCopyBtn,
+  #canvasViewBtn,
+  #coords,
+  #tip,
+  #craftsControl
+) {
+  display: none !important;
+}
+
+/* iPadOS 16.6 does not implement the HTML Popover API; keep declarative popovers hidden there. */
+@supports not selector(:popover-open) {
+  [popover] {
+    display: none !important;
+  }
+}
+
+html, body {
+  font-family: var(--ipad-font);
+  background: var(--ipad-paper);
+  color: var(--ipad-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body[data-theme="studio"] {
+  --pe-shell-bar-h: var(--ipad-bar-h);
+  --pe-shell-dock-h: var(--ipad-dock-h);
+  --pe-shell-dock-bottom: var(--ipad-dock-bottom);
+  --pe-shell-left: calc(var(--ipad-rail-left) + var(--ipad-rail-w));
+  --pe-shell-right: var(--ipad-side-w);
+  --pe-shell-right-reserved: var(--ipad-side-w);
+}
+
+body.ipad-side-open {
+  --ipad-side-w: 360px;
+}
+
+@media (max-width: 959px) {
+  body.ipad-side-open {
+    --ipad-side-w: 0px;
+  }
+}
+
+/* ---------- Consistent 50 pt Top Bar (all widths, never covered) ---------- */
+body[data-theme="studio"] .topbar {
+  position: relative;
+  z-index: 300;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 6px;
+  height: var(--ipad-bar-h) !important;
+  min-height: var(--ipad-bar-h) !important;
+  max-height: var(--ipad-bar-h);
+  padding: 0 10px !important;
+  background: var(--ipad-paper) !important;
+  border-bottom: 1px solid var(--ipad-line) !important;
+  box-shadow: none !important;
+  overflow: visible;
+}
+
+body[data-theme="studio"] .topbar > .top-row,
+body[data-theme="studio"] .topbar > .toolbar {
+  display: contents !important;
+}
+
+body[data-theme="studio"] .topbar .canvas-nav-hist {
+  order: -20;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 2px;
+  margin-right: 2px;
+  flex: none;
+}
+
+body[data-theme="studio"] .topbar .canvas-nav-hist-btn {
+  min-width: var(--ipad-btn-h) !important;
+  min-height: var(--ipad-btn-h) !important;
+  width: var(--ipad-btn-h) !important;
+  height: var(--ipad-btn-h) !important;
+  border-radius: 9px;
+  color: var(--ipad-ink2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body[data-theme="studio"] .topbar .canvas-nav-hist-btn:active:not(:disabled) {
+  background: var(--ipad-pressed);
+  color: var(--ipad-ink);
+}
+
+body[data-theme="studio"] .topbar .canvas-document-meta {
+  order: -10;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden;
+}
+
+body[data-theme="studio"] .topbar #canvasDocumentName {
+  min-height: var(--ipad-btn-h);
+  min-width: 60px;
+  max-width: 280px !important;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--ipad-ink);
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -.012em;
+  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+body[data-theme="studio"] .topbar #canvasDocumentNameLabel {
+  display: block;
+  max-height: 2.4em;
+  line-height: 1.2;
+  white-space: normal !important;
+  text-overflow: clip !important;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+body[data-theme="studio"] .topbar #canvasDocumentNameInput {
+  font-size: 16px !important;
+  min-height: 36px;
+  border-radius: 8px;
+}
+
+body[data-theme="studio"] .topbar #canvasDocumentNameConfirm {
+  min-width: var(--ipad-btn-h);
+  min-height: var(--ipad-btn-h);
+}
+
+body[data-theme="studio"] .topbar #canvasDocumentSaveState {
+  min-height: 32px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ipad-green-text);
+  background: transparent;
+  border: 0;
+  flex: none;
+}
+
+body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="dirty"],
+body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="unsaved"] {
+  color: var(--ipad-accent2);
+}
+
+body[data-theme="studio"] .topbar #saveCanvasBtn {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ipad-line2);
+  background: var(--ipad-paper);
+  color: var(--ipad-ink);
+  font-size: 13px;
+  font-weight: 600;
+  flex: none;
+}
+
+/* Hide Save button when already saved so top bar stays quiet. */
+body[data-theme="studio"] .topbar #canvasDocumentSaveState[data-state="saved"] + #saveCanvasBtn {
+  display: none;
+}
+
+/* Quiet status pill sits centered only when active/batching; leaves iPad multitasking dots clear. */
+body[data-theme="studio"] .topbar #aiStatusArea {
+  order: 0;
+  flex: 0 1 auto;
+  min-width: 12px;
+  justify-content: center;
+  margin: 0 !important;
+  pointer-events: none;
+}
+
+body[data-theme="studio"] .topbar #aiStatusArea #status {
+  display: none;
+}
+
+body[data-theme="studio"] .topbar #aiStatusArea #batchActions:not([hidden]) {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+body[data-theme="studio"] .topbar #batchActions button {
+  min-width: var(--ipad-btn-h);
+  min-height: var(--ipad-btn-h);
+  border-radius: 9px;
+}
+
+/* Right actions cluster injected / ordered cleanly on the right of the 50 pt top bar */
+.ipad-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+body[data-theme="studio"] .topbar #canvasFileActions {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  flex: none;
+}
+
+body[data-theme="studio"] .topbar #shareCanvasBtn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--ipad-btn-h) !important;
+  min-height: var(--ipad-btn-h) !important;
+  height: var(--ipad-btn-h) !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--ipad-ink2) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+body[data-theme="studio"] .topbar #shareCanvasBtn .canvas-share-label {
+  display: inline !important;
+}
+
+body[data-theme="studio"] .topbar #shareCanvasBtn:active,
+body[data-theme="studio"] .topbar #shareCanvasBtn[aria-expanded="true"] {
+  background: var(--ipad-accent-soft) !important;
+  color: var(--ipad-accent2) !important;
+}
+
+body[data-theme="studio"] .topbar #canvasMoreControl {
+  flex: none;
+  position: relative;
+}
+
+/* Named "More" button — never bare three dots on iPad/phone. */
+body[data-theme="studio"] .topbar #canvasMoreBtn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  min-height: var(--ipad-btn-h) !important;
+  height: var(--ipad-btn-h) !important;
+  width: auto !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--ipad-ink2) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+}
+
+body[data-theme="studio"] .topbar #canvasMoreBtn svg {
+  display: none !important;
+}
+
+body[data-theme="studio"] .topbar #canvasMoreBtn[aria-expanded="true"] {
+  background: var(--ipad-accent-soft) !important;
+  border-color: var(--ipad-accent-line) !important;
+  color: var(--ipad-accent2) !important;
+}
+
+/* Menus from top bar always open strictly below the 50 pt top bar */
+body[data-theme="studio"] .topbar :is(#canvasShareMenu, #canvasMoreMenu) {
+  top: calc(100% + 6px) !important;
+  z-index: 280 !important;
+  max-height: calc(100dvh - var(--ipad-bar-h) - 12px);
+  overflow-y: auto;
+  border-radius: 14px !important;
+  border: 1px solid var(--ipad-line2) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .14) !important;
+}
+
+body[data-theme="studio"] .topbar :is(#canvasShareMenu, #canvasMoreMenu) [role="menuitem"] {
+  min-height: 38px;
+  font-size: 13.5px;
+}
+
+/* Hide the cluttered floating #aiToolsSection bar; its controls live cleanly inside #ipadAiPopover. */
+body[data-theme="studio"] .primary-tools > #aiToolsSection {
+  display: none !important;
+}
+
+/* ---------- Left Vertical Tool Rail (all widths) ----------
+   No transform on the rail: fixed popovers inside it must stay relative to the window. */
+body[data-theme="studio"] .topbar .tool-group.primary-tools {
+  position: fixed !important;
+  z-index: 120 !important;
+  left: var(--ipad-rail-left) !important;
+  right: auto !important;
+  top: calc(var(--ipad-bar-h) + 12px) !important;
+  bottom: 12px !important;
+  margin: auto 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  width: var(--ipad-rail-w) !important;
+  min-width: var(--ipad-rail-w) !important;
+  max-width: var(--ipad-rail-w) !important;
+  height: max-content !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - var(--ipad-bar-h) - 24px) !important;
+  padding: 5px 0 !important;
+  gap: 2px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-width: none;
+  border: 1px solid var(--ipad-line2) !important;
+  border-radius: 13px !important;
+  background: var(--ipad-paper) !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .08) !important;
+}
+
+body[data-theme="studio"] .topbar .tool-group.primary-tools::-webkit-scrollbar {
+  display: none;
+}
+
+body[data-theme="studio"] .primary-tools > .mode-tools,
+body[data-theme="studio"] .primary-tools > .pen-tool-properties,
+body[data-theme="studio"] .primary-tools > .view-tools {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center;
+  gap: 2px;
+  margin: 0 !important;
+  padding: 0 0 4px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ipad-line) !important;
+  width: 100%;
+}
+
+body[data-theme="studio"] .primary-tools > .mode-tools { order: 1; }
+body[data-theme="studio"] .primary-tools > .pen-tool-properties { order: 2; padding-top: 4px !important; }
+body[data-theme="studio"] .primary-tools > [data-action="undo"] { order: 3; margin-top: 4px !important; }
+body[data-theme="studio"] .primary-tools > [data-action="redo"] { order: 4; }
+body[data-theme="studio"] .primary-tools > .view-tools {
+  order: 5;
+  padding: 4px 0 0 !important;
+  margin-top: 2px !important;
+  border-bottom: 0 !important;
+  border-top: 1px solid var(--ipad-line) !important;
+}
+
+body[data-theme="studio"] .primary-tools .eraser-tool-control,
+body[data-theme="studio"] .primary-tools .color-orb-control {
+  display: flex !important;
+  justify-content: center;
+  width: 100%;
+}
+
+body[data-theme="studio"] .primary-tools .mode-tools :is(button[data-pe-button="toolbar"], .icon-button),
+body[data-theme="studio"] .primary-tools > :is([data-action="undo"], [data-action="redo"]),
+body[data-theme="studio"] .primary-tools .view-tools > button,
+body[data-theme="studio"] .primary-tools .color-orb-trigger,
+body[data-theme="studio"] .primary-tools #penSizeTrigger {
+  width: var(--ipad-tool) !important;
+  min-width: var(--ipad-tool) !important;
+  max-width: var(--ipad-tool) !important;
+  height: var(--ipad-tool) !important;
+  min-height: var(--ipad-tool) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  border: 0 !important;
+  background: transparent;
+  color: var(--ipad-ink2);
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+body[data-theme="studio"] .primary-tools .mode-tools :is(button, .icon-button) svg,
+body[data-theme="studio"] .primary-tools > :is([data-action="undo"], [data-action="redo"]) svg,
+body[data-theme="studio"] .primary-tools .view-tools > button svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+body[data-theme="studio"] .primary-tools :is(.mode-tools button, .view-tools > button, [data-action]):active:not(:disabled) {
+  background: var(--ipad-pressed);
+}
+
+/* Pen size shows only its number in the rail. */
+body[data-theme="studio"] .primary-tools #penSizeTrigger {
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  color: var(--ipad-ink2);
+}
+
+body[data-theme="studio"] .primary-tools #penSizeTrigger svg {
+  display: none !important;
+}
+
+body[data-theme="studio"] .primary-tools #penSizeTrigger:active,
+body[data-theme="studio"] .primary-tools #penSizeTrigger[aria-expanded="true"] {
+  background: var(--ipad-accent-soft);
+  color: var(--ipad-accent2);
+}
+
+body[data-theme="studio"] .primary-tools .color-orb-trigger::before,
+body[data-theme="studio"] .primary-tools .color-orb-trigger::after {
+  inset: 9px !important;
+}
+
+/* iPadOS 16.6 safe Pen size popover (toggled via JS class .ipad-open), placed beside the rail by JS */
+#penSizePopover {
+  display: none;
+  position: fixed !important;
+  inset: auto !important;
+  left: calc(var(--ipad-rail-left) + var(--ipad-rail-w) + 10px) !important;
+  top: 50% !important;
+  z-index: 260 !important;
+  min-width: 208px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ipad-line2);
+  background: var(--ipad-paper);
+  box-shadow: 0 12px 32px rgba(16, 24, 40, .14);
+  margin: 0;
+}
+
+#penSizePopover.ipad-open {
+  display: block !important;
+}
+
+#penSizePopover .range-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ipad-ink2);
+}
+
+#penSizePopover input[type="range"] {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--ipad-accent);
+}
+
+/* Rail popovers open to the right of the rail; JS sets their top beside the tapped tool. */
+body[data-theme="studio"] .topbar > :is(#eraserToolMenu, #inkColorPopover).toolbar-anchored-popover {
+  position: fixed !important;
+  left: calc(var(--ipad-rail-left) + var(--ipad-rail-w) + 10px) !important;
+  bottom: auto !important;
+  z-index: 260 !important;
+}
+
+/* Active tool: soft accent, not a heavy filled block */
+body[data-theme="studio"] .primary-tools button[data-mode]:is(.active, [aria-pressed="true"]),
+body[data-theme="studio"] .primary-tools #assistToolsBtn:is(.active, [aria-pressed="true"]) {
+  color: var(--ipad-accent2) !important;
+  background: var(--ipad-accent-soft) !important;
+  border-color: transparent !important;
+}
+
+body[data-theme="studio"] .primary-tools .view-tools #gridToggle:is(.active, [aria-pressed="true"]) {
+  color: var(--ipad-ink2) !important;
+  background: transparent !important;
+}
+
+/* Ensure canvas viewport fills everything below the 50 pt top bar */
+main {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.canvas-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+#viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+}
+
+/* Keep inputs >= 16px across canvas overlays/dialogs so Safari never auto-zooms */
+input[type="text"],
+input[type="search"],
+input[type="email"],
+input[type="number"],
+textarea {
+  font-size: 16px;
+}
+
+/* ---------- Responsive: Portrait iPad, Split View, Phone ---------- */
+@media (max-width: 1020px) {
+  body[data-theme="studio"] .topbar #shareCanvasBtn .canvas-share-label {
+    display: none !important;
+  }
+  body[data-theme="studio"] .topbar #shareCanvasBtn {
+    padding: 0 10px !important;
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState span:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  body[data-theme="studio"] .topbar {
+    padding: 0 6px !important;
+    gap: 4px;
+  }
+  body[data-theme="studio"] .topbar #canvasDocumentName {
+    max-width: 130px !important;
+    font-size: 14px;
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 520px) {
+  body[data-theme="studio"] .topbar #canvasDocumentSaveState {
+    display: none !important;
+  }
+}
+
+body[data-theme="studio"] .primary-tools #penSizeTrigger output {
+  display: inline !important;
+  color: inherit !important;
+  font: inherit !important;
+}
+
+body[data-theme="studio"] .primary-tools > .pen-tool-properties,
+body[data-theme="studio"] .primary-tools #penSizeTrigger,
+body[data-theme="studio"] .primary-tools .color-orb-control {
+  visibility: visible !important;
+}
+
+body[data-theme="studio"] .primary-tools #penSizeTrigger {
+  display: inline-flex !important;
+}
+
+/* =====================================================================================================
+   Canvas v2 (2026-12-08): the page fills the whole screen; every control floats on it as an island,
+   as in the penecho.ai Canvas and iPad drawing apps. Left island: Back, Forward, name, saved. Right island:
+   AI, Notes & AI, Share, More. Tools: a floating column on the left edge. Zoom: bottom-left.
+   The top centre stays clear for iPadOS's multitasking control.
+   ===================================================================================================== */
+:root {
+  --ipad-bar-h: 60px;
+  --ipad-island-h: 44px;
+  --ipad-island-r: 14px;
+  --ipad-island-bg: rgba(255, 255, 255, .97);
+  --ipad-island-border: rgba(16, 24, 40, .12);
+  --ipad-island-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 6px 18px -4px rgba(16, 24, 40, .14);
+  --ipad-rail-w: 52px;
+  --ipad-tool: 40px;
+  --ipad-zoom-h: 40px;
+  --ipad-rail-top: calc(var(--ipad-bar-h) + 8px);
+  --ipad-rail-bottom: calc(var(--ipad-dock-bottom) + var(--ipad-zoom-h) + 12px);
+}
+
+html, body { background: #fff; }
+
+body[data-theme="studio"] .topbar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: var(--ipad-bar-h) !important;
+  min-height: var(--ipad-bar-h) !important;
+  max-height: var(--ipad-bar-h) !important;
+  padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)) !important;
+  gap: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  pointer-events: none;
+}
+
+body[data-theme="studio"] .topbar :is(.canvas-nav-hist, .canvas-document-meta, .ipad-action-island, #batchActions, .tool-group.primary-tools, .toolbar-anchored-popover) {
+  pointer-events: auto;
+}
+
+/* Left island = Back/Forward + name + saved state, two pieces joined. */
+body[data-theme="studio"] .topbar .canvas-nav-hist,
+body[data-theme="studio"] .topbar .canvas-document-meta,
+body[data-theme="studio"] .topbar .ipad-action-island {
+  height: var(--ipad-island-h) !important;
+  background: var(--ipad-island-bg) !important;
+  border: 1px solid var(--ipad-island-border) !important;
+  box-shadow: var(--ipad-island-shadow) !important;
+  align-self: center;
+}
+
+body[data-theme="studio"] .topbar .canvas-nav-hist {
+  margin: 0 !important;
+  padding: 0 0 0 4px !important;
+  border-right: 0 !important;
+  border-radius: var(--ipad-island-r) 0 0 var(--ipad-island-r) !important;
+  clip-path: inset(-20px 0 -20px -20px);
+}
+
+body[data-theme="studio"] .topbar .canvas-document-meta {
+  flex: 0 1 auto !important;
+  max-width: min(420px, 46vw);
+  padding: 0 8px 0 2px !important;
+  border-left: 0 !important;
+  border-radius: 0 var(--ipad-island-r) var(--ipad-island-r) 0 !important;
+  clip-path: inset(-20px -20px -20px 0);
+}
+
+body[data-theme="studio"] .topbar .canvas-nav-hist-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  border-radius: 10px;
+}
+
+body[data-theme="studio"] .topbar #canvasNavForward {
+  display: inline-flex;
+}
+
+body[data-theme="studio"] .topbar #canvasDocumentName {
+  font-size: 15px;
+  font-weight: 650;
+  padding: 0 6px;
+}
+
+/* The middle stays empty: a spacer, and the place for batch actions only while they exist. */
+body[data-theme="studio"] .topbar #aiStatusArea {
+  flex: 1 1 auto !important;
+}
+
+/* A shared surface leaves the Share and More menus free to extend below it. */
+body[data-theme="studio"] .topbar .ipad-action-island {
+  position: relative;
+  order: 10;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px !important;
+  margin-inline-start: auto;
+  padding: 0 4px;
+  border-radius: var(--ipad-island-r);
+}
+
+body[data-theme="studio"] .topbar #canvasMoreControl {
+  display: inline-flex !important;
+  align-items: center;
+}
+
+body[data-theme="studio"] .topbar :is(#shareCanvasBtn, #canvasMoreBtn) {
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 10px !important;
+}
+
+/* ---------- Tools: a floating column on the left edge ---------- */
+body[data-theme="studio"] .topbar .tool-group.primary-tools {
+  top: var(--ipad-rail-top) !important;
+  bottom: var(--ipad-rail-bottom) !important;
+  max-height: calc(100dvh - var(--ipad-rail-top) - var(--ipad-rail-bottom)) !important;
+  padding: 6px 0 !important;
+  border-radius: 18px !important;
+  border: 1px solid var(--ipad-island-border) !important;
+  background: var(--ipad-island-bg) !important;
+  box-shadow: var(--ipad-island-shadow) !important;
+}
+
+body[data-theme="studio"] .topbar .tool-group.primary-tools > * {
+  flex: 0 0 auto !important;
+}
+
+body[data-theme="studio"] .primary-tools .mode-tools :is(button[data-pe-button="toolbar"], .icon-button),
+body[data-theme="studio"] .primary-tools > :is([data-action="undo"], [data-action="redo"]),
+body[data-theme="studio"] .primary-tools .view-tools > button,
+body[data-theme="studio"] .primary-tools .color-orb-trigger,
+body[data-theme="studio"] .primary-tools #penSizeTrigger {
+  border-radius: 12px !important;
+}
+
+body[data-theme="studio"] .primary-tools .mode-tools :is(button, .icon-button) svg,
+body[data-theme="studio"] .primary-tools > :is([data-action="undo"], [data-action="redo"]) svg,
+body[data-theme="studio"] .primary-tools .view-tools > button svg {
+  width: 21px !important;
+  height: 21px !important;
+}
+
+/* The active tool: filled accent, so the Pencil's tool reads at a glance. */
+body[data-theme="studio"] .primary-tools button[data-mode]:is(.active, [aria-pressed="true"]),
+body[data-theme="studio"] .primary-tools #assistToolsBtn:is(.active, [aria-pressed="true"]) {
+  color: #fff !important;
+  background: var(--ipad-accent) !important;
+}
+
+body[data-theme="studio"] .primary-tools > .mode-tools,
+body[data-theme="studio"] .primary-tools > .pen-tool-properties {
+  width: calc(100% - 12px) !important;
+}
+
+body[data-theme="studio"] .primary-tools > .view-tools {
+  width: calc(100% - 12px) !important;
+}
+
+/* ---------- Zoom: an island at the bottom-left, as on penecho.ai ---------- */
+body[data-theme="studio"] #viewport > #canvasZoomControls {
+  display: inline-flex !important;
+  position: absolute !important;
+  left: var(--ipad-rail-left) !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: var(--ipad-dock-bottom) !important;
+  z-index: 90 !important;
+  flex-direction: row !important;
+  width: max-content !important;
+  height: var(--ipad-zoom-h) !important;
+  align-items: center;
+  gap: 0;
+  padding: 0 2px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--ipad-island-border) !important;
+  background: var(--ipad-island-bg) !important;
+  box-shadow: var(--ipad-island-shadow) !important;
+  transform: none !important;
+}
+
+body[data-theme="studio"] #viewport > #canvasZoomControls button {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: var(--ipad-ink2) !important;
+  font: 600 13px/1 var(--ipad-font) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-theme="studio"] #viewport > #canvasZoomControls #canvasZoomLevel {
+  width: 52px !important;
+}
+
+body[data-theme="studio"] #viewport > #canvasZoomControls .canvas-view-divider {
+  flex: 0 0 1px !important;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--ipad-line);
+}
+
+body[data-theme="studio"] #viewport > #canvasZoomControls :is(#canvasFitContents, #canvasNavigationLock) {
+  opacity: 1;
+}
+
+body[data-theme="studio"] #viewport.view-mode #canvasZoomControls #canvasNavigationLock {
+  display: none !important;
+}
+
+body[data-theme="studio"] #viewport > #canvasZoomControls #canvasNavigationLock.locked {
+  background: var(--ipad-accent-soft) !important;
+  color: var(--ipad-accent2) !important;
+}
+
+body[data-theme="studio"] #viewport > #canvasZoomControls button svg {
+  width: 17px;
+  height: 17px;
+}
+
+body[data-theme="studio"] #viewport > #canvasZoomControls button:active {
+  background: var(--ipad-pressed) !important;
+}
+
+/* The canvas runs under the islands, from the very top. */
+body[data-theme="studio"] main { height: 100dvh; }
+body[data-theme="studio"] main > footer { display: none !important; }
+
+@media (max-width: 780px) {
+  body[data-theme="studio"] .topbar .canvas-document-meta { max-width: 40vw; }
+}
+
+@media (max-width: 520px) {
+  body[data-theme="studio"] .topbar #canvasDocumentName { min-width: 0; }
+  body[data-theme="studio"] .topbar :is(#shareCanvasBtn, #canvasMoreBtn) { padding: 0 6px !important; }
+}
+
+@media (max-width: 380px) {
+  body[data-theme="studio"] .topbar { padding-inline: 6px !important; }
+  body[data-theme="studio"] .topbar .canvas-nav-hist-btn {
+    width: 32px !important;
+    min-width: 32px !important;
+  }
+  body[data-theme="studio"] .topbar #canvasMoreBtn { padding-inline: 4px !important; }
+  body[data-theme="studio"] .topbar :is(#canvasFileActions, #canvasShareControl) { position: static; }
+}

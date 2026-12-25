@@ -2,11 +2,12 @@
 
 const path = require("node:path");
 const pkg = require("./package.json");
-const desktopTools = require("./tools/electron/package.json");
+const desktopTools = require("./apps/desktop/packaging/package.json");
+const legacyFlags = require("./modules/projects/legacy-flags.js");
 
 const ROOT = __dirname;
-const ICON = path.join(ROOT, "build", "icons", "penecho");
-const DESKTOP_TOOLS = path.join(ROOT, "tools", "electron");
+const ICON = path.join(ROOT, "assets", "icons", "penecho");
+const DESKTOP_TOOLS = path.join(ROOT, "apps/desktop/packaging");
 const ELECTRON_VERSION = desktopTools.devDependencies.electron;
 const DESKTOP_VERSION = pkg.config.desktopVersion;
 const desktopModule = name => {
@@ -29,7 +30,7 @@ const appleApiNotarization = process.env.APPLE_API_KEY_PATH && process.env.APPLE
   teamId:process.env.APPLE_TEAM_ID,
 } : null, appleNotarization = process.env.MAC_CODESIGN_IDENTITY && (appleApiNotarization || appleIdNotarization),
   hasWindowsCertificate = Boolean(process.env.WINDOWS_CERTIFICATE_FILE && process.env.WINDOWS_CERTIFICATE_PASSWORD),
-  macEntitlements = path.join(ROOT, "build", "entitlements.mac.plist");
+  macEntitlements = path.join(DESKTOP_TOOLS, "entitlements.mac.plist");
 const windowsSigning = hasWindowsCertificate ? {
   certificateFile:process.env.WINDOWS_CERTIFICATE_FILE,
   certificatePassword:process.env.WINDOWS_CERTIFICATE_PASSWORD,
@@ -65,8 +66,8 @@ module.exports = {
     appVersion:DESKTOP_VERSION,
     buildVersion:DESKTOP_VERSION,
     icon:ICON,
-    // Unpack native binaries plus zero-dependency helper scripts that external agents run with plain `node`.
-    asar:{ unpack:"**/{node_modules/{sharp,@img,@vscode}/**/*,src/server/project-lines/{browser-call,orch-call}.js}" },
+    // Unpack native binaries and files that external agents run or read directly.
+    asar:{ unpack:"**/{node_modules/{sharp,@img,@vscode}/**/*,modules/browser/browser-call.js,modules/agents/orch-call.js,modules/bots/extension.js,packages/plugin-sdk/*,public/lines/{ppt/*-sheet.jpg,ui-templates/{*.html,media/*.webp}}}", unpackDir:"plugins" },
     prune:true,
     appBundleId:"app.penecho.desktop",
     appCategoryType:"public.app-category.productivity",
@@ -87,31 +88,32 @@ module.exports = {
       /^\/\./,
       // Hidden folders anywhere outside node_modules: a browser profile left in proto/ (History, Cookies) was taken into a local build (PE-692).
       /^\/(?!node_modules\/).*\/\./,
-      // Prototypes, local working data and notes that the app never reads.
-      /^\/(?:proto|local|friendship-practice|third_party|integrations)(?:\/|$)/,
-      /^\/hand_off\.md$/,
-      /^\/build\/(?!icons(?:\/|$)).+/,
-      /^\/build\/icons\/(?!penecho\.png$).+/,
+      // What libraries bring for the people who work on them: build caches, source maps, type descriptions, TypeScript sources.
+      /^\/node_modules\/\.cache(?:\/|$)/,
+      /^\/node_modules\/.+\.(?:map|tsx?|[cm]ts|flow)$/,
+      // Everything at the top that the app never reads: tests, tools, prototypes, local working data and notes.
+      /^\/(?!(?:apps|assets|docs|modules|node_modules|packages|plugins|public|skills|src)(?:\/|$)|(?:cli|server)\.js$|package\.json$|LICENSE|NOTICE|README\.md$|TRADEMARKS\.md$|COMMERCIAL-LICENSE\.md$)[^/]+/,
+      // Of the brand files only the window icon; of the documents only what the app hands to agents.
+      /^\/assets\/(?!icons(?:\/|$)).+/,
+      /^\/assets\/icons\/(?!penecho\.png$).+/,
       /^\/docs\/(?!(?:mcp-setup\.md|mcp-agent-instructions\.md)$).+/,
-      /^\/fixtures(?:\/|$)/,
-      /^\/logs(?:\/|$)/,
-      /^\/output(?:\/|$)/,
-      /^\/scripts(?:\/|$)/,
-      /^\/spec(?:\/|$)/,
-      /^\/test(?:\/|$)/,
-      /^\/testcase(?:\/|$)/,
-      /^\/tools(?:\/|$)/,
-      /^\/out(?:\/|$)/,
-      /^\/release(?:\/|$)/,
-      /^\/coverage(?:\/|$)/,
-      /^\/test-results(?:\/|$)/,
-      /^\/playwright-report(?:\/|$)/,
-      /^\/forge\.config\.js$/,
+      // The pages come built, in public/build. Two scripts that a Widget loads are served from their source.
+      /^\/apps\/(?:mobile|desktop\/packaging|cli\/windows)(?:\/|$)/,
+      /^\/apps\/web\/(?!widget-host(?:\/|$)).+/,
+      /^\/apps\/web\/widget-host\/(?!(?:scene-runtime|visual-explainer-runtime)\.js$).+/,
+      /^\/public\/build\/.+\.map$/,
       /^\/public\/plugins\/private(?:\/|$)/,
+      // The Personal agent is paused (legacy-flags.js personalAgent:false): its files stay in the folder but are not packed into the app.
+      ...(legacyFlags.personalAgent === true ? [] : [/^\/modules\/personal(?:\/|$)/]),
     ],
   },
   rebuildConfig:{ force:true },
   hooks:{
+    // The app never builds its own pages: they are built once, without the maps, before anything is packed.
+    generateAssets:async () => {
+      const { status } = require("node:child_process").spawnSync(process.execPath, [path.join(ROOT, "tooling/build/web.cjs"), "--release"], { cwd:ROOT, stdio:"inherit", env:{ ...process.env, ELECTRON_RUN_AS_NODE:"1" }, windowsHide:true });
+      if (status) throw new Error("The page files could not be built.");
+    },
     readPackageJson:(_forgeConfig, packageJson) => ({
       ...packageJson,
       version:DESKTOP_VERSION,
@@ -144,7 +146,7 @@ module.exports = {
         exe:"PenEcho.exe",
         setupExe:`PenEcho-Setup-${DESKTOP_VERSION}-win-x64.exe`,
         setupIcon:`${ICON}.ico`,
-        loadingGif:path.join(ROOT, "build", "icons", "penecho-install.gif"),
+        loadingGif:path.join(ROOT, "assets", "icons", "penecho-install.gif"),
         // Avoid invoking rcedit through Wine during cross-platform builds.
         // The installed app and Setup.exe still use the PenEcho icon.
         skipUpdateIcon:true,

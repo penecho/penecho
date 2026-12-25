@@ -1,0 +1,251 @@
+/* The Line page as a conversation. */
+/* ---------- The Line page as a conversation, with the line as a map at the edge (Option B) ----------
+   Your Asks sit on the right, results use the full 760px width at 14px, and on a long Line small marks at the right edge jump to any Ask. */
+.lp.is-tasks-view {
+  --ln-trk: #B6C2D1;
+  --ln-run: #0D9488;
+  --ln-me: #3E74DB;
+  --ln-mut: #5B6B80;
+  --ln-acsh: #D2EAF7;
+  --ln-pic: 0 0 0 1px rgba(15, 23, 42, .12), 0 1px 4px rgba(15, 23, 42, .07);
+  --ln-tint: #EAF0FE;
+  --ln-tint-new: #EAF0FE;
+  --ln-join: #DFE4EB;
+  --ln-tint-ln: rgba(62, 116, 219, .2);
+  --lt-col: 760px;
+  --lt-fam-cl: #A8502A;
+  --lt-fam-cx: #2B303A;
+  --lt-fam-ag: #1A73E8;
+  --lt-fam-chl: var(--lt-chl);
+  --lt-fam-ki: #6366F1;
+  --lt-fam-ds: #3457C9;
+  --lt-fam-gl: #0D9488;
+  --lt-fam-qw: #7C3AED;
+  --lt-fam-def: var(--lt-ac);
+}
+/* The head: compact single row. The whole title is a click away when it does not fit. */
+.lp.is-tasks-view .lp-head { position: relative; padding: 0 24px; background: var(--lt-bg); border-bottom: 0; }
+.lp.is-tasks-view .lp-head-row { flex-wrap: nowrap; gap: 6px; max-width: 760px; height: 48px; min-height: 0; margin: 0 auto; padding: 0; }
+.lp.is-tasks-view .lp-head-row::after { display: none; }
+.lp.is-tasks-view .lp-head .lp-head-row h1 { display: block; order: 0; flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; overflow: hidden; color: var(--lt-ink); font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; text-overflow: clip; white-space: nowrap; }
+.lp-title-t { display: block; padding: 0; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; white-space: nowrap; text-align: left; }
+.lp-title-t:disabled { cursor: default; opacity: 1; user-select: text; }
+.lp.is-tasks-view #lpTitle.is-clip { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+.lp-title-full { position: absolute; top: 44px; left: max(16px, calc(50% - 388px)); z-index: 20; max-width: min(520px, calc(100% - 32px)); padding: 10px 13px; background: var(--lt-s1); border: 1px solid var(--lt-ln2); border-radius: 10px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); color: var(--lt-ink); font-size: 14px; font-weight: 600; line-height: 21px; overflow-wrap: anywhere; }
+.lp.is-tasks-view .lp-head-row .lp-meta { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; overflow: visible; padding-top: 0; color: var(--ln-mut); font-size: 12px; }
+.lp.is-tasks-view .lp-head-row .lp-meta > * + *::before { content: none; }
+.lp.is-tasks-view .lp-head-row .lp-meta .row-branch { max-width: 220px; color: var(--ln-mut); font-size: 12px; }
+.lp.is-tasks-view .lp-head-row.is-tight .lp-meta .row-branch { max-width: none; font-size: 0; gap: 0; }
+.lp.is-tasks-view .lp-head-row .lp-acts { display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
+.lp-acts > .btn.lp-stop-pill { gap: 6px; height: 30px; padding: 0 9px; background: none; border: 0; border-radius: 8px; box-shadow: none; color: var(--red); font-size: 13px; line-height: 18px; font-weight: 500; }
+.lp-acts > .btn.lp-stop-pill:hover { background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); }
+.lp-acts > .lp-stop-pill:not(.is-all) .ic rect { fill: currentColor; }
+.lp-asks-btn { display: none; flex: none; align-items: center; gap: 5px; height: 30px; padding: 0 9px; background: none; border: 0; border-radius: 8px; color: var(--lt-ink2); font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.lp-asks-btn:hover, .lp-asks-btn[aria-expanded="true"] { background: var(--lt-hover); color: var(--lt-ink); }
+.lp.is-tasks-view.is-map-narrow .lp-asks-btn.has-asks { display: inline-flex; }
+.lp.is-tasks-view .lp-head .lp-more { display: inline-flex; flex: none; align-items: center; gap: 3px; width: auto; height: 30px; margin-right: -8px; padding: 0 6px 0 9px; background: none; border: 0; border-radius: 8px; color: var(--lt-ink2); font-size: 13px; line-height: 18px; font-weight: 500; }
+.lp.is-tasks-view .lp-head .lp-more .ic { transition: transform .15s ease; }
+.lp.is-tasks-view .lp-head .lp-more[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.lp.is-tasks-view .lp-head .lp-more:hover, .lp.is-tasks-view .lp-head .lp-more[aria-expanded="true"] { background: var(--lt-hover); color: var(--lt-ink); }
+.lp.is-tasks-view .lp-parent-bar { order: -1; width: 100%; max-width: 760px; min-height: 24px; margin: 10px auto 0; padding: 0; gap: 6px; flex-wrap: nowrap; background: transparent; border-top: 0; }
+.lp.is-tasks-view .lp-head:has(.lp-parent-bar) { display: flex; flex-direction: column; }
+.lp.is-tasks-view .lp-head:has(.lp-parent-bar) .lp-head-row { width: 100%; height: 42px; margin-bottom: 4px; }
+.lp.is-tasks-view .lp-parent-link { flex: 0 1 auto; padding: 2px 0; }
+.lp.is-tasks-view .lp-parent-link:hover { background: none; }
+.lp.is-tasks-view .lp-parent-link:hover .lp-parent-title { color: var(--lt-act); }
+.lp.is-tasks-view .lp-main { padding: 4px 24px 0; background: var(--lt-bg); scroll-padding: 12px 0 0; }
+@supports selector(::-webkit-scrollbar) {
+  .lp.is-tasks-view .lp-head { padding-right: 34px; }
+  .lp.is-tasks-view .lp-main { scrollbar-gutter: stable; }
+}
+.lp.is-tasks-view .lp-dock.is-archived { display: flex; align-items: center; gap: 14px; padding-block: 12px 20px; color: var(--lt-ink2); font-size: 14px; }
+
+/* The right-edge jump map on long Lines (4+ Asks). */
+.lt-map { display: none; grid-area: main; justify-self: end; align-self: center; position: relative; z-index: 8; flex-direction: column; margin-right: 12px; pointer-events: auto; }
+.lp.is-tasks-view:not(.is-map-narrow) .lt-map.has-asks { display: flex; }
+.lt-map button { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 34px; height: 16px; padding: 0 4px 0 0; background: none; border: 0; cursor: pointer; }
+.lt-map.is-dense button { height: 11px; }
+.lt-map i { display: block; width: 12px; height: 2px; border-radius: 2px; background: var(--ln-trk); transition: width .12s, background .12s, opacity .12s; }
+.lt-map button.has-relay i { background: var(--lt-relay-grad, linear-gradient(90deg, var(--lt-fam-cl), var(--lt-fam-chl), var(--lt-fam-ag))); opacity: .76; }
+.lt-map button:hover i, .lt-map button:focus-visible i { width: 20px; background: var(--lt-ink2); opacity: 1; }
+.lt-map button.has-relay:hover i, .lt-map button.has-relay:focus-visible i { background: var(--lt-relay-grad, linear-gradient(90deg, var(--lt-fam-cl), var(--lt-fam-chl), var(--lt-fam-ag))); opacity: 1; }
+.lt-map button.is-on i { width: 22px; background: var(--ln-me); opacity: 1; }
+.lt-map button.has-relay.is-on i { background: var(--lt-relay-grad, var(--ln-me)); opacity: 1; }
+.lt-map span { position: absolute; right: 38px; top: 50%; display: none; transform: translateY(-50%); width: max-content; max-width: 280px; padding: 6px 10px; background: var(--lt-s1); border: 1px solid var(--lt-ln2); border-radius: 9px; box-shadow: 0 8px 24px rgba(15, 23, 42, .14); color: var(--lt-ink); font-size: 13px; line-height: 19px; text-align: left; pointer-events: none; overflow-wrap: anywhere; }
+.lt-map span > b { display: block; font-weight: 500; }
+.lt-map-relay { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 11px; line-height: 15px; color: var(--ln-mut); }
+.lt-map-relay em { font-style: normal; }
+.lt-map-dot { width: 5px; height: 5px; border-radius: 50%; flex: none; background: var(--ln-mut); }
+.lt-map-dot.is-cl { background: var(--lt-fam-cl); }
+.lt-map-dot.is-cx { background: var(--lt-fam-cx); }
+.lt-map-dot.is-ag { background: var(--lt-fam-ag); }
+.lt-map-dot.is-chl { background: var(--lt-fam-chl); }
+.lt-map-dot.is-ki { background: var(--lt-fam-ki); }
+.lt-map-dot.is-ds { background: var(--lt-fam-ds); }
+.lt-map-dot.is-gl { background: var(--lt-fam-gl); }
+.lt-map-dot.is-qw { background: var(--lt-fam-qw); }
+.lt-map-dot.is-def { background: var(--lt-fam-def); }
+.lt-map button:hover span, .lt-map button:focus-visible span { display: block; }
+@media (max-width: 859px) {
+  .lp.is-tasks-view .lt-map { display: none; }
+  .lp.is-tasks-view .lp-asks-btn.has-asks { display: inline-flex; }
+}
+.menu.lp-asks-menu { max-width: min(340px, calc(var(--lines-viewport-width, 100vw) - 24px)); max-height: 60vh; }
+.menu.lp-asks-menu button { height: 32px; font-size: 13px; }
+
+/* Redesigned Task More dropdown: quick-toggle strip + quiet hairline-grouped actions. */
+.menu.task-more-menu {
+  width: 276px;
+  min-width: 248px;
+  max-width: min(304px, calc(var(--lines-viewport-width, 100vw) - 16px));
+  padding: 6px;
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--line2) 85%, transparent);
+  border-radius: 14px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .05), 0 14px 34px rgba(15, 23, 42, .12);
+  outline: 0;
+}
+.menu.task-more-menu.is-compact { width: 244px; min-width: 210px; }
+.menu.task-more-menu > [role="group"] + [role="group"] {
+  border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.menu.task-more-menu .menu-head {
+  padding: 3px 9px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--ink3);
+}
+.menu.task-more-menu .menu-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--tile-cols, 4), minmax(0, 1fr));
+  gap: 4px;
+  padding: 1px;
+}
+.menu.task-more-menu .menu-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: auto;
+  min-height: 50px;
+  padding: 7px 4px 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--soft) 72%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  color: var(--ink2);
+  font-size: 11.5px;
+  font-weight: 540;
+  line-height: 1.2;
+  text-align: center;
+  transition: background .1s ease, color .1s ease, border-color .1s ease;
+}
+.menu.task-more-menu .menu-tile .ic { width: 15px; height: 15px; color: var(--ink2); }
+.menu.task-more-menu .menu-tile span { flex: none; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu.task-more-menu .menu-tile:hover:not(:disabled),
+.menu.task-more-menu .menu-tile:focus-visible {
+  background: var(--soft);
+  color: var(--ink);
+}
+.menu.task-more-menu .menu-tile:hover:not(:disabled) .ic,
+.menu.task-more-menu .menu-tile:focus-visible .ic { color: var(--ink); }
+.menu.task-more-menu .menu-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.menu.task-more-menu .menu-tile.on {
+  background: var(--selected);
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--accent-label);
+  font-weight: 600;
+}
+.menu.task-more-menu .menu-tile.on .ic { color: var(--accent-label); }
+.menu.task-more-menu .menu-tile.on:hover:not(:disabled),
+.menu.task-more-menu .menu-tile.on:focus-visible {
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper));
+}
+.menu.task-more-menu button:not(.menu-tile) {
+  gap: 9px;
+  height: auto;
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 480;
+  line-height: 1.35;
+  letter-spacing: -.005em;
+  transition: background .08s ease, color .08s ease;
+}
+.menu.task-more-menu button:not(.menu-tile) > .ic:first-child {
+  width: 15px;
+  height: 15px;
+  color: var(--ink2);
+  transition: color .08s ease;
+}
+.menu.task-more-menu button:not(.menu-tile):hover:not(:disabled),
+.menu.task-more-menu button:not(.menu-tile):focus-visible {
+  background: var(--hover);
+  color: var(--ink);
+}
+.menu.task-more-menu button:not(.menu-tile):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.menu.task-more-menu button:not(.menu-tile):hover:not(:disabled) > .ic:first-child,
+.menu.task-more-menu button:not(.menu-tile):focus-visible > .ic:first-child {
+  color: var(--ink);
+}
+.menu.task-more-menu button.has-note {
+  align-items: flex-start;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.menu.task-more-menu button.has-note > .ic:first-child { margin-top: 1px; }
+.menu.task-more-menu button.has-note span small {
+  margin-top: 1px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink3);
+}
+.menu.task-more-menu button.is-mono-note span small {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: -.01em;
+}
+.menu.task-more-menu button.is-featured {
+  font-weight: 560;
+  background: color-mix(in srgb, var(--selected) 48%, transparent);
+}
+.menu.task-more-menu button.is-featured > .ic:first-child { color: var(--accent-label); }
+.menu.task-more-menu button.is-featured:hover:not(:disabled),
+.menu.task-more-menu button.is-featured:focus-visible {
+  background: var(--selected);
+  color: var(--ink);
+}
+.menu.task-more-menu button.is-featured:hover:not(:disabled) > .ic:first-child,
+.menu.task-more-menu button.is-featured:focus-visible > .ic:first-child { color: var(--accent-label); }
+.menu.task-more-menu button.is-danger { color: var(--red); }
+.menu.task-more-menu button.is-danger > .ic:first-child { color: var(--red); }
+.menu.task-more-menu button.is-danger:hover:not(:disabled),
+.menu.task-more-menu button.is-danger:focus-visible {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.menu.task-more-menu button.is-danger:hover:not(:disabled) > .ic:first-child,
+.menu.task-more-menu button.is-danger:focus-visible > .ic:first-child { color: var(--red); }
+.menu.task-more-menu button:disabled { opacity: .48; }
+.menu.task-more-menu button:disabled:hover { background: transparent; }
+@media (max-width: 600px) {
+  .menu.task-more-menu { width: min(304px, calc(var(--lines-viewport-width, 100vw) - 16px)); padding: 7px; }
+  .menu.task-more-menu .menu-tile { min-height: 54px; padding: 8px 4px 7px; font-size: 12px; }
+  .menu.task-more-menu button:not(.menu-tile) { min-height: 42px; padding: 8px 10px; font-size: 14px; }
+  .menu.task-more-menu button.has-note { height: auto; min-height: 52px; }
+  .menu.task-more-menu button.has-note > .ic:first-child { margin-top: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp.is-tasks-view .lp-head .lp-more .ic,
+  .menu.task-more-menu .menu-tile,
+  .menu.task-more-menu button:not(.menu-tile),
+  .menu.task-more-menu button:not(.menu-tile) > .ic:first-child { transition: none; }
+}

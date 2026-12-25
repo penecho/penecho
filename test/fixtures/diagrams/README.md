@@ -19,7 +19,7 @@ The semantic models and regression assertions are unchanged by this extraction.
 Run from the repository root:
 
 ```sh
-node --test test/architecture-runtime.test.js test/architecture-reflow.test.js test/sequence-runtime.test.js test/workflow-runtime.test.js test/native-diagram-regression.test.js test/latest-canvas-diagrams.test.js
+node --test test/architecture-runtime.test.js test/sequence-runtime.test.js test/workflow-runtime.test.js test/diagram-runtime.test.js
 ```
 
 Keep new fixtures small, deterministic, and anonymous. Store generated results,

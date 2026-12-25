@@ -21,7 +21,7 @@ the desktop and never depend on jsDelivr.
   - `Cross-Origin-Resource-Policy: cross-origin`
 
   Sandboxed widget frames load modules in CORS mode, which is why the last two are needed.
-- **Widget host.** `public/widget-host.js` acts only when the widget HTML contains
+- **Widget host.** `apps/web/widget-host/widget-host.js` acts only when the widget HTML contains
   `https://cdn.jsdelivr.net/npm/three@0.184.0/`:
   - It rewrites the widget's import map so `three` and the matching URLs of the two addons point at
     `widget-vendor/three@0.184.0/…` next to `widget-host.html`.
@@ -31,7 +31,7 @@ the desktop and never depend on jsDelivr.
   - The widget's script policy allows those four URLs.
   - Saved widget HTML is never changed; only the displayed document links to the local files.
 - **Prompt.** The Create visual prompt pins `three@0.184.0` (`CREATE_VISUAL_POLICY` in
-  `src/server/main.js`).
+  `apps/server/main.js`).
 
 Browsers do not reuse their HTTP cache inside sandboxed (opaque-origin) frames. Each three.js widget
 therefore downloads about 200 KB gzipped when it is shown, the same as the existing scene libraries.

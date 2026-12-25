@@ -41,15 +41,15 @@ node C:/Users/msi/.penecho/mcp/acceptance-current/lifecycle.cjs --codex C:/Users
 node C:/Users/msi/.penecho/mcp/acceptance-current/discovery.cjs --module-dir C:/Users/msi/.penecho/mcp/acceptance-current/lib --host-id <hostId> --state-directory C:/Users/msi/.penecho/mcp --endpoint <当前有效HTTPS地址> --output discovery.json
 ```
 
-并发冷启动测试入口是 `scripts/mcp-discovery-concurrency.cjs`（Windows 对应 `acceptance-current/discovery-concurrency.cjs`），使用与发现矩阵相同的 `--module-dir`、`--host-id`、`--state-directory`，加 `--count 40 --output discovery-concurrency.json`。
+并发冷启动测试入口是 `tooling/verify/mcp-discovery-concurrency.cjs`（Windows 对应 `acceptance-current/discovery-concurrency.cjs`），使用与发现矩阵相同的 `--module-dir`、`--host-id`、`--state-directory`，加 `--count 40 --output discovery-concurrency.json`。
 
 生命周期脚本会创建测试画布。预先留出 40 个打开名额；测试后可关闭这些带批次名的画布。它只会结束自己创建的 Codex/CLI，不操作日常任务。
 
 主机仓库中的隔离服务测试：
 
 ```sh
-node scripts/mcp-capacity-acceptance.cjs --output capacity.json
-node scripts/mcp-lan-recovery-acceptance.cjs --address 192.168.3.158 --output lan-recovery.json
+node tooling/verify/mcp-capacity-acceptance.cjs --output capacity.json
+node tooling/verify/mcp-lan-recovery-acceptance.cjs --address 192.168.3.158 --output lan-recovery.json
 ```
 
 第二条命令通过已有的 `penecho-windows` SSH 别名驱动 Windows peer，peer 路径可用 `--peer` 覆盖。信任仅通过加密 SSH stdin 传递；结果不包含 token 或证书。

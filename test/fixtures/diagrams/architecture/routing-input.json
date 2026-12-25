@@ -209,7 +209,7 @@
         "内嵌本地服务，状态目录 = userData",
         "设置契约 / 密钥存储 / 自动更新",
         "受限 preload 桥与 CLI 安装器",
-        "tools/electron 打包 · tools/mobile 移动构建"
+        "tools/electron 打包 · apps/mobile 移动构建"
       ]
     },
     {

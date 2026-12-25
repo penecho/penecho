@@ -1,29 +1,58 @@
-<p align="center">
-  <a href="https://penecho.ai/lines.html">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/penecho-lines-logo-dark.svg">
-      <img src="docs/assets/penecho-lines-logo.svg" alt="PenEcho Lines" width="340">
-    </picture>
-  </a>
+<div align="center">
+
+<p>
+  <a href="https://penecho.ai/"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/penecho-lines-logo-dark.svg">
+    <img src="docs/assets/penecho-lines-logo.svg" alt="PenEcho" width="340">
+  </picture></a>
 </p>
 
-<h3 align="center">Not another AI agent. A better way to work with yours.</h3>
-
-<p align="center">
-  Multiple agents seamlessly on one Line with one-click review, real token reduction, a cost-efficient Orchestrator, and an interactive AI Canvas.<br>
-  Works with the agents you already use. Open source, free on your computer, no account needed.
+<p>
+  <br>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/headline-dark.svg">
+    <img src="docs/assets/readme/headline-light.svg" alt="Work visually with your AI agents." width="660">
+  </picture>
 </p>
 
-<p align="center">
+<p>
+  Draw and interact with AI on a shared canvas. Bring your agents together with workflows<br>
+  and helpers, and explore your code with interactive maps.
+</p>
+
+<p>
+  <a href="#install"><img src="docs/assets/readme/button-download.svg" alt="Download PenEcho" height="50"></a>
+  &nbsp;
+  <a href="https://penecho.ai/try.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/button-browser-dark.svg"><img src="docs/assets/readme/button-browser-light.svg" alt="Start in the browser" height="50"></picture></a>
+</p>
+
+<p>
+  <a href="https://penecho.ai/"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/readme/hero-still.webp">
+    <img src="docs/assets/readme/hero.webp" width="100%" alt="The PenEcho app: every agent on one timeline, then workflows, the code map, the Canvas, designs, slides, study notes and meetings.">
+  </picture></a>
+</p>
+
+<p>
+  Open source and free on your own computer. No account needed.<br>
+  Works with <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>Antigravity</strong>, <strong>Kimi</strong>, <strong>DeepSeek Harness</strong>, <strong>OpenCode</strong>, <strong>Pi</strong> and <strong>omp</strong>
+</p>
+
+<p>
+  <a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.2-2563eb?style=flat-square&labelColor=0f172a" alt="Release v1.5.2"></a>
+  <img src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-334155?style=flat-square&labelColor=0f172a" alt="macOS, Windows, Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-334155?style=flat-square&labelColor=0f172a" alt="AGPL-3.0"></a>
+  <a href="https://discord.gg/3jrPJ3mXdX"><img src="https://img.shields.io/badge/discord-community-334155?style=flat-square&labelColor=0f172a&logo=discord&logoColor=white" alt="Discord"></a>
+</p>
+
+<p>
   <a href="https://penecho.ai">Website</a> &nbsp;·&nbsp;
-  <a href="#install">Download</a> &nbsp;·&nbsp;
-  <a href="https://penecho.ai/try.html">Try in browser</a> &nbsp;·&nbsp;
-  <a href="https://penecho.ai/leaderboard">Agent leaderboard</a> &nbsp;·&nbsp;
+  <a href="https://penecho.ai/leaderboard">Leaderboard</a> &nbsp;·&nbsp;
   <a href="https://discord.gg/3jrPJ3mXdX">Discord</a> &nbsp;·&nbsp;
-  <a href="https://buymeacoffee.com/penecho">Buy me a coffee</a>
+  <a href="https://buymeacoffee.com/penecho">Buy&nbsp;me&nbsp;a&nbsp;coffee</a>
 </p>
 
-<p align="center">
+<p>
   <sub>
     <strong>English</strong> ·
     <a href="docs/readme/README.zh-CN.md">简体中文</a> ·
@@ -37,109 +66,73 @@
   </sub>
 </p>
 
----
+</div>
 
-## Why PenEcho Lines
+<a name="penecho-canvas"></a><a name="penecho-ai-team"></a><a name="cloud-and-teams"></a>
 
-<table width="100%">
-  <tr>
-    <td width="50%" valign="top">
-      <strong>1. Multiple agents on one Line &amp; one-click review</strong><br><br>
-      Let one agent design, another implement, and another review in one click. <em>Send fixes</em> hands findings right back on the same Line—no copying context across chat windows.
-    </td>
-    <td width="50%" valign="top">
-      <strong>2. Real token reduction, with proof</strong><br><br>
-      Automatically decides when to start fresh with compact context or continue a warm session—cutting long-task token usage roughly in half and showing why every job saved tokens.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>3. Cost-efficient Orchestrator</strong><br><br>
-      Splits big jobs, assigns each part to the best-value agent using real-task ratings and model pricing, and learns from every completed run to keep quality high at lower cost.
-    </td>
-    <td width="50%" valign="top">
-      <strong>4. Interactive AI Canvas &amp; Templates</strong><br><br>
-      Generate UI designs, 5-slide PPT decks, diagrams, and clickable prototypes from built-in templates—or annotate images on Canvas so your agents see your marks alongside your prompt and update in place.
-    </td>
-  </tr>
-</table>
+## One app. One download.
 
-Works with Claude Code, Codex, OpenCode, Antigravity, Kimi, Pi, DeepSeek Harness, omp, and PenEcho's built-in runner.
-
----
-
-## See it in 3 minutes
-
+<!-- Two cards fill a row. Each picture carries half of the gap, so keep the two links of a row together with no space. -->
 <p align="center">
-  <a href="https://penecho.ai/lines.html#film">
-    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="PenEcho Lines film: multiple agents on one Line, one-click review, send fixes, token savings with proof, cost-efficient Orchestrator, and interactive AI Canvas" width="100%">
-  </a>
-</p>
-<p align="center"><a href="https://penecho.ai/lines.html#film">▶ Watch the full film</a></p>
-
-<p align="center">
-  <img src="docs/assets/penecho-lines-architecture.svg" alt="How a job reaches your agents: direct to one agent, or split by the Orchestrator across multiple agents sharing one project record." width="880">
+  <a href="https://penecho.ai/ai-team#subtasks"><img src="docs/assets/readme/card-ai-team.webp" width="49.9%" alt="AI Team. Big jobs run side by side: agents build, check and fix five parts at the same time."></a><a href="https://penecho.ai/workflows"><img src="docs/assets/readme/card-workflows.webp" width="49.9%" alt="Workflows. One builds, another checks: Claude Code builds, Codex finds 3 serious bugs, and all 3 are fixed."></a>
+  <a href="https://penecho.ai/#code-map"><img src="docs/assets/readme/card-code-map.webp" width="49.9%" alt="Code map. Read your code like a map: the parts an agent changed light up."></a><a href="https://penecho.ai/the-canvas.html"><img src="docs/assets/readme/card-canvas.webp" width="49.9%" alt="Canvas. Some ideas are quicker to draw: a handwritten equation becomes a plot."></a>
+  <a href="https://penecho.ai/#templates"><img src="docs/assets/readme/card-looks.webp" width="49.9%" alt="Design and slides. Start from something beautiful: finished looks and decks."></a><a href="https://penecho.ai/#anywhere"><img src="docs/assets/readme/card-cloud.webp" width="49.9%" alt="Cloud. Answer from your phone: an agent asks which fix to do first."></a>
+  <a href="https://penecho.ai/"><img src="docs/assets/readme/card-bots.webp" width="49.9%" alt="Bots and Routines. Some work starts itself: a Bot sets up a check for every weekday at 8."></a><a href="docs/project-lines.md"><img src="docs/assets/readme/card-files.webp" width="49.9%" alt="Plain Markdown. Everything stays in your folder: MEMORY.md, lines, works and docs."></a>
 </p>
 
----
+- **AI Team** — Every agent on one timeline: who is working, who needs an answer, what is ready. Large Tasks split into Subtasks that run at the same time.
+- **Workflows and Challengers** — [16 workflows](https://penecho.ai/workflows), 31 Skills and 29 Challengers, all plain text. A second agent finds the serious bugs, and they go straight back to be fixed.
+- **Code map** — An agent draws your project once. Its parts light up as agents change them.
+- **Canvas** — Sketch, solve and annotate on an infinite canvas, alone or live with others. Any agent can join [over MCP](https://penecho.ai/agents.md).
+- **Design and slides** — [29 UI templates and 13 slide decks](https://penecho.ai/#templates), each in four palettes. Decks export to PowerPoint.
+- **Cloud** — Optional two-way sync. Run and answer agents from any browser or phone, and share a project with one link. Guests need no account.
+- **Bots and Routines** — A Bot starts, steers and watches Tasks for you. A Routine runs on a schedule or with one click.
+- **Plain Markdown** — Tasks, runs, memory and Docs are files on your disk. They stay there until you turn on sync or share a link.
 
-<a name="quick-start"></a>
+<a name="quick-start"></a><a name="install"></a>
 
 ## Install
 
-<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-2563eb" alt="Release v1.5.1"></a>
-<img src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-64748b" alt="macOS, Windows, Linux">
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-64748b" alt="AGPL-3.0"></a>
+| | You need | Get started |
+| :--- | :--- | :--- |
+| **Desktop app** | macOS or Windows | [Download from penecho.ai](https://penecho.ai/downloads.html) |
+| **CLI (npm)** | Node.js 22.19+ | `npm install -g penecho` then `penecho` |
+| **Browser** | Nothing to install | [Open penecho.ai](https://penecho.ai) |
 
-| | |
-| :--- | :--- |
-| **Desktop app** | Download for macOS or Windows from [penecho.ai](https://penecho.ai/downloads.html). |
-| **npm** | `npm install -g penecho`, then `penecho` (Node.js 22.19 or newer). |
-| **Browser** | Open [penecho.ai](https://penecho.ai). Nothing to install. |
-
-Choose an access code, open a project folder, and add your agents in **Settings → Agents**. Use the agent plans you already pay for, your own API key, or PenEcho models.
-
-New in 1.5.1: 20 UI Design & 13 5-slide PPT templates (4 color palettes each) with live showcases in a redesigned Quick Start gallery, embedded desktop browser per Line, default-on Orchestrator & multi-folder projects, unified Projects homepage with instant interactive Canvas examples, Windows system tray & in-Settings update check, per-Work Stop, Copy to project & agent avatars in Line rails, LaTeX in Work results, Windows DeepSeek Harness detection with an Antigravity ACP/stream-json picker, Canvas View mode & streamlined top bar, and faster loading on large projects. See the [changelog](CHANGELOG.md#151).
+Set an access code, open a project folder, and add your agents in **Settings → Agents** with your own subscriptions, API keys or PenEcho models.
 
 ### Run from source
 
-You need Git and Node.js 22.19 or newer. The built pages are part of the repository, so there is no build step.
+You need Git and Node.js 22.19+. There is no build step.
 
 ```bash
 git clone https://github.com/penecho/penecho.git
 cd penecho
 npm install
-npm start        # PenEcho opens at http://localhost:3888
+npm start        # opens at http://localhost:3888
 ```
 
-For the desktop app from source, run `npm run desktop:deps` once, then `npm run desktop`. `npm run check` runs every check and test.
-
----
+For the desktop app, run `npm run desktop:deps` once, then `npm run desktop`. `npm run check` runs all checks and tests.
 
 ## Kimi Open Source Friends
 
-<p align="center">
-  <a href="https://www.kimi.com/code?aff=penecho">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/kimi-open-source-friends-dark.svg">
-      <img src="docs/assets/kimi-open-source-friends-light.svg" alt="Kimi Open Source Friends" width="280">
-    </picture>
-  </a>
+<p>
+  <a href="https://www.kimi.com/code?aff=penecho"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/kimi-open-source-friends-dark.svg">
+    <img src="docs/assets/kimi-open-source-friends-light.svg" alt="Kimi Open Source Friends" width="280">
+  </picture></a>
 </p>
 
-PenEcho is one of the Kimi Open Source Friends. Kimi Code runs in PenEcho like any other agent: add it in **Settings → Agents**, or [get Kimi Code](https://www.kimi.com/code?aff=penecho).
+PenEcho is part of **Kimi Open Source Friends**. Add Kimi Code in **Settings → Agents**, or [get Kimi Code](https://www.kimi.com/code?aff=penecho).
 
----
-
-<a name="support-penecho"></a>
-<a name="buy-us-a-coffee"></a>
+<a name="support-penecho"></a><a name="buy-us-a-coffee"></a>
 
 ## More
 
-- **Community:** [Website](https://penecho.ai) · [Leaderboard](https://penecho.ai/leaderboard) · [Discord](https://discord.gg/3jrPJ3mXdX) · [Discussions](https://github.com/penecho/penecho/discussions) · [Issues](https://github.com/penecho/penecho/issues) · [Contributing](CONTRIBUTING.md)
-- **Support:** if PenEcho saved you an afternoon, [buy us a coffee](https://buymeacoffee.com/penecho) or [sponsor on GitHub](https://github.com/sponsors/penecho). A star or a good bug report helps just as much.
-- **Docs:** [Architecture](docs/architecture.md) · [Project Lines](docs/project-lines.md) · [MCP setup](docs/mcp-setup.md) · [Changelog](CHANGELOG.md)
-- **License:** [AGPL-3.0-only](LICENSE), with a [commercial license](COMMERCIAL-LICENSE.md) available. See the [trademark policy](TRADEMARKS.md) and [CLA](CONTRIBUTOR-LICENSE-AGREEMENT.md). Diagram renderers adapt code from [Archify](https://github.com/tt-a1i/archify) by tt-a1i (MIT); see [NOTICE](NOTICE).
+- **Community** — [Website](https://penecho.ai) · [Leaderboard](https://penecho.ai/leaderboard) · [Discord](https://discord.gg/3jrPJ3mXdX) · [Discussions](https://github.com/penecho/penecho/discussions) · [Issues](https://github.com/penecho/penecho/issues) · [Contributing](CONTRIBUTING.md)
+- **Docs** — [Architecture](docs/architecture.md) · [Projects & Tasks](docs/project-lines.md) · [MCP Setup](docs/mcp-setup.md) · [Changelog](CHANGELOG.md)
+- **Support** — If PenEcho saved you an afternoon, [buy us a coffee](https://buymeacoffee.com/penecho) or [sponsor on GitHub](https://github.com/sponsors/penecho). A star or a good bug report helps just as much.
+- **License** — [AGPL-3.0-only](LICENSE), with a [commercial license](COMMERCIAL-LICENSE.md) available. See the [trademark policy](TRADEMARKS.md) and [CLA](CONTRIBUTOR-LICENSE-AGREEMENT.md). Diagram renderers adapt code from [Archify](https://github.com/tt-a1i/archify) by tt-a1i (MIT); see [NOTICE](NOTICE).
 
 <details>
 <summary><strong>Star history</strong></summary>

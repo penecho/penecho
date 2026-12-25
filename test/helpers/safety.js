@@ -1,6 +1,6 @@
 "use strict";
 // Test-only safety for the test process that loads it. Every test file loads it first, or test/helpers/dom.js, which loads
-// it (test/test-safety.test.js checks); PenEcho itself never does. PE-927:
+// it (test/platform/test-safety.test.js checks); PenEcho itself never does. PE-927:
 // 1. A failing assert never prints a huge value. Node's assert prints both sides with util.inspect at depth 1000, ignoring
 //    util.inspect.custom, then diffs the lines with a diff that keeps a copy of its whole state per step: one linkedom node
 //    (it drags in its document) grew a worker by ~5 GB/s until macOS ran out of memory, and --test-timeout cannot stop one
@@ -10,6 +10,8 @@
 //    outlive PenEcho) are ended when it ends, for any reason.
 // 4. Node 22 ends a test file, and cancels the rest of it, once a test waits only for something unref'd (a worker that reads a
 //    database); later Nodes wait. So a running test keeps the event loop going, for a minute at most.
+// 5. Removing a test's own temporary folder waits for a stopped agent or its keeper still writing its last file there, 2 s at most.
+//    Node's maxRetries does not help: it tries the folder again, not the file that came meanwhile.
 const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -77,6 +79,17 @@ function install() {
     target[name] = guarded;
   }
   for (const target of [assert, assert.strict]) for (const name of NAMES) guard(target, name);
+
+  const rmSync = fs.rmSync, temporary = [os.tmpdir(), fs.realpathSync(os.tmpdir())].map(folder => folder + path.sep);
+  fs.rmSync = function (target, options) {
+    for (let waits = 0; ; waits++) {
+      try { return Reflect.apply(rmSync, this, arguments); }
+      catch (error) {
+        if (error?.code !== "ENOTEMPTY" || !options?.recursive || waits >= 40 || !temporary.some(folder => String(target).startsWith(folder))) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+      }
+    }
+  };
 
   // Processes started by this one: its descendants, and the keepers and agents written in the keep folders it used.
   // kept-child.js notes each keep folder a process uses in KEEP_ROOTS.

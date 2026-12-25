@@ -34,7 +34,7 @@ npm run check
 npm run desktop
 ```
 
-The Electron/Forge toolchain is isolated under `tools/electron`. A normal root `npm install` installs only the web/CLI application and icon generator; it does not install Electron or the macOS/Windows makers. Run `npm run desktop:deps` explicitly only on machines that develop or package the desktop app.
+The Electron/Forge toolchain is isolated under `apps/desktop/packaging`. A normal root `npm install` installs only the web/CLI application and icon generator; it does not install Electron or the macOS/Windows makers. Run `npm run desktop:deps` explicitly only on machines that develop or package the desktop app.
 
 Create platform-native distributables:
 
@@ -54,7 +54,7 @@ Windows installers cannot be created reliably on this Mac without Wine/Mono and 
 
 ## Icons
 
-The PenEcho mark is a blue nautilus (`#2563EB`), chosen on 2026-11-10 for the whole PenEcho family; MeetCue keeps its own icon. Its drawing is `build/brand/penecho-mark.json` (paths in a 96 by 96 box: the shell, the spiral wall and the chamber walls cut into it), and `build/brand/penecho-mark.svg` is the same mark as one vector file. `scripts/make-brand-master.js` turns the drawing into the transparent master `build/brand/penecho-logo-original.png`, the stacked lockup: the mark above the Poppins Light wordmark, with "Pen" in ink `#1D1D1F` and "Echo" in the mark's blue. The lettering is kept as pixels in `build/brand/penecho-wordmark.png`, so no build-host font matters. `scripts/prepare-brand-logo.js` validates the master's alpha channel and copies it byte-for-byte to `build/brand/penecho-logo.png`; `build/brand/penecho-logo.json` documents the full-logo, mark and wordmark crops. `build/brand/penecho-mark-small.png` is the same mark without its chamber walls and with a wider spiral, used for icons drawn at 48 px and below and for the UI mark. Generate all derived assets with:
+The PenEcho mark is a blue nautilus (`#2563EB`), chosen on 2026-11-10 for the whole PenEcho family; MeetCue keeps its own icon. Its drawing is `assets/brand/penecho-mark.json` (paths in a 96 by 96 box: the shell, the spiral wall and the chamber walls cut into it), and `assets/brand/penecho-mark.svg` is the same mark as one vector file. `tooling/build/make-brand-master.js` turns the drawing into the transparent master `assets/brand/penecho-logo-original.png`, the stacked lockup: the mark above the Poppins Light wordmark, with "Pen" in ink `#1D1D1F` and "Echo" in the mark's blue. The lettering is kept as pixels in `assets/brand/penecho-wordmark.png`, so no build-host font matters. `tooling/build/prepare-brand-logo.js` validates the master's alpha channel and copies it byte-for-byte to `assets/brand/penecho-logo.png`; `assets/brand/penecho-logo.json` documents the full-logo, mark and wordmark crops. `assets/brand/penecho-mark-small.png` is the same mark without its chamber walls and with a wider spiral, used for icons drawn at 48 px and below and for the UI mark. Generate all derived assets with:
 
 ```bash
 npm run icons
@@ -67,17 +67,17 @@ Generated production assets:
 - `public/penecho-favicon.png`: 256 px small mark on a transparent background (Canvas and Lines browser tabs, the Lines rail, password page, Cloud app icon).
 - `public/penecho-mark.png`: 256 px small transparent mark (update window, Canvas viewer wordmark, Cloud header mask).
 - `integrations/penecho-cloud/assets/logo.png`: 512 px mark on a white rounded tile, shown by agent apps beside the PenEcho plugin.
-- `build/icons/penecho-1024.png`: mobile icon source, an opaque white square with the mark at 70%. Android/iOS apply their own masks.
-- `build/icons/penecho-desktop-1024.png` and `build/icons/penecho.png`: Windows window icons on a transparent background.
-- `build/icons/penecho.icns`: macOS, white rounded tile with transparent outer corners; PNG payloads from 16 to 1024 px.
-- `build/icons/penecho.ico`: Windows, PNG entries at 16, 24, 32, 48, 64, 128 and 256 px.
-- `build/icons/penecho-install.gif`: Squirrel install/update animation, stacked logo and three loading dots on white.
+- `assets/icons/penecho-1024.png`: mobile icon source, an opaque white square with the mark at 70%. Android/iOS apply their own masks.
+- `assets/icons/penecho-desktop-1024.png` and `assets/icons/penecho.png`: Windows window icons on a transparent background.
+- `assets/icons/penecho.icns`: macOS, white rounded tile with transparent outer corners; PNG payloads from 16 to 1024 px.
+- `assets/icons/penecho.ico`: Windows, PNG entries at 16, 24, 32, 48, 64, 128 and 256 px.
+- `assets/icons/penecho-install.gif`: Squirrel install/update animation, stacked logo and three loading dots on white.
 
 macOS places the mark on a white rounded tile for the Dock and DMG; Windows uses a transparent background for the executable, taskbar and Setup icon. All lettering comes from the checked-in artwork rather than build-host fonts. The script writes ICO and ICNS files directly, so it no longer calls png2icons.
 
 Both desktop platforms open the Canvas directly, without a separate startup logo window. Windows retains the existing Squirrel first-run gate before showing the Canvas. The update window shows `public/penecho-mark.png`.
 
-`tools/mobile/build-mobile.js` builds the Android/iOS icons, the native splash and the mobile connection page from `build/icons/penecho-1024.png`, so `npm run icons` now updates mobile branding too. Installed apps keep their old icon until they are rebuilt and reinstalled. See `docs/branding-audit.md` for the full list of surfaces.
+`apps/mobile/build-mobile.js` builds the Android/iOS icons, the native splash and the mobile connection page from `assets/icons/penecho-1024.png`, so `npm run icons` now updates mobile branding too. Installed apps keep their old icon until they are rebuilt and reinstalled. See `docs/branding-audit.md` for the full list of surfaces.
 
 ## Signing and notarization
 

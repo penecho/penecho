@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="linen-terracotta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Change at Central</title>
+<style>
+:root,html[data-palette="linen-terracotta"]{--bg:#F5F0E6;--ink:#1E1B18;--river:#CFE0E3;--board:#1E1B18;--flap:#2D2925;--on:#F7EFDD;--accent:#C8502A;--l2:#1F6F8B;--l3:#E0A526;--l4:#5D7F3A;--l5:#7D4E8C}
+html[data-palette="alpine-teal"]{--bg:#EEF6F6;--ink:#0F2326;--river:#C4DDE8;--board:#0F2E33;--flap:#1B4047;--on:#E9FAF8;--accent:#0B8A8A;--l2:#D9472B;--l3:#EDB12F;--l4:#3E5FAE;--l5:#8B5A2B}
+html[data-palette="night-radar"]{color-scheme:dark;--bg:#0A0F17;--ink:#EDF3FA;--river:#14263A;--board:#121B28;--flap:#1D2A3C;--on:#FFD66B;--accent:#38BDF8;--l2:#FF6B5E;--l3:#FFD23F;--l4:#5BD68A;--l5:#C08BFF}
+html[data-palette="botanical-moss"]{--bg:#EFF3E6;--ink:#1A2517;--river:#CDE0DC;--board:#21301C;--flap:#30432A;--on:#F2F6DC;--accent:#4C8A3A;--l2:#C9463A;--l3:#E3B21C;--l4:#2E6E9E;--l5:#7B5AA6}
+*{box-sizing:border-box;margin:0}
+body{height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:400 18px/1.3 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* The diagram fills the screen; drag and pinch or wheel to move it */
+.map{width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;display:block}
+.map:active{cursor:grabbing}
+.map path{fill:none;stroke-linejoin:round;stroke-linecap:round;transition:opacity .35s}
+.map g.st{cursor:pointer}.map g.st text{fill:var(--ink);font-size:28px;transition:opacity .35s;paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round}
+.map g.st circle{fill:var(--bg);stroke:var(--ink);stroke-width:5;transition:r .2s}.map g.st:hover circle{fill:var(--accent)}
+.map .dim{opacity:.32}.map g.end circle{fill:var(--ink)}.map g.end text{font-weight:700;font-size:35px}
+.map .bus{fill:var(--ink);stroke:var(--bg);stroke-width:4}
+.top{position:fixed;left:18px;top:calc(16px + env(safe-area-inset-top));right:18px;display:flex;justify-content:space-between;pointer-events:none;font-size:21px}
+.top>*{pointer-events:auto}.top button{background:var(--ink);color:var(--bg);border-radius:99px;padding:9px 18px;font-size:17px}
+
+/* A split-flap board, letter by letter */
+.board{background:var(--board);color:var(--on);padding:16px clamp(14px,2.4vw,34px) calc(16px + env(safe-area-inset-bottom));display:grid;gap:12px;z-index:2}
+.trip{font-weight:inherit;display:flex;justify-content:space-between;align-items:baseline;gap:20px;font-size:clamp(23px,2.7vw,38px);letter-spacing:-.01em;line-height:1.1}
+.trip span:last-child{white-space:nowrap}
+.rows{display:grid;gap:5px}
+.flap{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}
+.flap i{font:500 clamp(14px,1.72vw,25px)/1 "SF Mono",ui-monospace,Menlo,"Cascadia Mono",Consolas,monospace;font-style:normal;text-align:center;padding:.42em 0;background:linear-gradient(var(--flap) 0 calc(50% - 1px),#0008 calc(50% - 1px) calc(50% + 1px),color-mix(in srgb,var(--flap) 88%,#000) 0);border-radius:3px;height:1.84em;overflow:hidden}
+.flap i.l{color:#fff;background:var(--c)}
+.flap i.t{animation:fl .09s steps(2) infinite alternate}@keyframes fl{to{transform:scaleY(.72)}}
+@media (max-width:640px){.top b{font-size:19px}.trip{flex-direction:column;gap:2px;font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.bus{display:none}}
+</style>
+</head>
+<body>
+<svg class="map" role="group" aria-label="Metro map"></svg>
+<div class="top"><b>Tap where you are, then where to</b><button data-home>Airport</button></div>
+<section class="board" aria-live="polite"><h1 class="trip"><span></span><span></span></h1><div class="rows"></div></section>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement,U=70;
+/* each line is a string of points: x,y and a name when a train stops there */
+const L=[["accent","1,3 Fjordgate|4,3 Customs|6,5 Old Town|9,5 Central|13,5 Museum|15,7 Tannery|15,10 Harbour|15,13 Lighthouse"],["l2","1,12 Airport|3,10 Hangars|5,8 Stadium|7,8 Library|9,8 Opera|13,8 Bridge|15,10 Harbour|17,12 Shipyard|20,12 Ferry"],["l3","9,1 Northwood|9,3 Reservoir|9,5 Central|9,8 Opera|9,9|8,10 Market|6,12 Brickfields|6,14 Southend"],["l4","17,1 Observatory|15,3 Vineyard|13,5 Museum|11,7 Theatre|8,10 Market|5,10 Mill|3,10 Hangars|0,10 Quarry"],["l5","20,3 Orchard|15,3 Vineyard|12,3 Kiln|9,3 Reservoir|7,3|6,4|6,5 Old Town|6,7|5,8 Stadium|5,10 Mill|5,11|3,13 Allotments"]].map((l,i)=>({c:l[0],i,p:l[1].split("|").map(s=>{const m=s.match(/^(\d+),(\d+) ?(.*)$/);return {x:+m[1]*U,y:+m[2]*U,n:m[3]};})}));
+const S={};L.forEach(l=>l.p.forEach(p=>{if(p.n)(S[p.n]=S[p.n]||{...p,l:[]}).l.push(l.i);}));
+const path=(ps,r=26)=>ps.map((p,i)=>{if(!i)return `M${p.x} ${p.y}`;const q=ps[i+1];if(!q)return `L${p.x} ${p.y}`;const o=ps[i-1],a=Math.hypot(p.x-o.x,p.y-o.y),b=Math.hypot(q.x-p.x,q.y-p.y),k=Math.min(r,a/2,b/2);return `L${p.x-(p.x-o.x)/a*k} ${p.y-(p.y-o.y)/a*k}Q${p.x} ${p.y} ${p.x+(q.x-p.x)/b*k} ${p.y+(q.y-p.y)/b*k}`;}).join("");
+let from="Airport",to="Museum",view=null;
+/* shortest trip; changing trains costs four minutes */
+function trip(a,b){const D={},Q=[[0,a,-1,[[a,-1]]]];while(Q.length){Q.sort((x,y)=>x[0]-y[0]);const [t,n,l,h]=Q.shift(),k=n+l;if(D[k])continue;D[k]=1;if(n===b)return {t:Math.round(t),h};L.forEach(x=>{const st=x.p.map((p,i)=>[p.n,i]).filter(p=>p[0]),i=st.findIndex(p=>p[0]===n);if(i<0)return;[i-1,i+1].forEach(j=>{if(!st[j])return;let dist=0;const [lo,hi]=[Math.min(st[i][1],st[j][1]),Math.max(st[i][1],st[j][1])];for(let m=lo;m<hi;m++)dist+=Math.hypot(x.p[m].x-x.p[m+1].x,x.p[m].y-x.p[m+1].y);Q.push([t+dist/U*.9+.6+(l>=0&&l!==x.i?4:0),st[j][0],x.i,[...h,[st[j][0],x.i]]]);});});}}
+function legs(h){const out=[];for(let i=1;i<h.length;i++){const l=L[h[i][1]],a=l.p.findIndex(p=>p.n===h[i-1][0]),b=l.p.findIndex(p=>p.n===h[i][0]),s=a<b?l.p.slice(a,b+1):l.p.slice(b,a+1).reverse(),last=out.at(-1);if(last&&last.c===l.c)last.p.push(...s.slice(1));else out.push({c:l.c,p:s,i:l.i});}return out;}
+function draw(){
+  const r=trip(from,to),g=legs(r.h),on=new Set(r.h.map(x=>x[0]));
+  $(".map").innerHTML=`<path d="M-400 ${7*U}C${2*U} ${5.500*U} ${3*U} ${6.4*U} ${7.8*U} ${6.4*U}S${11*U} ${10*U} ${12.6*U} ${11.4*U} ${15*U} ${15*U} ${30*U} ${14*U}" stroke="var(--river)" stroke-width="74"/>`+L.map(l=>`<path class="dim" d="${path(l.p)}" stroke="var(--${l.c})" stroke-width="15"/>`).join("")+g.map(x=>`<path d="${path(x.p)}" stroke="var(--${x.c})" stroke-width="19"/>`).join("")+Object.values(S).map(s=>{const e=s.n===from||s.n===to,dim=!on.has(s.n);return `<g class="st${e?" end":""}" data-s="${s.n}" tabindex="0" role="button" aria-label="${s.n}"><circle class="${dim?"dim":""}" cx="${s.x}" cy="${s.y}" r="${e?15:s.l.length>1?12:8}"/><circle cx="${s.x}" cy="${s.y}" r="30" style="fill:#0000;stroke:none"/><text class="${dim?"dim":""}" style="${dim?"opacity:.7":""}" x="${s.x+(s.y>=10*U&&s.y<13*U&&s.x>8*U||s.x>=13*U?26:22)}" y="${s.y-20}">${s.n}</text></g>`;}).join("")+`<circle class="bus" r="9"><animateMotion dur="${Math.max(3,r.t/3)}s" repeatCount="indefinite" path="${g.map((x,i)=>path(x.p).replace(/^M/,i?"L":"M")).join("")}"/></circle>`;
+  const ch=g.slice(1).map(x=>x.p[0].n);$(".trip span").textContent=`${from} to ${to}`;$(".trip span+span").textContent=`${r.t} min${ch.length?", change at "+ch.join(" and "):""}`;
+  const l=g[0],end=L[l.i].p.filter(p=>p.n),fwd=L[l.i].p.findIndex(p=>p.n===l.p[1]?.n)>L[l.i].p.findIndex(p=>p.n===from),dest=(fwd?end.at(-1):end[0]).n;board([2,9,16].map((m,k)=>[l.c,"ABCDE"[l.i],dest,k===1?(fwd?end:end.slice().reverse())[Math.floor(end.length*.62)].n:dest,m+(from.length%4)]));
+  if(!view)fit();
+}
+const wide=()=>innerWidth>640;let timer=0;
+function board(rows){const n=wide()?30:20,txt=rows.map(r=>(r[1]+" "+r[3].toUpperCase()).padEnd(n-6," ").slice(0,n-6)+(r[4]+" MIN").padStart(6," "));$(".rows").innerHTML=txt.map((t,k)=>`<div class="flap" style="--n:${n};--c:var(--${rows[k][0]})" aria-label="${t}">${[...t].map((c,i)=>`<i class="${i?"":"l"} t" data-e="${c}"> </i>`).join("")}</div>`).join("");
+  const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ",cs=$$(".flap i");let f=0;clearInterval(timer);const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;timer=setInterval(()=>{f++;let left=0;cs.forEach((e,i)=>{if(calm||f>4+(i%n)*.6+Math.floor(i/n)*3){e.textContent=e.dataset.e;e.classList.remove("t");}else{e.textContent=A[(i*7+f*5)%A.length];left++;}});if(!left)clearInterval(timer);},55);}
+const put=()=>$(".map").setAttribute("viewBox",view.join(" "));
+function fit(){const m=$(".map"),W=m.clientWidth,H=m.clientHeight,k=wide()?Math.max(23.4*U/W,15.6*U/H):Math.max(12*U/W,13*U/H);const w=W*k,h=H*k;view=wide()?[10.6*U-w/2,7.4*U-h/2,w,h]:[6.6*U-w/2,8.2*U-h/2,w,h];put();}
+/* drag, wheel, pinch */
+const P=new Map();let moved=0;const m=$(".map");
+m.addEventListener("pointerdown",e=>{P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;});
+m.addEventListener("pointermove",e=>{const o=P.get(e.pointerId);if(!o)return;const k=view[2]/m.clientWidth,q=[...P.entries()].find(x=>x[0]!==e.pointerId)?.[1];if(q){const a=Math.hypot(o[0]-q[0],o[1]-q[1]),b=Math.hypot(e.clientX-q[0],e.clientY-q[1]);zoom(a/b,(e.clientX+q[0])/2,(e.clientY+q[1])/2);}else{view[0]-=(e.clientX-o[0])*k;view[1]-=(e.clientY-o[1])*k;put();}moved+=Math.abs(e.clientX-o[0])+Math.abs(e.clientY-o[1]);P.set(e.pointerId,[e.clientX,e.clientY]);});
+["pointerup","pointercancel","pointerleave"].forEach(t=>m.addEventListener(t,e=>P.delete(e.pointerId)));
+function zoom(f,cx,cy){const w=Math.max(6*U,Math.min(34*U,view[2]*f)),r=m.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height,g=w/view[2];view=[view[0]+view[2]*x*(1-g),view[1]+view[3]*y*(1-g),w,view[3]*g];put();}
+m.addEventListener("wheel",e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0016),e.clientX,e.clientY);},{passive:false});
+let first=null;const pick=n=>{if(first&&first!==n){from=first;to=n;first=null;draw();}else{first=n;$$(".st").forEach(g=>g.classList.toggle("end",g.dataset.s===n));$(".trip span").textContent=`From ${n} to`;$(".trip span+span").textContent="tap a station";}};
+m.addEventListener("click",e=>{const g=e.target.closest(".st");if(g&&moved<8)pick(g.dataset.s);});m.addEventListener("keydown",e=>{const g=e.target.closest(".st");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(g.dataset.s);}});
+$("[data-home]").addEventListener("click",()=>{to="Airport";if(from===to)from="Central";first=null;draw();});
+draw();addEventListener("resize",()=>{fit();draw();});
+const paint=p=>p&&root.setAttribute("data-palette",p);paint(new URLSearchParams(location.search).get("palette"));
+addEventListener("message",e=>{if(e.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")paint(e.data.palette);});
+})();
+</script>
+</body>
+</html>

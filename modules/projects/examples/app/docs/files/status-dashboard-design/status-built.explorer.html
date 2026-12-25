@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en" data-palette="obsidian-indigo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseBoard — Built Status Dashboard (Precision SaaS)</title>
+<style>
+  :root {
+    --bg: #08090A; --s1: #0F1012; --s2: #15161A; --s3: #1C1D22;
+    --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .14);
+    --tx: #F7F8F8; --tx-2: #B4B8C0; --tx-3: #8A8F98; --tx-4: #62666D;
+    --ac: #5E6AD2; --ac-2: #7C86FF; --ac-soft: rgba(94, 106, 210, .18);
+    --ok: #4CB782; --ok-soft: rgba(76, 183, 130, .16);
+    --urgent: #F2555A; --urgent-soft: rgba(242, 85, 90, .16);
+  }
+  html[data-palette="chalk-violet"] {
+    --bg: #FAFBFD; --s1: #FFFFFF; --s2: #F3F5FA; --s3: #E9EDF7;
+    --line: rgba(15, 23, 42, .09); --line-2: rgba(15, 23, 42, .16);
+    --tx: #111318; --tx-2: #3F4654; --tx-3: #576072; --tx-4: #6B7280;
+    --ac: #6366F1; --ac-2: #4F46E5; --ac-soft: rgba(99, 102, 241, .13);
+    --ok: #15803D; --ok-soft: rgba(21, 128, 61, .12);
+    --urgent: #DC2626; --urgent-soft: rgba(220, 38, 38, .12);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--tx); }
+  .pb-wrap {
+    width: 1200px;
+    min-height: 750px;
+    margin: 0 auto;
+    background: var(--bg);
+    color: var(--tx);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+  }
+  .pb-nav {
+    height: 54px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    background: var(--s1);
+  }
+  .pb-brand { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; }
+  .pb-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--tx-3);
+  }
+  .pb-nav-r { display: flex; align-items: center; gap: 10px; }
+  .pb-inc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--urgent-soft);
+    color: var(--urgent);
+    border: 1px solid rgba(242, 85, 90, .35);
+    cursor: pointer;
+  }
+  .pb-seg { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .pb-seg button {
+    border: 0; background: transparent; color: var(--tx-3); font-size: 12px; font-weight: 550;
+    padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .pb-seg button[aria-pressed="true"] { background: var(--s3); color: var(--tx); }
+
+  .pb-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 790px 410px;
+  }
+  .pb-main { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+  .pb-main h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+  .pb-sub { font-size: 12.5px; color: var(--tx-3); margin-top: 3px; }
+  .pb-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .pb-kpi {
+    padding: 12px 13px; border-radius: 10px; background: var(--s1); border: 1px solid var(--line);
+  }
+  .pb-kpi small { display: block; font-size: 11px; color: var(--tx-3); }
+  .pb-kpi strong { display: block; margin-top: 4px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pb-board { background: var(--s1); border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; }
+  .pb-bar {
+    display: flex; align-items: center; justify-content: space-between; padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pb-filters { display: flex; gap: 6px; }
+  .pb-pill {
+    border: 1px solid var(--line); background: transparent; color: var(--tx-3);
+    font-size: 12px; font-weight: 550; padding: 5px 10px; border-radius: 7px; cursor: pointer;
+  }
+  .pb-pill[aria-selected="true"] { background: var(--ac-soft); border-color: rgba(124, 134, 255, .45); color: var(--tx); }
+  .pb-row {
+    width: 100%; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer;
+    display: grid; grid-template-columns: 180px 270px 90px 108px; align-items: center; gap: 14px;
+    padding: 14px 16px; border-top: 1px solid var(--line);
+  }
+  .pb-row:first-child { border-top: 0; }
+  .pb-row[aria-current="true"] { background: var(--ac-soft); }
+  .pb-name { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; }
+  .pb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  .pb-dot.degraded { background: var(--urgent); }
+  .pb-meta { display: block; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--tx-3); }
+  .pb-strip { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; height: 22px; }
+  .pb-u { height: 100%; border-radius: 2px; background: rgba(76, 183, 130, .75); }
+  .pb-u.degraded { background: var(--urgent); }
+  .pb-p95 { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; font-weight: 650; }
+  .pb-p95.hot { color: var(--urgent); }
+  .pb-tag {
+    display: inline-flex; justify-content: center; padding: 4px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; background: var(--ok-soft); color: var(--ok);
+  }
+  .pb-tag.degraded { background: var(--urgent-soft); color: var(--urgent); }
+
+  .pb-drawer {
+    background: var(--s2);
+    box-shadow: inset 1px 0 0 var(--line-2);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .pb-dr-k { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--tx-3); }
+  .pb-drawer h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+  .pb-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .pb-fact { padding: 10px 12px; border-radius: 9px; background: var(--s1); border: 1px solid var(--line); }
+  .pb-fact small { display: block; font-size: 11px; color: var(--tx-3); }
+  .pb-fact strong { display: block; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+  .pb-inc {
+    padding: 13px 14px; border-radius: 10px; background: var(--s1); border: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .pb-inc strong { font-size: 13.5px; }
+  .pb-inc p { font-size: 12.5px; color: var(--tx-2); }
+  .pb-inc-id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 700; color: var(--urgent); }
+  .pb-log { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pb-log li { padding: 9px 11px; border-radius: 8px; background: var(--s1); border: 1px solid var(--line); font-size: 12px; color: var(--tx-2); }
+  .pb-log span { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--tx-4); margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="pb-wrap">
+  <header class="pb-nav">
+    <div class="pb-brand">
+      <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="6" fill="#5E6AD2"/><path d="M4.5 12h3.2l1.8-4.4 2.7 7.6 1.9-3.2h3.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>PulseBoard</span>
+      <span class="pb-chip">branch: status-redesign</span>
+    </div>
+    <div class="pb-nav-r">
+      <button type="button" class="pb-inc-pill" id="jumpInc">INC-418 · Billing Webhook</button>
+      <div class="pb-seg">
+        <button type="button" data-pal="obsidian-indigo" aria-pressed="true">Obsidian</button>
+        <button type="button" data-pal="chalk-violet" aria-pressed="false">Light</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="pb-grid">
+    <main class="pb-main">
+      <div>
+        <h1>Service health &amp; incident triage</h1>
+        <p class="pb-sub">Precision SaaS · Obsidian Indigo wired into dashboard.js (app.js removed)</p>
+      </div>
+      <section class="pb-kpis">
+        <div class="pb-kpi"><small>Global Uptime</small><strong>99.66%</strong></div>
+        <div class="pb-kpi"><small>Peak p95</small><strong>612 ms</strong></div>
+        <div class="pb-kpi"><small>Active Incidents</small><strong>1</strong></div>
+        <div class="pb-kpi"><small>Operational</small><strong>3 / 4</strong></div>
+      </section>
+      <section class="pb-board">
+        <div class="pb-bar">
+          <div class="pb-filters" id="filters"></div>
+          <span class="pb-meta">Updated 14s ago · UTC</span>
+        </div>
+        <div id="rows"></div>
+      </section>
+    </main>
+    <aside class="pb-drawer" id="drawer"></aside>
+  </div>
+</div>
+
+<script>
+const SERVICES = [
+  { id: "api-gateway", name: "API Gateway", region: "us-east-1", owner: "Edge Platform", status: "operational", uptime: "99.98%", sla: "99.95%", p95: 84, hot: [], inc: { id: "INC-412", state: "RESOLVED", title: "Brief TLS handshake latency bump in us-east-1b", summary: "Edge TLS session cache flushed during certificate rotation; normalized in 11 minutes.", updates: [["Edge Platform · 19:25 UTC", "Session ticket ring synced across 12 edge nodes."]] } },
+  { id: "auth-sso", name: "Auth & SSO", region: "global-edge", owner: "Identity", status: "operational", uptime: "99.99%", sla: "99.95%", p95: 52, hot: [], inc: null },
+  { id: "billing-webhook", name: "Billing Webhook", region: "us-east-1", owner: "Payments", status: "degraded", uptime: "98.74%", sla: "99.90%", p95: 612, hot: [21, 22, 23], inc: { id: "INC-418", state: "INVESTIGATING", title: "Webhook retry backlog elevating p95 past 600 ms", summary: "Invoice-finalized burst saturated the 8-worker queue in us-east-1. Consumers scaled to 16 pods and backlog is draining.", updates: [["Payments On-Call · 10:18 UTC", "Scaled consumers 8 → 16 pods; queue depth fell 640 → 190."], ["Payments On-Call · 10:02 UTC", "Enabled exponential backoff jitter for downstream 429s."]] } },
+  { id: "search-index", name: "Search Index", region: "eu-west-1", owner: "Discovery", status: "operational", uptime: "99.94%", sla: "99.90%", p95: 318, hot: [16], inc: { id: "INC-415", state: "RESOLVED", title: "Shard merge 4-minute query tail spike", summary: "Segment merge temporarily raised cold-cache query latency to 286 ms.", updates: [["Discovery · 02:19 UTC", "Merge completed; latency returned to 96 ms."]] } },
+];
+
+let filter = "all";
+let selected = "billing-webhook";
+
+function render() {
+  const counts = { all: 4, degraded: 1, operational: 3 };
+  const fHost = document.getElementById("filters");
+  fHost.innerHTML = [["all", "All"], ["degraded", "Degraded"], ["operational", "Operational"]]
+    .map(([id, label]) => `<button type="button" class="pb-pill" data-f="${id}" aria-selected="${filter === id}">${label} (${counts[id]})</button>`).join("");
+  fHost.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; render(); }));
+
+  const list = filter === "all" ? SERVICES : SERVICES.filter(s => s.status === filter);
+  const rHost = document.getElementById("rows");
+  rHost.innerHTML = list.map(svc => {
+    const deg = svc.status === "degraded";
+    const bars = Array.from({ length: 24 }, (_, h) => `<span class="pb-u ${svc.hot.includes(h) ? "degraded" : ""}"></span>`).join("");
+    return `<button type="button" class="pb-row" data-id="${svc.id}" aria-current="${selected === svc.id}">
+      <div><span class="pb-name"><i class="pb-dot ${deg ? "degraded" : ""}"></i>${svc.name}</span><span class="pb-meta">${svc.region} · ${svc.owner}</span></div>
+      <div class="pb-strip">${bars}</div>
+      <div class="pb-p95 ${svc.p95 >= 400 ? "hot" : ""}">${svc.p95} ms</div>
+      <span class="pb-tag ${deg ? "degraded" : ""}">${deg ? "Degraded" : "Operational"}</span>
+    </button>`;
+  }).join("");
+  rHost.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { selected = b.dataset.id; render(); }));
+
+  const svc = SERVICES.find(s => s.id === selected) || SERVICES[2];
+  document.getElementById("drawer").innerHTML = `
+    <span class="pb-dr-k">INCIDENT DRAWER · ${svc.id}</span>
+    <div><h2>${svc.name}</h2><p class="pb-meta">${svc.region} · ${svc.owner}</p></div>
+    <div class="pb-facts">
+      <div class="pb-fact"><small>24h Uptime</small><strong>${svc.uptime}</strong></div>
+      <div class="pb-fact"><small>Rolling p95</small><strong>${svc.p95} ms</strong></div>
+      <div class="pb-fact"><small>SLA Target</small><strong>${svc.sla}</strong></div>
+      <div class="pb-fact"><small>Status</small><strong>${svc.status}</strong></div>
+    </div>
+    ${svc.inc ? `
+      <div class="pb-inc">
+        <span class="pb-inc-id">${svc.inc.id} · ${svc.inc.state}</span>
+        <strong>${svc.inc.title}</strong>
+        <p>${svc.inc.summary}</p>
+      </div>
+      <ul class="pb-log">${svc.inc.updates.map(([m, t]) => `<li><span>${m}</span>${t}</li>`).join("")}</ul>
+    ` : `<div class="pb-inc"><strong>No recent incidents</strong><p>All 24 hourly probe windows passed SLA thresholds.</p></div>`}`;
+  try { window.parent?.postMessage({ type: "penecho-widget-updated" }, "*"); } catch {}
+}
+
+document.getElementById("jumpInc").addEventListener("click", () => { selected = "billing-webhook"; render(); });
+document.querySelectorAll("[data-pal]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.documentElement.dataset.palette = btn.dataset.pal;
+    document.querySelectorAll("[data-pal]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>

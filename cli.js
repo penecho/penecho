@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-const { isSupportedNodeVersion, unsupportedNodeMessage } = require("./src/cli/node-version.js");
+const { isSupportedNodeVersion, unsupportedNodeMessage } = require("./apps/cli/node-version.js");
 
 if (!isSupportedNodeVersion()) {
   const message = unsupportedNodeMessage();
@@ -14,7 +14,8 @@ if (!isSupportedNodeVersion()) {
     throw error;
   }
 } else {
-  const cli = require("./src/cli/main.js");
+  require("node:module").enableCompileCache?.();   // compiled once, kept for the next start
+  const cli = require("./apps/cli/main.js");
 
   if (require.main === module) {
     cli.main().then(code => { if (code) process.exitCode = code; }).catch(error => {

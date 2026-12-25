@@ -12,14 +12,14 @@ their existing paths.
 `sequence` (see [sequence documentation](sequence-local-renderer.md)).
 The architecture object requires `version:1`, `title`, `nodes` and `edges`; the lazy
 `architecture` guidance documents optional domains, groups, details and notes.
-`src/architecture/schema.js` checks references, nesting, types and bounded sizes.
+`packages/diagrams/architecture/schema.js` checks references, nesting, types and bounded sizes.
 It converts the semantic object into a small HTML envelope. It does **not** load
 ELK or run layout on the server.
 
 Canvas AI (for example the Make diagram suggestion) uses the same objects. The
 model returns `{tool:"html_widget",pluginId:"general",…,architecture:{…}}` (or
 `sequence`/`workflow`), described by `LOCAL_DIAGRAM_CONTRACT_PROMPT` in
-`src/server/main.js`. `normalizedLocalDiagramCommand` validates it with the same
+`apps/server/main.js`. `normalizedLocalDiagramCommand` validates it with the same
 schema module, builds the same envelope and asks the model once to correct an
 invalid object. Service dependency graphs, network or deployment topology and
 data lineage are architecture diagrams too. Graphviz DOT and Cytoscape JSON are
@@ -51,11 +51,64 @@ inside the existing Widget sandbox. Several marked architecture sections can be
 rendered serially in one document. Ordinary HTML contains no architecture marker
 and therefore receives no architecture scripts or additional download permission.
 
+## Editing on the Canvas
+
+While a person works inside the Widget (entered, or Hand mode) and the Canvas may
+be edited, the diagram header shows *Add*, *Rename*, *Remove*, *Undo* and *Redo*.
+The same edit code serves architecture, sequence and workflow diagrams.
+
+- `packages/diagrams/editor/edit.mjs` makes the change on the semantic JSON. It then runs the
+  kind's own validator, so a change that would break the diagram is refused with a
+  short message and nothing changes. Examples are more than 60 components or 16
+  participants, removing the last box, or leaving no messages.
+- `packages/diagrams/editor/editor.mjs` draws the result. It then posts
+  `penecho-diagram-change` with `{kind,index,revision,baseHash,source}`.
+  `widget-host.js` forwards that only from the inner frame while
+  `widgetState.interactive && widgetState.editable`.
+  `apps/web/canvas/app/diagram-edit.js` replaces exactly that
+  `<script data-*-source>` text in `widget.html` (located by FNV-1a hash), adds one
+  Canvas history entry, and replies with `penecho-diagram-saved`. A refusal, or no
+  reply within 5 s, puts the diagram back.
+- Agents read the same JSON from `objects/<id>/widget.html`. Edits are not written
+  back to a project `.diagram.json` file; the Canvas is the record.
+- Keyboard: Delete/Backspace removes the selected box, F2 or a double-click renames
+  it, and Ctrl/⌘+Enter adds one after it. Ctrl/⌘+Z undoes and Shift+Ctrl/⌘+Z or
+  Ctrl+Y redoes.
+- The controls are hidden in View mode, in the read-only viewer, for live-canvas
+  viewers without edit rights, in MCP previews, and on standalone pages.
+- Checks: `node --test test/diagrams/diagram-edit.test.js test/diagrams/diagram-edit-save.test.js`
+  and `tooling/verify/verify-diagram-edit.cjs` (Playwright, isolated state).
+
+## Arranging on the Canvas
+
+Under the header, an editable diagram also shows *Auto / Across / Down*,
+*Arrange to fit*, *Every time I resize* and *Reset*, and its boxes can be dragged.
+Everything is saved in the same source JSON, through the same save and undo path
+as the edits above.
+
+- **Theme** is the optional top-level `theme` field: `slate` (the default, stored
+  by leaving the field out), `ocean` or `sand`; any other value is refused.
+- **Direction** is the existing `direction` field (`RIGHT`, `DOWN`, or absent for
+  Auto). A sequence always reads across, so its switch is off.
+- **Moved boxes** are `arrange.moved: {nodeId: [dx, dy]}`: the offset from the box's
+  automatic place. ELK still lays out the whole diagram; `packages/diagrams/editor/arrange.mjs`
+  then shifts the moved boxes, routes the lines touching them again with plain
+  right-angle paths, and resizes the frames around them. Removing a box, choosing a
+  direction or *Reset* drops the offsets. Arrow keys move the focused box.
+- **A sequence participant** is dragged left or right to change the order of
+  `participants`; nothing else is stored.
+- **Every time I resize** off stores `arrange.width`. The diagram is then laid out
+  at that width whatever the Widget's size, shows "The box changed size", and
+  *Arrange to fit* stores the new width.
+- `packages/diagrams/editor/drag.mjs` handles the pointer; the change is made once, on release.
+
+Live check: `tooling/verify/verify-diagram-arrange.cjs`. Tests: `test/diagrams/diagram-arrange.test.js`.
+
 ## Minimal renderer composition
 
 - Archify 2.17: adapted SVG/geometry helpers, semantic sigils, rounded orthogonal
   path painting and frame/routes/nodes/labels layering. License/source hashes are
-  retained under `src/architecture/vendor/archify/`.
+  retained under `packages/diagrams/architecture/vendor/archify/`.
 - ELK/elkjs 0.12.0: automatic placement of entities and compound boundaries, edge
   labels and orthogonal routing. This is an addition: Archify's original grid
   renderer expects authored placement and is not an automatic layout engine.
@@ -71,7 +124,7 @@ part of this increment; semantic edits use the existing virtual source mechanism
 file under `public/vendor/`. `npm run check:architecture` verifies generated files.
 Both are part of the normal package build/check flow. ELK and esbuild are build/test development dependencies; production uses the generated assets. The ordinary server serves
 the two same-origin assets, with a one-day cache. Runtime changes require a cache
-version bump in `public/widget-host.js`; Worker changes require its version bump.
+version bump in `apps/web/widget-host/widget-host.js`; Worker changes require its version bump.
 
 The Widget host loads these assets only for the explicit marker. The worker asset
 is a quoted source string loaded via a trusted local script, because opaque iframe
@@ -123,7 +176,7 @@ professional diagrams do not receive this layout controller.
 ## Lazy prompting
 
 The full semantic contract remains in
-`src/server/canvas-agent/visual-rules/architecture.md`. The general Visual Explorer
+`modules/canvas-agent/visual-rules/architecture.md`. The general Visual Explorer
 contract is unchanged. Its catalog links
 to the architecture rule; no layout algorithms or renderer code enter the prompt.
 The MCP tool schema adds only the small optional `architecture` field and the

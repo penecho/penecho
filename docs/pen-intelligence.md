@@ -1,9 +1,9 @@
 # Pen intelligence: gestures, step checker and Canvas search
 
-These three features read the Canvas the same way Assist does. Each one asks PenEchoLLM a closed question through `/api/suggest`. The questions belong to Cloud (`penecho-llm-actions.mjs`); the Canvas sends only `{version:1, mode, image, context}`. The pure decision logic lives in `public/pen-intel.js`, which is UMD and tested in Node. The Canvas code lives in:
+These three features read the Canvas the same way Assist does. Each one asks PenEchoLLM a closed question through `/api/suggest`. The questions belong to Cloud (`penecho-llm-actions.mjs`); the Canvas sends only `{version:1, mode, image, context}`. The pure decision logic lives in `packages/shared/pen-intel.js`, which is UMD and tested in Node. The Canvas code lives in:
 
-- `src/client/app/pen-intelligence.js`
-- `src/client/app/canvas-index.js`
+- `apps/web/canvas/app/pen-intelligence.js`
+- `apps/web/canvas/app/canvas-index.js`
 
 | Feature | Cloud mode | Local part | Runs by itself? |
 | --- | --- | --- | --- |

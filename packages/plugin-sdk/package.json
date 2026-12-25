@@ -1,0 +1,13 @@
+{
+  "name": "@penecho/plugin-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What a PenEcho plugin is made with: the manifest's shape, the permissions, and the way a plugin answers. No dependencies.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./index.d.mts", "default": "./index.mjs" },
+    "./manifest": "./manifest.mjs",
+    "./testing": "./testing.mjs"
+  }
+}

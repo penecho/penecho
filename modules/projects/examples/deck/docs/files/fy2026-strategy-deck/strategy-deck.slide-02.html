@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><title>FY26 ARR &amp; Margins</title><script src="penecho-slide-charts.js"></script></head><body>
+<div class="slide" data-penecho-slide data-penecho-template="executive-strategy" data-penecho-palette="boardroom-indigo" data-penecho-deck="Northstar FY26 Review & FY27 Plan">
+  <div class="hd">
+    <h1>Ending ARR rose 39% to $58.4M as operating margin reached +8.2%</h1>
+    <p>Full-year revenue $48.0M, average gross margin 75.5%</p>
+  </div>
+  <div class="body two-charts">
+    <div class="panel">
+      <h2>Ending ARR</h2>
+      <p>$M by quarter, FY26</p>
+      <div id="c1" class="chart"></div>
+    </div>
+    <div class="panel">
+      <h2>Gross and operating margin</h2>
+      <p>% of revenue by quarter, FY26</p>
+      <div id="c2" class="chart"></div>
+    </div>
+  </div>
+  <div class="so"><h3>What it means</h3><p>Growth and margin rose together.</p><ul><li>ARR grew $16.4M from Q1 to Q4</li><li>Operating margin turned positive in Q3 and ended 12.7 pts above Q1</li><li>Gross margin rose every quarter</li></ul></div>
+  <div class="ft"><span>Source: northstar-fy2026-ops.xlsx (ARR &amp; P&amp;L sheet); growth and point changes computed</span><span class="org">Northstar Cloud</span><b>2</b></div>
+</div>
+<script>
+SC.bar('#c1', {
+  categories:['Q1 FY26','Q2 FY26','Q3 FY26','Q4 FY26'],
+  series:[{ name:'Ending ARR ($M)', values:[42.0, 46.5, 51.8, 58.4], colors:[3, 3, 3, 1] }],
+  format:'${}M', axisFormat:'${0}M', max:70
+});
+SC.line('#c2', {
+  categories:['Q1 FY26','Q2 FY26','Q3 FY26','Q4 FY26'],
+  series:[
+    { name:'Gross margin', values:[74.2, 75.1, 76.0, 76.8], color:2 },
+    { name:'Operating margin', values:[-4.5, -0.8, 4.1, 8.2], color:1 }
+  ],
+  format:'{}%', axisFormat:'{0}%', min:-20, max:100, markers:true, pointLabels:true,
+  refLines:[{ value:0, color:'#64748B' }]
+});
+</script>
+</body></html>

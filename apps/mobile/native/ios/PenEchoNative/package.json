@@ -1,0 +1,9 @@
+{
+  "name": "penecho-native",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PenEchoNative Capacitor plugin for PenEcho on iPad: storage roots, Keychain, attestation, Sign in with Apple, sharing, push and the Share-extension inbox.",
+  "license": "UNLICENSED",
+  "files": ["Sources", "Package.swift"],
+  "capacitor": {"ios": {"src": "Sources"}}
+}

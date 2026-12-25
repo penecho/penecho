@@ -10,7 +10,7 @@ Internal Typeset and scratch-out actions use a separate ink-extraction entry poi
 
 The Lasso overlay renders above Canvas content and object controls. Model captures use the current boundary and its minimum bounding rectangle, with every pixel outside the polygon masked to white. Widget snapshots are refreshed before PenEchoLLM classification, Ask routing, Canvas AI execution or Agent handoff. Capture failure prevents an incomplete Widget image from being submitted. Captures exclude the Lasso outline, UI controls and unrelated Canvas input.
 
-Verification uses isolated local state and intercepted model transport in `scripts/verify-lasso-regions.cjs`. Evidence in `docs/verification/lasso-regions-20260930/` covers real mouse input over a Widget without strokes, live DOM changes in Widget snapshots, exact polygon masking in five model-bound images, overlay stacking and content/history preservation while moving and resizing the boundary. No physical stylus or tablet was tested, and no real model was contacted by this acceptance test.
+Verification uses isolated local state and intercepted model transport in `tooling/verify/verify-lasso-regions.cjs`. Evidence in `docs/verification/lasso-regions-20260930/` covers real mouse input over a Widget without strokes, live DOM changes in Widget snapshots, exact polygon masking in five model-bound images, overlay stacking and content/history preservation while moving and resizing the boundary. No physical stylus or tablet was tested, and no real model was contacted by this acceptance test.
 
 Final checks: 363 targeted tests passed; all five region acceptance groups, the existing selection/AI/layout browser regression and the Electron pointer/Hand regression passed without runtime errors. `npm run build:client`, `npm run check:client` and the scoped whitespace check passed. Internal ink extraction retains cancellation and Delete/Undo in browser acceptance. Source and generated client are local; no Cloud sync, push or deployment was performed. Test services were closed after verification.
 
@@ -20,7 +20,7 @@ This update supersedes the editing-tool Select behavior below. The editing toolb
 
 Hand retains Canvas panning, object selection through a tap, header dragging, resize handles and explicit Widget interaction. View mode retains its separate Widget interaction selector. Automatic AI draft, image and animation placement keep their existing controls; explicitly choosing Lasso finalizes placement before returning to ink selection.
 
-Verification: 196 targeted tests passed; the isolated Electron check in `scripts/verify-lasso-tool.cjs` passed seven groups covering layout, mouse/stylus lasso, touch navigation, selection Undo/Redo, Hand manipulation/native interaction and image placement. Evidence is in `docs/verification/lasso-tool-20260929/`. Touch and stylus events were injected; no physical iPad or Apple Pencil was tested. Local source and generated client only; no Cloud synchronization or deployment.
+Verification: 196 targeted tests passed; the isolated Electron check in `tooling/verify/verify-lasso-tool.cjs` passed seven groups covering layout, mouse/stylus lasso, touch navigation, selection Undo/Redo, Hand manipulation/native interaction and image placement. Evidence is in `docs/verification/lasso-tool-20260929/`. Touch and stylus events were injected; no physical iPad or Apple Pencil was tested. Local source and generated client only; no Cloud synchronization or deployment.
 
 实现日期：2026-09-07。由主代理亲自实现和验证，未委派子代理。
 
@@ -51,18 +51,18 @@ Widget 交互不重放选中它的那次点击。激活后，地图等内容负�
 
 ## 实现与设计对应
 
-- `src/client/app/canvas-navigation.js` 集中管理导航、滚轮与 Safari 手势、View 子工具和 Widget 激活状态。
+- `apps/web/canvas/app/canvas-navigation.js` 集中管理导航、滚轮与 Safari 手势、View 子工具和 Widget 激活状态。
 - `ui-bootstrap.js` 负责 Pointer Events、手指导航和工具切换；`canvas-runtime.js` 负责对象编辑、iframe 输入权限及层叠命中。
 - `widget-host.js` 向内部文档传递交互状态，交互中不拦截原生手势；保留现有消息来源校验。
 - 切换模式保留 iframe 身份，不通过重新加载 Widget 来改变输入策略。
 - 界面沿用 `penecho_design` 的 context-toolbar 和 settings-switch 模式；中英文提示同步更新。移动端触控按钮至少 44px，导航条避开安全区。
-- `public/app.js` 由 `scripts/build-client.js` 生成。
+- `public/build/app.js` 由 `tooling/build/build-client.js` 生成。
 
 ## 验证
 
-- 新增 `test/canvas-navigation.test.js`：8 项通过，覆盖双轴平移、修饰键、缩放锚点、View 选择、层叠命中、临时 Hand 和 Safari 累积捏合。
+- 新增 `test/canvas/canvas-navigation.test.js`：8 项通过，覆盖双轴平移、修饰键、缩放锚点、View 选择、层叠命中、临时 Hand 和 Safari 累积捏合。
 - `npm run check`：共 1,093 项，1,087 通过，6 项失败。6 项均已在本次修改前的源文件快照上复现：Codex Native 2 项、Visual Explorer 文案 1 项、Widget 快照旧断言 2 项、连接编辑器旧断言 1 项。
-- `scripts/canvas-navigation-smoke.cjs` 使用隔离 Electron 配置和测试服务，加载两层真实 iframe Widget；7 组验收通过，运行时错误为空。覆盖画布拖动、首次点击隔离、原生按钮/滚轮/双指/文本输入、Escape 退出交互、重叠遮挡、对象移动、Space 恢复与 iframe 身份保持；检查桌面、平板和手机尺寸的控制条可见性。
+- `tooling/verify/canvas-navigation-smoke.cjs` 使用隔离 Electron 配置和测试服务，加载两层真实 iframe Widget；7 组验收通过，运行时错误为空。覆盖画布拖动、首次点击隔离、原生按钮/滚轮/双指/文本输入、Escape 退出交互、重叠遮挡、对象移动、Space 恢复与 iframe 身份保持；检查桌面、平板和手机尺寸的控制条可见性。
 - 视觉静态检测器缺少解析依赖，以降级模式运行；报告的样式项位于已有样式，不代表完整静态检测通过。
 - 尚未使用实体 iPad、Apple Pencil 或 Safari 浏览器进行真机验收；浏览器触摸注入和 Safari 手势单元测试不能代替硬件手感验证。
 
@@ -92,4 +92,4 @@ Widget 交互不重放选中它的那次点击。激活后，地图等内容负�
 - 左键双击 Widget 直接进入内部交互：Hand 与 View·Hand 会先切到拥有交互能力的选择工具，View·选择保持原来的首次点击激活行为。笔模式的双击继续属于书写，不进入交互。
 - 交互中 Widget 上方显示状态条（“正在交互中” / “Interacting”），带强调色圆点与描边，位置随平移缩放预览同步移动；退出交互后隐藏。View 模式下同样显示，作为唯一的交互状态提示。
 - 实现：`canvas-navigation.js` 新增 `enterWidgetInteraction`、`showWidgetContextToolbar` 与 `dblclick`/`contextmenu` 监听，`ui-bootstrap.js` 不再单独拦截 `#screen` 的右键；`canvas-runtime.js` 的 `addObjectToolbarSpecs` 支持 `decisions:false`，`objectChromeSpecs` 允许笔模式渲染 Widget 工具栏并保持 Refine 只在笔模式出现，`syncWidgetInteractionStatus` 负责状态条。
-- 验证：单元测试覆盖右键列工具栏、Hand/View 双击进入交互、笔模式双击不进入、待确认 Widget 与交互中不响应、无决定按钮的工具栏宽度与交互居中布局；`scripts/canvas-navigation-smoke.cjs` 增加右键、双击、状态条位置与 View 模式状态条用例，10 组验收全部通过，运行时错误为空。
+- 验证：单元测试覆盖右键列工具栏、Hand/View 双击进入交互、笔模式双击不进入、待确认 Widget 与交互中不响应、无决定按钮的工具栏宽度与交互居中布局；`tooling/verify/canvas-navigation-smoke.cjs` 增加右键、双击、状态条位置与 View 模式状态条用例，10 组验收全部通过，运行时错误为空。

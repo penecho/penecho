@@ -1,466 +1,239 @@
 <!doctype html>
-<!-- MIT License · PenEcho PPT Slide Template -->
+<!-- MIT License · PenEcho slide template. Made by tooling/slides/build-gallery.cjs from tooling/slides/samples/market.html -->
 <html lang="en" data-palette="institutional-blue">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market Chartbook — 5-Slide PPT Template</title>
+<title>Market chartbook</title>
 <style>
 :root, html[data-palette="institutional-blue"] {
-  --bg: #FFFFFF; --surface: #F4F7FA; --ink: #11161C; --accent: #0E6EB8; --accent-soft: #7DC0F5;
-  --tab: #4D7C0F; --warm: #B45309; --slate: #5B5F63; --muted: #4C555E; --faint: #5B6672;
-  --rule: #22262A; --line: #D8E0E7; --band-a: #D7EFFB; --band-b: #9BD4F4;
-  --note-bg: #52585E; --note-ink: #FFFFFF; --on-accent: #FFFFFF; --stage-bg: #E6ECF1; color-scheme: light;
+  --bg: #FFFFFF; --surface: #EFF3F7; --ink: #101820; --muted: #54606C; --faint: #797E82; --accent: #1C7FD6; --accent-2: #5B5F63; --line: #DCE3E9; --line-2: #A9B5C0; --pos-ink: #11663B; --neg-ink: #A33325; --gut: #10263F; --on-gut: #FFFFFF; --chart-3: #7AA63A; --chart-4: #0F5C3A; --chart-5: #E07B20; --tone-1: #112C4A; --tone-2: #112E4C; --tone-3: #113050; --tone-4: #123254; --tone-5: #123558; --tone-6: #12375C; --tone-7: #133A61; --tone-8: #133C65; --tone-9: #133F6A; --tone-10: #14426E; --tone-11: #144573; --tone-12: #154778; --tone-13: #154A7C; --tone-14: #154D81; --tone-15: #165086; --tone-16: #16538B; --tone-17: #165690; --tone-18: #175996; --tone-19: #175C9B; --tone-20: #185FA0; --tone-21: #1862A5; --tone-22: #1965AA; --tone-23: #1968B0; --tone-24: #196CB5; --tone-25: #1A6FBB; --tone-26: #1A72C0; --tone-27: #1B75C5; --tone-28: #1B78CB; --tone-29: #1C7CD0; --tone-30: #FFFFFF;
 }
 html[data-palette="macro-olive"] {
-  --bg: #FAFAF7; --surface: #F0F2EA; --ink: #141812; --accent: #446E1B; --accent-soft: #A7C87D;
-  --tab: #0F5C3A; --warm: #B45309; --slate: #555C53; --muted: #475045; --faint: #596357;
-  --rule: #242A22; --line: #D4DACD; --band-a: #E3ECD8; --band-b: #BDD3A8;
-  --note-bg: #364135; --note-ink: #F7FAF5; --on-accent: #FFFFFF; --stage-bg: #E4E8DF; color-scheme: light;
+  --bg: #FBFAF4; --surface: #EEF0E3; --ink: #161A12; --muted: #525B4B; --faint: #7B7D75; --accent: #5E8B2A; --accent-2: #475045; --line: #DCDFCF; --line-2: #A4AB95; --pos-ink: #11663B; --neg-ink: #A33325; --gut: #22301A; --on-gut: #F6F5E6; --chart-3: #0F5C3A; --chart-4: #B45309; --chart-5: #1C7FD6; --tone-1: #26361B; --tone-2: #27381B; --tone-3: #293A1C; --tone-4: #2A3D1C; --tone-5: #2C3F1D; --tone-6: #2E421D; --tone-7: #2F441E; --tone-8: #31471E; --tone-9: #334A1F; --tone-10: #354C1F; --tone-11: #374F1F; --tone-12: #395220; --tone-13: #3A5521; --tone-14: #3C5821; --tone-15: #3E5B22; --tone-16: #405E22; --tone-17: #426123; --tone-18: #446423; --tone-19: #466724; --tone-20: #496A24; --tone-21: #4B6E25; --tone-22: #4D7125; --tone-23: #4F7426; --tone-24: #517727; --tone-25: #537A27; --tone-26: #557E28; --tone-27: #578128; --tone-28: #5A8429; --tone-29: #5C8829; --tone-30: #FFFFFF;
 }
 html[data-palette="amber-commodities"] {
-  --bg: #FFFDF9; --surface: #F7F2E8; --ink: #1D1812; --accent: #B45309; --accent-soft: #F6BD68;
-  --tab: #9A3412; --warm: #0369A1; --slate: #645A4F; --muted: #564D43; --faint: #645B51;
-  --rule: #2C241B; --line: #E2D8C8; --band-a: #FCECC9; --band-b: #F5CE85;
-  --note-bg: #4A3A2A; --note-ink: #FFFDF8; --on-accent: #FFFFFF; --stage-bg: #EAE4D9; color-scheme: light;
+  --bg: #FFFDF8; --surface: #F8EFDF; --ink: #1D1812; --muted: #61564A; --faint: #807D77; --accent: #C96A06; --accent-2: #645A4F; --line: #E8DECE; --line-2: #B8A992; --pos-ink: #11663B; --neg-ink: #A33325; --gut: #3A2010; --on-gut: #FFF3DF; --chart-3: #9A3412; --chart-4: #0369A1; --chart-5: #5E8B2A; --tone-1: #44250F; --tone-2: #47270F; --tone-3: #4A280F; --tone-4: #4E2A0F; --tone-5: #522C0E; --tone-6: #562E0E; --tone-7: #5A300E; --tone-8: #5E330D; --tone-9: #62350D; --tone-10: #67370D; --tone-11: #6B390D; --tone-12: #703C0C; --tone-13: #743E0C; --tone-14: #79410C; --tone-15: #7E430B; --tone-16: #82450B; --tone-17: #87480B; --tone-18: #8C4A0A; --tone-19: #914D0A; --tone-20: #964F0A; --tone-21: #9B5209; --tone-22: #A05509; --tone-23: #A55709; --tone-24: #AA5A08; --tone-25: #AF5D08; --tone-26: #B45F07; --tone-27: #B96207; --tone-28: #BF6507; --tone-29: #C46706; --tone-30: #FFFFFF;
 }
 html[data-palette="terminal-slate"] {
-  --bg: #0C1016; --surface: #161C26; --ink: #ECF1F7; --accent: #38BDF8; --accent-soft: #1E4E6E;
-  --tab: #22C55E; --warm: #FB923C; --slate: #8A99AC; --muted: #A9B7C8; --faint: #8D9DB1;
-  --rule: #344254; --line: #232E3D; --band-a: #122133; --band-b: #1B3754;
-  --note-bg: #1F2A3A; --note-ink: #ECF1F7; --on-accent: #07131D; --stage-bg: #05080C; color-scheme: dark;
+  --bg: #0C1016; --surface: #171E28; --ink: #ECF1F7; --muted: #A3B2C4; --faint: #898E94; --accent: #3DB5FF; --accent-2: #94A3B8; --line: #222D3B; --line-2: #4A5A6E; --pos-ink: #6EE7B7; --neg-ink: #FCA5A5; --gut: #04070B; --on-gut: #ECF1F7; --chart-3: #3DD68C; --chart-4: #FF9A4D; --chart-5: #B39DFF; --tone-1: #08131C; --tone-2: #091721; --tone-3: #0A1B27; --tone-4: #0C1F2D; --tone-5: #0D2433; --tone-6: #0F293A; --tone-7: #112E41; --tone-8: #123348; --tone-9: #143850; --tone-10: #163D57; --tone-11: #18435F; --tone-12: #194867; --tone-13: #1B4E6E; --tone-14: #1D5376; --tone-15: #1F597E; --tone-16: #215F86; --tone-17: #23658F; --tone-18: #256B97; --tone-19: #27719F; --tone-20: #2977A8; --tone-21: #2B7DB0; --tone-22: #2D83B9; --tone-23: #2F89C1; --tone-24: #318FCA; --tone-25: #3395D3; --tone-26: #359CDB; --tone-27: #37A2E4; --tone-28: #39A8ED; --tone-29: #3BAFF6; --tone-30: #06101A; color-scheme: dark;
 }
-html[data-palette="terminal-slate"] .tab { color: #07131D; }
-* { box-sizing: border-box; }
-html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--stage-bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, Helvetica, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
-body.is-thumb { background: var(--bg); }
-.deck-shell { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 16px 64px; }
-body.is-embed .deck-shell { padding: 10px 12px; }
-body.is-thumb .deck-shell { padding: 0; }
-.stage-box { position: relative; width: 1280px; height: 720px; transform-origin: center center; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 48px rgba(0, 0, 0, .2); background: var(--bg); flex: none; }
-body.is-thumb .stage-box { border-radius: 0; box-shadow: none; }
-
-.slide { display: none; position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
-.slide.is-active { display: block; }
-.slide h1, .slide h2, .slide h3, .slide p { margin: 0; }
-
-/* Shared Gutter Chrome */
-.gut { position: absolute; left: 96px; top: 0; width: 1px; height: 720px; background: var(--rule); }
-.chev { position: absolute; left: 30px; top: 30px; }
-.tab { position: absolute; left: 32px; top: 112px; width: 32px; height: 176px; border-radius: 16px; background: var(--tab); color: #FFFFFF; font-size: 13.5px; font-weight: 700; letter-spacing: .04em; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; }
-.hd { position: absolute; left: 124px; right: 56px; top: 28px; height: 50px; border-bottom: 1.5px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.hd h1 { font-size: 26px; font-weight: 700; color: var(--ink); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tagp { display: flex; border: 1px solid var(--rule); border-radius: 16px; font-size: 13px; font-weight: 600; overflow: hidden; flex: none; color: var(--ink); }
-.tagp span { padding: 4px 12px; border-left: 1px solid var(--rule); }
-.tagp span:first-child { border-left: 0; background: var(--surface); }
-.body { position: absolute; left: 124px; right: 56px; top: 98px; height: 546px; display: flex; gap: 26px; }
-.ft { position: absolute; left: 124px; right: 56px; top: 660px; font-size: 10.5px; line-height: 1.4; color: var(--faint); }
-.pgn { position: absolute; left: 36px; top: 682px; font-size: 13px; font-weight: 700; color: var(--ink); }
-
-/* Slide 1: Cover */
-.cover .band { position: absolute; left: 0; top: 0; width: 424px; height: 720px; background: linear-gradient(158deg, var(--band-a), var(--band-b)); }
-.cover .art { position: absolute; left: 42px; top: 150px; width: 340px; height: 420px; }
-.cover .rule { position: absolute; left: 488px; top: 152px; width: 580px; height: 2.5px; background: var(--rule); }
-.cover h1 { position: absolute; left: 488px; top: 178px; width: 720px; font-size: 56px; line-height: 1.08; font-weight: 700; color: var(--ink); letter-spacing: -0.025em; }
-.cover .sub { position: absolute; left: 488px; top: 342px; width: 680px; font-size: 20px; line-height: 1.42; color: var(--muted); }
-.cover .facts { position: absolute; left: 488px; right: 56px; top: 454px; display: flex; gap: 44px; padding-top: 22px; border-top: 1px solid var(--line); }
-.cover .facts b { display: block; font-size: 34px; color: var(--accent); font-weight: 700; }
-.cover .facts span { display: block; font-size: 14px; margin-top: 4px; color: var(--muted); max-width: 190px; line-height: 1.35; }
-.cover .asof { position: absolute; left: 488px; top: 642px; font-size: 15px; font-weight: 600; color: var(--ink); }
-
-/* Panels, Tables, Notes */
-.pnl { min-width: 0; display: flex; flex-direction: column; }
-.pnl h2 { font-size: 17px; font-weight: 700; color: var(--ink); }
-.pnl p.sub { margin: 3px 0 10px; font-size: 13px; color: var(--faint); }
-.sep { width: 1px; background: var(--rule); flex: none; }
-.chart-box { flex: 1; min-height: 0; display: flex; align-items: center; }
-.chart-box svg { width: 100%; height: 100%; display: block; }
-table.d { border-collapse: collapse; font-size: 13px; width: 100%; margin-bottom: 12px; }
-table.d th { font-weight: 700; text-align: right; padding: 6px 8px; border-bottom: 1.5px solid var(--rule); color: var(--ink); }
-table.d td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--muted); }
-table.d th:first-child, table.d td:first-child { text-align: left; color: var(--ink); font-weight: 600; }
-.note { background: var(--note-bg); color: var(--note-ink); padding: 15px 18px; border-radius: 4px; font-size: 13.5px; line-height: 1.46; }
-.note h3 { font-size: 14px; font-weight: 700; margin-bottom: 5px; letter-spacing: .04em; text-transform: uppercase; }
-
-/* Slide 3: Narrative Regime Matrix */
-.macro-grid { flex: 1; display: flex; flex-direction: column; gap: 18px; }
-.macro-cols { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.macro-card { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); padding: 20px 22px; display: flex; flex-direction: column; justify-content: space-between; }
-.macro-card.c2 { border-top-color: var(--tab); }
-.macro-card.c3 { border-top-color: var(--warm); }
-.macro-card .k { font-size: 11.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); }
-.macro-card h3 { font-size: 20px; margin-top: 6px; color: var(--ink); }
-.macro-card b.big { display: block; font-size: 38px; color: var(--accent); margin: 14px 0 8px; }
-.macro-card.c2 b.big { color: var(--tab); }
-.macro-card.c3 b.big { color: var(--warm); }
-.macro-card p { font-size: 14px; line-height: 1.48; color: var(--muted); }
-.macro-card .foot-tag { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--ink); }
-
-/* Slide 5: Allocation Matrix */
-.alloc-list { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: space-between; }
-.alloc-row { background: var(--surface); border: 1px solid var(--line); padding: 12px 14px; border-radius: 4px; }
-.alloc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
-.alloc-head strong { font-size: 14.5px; color: var(--ink); }
-.alloc-head span { font-size: 12.5px; font-weight: 700; color: var(--accent); }
-.meter { height: 9px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.meter i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-.alloc-row small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
-
-/* Standalone Viewer Bar */
-.hud { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .14); backdrop-filter: blur(8px); z-index: 20; }
-body.is-embed .hud, body.is-thumb .hud { display: none; }
-.hud-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; height: 28px; min-width: 28px; padding: 0 10px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.hud-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.hud-sep { width: 1px; height: 18px; background: var(--line); }
-.hud-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); cursor: pointer; padding: 0; }
-.hud-dot.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.slide{position:relative;width:1280px;height:720px;overflow:hidden;font-family:var(--sans,Arial,Helvetica,sans-serif);background:var(--bg,#fff);color:var(--ink,#111);box-sizing:border-box}
+.slide *{box-sizing:border-box}
+.slide h1,.slide h2,.slide h3,.slide h4,.slide p,.slide ul,.slide ol,.slide dl,.slide dd{margin:0}
+.slide h1,.slide h2,.slide h3,.cover .sub{text-wrap:balance}
+.slide img,.slide svg{display:block}
+.chart{flex:1;min-height:160px;min-width:0}
+.chart svg text.cat{font-weight:400}
+.hd{position:absolute;left:64px;right:64px;top:44px}
+.hd h1{font-family:var(--display,var(--sans));font-size:34px;line-height:1.14;font-weight:700;color:var(--ink)}
+.body{position:absolute;left:64px;right:64px;top:150px;height:490px;display:flex;gap:36px;min-height:0}
+.ft{position:absolute;left:64px;right:64px;top:672px;display:flex;align-items:baseline;gap:20px;font-size:12px;line-height:1.4;color:var(--faint)}
+.fig,.tile b,.spec b,.pill b,.card b,.facts b,.specs b{display:block;font-family:var(--display,var(--sans));font-size:44px;line-height:1.02;font-weight:700;letter-spacing:-0.03em;color:var(--ink)}
+.tile p,.tile span,.spec span,.pill span,.card p,.card span,.pillar p,.facts span,.specs span,.call li,.phase li{display:block;margin-top:6px;font-size:15px;line-height:1.42;color:var(--muted)}
+.slide.cover{background:var(--bg);color:var(--ink)}
+.cover h1{font-family:var(--display,var(--sans));font-size:72px;line-height:1.02;font-weight:700;letter-spacing:-0.03em;color:var(--ink)}
+.cover .sub{margin-top:20px;font-size:22px;line-height:1.38;color:var(--muted)}
+.cover .facts,.cover .specs{position:absolute;left:64px;right:64px;bottom:56px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+.slide{--sans:'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif;--sc-font:'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif;--sc-bar-axis:on;--sc-labels:all;--sc-bar-width:.66;--sc-line-width:2.25;--sc-scale:1.12;--title-gap:80px;background:none}
+.tab{position:absolute;left:0;top:96px;width:84px;height:420px;writing-mode:vertical-rl;font-size:34px;line-height:84px;font-weight:600;letter-spacing:-0.01em;color:var(--on-gut)}
+.pgn{position:absolute;left:0;top:664px;width:84px;font-size:24px;line-height:1.2;font-weight:600;text-align:center;color:var(--on-gut)}
+.hd{left:116px;right:40px;top:24px;height:52px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.hd h1{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-0.015em}
+.tagp{flex:none;display:flex;border:1.5px solid var(--ink);border-radius:17px;font-size:16px;line-height:1.3;color:var(--ink)}
+.tagp span{padding:5px 14px;border-left:1.5px solid var(--ink)}
+.tagp span:first-child{border-left:0}
+.body{left:116px;right:40px;top:96px;height:558px;gap:26px}
+.pnl,.panel,.main{min-width:0;min-height:0;display:flex;flex-direction:column}
+.pnl{flex:1}
+.pnl h2,.panel h2,.main h2{font-size:21px;line-height:1.2;font-weight:600;color:var(--ink)}
+.pnl p,.panel p,.main p{margin:1px 0 8px;font-size:15px;line-height:1.35;color:var(--muted)}
+.sep{flex:none;width:1px;background:var(--line-2)}
+.note{padding:16px 20px;font-size:17px;line-height:1.4;background:var(--gut);color:var(--on-gut)}
+.note h3{margin-bottom:3px;font-size:19px;font-weight:600;color:var(--on-gut)}
+.multi{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:20px 28px}
+.multi .pnl{padding-top:8px;border-top:3px solid var(--ink)}
+.multi .chart{min-height:100px}
+.strip{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.strip div{padding:11px 14px;background:var(--surface)}
+.strip span{display:block;font-size:15px;line-height:1.25;color:var(--muted)}
+.strip b{display:block;font-size:29px;line-height:1.15;font-weight:600;letter-spacing:-0.02em;color:var(--ink)}
+.strip em{font-style:normal;font-size:15px;line-height:1.25;font-weight:600;color:var(--pos-ink)}
+.strip em.down{color:var(--neg-ink)}
+.quilt{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.quilt>div{display:grid;grid-template-rows:26px;grid-auto-rows:minmax(0,1fr);gap:4px;text-align:center;min-width:0}
+.quilt h3{font-size:17px;font-weight:600;color:var(--ink)}
+.quilt p{padding-top:12px;font-size:15px;line-height:1.25;color:var(--tone-30)}
+.quilt p b{display:block;font-size:21px;font-weight:600}
+.quilt .a{background:var(--accent)}
+.quilt .b{background:var(--accent-2)}
+.quilt .c{background:var(--chart-3)}
+.quilt .d{background:var(--chart-4)}
+.quilt .e{background:var(--chart-5)}
+.quilt .f{background:var(--surface);color:var(--ink)}
+.ft{left:116px;right:40px;top:672px;font-size:12px;line-height:1.35;display:block}
+.slide.cover{--cover-lines:3;background:var(--gut) }
+.cover h1{position:absolute;left:64px;top:52px;width:680px;font-size:104px;line-height:.92;font-weight:600;letter-spacing:-0.035em;color:var(--on-gut)}
+.cover .sub{position:absolute;left:66px;bottom:172px;margin:0;width:470px;font-size:24px;line-height:1.35;color:var(--on-gut)}
+.cover .asof{position:absolute;right:48px;top:52px;font-size:20px;font-weight:600;text-align:right;color:var(--on-gut)}
+.cover .facts{left:64px;right:auto;bottom:48px;display:flex;gap:40px}
+.cover .facts div{min-width:104px}
+.cover .facts b{font-size:52px;letter-spacing:-0.03em;color:var(--on-gut)}
+.cover .facts span{max-width:200px;margin-top:2px;font-size:17px;line-height:1.3;color:var(--on-gut)}
+html, body { margin: 0; height: 100%; }
+body { background: color-mix(in srgb, var(--ink) 9%, var(--bg)); overflow: hidden; }
+.view { position: fixed; inset: 0 0 72px 0; }
+.view-scale { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform: translate(-50%, -50%); }
+.view-scale > .slide { isolation: isolate; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 18px 48px -18px rgba(0,0,0,.28); }
+.js .view-scale > .slide:not(.is-active) { display: none; }
+.slide :has(> .ground) { isolation: isolate; }
+.ground { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
+.is-embed .view, .is-thumb .view { inset: 0; }
+.is-embed .deck-bar, .is-thumb .deck-bar { display: none; }
+.is-thumb .view-scale > .slide { border-radius: 0; box-shadow: none; }
+html.is-thumb body { background: var(--bg); }
+.deck-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 999px; font: 600 13px system-ui, sans-serif; }
+.deck-bar button { min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.deck-bar button:hover { background: var(--surface); color: var(--ink); }
+.deck-bar [aria-current="true"] { background: var(--ink); color: var(--bg); }
+.deck-bar .pal { min-width: 22px; width: 22px; height: 22px; margin: 0 2px; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.deck-bar .pal[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.deck-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
-<div class="deck-shell">
-  <div class="stage-box" id="stageBox">
+<svg width="0" height="0" class="ground" aria-hidden="true"><defs>
+<symbol id="ground-1" viewBox="0 0 1280 720" preserveAspectRatio="none"><rect width="1280" height="720" fill="var(--gut)"/><g fill="none"><path d="M-15 -10L345 360L-15 730" stroke="var(--tone-1)" stroke-width="1.0"/><path d="M-6 -10L354 360L-6 730" stroke="var(--tone-2)" stroke-width="1.0"/><path d="M4 -10L364 360L4 730" stroke="var(--tone-3)" stroke-width="1.1"/><path d="M15 -10L375 360L15 730" stroke="var(--tone-4)" stroke-width="1.3"/><path d="M26 -10L386 360L26 730" stroke="var(--tone-5)" stroke-width="1.4"/><path d="M38 -10L398 360L38 730" stroke="var(--tone-6)" stroke-width="1.7"/><path d="M52 -10L412 360L52 730" stroke="var(--tone-7)" stroke-width="1.9"/><path d="M66 -10L426 360L66 730" stroke="var(--tone-8)" stroke-width="2.2"/><path d="M82 -10L442 360L82 730" stroke="var(--tone-9)" stroke-width="2.5"/><path d="M99 -10L459 360L99 730" stroke="var(--tone-10)" stroke-width="2.8"/><path d="M117 -10L477 360L117 730" stroke="var(--tone-11)" stroke-width="3.1"/><path d="M137 -10L497 360L137 730" stroke="var(--tone-12)" stroke-width="3.5"/><path d="M158 -10L518 360L158 730" stroke="var(--tone-13)" stroke-width="3.9"/><path d="M181 -10L541 360L181 730" stroke="var(--tone-14)" stroke-width="4.3"/><path d="M205 -10L565 360L205 730" stroke="var(--tone-15)" stroke-width="4.8"/><path d="M231 -10L591 360L231 730" stroke="var(--tone-16)" stroke-width="5.2"/><path d="M259 -10L619 360L259 730" stroke="var(--tone-17)" stroke-width="5.7"/><path d="M289 -10L649 360L289 730" stroke="var(--tone-18)" stroke-width="6.2"/><path d="M320 -10L680 360L320 730" stroke="var(--tone-19)" stroke-width="6.8"/><path d="M354 -10L714 360L354 730" stroke="var(--tone-20)" stroke-width="7.3"/><path d="M389 -10L749 360L389 730" stroke="var(--tone-21)" stroke-width="7.9"/><path d="M426 -10L786 360L426 730" stroke="var(--tone-22)" stroke-width="8.5"/><path d="M466 -10L826 360L466 730" stroke="var(--tone-23)" stroke-width="9.1"/><path d="M507 -10L867 360L507 730" stroke="var(--tone-24)" stroke-width="9.8"/><path d="M551 -10L911 360L551 730" stroke="var(--tone-25)" stroke-width="10.4"/><path d="M597 -10L957 360L597 730" stroke="var(--tone-26)" stroke-width="11.1"/><path d="M645 -10L1005 360L645 730" stroke="var(--tone-27)" stroke-width="11.8"/><path d="M695 -10L1055 360L695 730" stroke="var(--tone-28)" stroke-width="12.5"/><path d="M748 -10L1108 360L748 730" stroke="var(--tone-29)" stroke-width="13.2"/><path d="M803 -10L1163 360L803 730" stroke="var(--accent)" stroke-width="14.0"/></g></symbol>
+<symbol id="ground-2" viewBox="0 0 1280 720" preserveAspectRatio="none"><rect width="1280" height="720" fill="var(--bg)"/><rect width="84" height="720" fill="var(--gut)"/><path d="M32 30L54 48L32 66" fill="none" stroke="var(--accent)" stroke-width="9"/></symbol>
+</defs></svg>
+<main class="view"><div class="view-scale" id="scale">
+<section class="slide cover" data-slide-title="Cover · Arrow of lines"><svg class="ground" aria-hidden="true"><use href="#ground-1"/></svg>
+<h1>Quarterly markets</h1>
+<div class="sub">Forty charts on what moved, what did not, and what is priced in</div>
+<div class="asof">Q4 2026<br>as of 31 December</div>
+<div class="facts"><div><b><nobr>+3.8%</nobr></b><span>world shares</span></div>
+<div><b>3.92%</b><span>ten-year yield</span></div>
+<div><b><nobr>$71</nobr></b><span>a barrel of oil</span></div></div>
+</section>
 
-    <!-- SLIDE 1: COVER -->
-    <section class="slide cover is-active" data-slide="1" data-slide-title="Cover · Global Chartbook">
-      <div class="band"></div>
-      <svg class="art" viewBox="0 0 340 420" fill="none" aria-hidden="true">
-        <polyline points="86,66 254,210 86,354" stroke="var(--accent-soft)" stroke-width="34" stroke-linecap="square" stroke-linejoin="miter"/>
-        <polyline points="54,66 222,210 54,354" stroke="var(--accent)" stroke-width="34" stroke-linecap="square" stroke-linejoin="miter"/>
-      </svg>
-      <div class="rule"></div>
-      <h1>Guide to Global<br>Capital Markets</h1>
-      <div class="sub">Equities, macro regimes, credit spreads, and cross-asset positioning across developed and emerging markets</div>
-      <div class="facts">
-        <div><b>19.6x</b><span>Forward P/E vs. 16.8x 30-yr mean</span></div>
-        <div><b>298 bp</b><span>High-yield OAS vs. 490 bp mean</span></div>
-        <div><b>+11.4%</b><span>Consensus 2027 EPS growth</span></div>
-      </div>
-      <div class="asof">Meridian Macro Research · Data as of September 30, 2026</div>
-    </section>
-
-    <!-- SLIDE 2: PURE VISUAL / DUAL DENSE CHARTS -->
-    <section class="slide" data-slide="2" data-slide-title="Visual · Valuations & Earnings">
-      <div class="gut"></div>
-      <svg class="chev" width="34" height="42" viewBox="0 0 36 44" aria-hidden="true"><polyline points="6,4 28,22 6,40" fill="none" stroke="var(--accent)" stroke-width="8.5"/></svg>
-      <div class="tab">Equities</div>
-      <div class="hd">
-        <h1>Valuations sit above the 30-year average as earnings broaden</h1>
-        <div class="tagp"><span>QGM</span><span>Global</span><span>2</span></div>
-      </div>
-      <div class="body">
-        <div class="pnl" style="flex:1.45">
-          <h2>Broad Index Forward P/E Multiple</h2>
-          <p class="sub">Next-12-month price-to-earnings ratio, 1998–2026</p>
-          <div class="chart-box">
-            <svg viewBox="0 0 600 430" role="img" aria-label="Forward P/E line chart with 30-year average">
-              <g stroke="var(--line)" stroke-width="1">
-                <line x1="42" y1="380" x2="578" y2="380"/><line x1="42" y1="305" x2="578" y2="305"/>
-                <line x1="42" y1="230" x2="578" y2="230"/><line x1="42" y1="155" x2="578" y2="155"/>
-                <line x1="42" y1="80" x2="578" y2="80"/>
-              </g>
-              <g font-size="11.5" fill="var(--faint)" text-anchor="end">
-                <text x="34" y="384">10x</text><text x="34" y="309">15x</text><text x="34" y="234">20x</text><text x="34" y="159">25x</text><text x="34" y="84">30x</text>
-              </g>
-              <!-- 30-year average -->
-              <line x1="42" y1="278" x2="578" y2="278" stroke="var(--tab)" stroke-width="2" stroke-dasharray="6 4"/>
-              <text x="48" y="270" font-size="11.5" font-weight="700" fill="var(--tab)">30-yr average: 16.8x</text>
-              <!-- Curve -->
-              <polyline points="52,144 92,162 132,270 172,294 212,340 252,318 292,282 332,258 372,248 412,216 452,188 492,262 532,226 570,236" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
-              <!-- Extremes & latest callout -->
-              <circle cx="52" cy="144" r="5" fill="var(--warm)"/>
-              <text x="64" y="138" font-size="11.5" font-weight="700" fill="var(--warm)">Mar 2000: 25.7x</text>
-              <circle cx="212" cy="340" r="5" fill="var(--slate)"/>
-              <text x="224" y="346" font-size="11.5" font-weight="700" fill="var(--slate)">Mar 2009: 12.6x</text>
-              <circle cx="570" cy="236" r="6" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>
-              <rect x="444" y="192" width="132" height="32" rx="4" fill="var(--surface)" stroke="var(--accent)"/>
-              <text x="510" y="212" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Sep 2026: 19.6x</text>
-              <g font-size="11.5" fill="var(--muted)" text-anchor="middle">
-                <text x="52" y="404">1998</text><text x="172" y="404">2006</text><text x="292" y="404">2014</text><text x="412" y="404">2020</text><text x="570" y="404" font-weight="700" fill="var(--ink)">2026</text>
-              </g>
-            </svg>
-          </div>
-        </div>
-        <div class="sep"></div>
-        <div class="pnl" style="flex:1">
-          <h2>2027 Consensus EPS Growth</h2>
-          <p class="sub">Year-over-year % by sector (Industrials highlighted)</p>
-          <div class="chart-box">
-            <svg viewBox="0 0 410 430" role="img" aria-label="Sector EPS growth horizontal bar chart">
-              <line x1="126" y1="20" x2="126" y2="390" stroke="var(--rule)" stroke-width="1.4"/>
-              <g font-size="12.5" font-weight="600" fill="var(--ink)">
-                <text x="116" y="54" text-anchor="end">Technology</text><rect x="126" y="36" width="218" height="24" rx="2" fill="var(--accent)"/><text x="352" y="53" font-weight="700">17.8%</text>
-                <text x="116" y="108" text-anchor="end">Industrials</text><rect x="126" y="90" width="186" height="24" rx="2" fill="var(--warm)"/><text x="320" y="107" font-weight="700" fill="var(--warm)">15.2%</text>
-                <text x="116" y="162" text-anchor="end">Health Care</text><rect x="126" y="144" width="152" height="24" rx="2" fill="var(--accent)"/><text x="286" y="161" font-weight="700">12.4%</text>
-                <text x="116" y="216" text-anchor="end">Financials</text><rect x="126" y="198" width="126" height="24" rx="2" fill="var(--slate)"/><text x="260" y="215" font-weight="700">10.3%</text>
-                <text x="116" y="270" text-anchor="end">Utilities</text><rect x="126" y="252" width="100" height="24" rx="2" fill="var(--slate)"/><text x="234" y="269" font-weight="700">8.2%</text>
-                <text x="116" y="324" text-anchor="end">Consumer</text><rect x="126" y="306" width="84" height="24" rx="2" fill="var(--slate)"/><text x="218" y="323" font-weight="700">6.9%</text>
-                <text x="116" y="378" text-anchor="end">Energy</text><rect x="126" y="360" width="52" height="24" rx="2" fill="var(--slate)"/><text x="186" y="377" font-weight="700">4.3%</text>
-              </g>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <div class="ft">Source: Meridian Macro Research Equity Composite &amp; Consensus Estimates.<br>Data as of September 30, 2026.</div>
-      <div class="pgn">2</div>
-    </section>
-
-    <!-- SLIDE 3: TEXT / MACRO REGIME THESIS -->
-    <section class="slide" data-slide="3" data-slide-title="Narrative · Macro Regime Matrix">
-      <div class="gut"></div>
-      <svg class="chev" width="34" height="42" viewBox="0 0 36 44" aria-hidden="true"><polyline points="6,4 28,22 6,40" fill="none" stroke="var(--accent)" stroke-width="8.5"/></svg>
-      <div class="tab">Economy</div>
-      <div class="hd">
-        <h1>Disinflation and capex resilience sustain a mid-cycle expansion</h1>
-        <div class="tagp"><span>QGM</span><span>Global</span><span>3</span></div>
-      </div>
-      <div class="body">
-        <div class="macro-grid">
-          <div class="macro-cols">
-            <div class="macro-card">
-              <div>
-                <span class="k">Real GDP Growth</span>
-                <h3>Resilient Demand</h3>
-                <b class="big">2.6%</b>
-                <p>Developed-market growth stays above trend as grid modernization, industrial automation, and service employment offset softer residential construction.</p>
-              </div>
-              <div class="foot-tag">Signal: Constructive · Cycle Mid-Expansion</div>
-            </div>
-            <div class="macro-card c2">
-              <div>
-                <span class="k">Core Inflation</span>
-                <h3>Orderly Cooling</h3>
-                <b class="big">2.3%</b>
-                <p>Shelter disinflation and normalized goods supply chains keep core inflation gliding within 30 bps of central-bank targets across major developed economies.</p>
-              </div>
-              <div class="foot-tag">Signal: Neutral · Services Sticky Above 2.8%</div>
-            </div>
-            <div class="macro-card c3">
-              <div>
-                <span class="k">Policy Rate Path</span>
-                <h3>Gradual Easing</h3>
-                <b class="big">3.25%</b>
-                <p>Central banks hold positive real policy rates near +95 bps, preserving dry powder while allowing corporate refinancing costs to stabilize.</p>
-              </div>
-              <div class="foot-tag">Signal: Measured · Terminal Rate Higher Than 2010s</div>
-            </div>
-          </div>
-          <div class="note">
-            <h3>Key Regime Takeaway</h3>
-            With real rates positive and earnings revisions broadening beyond mega-cap leaders, portfolio returns depend less on multiple expansion and more on balance-sheet quality, free-cash-flow durability, and regional diversification.
-          </div>
-        </div>
-      </div>
-      <div class="ft">Source: Meridian Macro Research Central Bank &amp; National Accounts Tracker.<br>Data as of September 30, 2026.</div>
-      <div class="pgn">3</div>
-    </section>
-
-    <!-- SLIDE 4: VISUAL + TEXT COMBINATION -->
-    <section class="slide" data-slide="4" data-slide-title="Split · Credit Spreads & Quality">
-      <div class="gut"></div>
-      <svg class="chev" width="34" height="42" viewBox="0 0 36 44" aria-hidden="true"><polyline points="6,4 28,22 6,40" fill="none" stroke="var(--accent)" stroke-width="8.5"/></svg>
-      <div class="tab">Fixed Income</div>
-      <div class="hd">
-        <h1>Credit spreads sit near the tight end of history despite higher base yields</h1>
-        <div class="tagp"><span>QGM</span><span>Global</span><span>4</span></div>
-      </div>
-      <div class="body">
-        <div class="pnl" style="flex:1.45">
-          <h2>High-Yield Spread and Trailing Default Rate</h2>
-          <p class="sub">Quarterly, Q1 2024–Q3 2026, both in %</p>
-          <div class="chart-box">
-            <svg viewBox="0 0 600 430" role="img" aria-label="High-yield spread and default rate line chart">
-              <g stroke="var(--line)" stroke-width="1">
-                <line x1="42" y1="376" x2="574" y2="376"/><line x1="42" y1="306" x2="574" y2="306"/>
-                <line x1="42" y1="236" x2="574" y2="236"/><line x1="42" y1="166" x2="574" y2="166"/>
-                <line x1="42" y1="96" x2="574" y2="96"/>
-              </g>
-              <g font-size="11.5" fill="var(--faint)" text-anchor="end">
-                <text x="34" y="380">0%</text><text x="34" y="310">1.5%</text><text x="34" y="240">3.0%</text><text x="34" y="170">4.5%</text><text x="34" y="100">6.0%</text>
-              </g>
-              <line x1="42" y1="147" x2="574" y2="147" stroke="var(--tab)" stroke-width="2" stroke-dasharray="6 4"/>
-              <text x="48" y="138" font-size="11.5" font-weight="700" fill="var(--tab)">20-yr average HY spread: 4.9%</text>
-              <!-- HY Spread -->
-              <polyline points="56,207 110,221 164,228 218,233 272,226 326,239 380,242 434,217 488,230 562,237" fill="none" stroke="var(--accent)" stroke-width="3.2"/>
-              <!-- Default rate -->
-              <polyline points="56,264 110,268 164,277 218,287 272,292 326,296 380,301 434,296 488,301 562,306" fill="none" stroke="var(--slate)" stroke-width="2.5" stroke-dasharray="5 4"/>
-              <circle cx="562" cy="237" r="5.5" fill="var(--accent)"/>
-              <text x="466" y="218" font-size="12" font-weight="700" fill="var(--accent)">HY Spread: 2.98%</text>
-              <circle cx="562" cy="306" r="5" fill="var(--slate)"/>
-              <text x="466" y="326" font-size="12" font-weight="700" fill="var(--slate)">Default Rate: 1.5%</text>
-              <g font-size="11.5" fill="var(--muted)" text-anchor="middle">
-                <text x="56" y="400">Q1 24</text><text x="164" y="400">Q3 24</text><text x="272" y="400">Q1 25</text><text x="380" y="400">Q3 25</text><text x="488" y="400">Q1 26</text><text x="562" y="400" font-weight="700" fill="var(--ink)">Q3 26</text>
-              </g>
-            </svg>
-          </div>
-        </div>
-        <div class="sep"></div>
-        <div class="pnl" style="flex:1; justify-content:space-between">
-          <div>
-            <h2>Spread by Credit Rating</h2>
-            <p class="sub">Option-adjusted spread vs. 20-year average, bp</p>
-            <table class="d">
-              <thead><tr><th>Rating</th><th>Latest</th><th>20-yr avg</th><th>Percentile</th></tr></thead>
-              <tbody>
-                <tr><td>Investment Grade</td><td>84</td><td>132</td><td>14th</td></tr>
-                <tr><td>BB Composite</td><td>182</td><td>317</td><td>11th</td></tr>
-                <tr><td>B Composite</td><td>301</td><td>486</td><td>16th</td></tr>
-                <tr><td>CCC &amp; Lower</td><td>705</td><td>1,012</td><td>29th</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="note">
-            <h3>Analyst Takeaway</h3>
-            All-in yields remain attractive at 6.8% on BB credit, but compressed spreads offer minimal cushion for lower-tier issuers. Favor up-in-quality duration and secured loans over CCC exposure.
-          </div>
-        </div>
-      </div>
-      <div class="ft">Source: Meridian Macro Research Fixed Income Index Suite.<br>Data as of September 30, 2026.</div>
-      <div class="pgn">4</div>
-    </section>
-
-    <!-- SLIDE 5: OTHER / CYCLE MAP & ALLOCATION -->
-    <section class="slide" data-slide="5" data-slide-title="Allocation · Cross-Asset Views">
-      <div class="gut"></div>
-      <svg class="chev" width="34" height="42" viewBox="0 0 36 44" aria-hidden="true"><polyline points="6,4 28,22 6,40" fill="none" stroke="var(--accent)" stroke-width="8.5"/></svg>
-      <div class="tab">Allocation</div>
-      <div class="hd">
-        <h1>Cross-asset positioning favors quality equities and intermediate duration</h1>
-        <div class="tagp"><span>QGM</span><span>Global</span><span>5</span></div>
-      </div>
-      <div class="body">
-        <div class="pnl" style="flex:1.1">
-          <h2>Valuation vs. Earnings Momentum Map</h2>
-          <p class="sub">Asset classes plotted by 10-yr valuation z-score and 6-mo revision breadth</p>
-          <div class="chart-box">
-            <svg viewBox="0 0 480 430" role="img" aria-label="4-quadrant valuation versus momentum scatter map">
-              <rect x="44" y="24" width="204" height="178" fill="var(--surface)"/>
-              <rect x="248" y="24" width="204" height="178" fill="var(--surface)" opacity="0.65"/>
-              <rect x="44" y="202" width="204" height="178" fill="var(--surface)" opacity="0.55"/>
-              <rect x="248" y="202" width="204" height="178" fill="var(--surface)" opacity="0.35"/>
-              <line x1="248" y1="24" x2="248" y2="380" stroke="var(--rule)" stroke-width="1.5"/>
-              <line x1="44" y1="202" x2="452" y2="202" stroke="var(--rule)" stroke-width="1.5"/>
-              <g font-size="11" font-weight="700" fill="var(--faint)">
-                <text x="54" y="44">CHEAP + STRONG MOMENTUM</text>
-                <text x="442" y="44" text-anchor="end">EXPENSIVE + STRONG</text>
-                <text x="54" y="370">CHEAP + WEAK</text>
-                <text x="442" y="370" text-anchor="end">EXPENSIVE + WEAK</text>
-              </g>
-              <circle cx="152" cy="96" r="10" fill="var(--tab)"/><text x="168" y="100" font-size="12.5" font-weight="700" fill="var(--ink)">Int'l Quality Equities</text>
-              <circle cx="348" cy="84" r="10" fill="var(--accent)"/><text x="348" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">US Large-Cap Growth</text>
-              <circle cx="176" cy="158" r="9" fill="var(--warm)"/><text x="192" y="162" font-size="12.5" font-weight="700" fill="var(--ink)">Core IG Bonds</text>
-              <circle cx="122" cy="264" r="8" fill="var(--slate)"/><text x="136" y="268" font-size="12" font-weight="600" fill="var(--muted)">Small-Cap Value</text>
-              <circle cx="358" cy="276" r="8" fill="var(--slate)"/><text x="358" y="300" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Lower-Tier Credit</text>
-              <text x="248" y="408" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">Valuation (Cheaper Left &#8594; Richer Right)</text>
-            </svg>
-          </div>
-        </div>
-        <div class="sep"></div>
-        <div class="pnl" style="flex:1">
-          <h2>12-Month Conviction Scorecard</h2>
-          <p class="sub">Active tilt relative to 60/40 strategic benchmark</p>
-          <div class="alloc-list">
-            <div class="alloc-row">
-              <div class="alloc-head"><strong>Quality Developed Equities</strong><span>Overweight (+4%)</span></div>
-              <div class="meter"><i style="width:82%;background:var(--accent)"></i></div>
-              <small>Strong free-cash-flow margins and broadening industrial earnings</small>
-            </div>
-            <div class="alloc-row">
-              <div class="alloc-head"><strong>Intermediate Investment-Grade</strong><span>Overweight (+3%)</span></div>
-              <div class="meter"><i style="width:74%;background:var(--tab)"></i></div>
-              <small>Attractive 5.1% starting yield with asymmetric recession ballast</small>
-            </div>
-            <div class="alloc-row">
-              <div class="alloc-head"><strong>Emerging Markets ex-Energy</strong><span>Neutral (0%)</span></div>
-              <div class="meter"><i style="width:52%;background:var(--warm)"></i></div>
-              <small>Selective semiconductor and domestic-demand exposure</small>
-            </div>
-            <div class="alloc-row">
-              <div class="alloc-head"><strong>Cash &amp; Short T-Bills</strong><span>Underweight (-7%)</span></div>
-              <div class="meter"><i style="width:26%;background:var(--slate)"></i></div>
-              <small>Reinvestment risk rises as central banks normalize policy rates</small>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="ft">Source: Meridian Macro Research Multi-Asset Strategy Group.<br>Data as of September 30, 2026.</div>
-      <div class="pgn">5</div>
-    </section>
-
-  </div>
+<section class="slide" data-slide-title="Equities · Two panels"><svg class="ground" aria-hidden="true"><use href="#ground-2"/></svg>
+<div class="tab">Equities</div>
+<div class="hd"><h1>Shares are dear against history, but not everywhere</h1>
+<div class="tagp"><span>QM</span><span>World</span><span>2</span></div></div>
+<div class="body">
+<div class="pnl" style="flex:1.7"><h2>Price paid for a year of earnings</h2><p>Large companies, forward price to earnings</p>
+<div id="c1" class="chart"><svg width="674" height="504" viewBox="0 0 601.7857142857142 449.99999999999994" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><line x1="25.164620399475098" x2="560.0234366825648" y1="425.99999999999994" y2="425.99999999999994" stroke="var(--line)"></line><text x="19.164620399475098" y="429.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="end">10x</text><line x1="25.164620399475098" x2="560.0234366825648" y1="366.85714285714283" y2="366.85714285714283" stroke="var(--line)"></line><text x="19.164620399475098" y="370.85714285714283" font-size="11.5" fill="var(--muted)" text-anchor="end">12x</text><line x1="25.164620399475098" x2="560.0234366825648" y1="307.71428571428567" y2="307.71428571428567" stroke="var(--line)"></line><text x="19.164620399475098" y="311.71428571428567" font-size="11.5" fill="var(--muted)" text-anchor="end">14x</text><line x1="25.164620399475098" x2="560.0234366825648" y1="248.57142857142856" y2="248.57142857142856" stroke="var(--line)"></line><text x="19.164620399475098" y="252.57142857142856" font-size="11.5" fill="var(--muted)" text-anchor="end">16x</text><line x1="25.164620399475098" x2="560.0234366825648" y1="189.42857142857142" y2="189.42857142857142" stroke="var(--line)"></line><text x="19.164620399475098" y="193.42857142857142" font-size="11.5" fill="var(--muted)" text-anchor="end">18x</text><line x1="25.164620399475098" x2="560.0234366825648" y1="130.28571428571428" y2="130.28571428571428" stroke="var(--line)"></line><text x="19.164620399475098" y="134.28571428571428" font-size="11.5" fill="var(--muted)" text-anchor="end">20x</text><line x1="25.164620399475098" x2="560.0234366825648" y1="71.14285714285717" y2="71.14285714285717" stroke="var(--line)"></line><text x="19.164620399475098" y="75.14285714285717" font-size="11.5" fill="var(--muted)" text-anchor="end">22x</text><line x1="25.164620399475098" x2="560.0234366825648" y1="12" y2="12" stroke="var(--line)"></line><text x="19.164620399475098" y="16" font-size="11.5" fill="var(--muted)" text-anchor="end">24x</text><text class="cat" x="25.164620399475098" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2010</text><text class="cat" x="92.02197243486131" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2012</text><text class="cat" x="158.87932447024752" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2014</text><text class="cat" x="225.73667650563374" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2016</text><text class="cat" x="292.59402854101995" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2018</text><text class="cat" x="359.45138057640617" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2020</text><text class="cat" x="426.3087326117924" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2022</text><text class="cat" x="493.1660846471786" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2024</text><text class="cat" x="560.0234366825648" y="442.99999999999994" font-size="11.5" fill="var(--muted)" text-anchor="middle">2026</text><line x1="25.164620399475098" x2="560.0234366825648" y1="425.99999999999994" y2="425.99999999999994" stroke="var(--line-2)"></line><line x1="25.164620399475098" x2="560.0234366825648" y1="236.74285714285716" y2="236.74285714285716" stroke="var(--chart-3)" stroke-dasharray="5 4" stroke-width="1.5"></line><text x="31.164620399475098" y="231.74285714285716" font-size="11.5" fill="var(--chart-3)" font-weight="700" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">Average 16.4x</text><path d="M25.2 340.2L92.0 355.0L158.9 260.4L225.7 224.9L292.6 275.2L359.5 59.3L426.3 222.0L493.2 91.8L560.0 106.6" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linejoin="round"></path><circle cx="560.0234366825648" cy="106.62857142857138" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="568.0234366825648" y="110.62857142857138" font-size="12" font-weight="700" fill="var(--accent)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">20.8x</text><circle cx="359.45138057640617" cy="59.314285714285745" r="4" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.2"></circle><text x="359.45138057640617" y="45.314285714285745" font-size="11.5" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">2020: 22.4x</text></svg></div></div>
+<div class="sep"></div>
+<div class="pnl"><h2>By region</h2><p>Today and the 20-year average</p>
+<div id="c2" class="chart"><svg width="397" height="418" viewBox="0 0 354.46428571428567 373.21428571428567" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><g><rect x="0" y="0" width="14" height="12" fill="var(--accent)" class="sc-over"></rect><text x="20" y="10.5" font-size="12" fill="var(--muted)" class="sc-over">Today</text><rect x="63.897878646850586" y="0" width="14" height="12" fill="var(--accent-2)" class="sc-over"></rect><text x="83.89787864685059" y="10.5" font-size="12" fill="var(--muted)" class="sc-over">Average</text></g><line x1="47.06863784790039" x2="47.06863784790039" y1="28" y2="351.21428571428567" stroke="var(--line)"></line><text x="47.06863784790039" y="367.21428571428567" font-size="11.5" fill="var(--muted)" text-anchor="middle">0</text><line x1="102.11975419180733" x2="102.11975419180733" y1="28" y2="351.21428571428567" stroke="var(--line)"></line><text x="102.11975419180733" y="367.21428571428567" font-size="11.5" fill="var(--muted)" text-anchor="middle">5</text><line x1="157.17087053571427" x2="157.17087053571427" y1="28" y2="351.21428571428567" stroke="var(--line)"></line><text x="157.17087053571427" y="367.21428571428567" font-size="11.5" fill="var(--muted)" text-anchor="middle">10</text><line x1="212.2219868796212" x2="212.2219868796212" y1="28" y2="351.21428571428567" stroke="var(--line)"></line><text x="212.2219868796212" y="367.21428571428567" font-size="11.5" fill="var(--muted)" text-anchor="middle">15</text><line x1="267.27310322352815" x2="267.27310322352815" y1="28" y2="351.21428571428567" stroke="var(--line)"></line><text x="267.27310322352815" y="367.21428571428567" font-size="11.5" fill="var(--muted)" text-anchor="middle">20</text><line x1="322.3242195674351" x2="322.3242195674351" y1="28" y2="351.21428571428567" stroke="var(--line)"></line><text x="322.3242195674351" y="367.21428571428567" font-size="11.5" fill="var(--muted)" text-anchor="middle">25</text><text class="cat" x="39.06863784790039" y="59.43452380952381" font-size="12.5" fill="var(--ink)" text-anchor="end" font-weight="400">U.S.</text><rect x="47.06863784790039" y="37.157738095238095" width="229.01264399065292" height="15.776785714285712" fill="var(--accent)"></rect><text x="281.0812818385533" y="50.24613095238095" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">20.8</text><rect x="47.06863784790039" y="54.93452380952381" width="180.56766160801473" height="15.776785714285712" fill="var(--accent-2)"></rect><text x="232.63629945591512" y="68.02291666666666" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">16.4</text><text class="cat" x="39.06863784790039" y="113.30357142857143" font-size="12.5" fill="var(--ink)" text-anchor="end" font-weight="400">India</text><rect x="47.06863784790039" y="91.02678571428572" width="237.82082260567802" height="15.776785714285712" fill="var(--accent)"></rect><text x="289.8894604535784" y="104.11517857142859" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">21.6</text><rect x="47.06863784790039" y="108.80357142857143" width="198.18401883806496" height="15.776785714285712" fill="var(--accent-2)"></rect><text x="250.25265668596535" y="121.8919642857143" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">18.0</text><text class="cat" x="39.06863784790039" y="167.17261904761904" font-size="12.5" fill="var(--ink)" text-anchor="end" font-weight="400">Japan</text><rect x="47.06863784790039" y="144.89583333333334" width="156.34517041669568" height="15.776785714285712" fill="var(--accent)"></rect><text x="208.41380826459607" y="157.9842261904762" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">14.2</text><rect x="47.06863784790039" y="162.67261904761907" width="164.05232670484267" height="15.776785714285712" fill="var(--accent-2)"></rect><text x="216.12096455274306" y="175.76101190476192" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">14.9</text><text class="cat" x="39.06863784790039" y="221.04166666666663" font-size="12.5" fill="var(--ink)" text-anchor="end" font-weight="400">Europe</text><rect x="47.06863784790039" y="198.76488095238093" width="144.23392482103617" height="15.776785714285712" fill="var(--accent)"></rect><text x="196.30256266893656" y="211.85327380952378" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">13.1</text><rect x="47.06863784790039" y="216.54166666666666" width="147.5369918016706" height="15.776785714285712" fill="var(--accent-2)"></rect><text x="199.605629649571" y="229.6300595238095" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">13.4</text><text class="cat" x="39.06863784790039" y="274.9107142857143" font-size="12.5" fill="var(--ink)" text-anchor="end" font-weight="400">Brazil</text><rect x="47.06863784790039" y="252.63392857142856" width="92.48587545776365" height="15.776785714285712" fill="var(--accent)"></rect><text x="144.55451330566405" y="265.7223214285714" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">8.4</text><rect x="47.06863784790039" y="270.4107142857143" width="111.20325501469199" height="15.776785714285712" fill="var(--accent-2)"></rect><text x="163.27189286259238" y="283.4991071428571" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">10.1</text><text class="cat" x="39.06863784790039" y="328.77976190476187" font-size="12.5" fill="var(--ink)" text-anchor="end" font-weight="400">U.K.</text><rect x="47.06863784790039" y="306.50297619047615" width="123.31450061035153" height="15.776785714285712" fill="var(--accent)"></rect><text x="175.38313845825192" y="319.59136904761897" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">11.2</text><rect x="47.06863784790039" y="324.27976190476187" width="135.42574620601107" height="15.776785714285712" fill="var(--accent-2)"></rect><text x="187.49438405391146" y="337.3681547619047" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="start" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">12.3</text><line x1="47.06863784790039" x2="47.06863784790039" y1="28" y2="351.21428571428567" stroke="var(--line-2)"></line></svg></div>
+<div class="note"><h3>Takeaway</h3>Only two of six regions trade above their own average.</div></div>
 </div>
+<div class="ft">Source: sample data.</div>
+<div class="pgn">2</div>
+</section>
 
-<nav class="hud" aria-label="Slide controls">
-  <button type="button" class="hud-btn" id="prevBtn" aria-label="Previous slide">&#8592;</button>
-  <button type="button" class="hud-btn on" data-go="1">1</button>
-  <button type="button" class="hud-btn" data-go="2">2</button>
-  <button type="button" class="hud-btn" data-go="3">3</button>
-  <button type="button" class="hud-btn" data-go="4">4</button>
-  <button type="button" class="hud-btn" data-go="5">5</button>
-  <button type="button" class="hud-btn" id="nextBtn" aria-label="Next slide">&#8594;</button>
-  <span class="hud-sep"></span>
-  <button type="button" class="hud-dot on" data-pal="institutional-blue" style="background:linear-gradient(135deg,#FFFFFF 50%,#1C8AE0 50%)" title="Institutional Blue"></button>
-  <button type="button" class="hud-dot" data-pal="macro-olive" style="background:linear-gradient(135deg,#FAFAF7 50%,#5E8B2A 50%)" title="Macro Olive"></button>
-  <button type="button" class="hud-dot" data-pal="amber-commodities" style="background:linear-gradient(135deg,#FFFDF9 50%,#D97706 50%)" title="Amber Commodities"></button>
-  <button type="button" class="hud-dot" data-pal="terminal-slate" style="background:linear-gradient(135deg,#0C1016 50%,#38BDF8 50%)" title="Terminal Slate"></button>
+<section class="slide" data-slide-title="Economy · Six small charts"><svg class="ground" aria-hidden="true"><use href="#ground-2"/></svg>
+<div class="tab">Economy</div>
+<div class="hd"><h1>Inflation is back near target in five of six economies</h1>
+<div class="tagp"><span>QM</span><span>World</span><span>3</span></div></div>
+<div class="body"><div class="multi">
+<div class="pnl"><h2>United States</h2>
+<div id="c1" class="chart"><svg width="356" height="233" viewBox="0 0 317.85714285714283 208.03571428571428" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line)"></line><text x="14.811942100524902" y="188.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="end">0</text><line x1="20.811942100524902" x2="279.68024580819264" y1="98.01785714285714" y2="98.01785714285714" stroke="var(--line)"></line><text x="14.811942100524902" y="102.01785714285714" font-size="11.5" fill="var(--muted)" text-anchor="end">5</text><line x1="20.811942100524902" x2="279.68024580819264" y1="12" y2="12" stroke="var(--line)"></line><text x="14.811942100524902" y="16" font-size="11.5" fill="var(--muted)" text-anchor="end">10</text><text class="cat" x="20.811942100524902" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2020</text><text class="cat" x="107.10137666974748" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2022</text><text class="cat" x="193.39081123897006" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2024</text><text class="cat" x="279.68024580819264" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2026</text><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line-2)"></line><line x1="20.811942100524902" x2="279.68024580819264" y1="149.62857142857143" y2="149.62857142857143" stroke="var(--chart-3)" stroke-dasharray="5 4" stroke-width="1.5"></line><path d="M20.8 160.0L64.0 103.2L107.1 46.4L150.2 113.5L193.4 134.1L236.5 137.6L279.7 144.5" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linejoin="round"></path><circle cx="279.68024580819264" cy="144.4675" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="287.68024580819264" y="148.4675" font-size="12" font-weight="700" fill="var(--accent)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">2.3%</text></svg></div></div>
+<div class="pnl"><h2>Euro area</h2>
+<div id="c2" class="chart"><svg width="356" height="233" viewBox="0 0 317.85714285714283 208.03571428571428" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line)"></line><text x="14.811942100524902" y="188.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="end">0</text><line x1="20.811942100524902" x2="279.68024580819264" y1="98.01785714285714" y2="98.01785714285714" stroke="var(--line)"></line><text x="14.811942100524902" y="102.01785714285714" font-size="11.5" fill="var(--muted)" text-anchor="end">5</text><line x1="20.811942100524902" x2="279.68024580819264" y1="12" y2="12" stroke="var(--line)"></line><text x="14.811942100524902" y="16" font-size="11.5" fill="var(--muted)" text-anchor="end">10</text><text class="cat" x="20.811942100524902" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2020</text><text class="cat" x="107.10137666974748" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2022</text><text class="cat" x="193.39081123897006" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2024</text><text class="cat" x="279.68024580819264" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2026</text><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line-2)"></line><line x1="20.811942100524902" x2="279.68024580819264" y1="149.62857142857143" y2="149.62857142857143" stroke="var(--chart-3)" stroke-dasharray="5 4" stroke-width="1.5"></line><path d="M20.8 178.9L64.0 139.3L107.1 39.5L150.2 91.1L193.4 142.7L236.5 147.9L279.7 151.3" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linejoin="round"></path><circle cx="279.68024580819264" cy="151.34892857142856" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="287.68024580819264" y="155.34892857142856" font-size="12" font-weight="700" fill="var(--accent)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">1.9%</text></svg></div></div>
+<div class="pnl"><h2>United Kingdom</h2>
+<div id="c3" class="chart"><svg width="356" height="233" viewBox="0 0 317.85714285714283 208.03571428571428" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line)"></line><text x="14.811942100524902" y="188.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="end">0</text><line x1="20.811942100524902" x2="279.68024580819264" y1="98.01785714285714" y2="98.01785714285714" stroke="var(--line)"></line><text x="14.811942100524902" y="102.01785714285714" font-size="11.5" fill="var(--muted)" text-anchor="end">5</text><line x1="20.811942100524902" x2="279.68024580819264" y1="12" y2="12" stroke="var(--line)"></line><text x="14.811942100524902" y="16" font-size="11.5" fill="var(--muted)" text-anchor="end">10</text><text class="cat" x="20.811942100524902" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2020</text><text class="cat" x="107.10137666974748" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2022</text><text class="cat" x="193.39081123897006" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2024</text><text class="cat" x="279.68024580819264" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2026</text><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line-2)"></line><line x1="20.811942100524902" x2="279.68024580819264" y1="149.62857142857143" y2="149.62857142857143" stroke="var(--chart-3)" stroke-dasharray="5 4" stroke-width="1.5"></line><path d="M20.8 168.6L64.0 139.3L107.1 27.5L150.2 58.4L193.4 141.0L236.5 125.5L279.7 142.7" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linejoin="round"></path><circle cx="279.68024580819264" cy="142.74714285714285" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="287.68024580819264" y="146.74714285714285" font-size="12" font-weight="700" fill="var(--accent)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">2.4%</text></svg></div></div>
+<div class="pnl"><h2>Japan</h2>
+<div id="c4" class="chart"><svg width="356" height="233" viewBox="0 0 317.85714285714283 208.03571428571428" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line)"></line><text x="14.811942100524902" y="188.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="end">0</text><line x1="20.811942100524902" x2="279.68024580819264" y1="98.01785714285714" y2="98.01785714285714" stroke="var(--line)"></line><text x="14.811942100524902" y="102.01785714285714" font-size="11.5" fill="var(--muted)" text-anchor="end">5</text><line x1="20.811942100524902" x2="279.68024580819264" y1="12" y2="12" stroke="var(--line)"></line><text x="14.811942100524902" y="16" font-size="11.5" fill="var(--muted)" text-anchor="end">10</text><text class="cat" x="20.811942100524902" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2020</text><text class="cat" x="107.10137666974748" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2022</text><text class="cat" x="193.39081123897006" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2024</text><text class="cat" x="279.68024580819264" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2026</text><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line-2)"></line><line x1="20.811942100524902" x2="279.68024580819264" y1="149.62857142857143" y2="149.62857142857143" stroke="var(--chart-3)" stroke-dasharray="5 4" stroke-width="1.5"></line><path d="M20.8 184.0L64.0 182.3L107.1 141.0L150.2 127.3L193.4 137.6L236.5 132.4L279.7 147.9" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linejoin="round"></path><circle cx="279.68024580819264" cy="147.90821428571428" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="287.68024580819264" y="151.90821428571428" font-size="12" font-weight="700" fill="var(--accent)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">2.1%</text></svg></div></div>
+<div class="pnl"><h2>Brazil</h2>
+<div id="c5" class="chart"><svg width="356" height="233" viewBox="0 0 317.85714285714283 208.03571428571428" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line)"></line><text x="14.811942100524902" y="188.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="end">0</text><line x1="20.811942100524902" x2="279.68024580819264" y1="98.01785714285714" y2="98.01785714285714" stroke="var(--line)"></line><text x="14.811942100524902" y="102.01785714285714" font-size="11.5" fill="var(--muted)" text-anchor="end">5</text><line x1="20.811942100524902" x2="279.68024580819264" y1="12" y2="12" stroke="var(--line)"></line><text x="14.811942100524902" y="16" font-size="11.5" fill="var(--muted)" text-anchor="end">10</text><text class="cat" x="20.811942100524902" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2020</text><text class="cat" x="107.10137666974748" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2022</text><text class="cat" x="193.39081123897006" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2024</text><text class="cat" x="279.68024580819264" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2026</text><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line-2)"></line><line x1="20.811942100524902" x2="279.68024580819264" y1="132.425" y2="132.425" stroke="var(--chart-3)" stroke-dasharray="5 4" stroke-width="1.5"></line><path d="M20.8 129.0L64.0 41.2L107.1 24.0L150.2 104.9L193.4 108.3L236.5 98.0L279.7 92.9" fill="none" stroke="var(--chart-5)" stroke-width="2.25" stroke-linejoin="round"></path><circle cx="279.68024580819264" cy="92.8567857142857" r="4.5" fill="var(--chart-5)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="287.68024580819264" y="96.8567857142857" font-size="12" font-weight="700" fill="var(--chart-5)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">5.3%</text></svg></div></div>
+<div class="pnl"><h2>India</h2>
+<div id="c6" class="chart"><svg width="356" height="233" viewBox="0 0 317.85714285714283 208.03571428571428" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line)"></line><text x="14.811942100524902" y="188.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="end">0</text><line x1="20.811942100524902" x2="279.68024580819264" y1="98.01785714285714" y2="98.01785714285714" stroke="var(--line)"></line><text x="14.811942100524902" y="102.01785714285714" font-size="11.5" fill="var(--muted)" text-anchor="end">5</text><line x1="20.811942100524902" x2="279.68024580819264" y1="12" y2="12" stroke="var(--line)"></line><text x="14.811942100524902" y="16" font-size="11.5" fill="var(--muted)" text-anchor="end">10</text><text class="cat" x="20.811942100524902" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2020</text><text class="cat" x="107.10137666974748" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2022</text><text class="cat" x="193.39081123897006" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2024</text><text class="cat" x="279.68024580819264" y="201.03571428571428" font-size="11.5" fill="var(--muted)" text-anchor="middle">2026</text><line x1="20.811942100524902" x2="279.68024580819264" y1="184.03571428571428" y2="184.03571428571428" stroke="var(--line-2)"></line><line x1="20.811942100524902" x2="279.68024580819264" y1="115.22142857142856" y2="115.22142857142856" stroke="var(--chart-3)" stroke-dasharray="5 4" stroke-width="1.5"></line><path d="M20.8 70.5L64.0 96.3L107.1 68.8L150.2 86.0L193.4 99.7L236.5 129.0L279.7 113.5" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linejoin="round"></path><circle cx="279.68024580819264" cy="113.50107142857142" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="287.68024580819264" y="117.50107142857142" font-size="12" font-weight="700" fill="var(--accent)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">4.1%</text></svg></div></div>
+</div></div>
+<div class="ft">Source: sample data. Consumer prices, change on a year earlier, %. Dashed line: each central bank’s target.</div>
+<div class="pgn">3</div>
+</section>
+
+<section class="slide" data-slide-title="Returns · Quilt"><svg class="ground" aria-hidden="true"><use href="#ground-2"/></svg>
+<div class="tab">Returns</div>
+<div class="hd"><h1>No asset class stays on top for long</h1>
+<div class="tagp"><span>QM</span><span>World</span><span>4</span></div></div>
+<div class="body"><div class="quilt">
+<div><h3>2020</h3><p class="b"><b>Gold</b>25%</p><p class="a"><b>Shares</b>16%</p><p class="c"><b>Bonds</b>8%</p><p class="f"><b>Cash</b>1%</p><p class="d"><b>Property</b>−8%</p><p class="e"><b>Oil</b>−21%</p></div>
+<div><h3>2021</h3><p class="e"><b>Oil</b>55%</p><p class="d"><b>Property</b>27%</p><p class="a"><b>Shares</b>22%</p><p class="f"><b>Cash</b>0%</p><p class="c"><b>Bonds</b>−2%</p><p class="b"><b>Gold</b>−4%</p></div>
+<div><h3>2022</h3><p class="e"><b>Oil</b>7%</p><p class="f"><b>Cash</b>2%</p><p class="b"><b>Gold</b>0%</p><p class="c"><b>Bonds</b>−13%</p><p class="a"><b>Shares</b>−18%</p><p class="d"><b>Property</b>−25%</p></div>
+<div><h3>2023</h3><p class="a"><b>Shares</b>24%</p><p class="b"><b>Gold</b>13%</p><p class="d"><b>Property</b>10%</p><p class="c"><b>Bonds</b>6%</p><p class="f"><b>Cash</b>5%</p><p class="e"><b>Oil</b>−11%</p></div>
+<div><h3>2024</h3><p class="b"><b>Gold</b>27%</p><p class="a"><b>Shares</b>19%</p><p class="f"><b>Cash</b>5%</p><p class="d"><b>Property</b>4%</p><p class="c"><b>Bonds</b>1%</p><p class="e"><b>Oil</b>0%</p></div>
+<div><h3>2025</h3><p class="b"><b>Gold</b>41%</p><p class="a"><b>Shares</b>17%</p><p class="c"><b>Bonds</b>7%</p><p class="d"><b>Property</b>6%</p><p class="f"><b>Cash</b>4%</p><p class="e"><b>Oil</b>−14%</p></div>
+<div><h3>2026</h3><p class="d"><b>Property</b>13%</p><p class="a"><b>Shares</b>9%</p><p class="c"><b>Bonds</b>5%</p><p class="f"><b>Cash</b>4%</p><p class="b"><b>Gold</b>2%</p><p class="e"><b>Oil</b>−3%</p></div>
+</div></div>
+<div class="ft">Source: sample data. Total return each year, best at the top.</div>
+<div class="pgn">4</div>
+</section>
+
+<section class="slide" data-slide-title="Rates · Quotes and a curve"><svg class="ground" aria-hidden="true"><use href="#ground-2"/></svg>
+<div class="tab">Rates</div>
+<div class="hd"><h1>The yield curve slopes upward again</h1>
+<div class="tagp"><span>QM</span><span>U.S.</span><span>5</span></div></div>
+<div class="body" style="flex-direction:column;gap:20px">
+<div class="strip"><div><span>3 months</span><b>3.41%</b><em class="down">−0.52</em></div>
+<div><span>2 years</span><b>3.48%</b><em class="down">−0.31</em></div>
+<div><span>5 years</span><b>3.64%</b><em class="down">−0.12</em></div>
+<div><span>10 years</span><b>3.92%</b><em><nobr>+0.04</nobr></em></div>
+<div><span>30 years</span><b>4.55%</b><em><nobr>+0.18</nobr></em></div></div>
+<div style="flex:1;display:flex;gap:26px;min-height:0"><div class="pnl" style="flex:1.5"><h2>Yield by maturity</h2><p>%, end of December</p>
+<div id="c1" class="chart"><svg width="643" height="387" viewBox="0 0 574.1071428571428 345.5357142857143" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><g><line x1="0" y1="6" x2="16" y2="6" stroke="var(--accent)" stroke-width="2.5" class="sc-over"></line><circle cx="8" cy="6" r="3" fill="var(--accent)" class="sc-over"></circle><text x="20" y="10.5" font-size="12" fill="var(--muted)" class="sc-over">2026</text><line x1="62.57254409790039" y1="6" x2="78.57254409790039" y2="6" stroke="var(--accent-2)" stroke-width="2.5" stroke-dasharray="4 3" class="sc-over"></line><circle cx="70.57254409790039" cy="6" r="3" fill="var(--accent-2)" class="sc-over"></circle><text x="82.57254409790039" y="10.5" font-size="12" fill="var(--muted)" class="sc-over">2023</text></g><line x1="23.309151649475098" x2="529.6383928571428" y1="321.5357142857143" y2="321.5357142857143" stroke="var(--line)"></line><text x="17.309151649475098" y="325.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="end">3.0</text><line x1="23.309151649475098" x2="529.6383928571428" y1="273.61309523809524" y2="273.61309523809524" stroke="var(--line)"></line><text x="17.309151649475098" y="277.61309523809524" font-size="11.5" fill="var(--muted)" text-anchor="end">3.5</text><line x1="23.309151649475098" x2="529.6383928571428" y1="225.6904761904762" y2="225.6904761904762" stroke="var(--line)"></line><text x="17.309151649475098" y="229.6904761904762" font-size="11.5" fill="var(--muted)" text-anchor="end">4.0</text><line x1="23.309151649475098" x2="529.6383928571428" y1="177.76785714285714" y2="177.76785714285714" stroke="var(--line)"></line><text x="17.309151649475098" y="181.76785714285714" font-size="11.5" fill="var(--muted)" text-anchor="end">4.5</text><line x1="23.309151649475098" x2="529.6383928571428" y1="129.8452380952381" y2="129.8452380952381" stroke="var(--line)"></line><text x="17.309151649475098" y="133.8452380952381" font-size="11.5" fill="var(--muted)" text-anchor="end">5.0</text><line x1="23.309151649475098" x2="529.6383928571428" y1="81.92261904761904" y2="81.92261904761904" stroke="var(--line)"></line><text x="17.309151649475098" y="85.92261904761904" font-size="11.5" fill="var(--muted)" text-anchor="end">5.5</text><line x1="23.309151649475098" x2="529.6383928571428" y1="34" y2="34" stroke="var(--line)"></line><text x="17.309151649475098" y="38" font-size="11.5" fill="var(--muted)" text-anchor="end">6.0</text><text class="cat" x="23.309151649475098" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">3m</text><text class="cat" x="79.56795622810483" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">6m</text><text class="cat" x="135.82676080673457" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">1y</text><text class="cat" x="192.08556538536433" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">2y</text><text class="cat" x="248.34436996399407" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">3y</text><text class="cat" x="304.6031745426238" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">5y</text><text class="cat" x="360.86197912125357" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">7y</text><text class="cat" x="417.1207836998833" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">10y</text><text class="cat" x="473.37958827851304" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">20y</text><text class="cat" x="529.6383928571429" y="338.5357142857143" font-size="11.5" fill="var(--muted)" text-anchor="middle">30y</text><line x1="23.309151649475098" x2="529.6383928571428" y1="321.5357142857143" y2="321.5357142857143" stroke="var(--line-2)"></line><path d="M23.3 282.2L79.6 283.2L135.8 281.3L192.1 275.5L248.3 271.7L304.6 260.2L360.9 247.7L417.1 233.4L473.4 186.4L529.6 173.0" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linejoin="round"></path><circle cx="529.6383928571429" cy="172.97559523809525" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="537.6383928571429" y="176.97559523809525" font-size="12" font-weight="700" fill="var(--accent)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">4.55%</text><path d="M23.3 91.5L79.6 104.9L135.8 150.0L192.1 203.6L248.3 224.7L304.6 241.0L360.9 237.2L417.1 237.2L473.4 206.5L529.6 222.8" fill="none" stroke="var(--accent-2)" stroke-width="2.25" stroke-dasharray="6 4" stroke-linejoin="round"></path><circle cx="529.6383928571429" cy="222.81511904761902" r="4.5" fill="var(--accent-2)" stroke="var(--bg)" stroke-width="1.5"></circle><text x="537.6383928571429" y="226.81511904761902" font-size="12" font-weight="700" fill="var(--accent-2)" class="dl sc-over" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">4.03%</text></svg></div></div>
+<div class="sep"></div>
+<div class="pnl"><h2>Ten years less two years</h2><p>Percentage points, year end</p>
+<div id="c2" class="chart"><svg width="428" height="387" viewBox="0 0 382.1428571428571 345.5357142857143" font-family="'Avenir Next Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif" style="display: block; overflow: hidden;"><text class="cat" x="26.724489795918366" y="338.5357142857143" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2020</text><rect x="9.086326530612244" y="53.59367681498833" width="35.276326530612245" height="136.26507069130017" fill="var(--accent-2)"></rect><text x="26.724489795918366" y="47.59367681498833" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">0.80</text><text class="cat" x="80.17346938775509" y="338.5357142857143" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2021</text><rect x="62.53530612244897" y="55.296990198629544" width="35.276326530612245" height="134.56175730765895" fill="var(--accent-2)"></rect><text x="80.17346938775509" y="49.296990198629544" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">0.79</text><text class="cat" x="133.62244897959184" y="338.5357142857143" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2022</text><rect x="115.98428571428572" y="189.8587475062885" width="35.276326530612245" height="93.68223610026885" fill="var(--chart-5)"></rect><text x="133.62244897959184" y="297.54098360655735" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">-0.55</text><text class="cat" x="187.07142857142856" y="338.5357142857143" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2023</text><rect x="169.43326530612242" y="189.8587475062885" width="35.276326530612245" height="59.61596842744382" fill="var(--chart-5)"></rect><text x="187.07142857142856" y="263.47471593373234" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">-0.35</text><text class="cat" x="240.5204081632653" y="338.5357142857143" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2024</text><rect x="222.88224489795917" y="133.64940584612714" width="35.276326530612245" height="56.20934166016136" fill="var(--accent-2)"></rect><text x="240.5204081632653" y="127.64940584612714" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">0.33</text><text class="cat" x="293.96938775510205" y="338.5357142857143" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2025</text><rect x="276.33122448979594" y="70.62681065140086" width="35.276326530612245" height="119.23193685488764" fill="var(--accent-2)"></rect><text x="293.96938775510205" y="64.62681065140086" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">0.70</text><text class="cat" x="347.41836734693874" y="338.5357142857143" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2026</text><rect x="329.78020408163263" y="114.91295862607342" width="35.276326530612245" height="74.94578888021508" fill="var(--accent)"></rect><text x="347.41836734693874" y="108.91295862607342" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">0.44</text><line x1="0" x2="374.1428571428571" y1="189.8587475062885" y2="189.8587475062885" stroke="var(--line-2)"></line></svg></div></div></div>
+</div>
+<div class="ft">Source: sample data. Change since September under each yield.</div>
+<div class="pgn">5</div>
+</section>
+</div></main>
+<nav class="deck-bar" aria-label="Deck controls">
+  <button type="button" data-go="1">1</button><button type="button" data-go="2">2</button><button type="button" data-go="3">3</button><button type="button" data-go="4">4</button><button type="button" data-go="5">5</button>
+  <button type="button" class="pal" data-pal="institutional-blue" aria-label="Institutional Blue" style="--a:#FFFFFF;--b:#1C7FD6"></button>
+  <button type="button" class="pal" data-pal="macro-olive" aria-label="Macro Olive" style="--a:#FBFAF4;--b:#5E8B2A"></button>
+  <button type="button" class="pal" data-pal="amber-commodities" aria-label="Amber Commodities" style="--a:#FFFDF8;--b:#C96A06"></button>
+  <button type="button" class="pal" data-pal="terminal-slate" aria-label="Terminal Slate" style="--a:#0C1016;--b:#3DB5FF"></button>
 </nav>
-
 <script>
 (() => {
-  const PALETTES = ["institutional-blue", "macro-olive", "amber-commodities", "terminal-slate"];
-  const slides = [...document.querySelectorAll(".slide")];
-  const stage = document.getElementById("stageBox");
-  const params = new URLSearchParams(location.search);
-  const isThumb = params.get("thumb") === "1";
-  const isEmbed = params.get("embed") === "1";
-  if (isThumb) document.body.classList.add("is-thumb");
-  if (isEmbed) document.body.classList.add("is-embed");
-
-  let cur = Math.max(1, Math.min(slides.length, Number(params.get("slide")) || 1));
-  let pal = PALETTES.includes(params.get("palette")) ? params.get("palette") : PALETTES[0];
-
-  function notify() {
-    const active = slides[cur - 1];
-    try { window.parent?.postMessage({ type: "penecho-slide-state", slide: cur, total: slides.length, title: active?.dataset.slideTitle || "", palette: pal }, "*"); } catch {}
-  }
-  function setPalette(next) {
-    if (!PALETTES.includes(next)) return;
-    pal = next;
-    document.documentElement.dataset.palette = pal;
-    document.querySelectorAll(".hud-dot").forEach(b => b.classList.toggle("on", b.dataset.pal === pal));
-    notify();
-  }
-  function go(n) {
-    cur = ((n - 1 + slides.length) % slides.length) + 1;
-    slides.forEach((s, i) => s.classList.toggle("is-active", i === cur - 1));
-    document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("on", Number(b.dataset.go) === cur));
-    notify();
+  const root = document.documentElement, q = new URLSearchParams(location.search), PALETTES = ["institutional-blue","macro-olive","amber-commodities","terminal-slate"];
+  const slides = [...document.querySelectorAll('.slide')], total = slides.length, scale = document.getElementById('scale');
+  const thumb = q.get('thumb') === '1', embed = !thumb && q.get('embed') === '1';
+  root.classList.add('js'); if (thumb) root.classList.add('is-thumb'); else if (embed) root.classList.add('is-embed');
+  let cur = 1;
+  const post = () => { try { window.parent?.postMessage({ type: 'penecho-slide-state', slide: cur, total, title: slides[cur - 1].dataset.slideTitle, palette: root.dataset.palette }, '*'); } catch {} };
+  const sync = () => {
+    document.querySelectorAll('.deck-bar [data-go]').forEach(b => b.setAttribute('aria-current', +b.dataset.go === cur));
+    document.querySelectorAll('.deck-bar [data-pal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === root.dataset.palette));
+  };
+  function setPalette(p, quiet) { if (!PALETTES.includes(p)) return; root.dataset.palette = p; sync(); if (!quiet) post(); }
+  function go(n, quiet) {
+    n = Math.round(Number(n)); if (!Number.isFinite(n)) return;
+    cur = Math.max(1, Math.min(total, n)); slides.forEach((s, i) => s.classList.toggle('is-active', i === cur - 1)); fit(); sync(); if (!quiet) post();
   }
   function fit() {
-    if (isThumb) { stage.style.transform = "none"; return; }
-    const padX = isEmbed ? 24 : 32, padY = isEmbed ? 20 : 80;
-    const scale = Math.min((window.innerWidth - padX) / 1280, (window.innerHeight - padY) / 720, 1);
-    stage.style.transform = `scale(${Math.max(0.2, scale)})`;
+    const pad = thumb ? 0 : embed ? 20 : 32, bar = thumb || embed ? 0 : 72;
+    scale.style.transform = `translate(-50%, -50%) scale(${Math.max(0.05, Math.min((innerWidth - pad * 2) / 1280, (innerHeight - bar - pad * 2) / 720))})`;
   }
-
-  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(Number(b.dataset.go))));
-  document.querySelectorAll("[data-pal]").forEach(b => b.addEventListener("click", () => setPalette(b.dataset.pal)));
-  document.getElementById("prevBtn")?.addEventListener("click", () => go(cur - 1));
-  document.getElementById("nextBtn")?.addEventListener("click", () => go(cur + 1));
-  document.addEventListener("keydown", e => {
-    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(cur + 1); }
-    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+  document.querySelectorAll('.deck-bar [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll('.deck-bar [data-pal]').forEach(b => b.onclick = () => setPalette(b.dataset.pal));
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
   });
-  window.addEventListener("message", e => {
-    const d = e.data;
-    if (!d || typeof d !== "object") return;
-    if ((d.type === "penecho-slide-palette" || d.type === "penecho-ui-palette") && d.palette) setPalette(d.palette);
-    else if (d.type === "penecho-slide-go" && d.slide) go(Number(d.slide));
-    else if (d.type === "penecho-slide-step") go(cur + (Number(d.delta) || 1));
+  addEventListener('message', e => {
+    const d = e.data; if (!d || typeof d !== 'object') return;
+    if ((d.type === 'penecho-slide-palette' || d.type === 'penecho-ui-palette') && typeof d.palette === 'string') setPalette(d.palette);
+    else if (d.type === 'penecho-slide-go') go(d.slide);
+    else if (d.type === 'penecho-slide-step') go(cur + (Number(d.delta) || 0));
   });
-  window.addEventListener("resize", fit);
-  setPalette(pal);
-  go(cur);
-  fit();
+  addEventListener('resize', fit);
+  setPalette(q.get('palette') || root.dataset.palette, true); go(q.get('slide') || 1, true); post();
 })();
 </script>
 </body>

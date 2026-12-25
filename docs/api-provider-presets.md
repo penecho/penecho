@@ -7,9 +7,9 @@ one, then save. The model field stays editable after fetching, including IDs
 absent from the fetched catalog. Existing saved connections and custom endpoints
 are not migrated.
 
-The shared registry is `src/providers/api-presets.js`. The official client
-generator includes it in `public/app.js`; Node imports the same registry.
-`src/providers/preset-discovery.js` owns discovery for the added entries. The
+The shared registry is `packages/providers/api-presets.js`. The official client
+generator includes it in `public/build/app.js`; Node imports the same registry.
+`packages/providers/preset-discovery.js` owns discovery for the added entries. The
 existing discovery path retains its original bounds and behavior.
 
 | Service | Default base URL |
@@ -59,7 +59,7 @@ old connection migration or existing protocol parser changes are introduced.
 
 ## Validation and limits
 
-- `node --test test/api-presets.test.js`: UI field behavior, persistence and
+- `node --test test/models/api-presets.test.js`: UI field behavior, persistence and
   protocol routing, legacy isolation, large catalogs, errors/timeouts, and actual
   Harness Chat/Messages requests against an in-memory upstream fixture.
 - Added discovery accepts up to 4,096 IDs / 8 MiB, checks JSON and identifiers,
@@ -68,7 +68,7 @@ old connection migration or existing protocol parser changes are introduced.
 - Public-catalog verification on 2026-09-18 returned 445 OpenRouter chat entries,
   31 compatible OpenCode Go entries and 32 compatible OpenCode Zen entries.
   Counts are observations, not pinned product constants.
-- `scripts/verify-api-presets-ui.cjs` renders the actual editor markup, CSS and
+- `tooling/verify/verify-api-presets-ui.cjs` renders the actual editor markup, CSS and
   functions in a browser with a mocked model-list response. It checks English,
   Chinese, narrow width and a 640×480 CSS viewport rendered at 2× device scale
   (the layout equivalent of a 1280×960 window at 200% browser zoom). It uses an

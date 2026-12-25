@@ -1,0 +1,52 @@
+<!-- Annual Impact, five sample slides, written the way an agent writes them. -->
+<!-- slide: Cover · Valley -->
+<div class="slide cover">
+  <div class="kicker">River Aune Trust, impact report 2026</div>
+  <div class="title-block"><h1>The salmon came back</h1><div class="sub">Twelve years, nine weirs removed, one river running free from the hills to the sea.</div></div>
+  <div class="facts"><div><b>64 km</b><span>open again</span></div><div><b>1,860</b><span>volunteers</span></div><div><b>€4.2M</b><span>raised</span></div></div>
+</div>
+<!-- slide: Evidence · Chart over the shore -->
+<div class="slide">
+  <div class="body chart-full"><div class="panel"><h2>Salmon counted at Aune bridge</h2><p>Fish passing the counter, April to October</p><div id="c1" class="chart"></div></div></div>
+  <div class="hd"><h1>Counts rose fivefold once the last weir was gone</h1><p>The river did the work. We took the walls out and planted shade along the banks.</p></div>
+  <div class="ft"><span>Source: sample data</span><b>2</b></div>
+</div>
+<script>SC.bar('#c1',{categories:['2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025','2026'],series:[{values:[210,190,240,260,310,420,460,590,720,880,960,1140],colors:[3,3,3,3,3,3,3,3,3,1,1,1]}],format:'{}'});</script>
+<!-- slide: Goals · Three rings -->
+<div class="slide">
+  <div class="body"><div class="rings">
+    <div><div id="c1" class="chart"></div><strong>River open to fish</strong><span>64 of 78 km</span></div>
+    <div><div id="c2" class="chart"></div><strong>Banks planted</strong><span>41 of 66 km</span></div>
+    <div><div id="c3" class="chart"></div><strong>Water rated good</strong><span>17 of 19 test sites</span></div>
+  </div></div>
+  <div class="hd"><h1>Two of three goals are within reach by 2028</h1><p>Planting is the slow one: a willow needs four summers before it cools the water.</p></div>
+  <div class="ft"><span>Source: sample data</span><b>3</b></div>
+</div>
+<script>
+SC.donut('#c1',{items:[{label:'Open',value:82,color:1},{label:'Closed',value:18,color:4}],center:'82%',legend:false,labels:'none',inner:.74});
+SC.donut('#c2',{items:[{label:'Planted',value:62,color:2},{label:'Bare',value:38,color:4}],center:'62%',legend:false,labels:'none',inner:.74});
+SC.donut('#c3',{items:[{label:'Good',value:89,color:1},{label:'Other',value:11,color:4}],center:'89%',legend:false,labels:'none',inner:.74});
+</script>
+<!-- slide: Voice · One person -->
+<div class="slide">
+  <div class="body narrative">
+    <div class="quote"><h2>My grandfather told me about the noise the fish made at night. I thought he was making it up.</h2></div>
+    <div class="pillars">
+      <div class="pillar"><div class="n">46</div><p>school classes adopted a stretch of bank</p></div>
+      <div class="pillar"><div class="n">31,000</div><p>willows and alders planted by hand</p></div>
+      <div class="pillar"><div class="n">9</div><p>weirs removed, the oldest from 1788</p></div>
+    </div>
+  </div>
+  <div class="hd"><h1>Marit Aas, sheep farmer at Nedre Aune</h1><p>Marit gave up 40 metres of pasture along the water. Otters moved in the second spring.</p></div>
+  <div class="ft"><span>Source: sample data</span><b>4</b></div>
+</div>
+<!-- slide: Money · Where it went -->
+<div class="slide">
+  <div class="body split">
+    <div class="main"><h2>What we spent, 2026</h2><p>€ thousand</p><div id="c1" class="chart"></div></div>
+    <div class="side"><div class="spec"><b>€642k</b><span>spent this year, 4% under budget</span></div><div class="spec"><b>91c</b><span>of every euro goes into the river</span></div></div>
+  </div>
+  <div class="hd"><h1>Most of the money moves stone, soil and trees</h1><p>Six people run the office. Everyone else is standing in the water.</p></div>
+  <div class="ft"><span>Source: sample data</span><b>5</b></div>
+</div>
+<script>SC.bar('#c1',{horizontal:true,categories:['Removing weirs','Planting banks','Counting fish','Schools','Office'],series:[{values:[268,174,88,54,58],colors:[1,1,1,1,2]}],format:'{}'});</script>

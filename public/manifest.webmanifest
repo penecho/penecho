@@ -1,0 +1,23 @@
+{
+  "name": "PenEcho",
+  "short_name": "PenEcho",
+  "description": "Handwritten AI Canvas & Project Lines",
+  "start_url": "./projects.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#eef0f3",
+  "icons": [
+    {
+      "src": "penecho-mark.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "penecho-favicon.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
+}

@@ -23,17 +23,17 @@
 - In Pen, a mouse press on a Widget still draws. Marks near a Widget show its
   header with an amber dot on Refine and an "Apply my marks" chip.
 
-Code: `src/client/app/canvas-runtime.js` (`updateWidgetRefinePointer`,
+Code: `apps/web/canvas/app/canvas-runtime.js` (`updateWidgetRefinePointer`,
 `showWidgetHeader`, `addWidgetToolSpecs`) and `canvas-navigation.js`
 (`enterWidgetInteraction`, `widgetInteractionInPlace`).
 
 Hover regression coverage: `test/widget-header-hover.test.js` and
-`scripts/verify-widget-header-hover.cjs` (real Chromium mouse input, overlapping
+`tooling/verify/verify-widget-header-hover.cjs` (real Chromium mouse input, overlapping
 Widgets, zoom, wrapped headers, dragging and native iframe interaction).
 
 ## Plot viewport
 
-`public/smart-suggest.js` keeps the graph canvas out of intrinsic grid sizing.
+`packages/shared/smart-suggest.js` keeps the graph canvas out of intrinsic grid sizing.
 Its backing store uses CSS dimensions and pixel density; resize preserves the
 mathematical window and the user's pan/zoom. The graph owns its control font size
 so the host's document typography does not enlarge the sidebar.
@@ -44,11 +44,11 @@ Ordinary document widgets retain their saved minimum height and scrolling.
 Loading an older native Plot repairs its exact legacy resize block and layout
 without replacing its expressions or other authored content.
 
-Browser coverage: `scripts/graph-widget-smoke.cjs` (also `--legacy`).
+Browser coverage: `tooling/verify/graph-widget-smoke.cjs` (also `--legacy`).
 
 ## Refine panel and Widget Assist
 
-`src/client/app/widget-assist.js` owns the closed Widget action registry:
+`apps/web/canvas/app/widget-assist.js` owns the closed Widget action registry:
 
 | ID | Visible action | Effect |
 | --- | --- | --- |
@@ -102,8 +102,8 @@ contentHash before a strict patch. See `docs/smart-suggestions.md` for routing.
 
 The model returns `{tool:"html_widget", pluginId:"general",
 sourceFormat:"penecho-scene+json", scene:{...}}`. The server validates the
-scene (`public/scene-spec.js`) and builds the document. The Widget host loads
-`public/scene-runtime.js` plus only the engine the scene needs:
+scene (`packages/shared/scene-spec.js`) and builds the document. The Widget host loads
+`apps/web/widget-host/scene-runtime.js` plus only the engine the scene needs:
 
 | engine | vendor (MIT, pinned in `public/vendor/scene/`) |
 | --- | --- |
@@ -111,10 +111,10 @@ scene (`public/scene-spec.js`) and builds the document. The Widget host loads
 | physics | matter-js 0.20.0 |
 | 3d | Zdog 1.1.3 |
 
-- Contract given to the model: `src/server/scene-contract.md`, appended to the
+- Contract given to the model: `modules/canvas/scene-contract.md`, appended to the
   plugin system prompt. The General plugin document is size-capped.
 - Refine sends only `widget.json` and `widget.source`; the model never sees or
-  patches the HTML (`hostCompiledWidget` in `src/server/widget-patch.js`).
+  patches the HTML (`hostCompiledWidget` in `modules/canvas/widget-patch.js`).
 - The browser rebuilds a scene's HTML from its source in `widgetRecord`, so
   AI, Agent patches and file loads all render the same way.
 - Tests: `test/widget-header-scene.test.js`.

@@ -26,7 +26,7 @@
 }
 ```
 
-完整字段规则位于 `src/server/canvas-agent/visual-rules/sequence.md`；`src/sequence/schema.js` 在 MCP 边界与浏览器布局时验证引用、范围和大小，拒绝未知字段以及 `x/y` 等几何输入。服务端只生成小型 HTML 包装，不运行布局。原始 JSON 保存在现有虚拟文件 `objects/<objectId>/widget.html` 的 `data-sequence-source` 脚本内；修改继续使用现有读取、补丁、版本与幂等机制，保留 `artifactId` 和用户几何位置。
+完整字段规则位于 `modules/canvas-agent/visual-rules/sequence.md`；`packages/diagrams/sequence/schema.js` 在 MCP 边界与浏览器布局时验证引用、范围和大小，拒绝未知字段以及 `x/y` 等几何输入。服务端只生成小型 HTML 包装，不运行布局。原始 JSON 保存在现有虚拟文件 `objects/<objectId>/widget.html` 的 `data-sequence-source` 脚本内；修改继续使用现有读取、补丁、版本与幂等机制，保留 `artifactId` 和用户几何位置。
 
 混合报告可通过 `html` 包含以下区块，周围内容按原来的 HTML 方式编写，无需额外 iframe：
 
@@ -40,13 +40,25 @@
 
 JSON 字符串中的 `<` 必须转义为 `\u003c`，避免提前结束脚本元素。
 
+可选的顶层 `theme` 选择整图外观：`slate`（默认，不写即是）、`ocean` 或 `sand`，其他值会被拒绝。
+
+## 在画布上编辑
+
+进入 Widget 且画布可编辑时，图表标题栏显示“添加参与者 / 重命名 / 删除 / 撤销 / 重做”。
+
+- 选中参与者后添加，新参与者放在它右侧一列，并在末尾加一条从选中者到新参与者的消息。
+- 未选中时，新参与者放在最后一列，不加消息。
+- 删除参与者会同时删除它的消息和激活条。分组框收缩到剩余的消息；没有剩余消息的分组框会被删掉。
+- 以下更改会被拒绝，并显示一句提示，源码保持不变：第 17 个参与者、删除最后一个参与者、删除后没有任何消息。
+- 更改写回 Widget 中的 `<script data-sequence-source>`，并记一步画布撤销。其余细节见 [架构图文档](architecture-local-renderer.md#editing-on-the-canvas)。
+
 ## 独立加载与实现边界
 
 - 规则注册表仅公开 `sequence` 的目录信息；正文按需读取并按版本/hash 复用。普通 Visual Explorer 内容无需加载时序规则，架构图和时序图规则分别缓存。
 - Widget Host 仅检测到 `[data-penecho-sequence]` 下的 `application/json`、`data-sequence-source` 标记时，才加载同源 `sequence-runtime.js` 并开启图表下载权限。普通 HTML 不加载该运行时；只有时序图的文档不加载架构图运行时或 ELK Worker。
-- `src/sequence/layout.mjs` 依据参与者数组固定左右顺序，依据消息数组安排上下顺序。不同参与者之间使用水平线，自调用使用直角折返；返回消息为虚线，异步消息为空心箭头。时序图不使用 ELK，也不需要模型生成 Mermaid、SVG 或布局代码。
+- `packages/diagrams/sequence/layout.mjs` 依据参与者数组固定左右顺序，依据消息数组安排上下顺序。不同参与者之间使用水平线，自调用使用直角折返；返回消息为虚线，异步消息为空心箭头。时序图不使用 ELK，也不需要模型生成 Mermaid、SVG 或布局代码。
 - Archify 2.17 的边界为本地改编的时序展示思路及既有转义、语义图标辅助函数。没有引入完整上游 CLI、Viewer、动画录制或全部图表格式。许可随 `public/vendor/sequence-LICENSES.txt` 交付。
-- 复用 `src/architecture/render.mjs` 的色域与外壳、`interactions.mjs` 的详情和导出、`reflow.mjs` 的宽度调度；公共文本换行位于 `src/diagrams/text.mjs`。这些共享模块变化时须同时验证架构图。
+- 复用 `packages/diagrams/architecture/render.mjs` 的色域与外壳、`interactions.mjs` 的详情和导出、`reflow.mjs` 的宽度调度；公共文本换行位于 `packages/diagrams/editor/text.mjs`。这些共享模块变化时须同时验证架构图。
 
 ## 宽度、片段与交互
 
@@ -77,12 +89,12 @@ npm run build:sequence
 npm run check:sequence
 npm run build:architecture
 npm run check:architecture
-node --test test/sequence-runtime.test.js test/architecture-runtime.test.js test/architecture-reflow.test.js
+node --test test/diagrams/sequence-runtime.test.js test/diagrams/architecture-runtime.test.js test/architecture-reflow.test.js
 node --test test/mcp-scoped-guidance.test.js test/widget-host-presentation-size.test.js
 npm run check
 ```
 
-共享文本、外壳或交互变更后同时重建两个运行时。`prepack` 已包含时序构建，`check` 已包含生成资产一致性检查。服务端以一天缓存提供资产；已发布运行时变化时须更新 `public/widget-host.js` 中对应资产的缓存版本。浏览器运行不依赖联网获取上游包。
+共享文本、外壳或交互变更后同时重建两个运行时。`prepack` 已包含时序构建，`check` 已包含生成资产一致性检查。服务端以一天缓存提供资产；已发布运行时变化时须更新 `apps/web/widget-host/widget-host.js` 中对应资产的缓存版本。浏览器运行不依赖联网获取上游包。
 
 ## 2026-09-18 验收证据与交付状态
 

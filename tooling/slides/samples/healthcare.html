@@ -1,0 +1,56 @@
+<!-- Healthcare, five sample slides, written the way an agent writes them. -->
+<!-- slide: Cover · Tray of capsules -->
+<div class="slide cover">
+  <div class="kicker">Therapy outlook 2026 to 2031</div>
+  <div class="title-block"><h1>Migraine gets its own medicines</h1><div class="sub">What changes for patients, prescribers and payers as preventive care moves first</div></div>
+  <div class="facts"><div><b>39M</b><span>people live with migraine in the region</span></div><div><b>11%</b><span>take anything that prevents it</span></div><div><b>$14Bn</b><span>spending in 2031</span></div></div>
+</div>
+<!-- slide: Chart · With three capsules -->
+<div class="slide">
+  <div class="accent"></div>
+  <div class="hd"><h1>Spending on prevention doubles by 2031</h1><p>Medicines that prevent migraine, US$Bn a year</p></div>
+  <div class="body chart-side">
+    <div class="main"><div id="c1" class="chart"></div></div>
+    <div class="side"><h3>2026 to 2031</h3><div class="pill"><b>+$7.6Bn</b><span>added each year by 2031</span></div><div class="pill orange"><b>4 of 5</b><span>new patients start on a tablet</span></div><div class="pill green"><b>6</b><span>medicines lose their patents</span></div></div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><span class="org">Migraine outlook</span><b>2</b></div>
+</div>
+<script>SC.bar('#c1',{categories:['2022','2023','2024','2025','2026','2027','2028','2029','2030','2031'],series:[{name:'Spending',values:[3.1,3.9,4.8,5.7,6.4,7.6,9.1,10.8,12.5,14.0],color:1}],forecastFrom:5,forecastLabel:'Forecast',axis:false,format:'{1}'});</script>
+<!-- slide: Overview · Six facts -->
+<div class="slide">
+  <div class="accent"></div>
+  <div class="hd"><h1>Most patients still treat the attack, not the cause</h1><p>Adults with four or more attacks a month, 2026</p></div>
+  <div class="body snapshot">
+    <div class="card"><b>9.4M</b><strong>could take prevention today</strong><span>by current guidelines</span></div>
+    <div class="card"><b>1.1M</b><strong>actually do</strong><span>two thirds of them women</span></div>
+    <div class="card"><b>7 yrs</b><strong>from first attack to diagnosis</strong><span>down from nine in 2016</span></div>
+    <div class="card"><b>58%</b><strong>stop within a year</strong><span>mostly because of side effects</span></div>
+    <div class="card"><b>4.2</b><strong>days lost each month</strong><span>1.9 with prevention</span></div>
+    <div class="card"><b>$310</b><strong>a month, list price</strong><span>$185 after rebates</span></div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><span class="org">Migraine outlook</span><b>3</b></div>
+</div>
+<!-- slide: Comparison · Two charts -->
+<div class="slide">
+  <div class="accent"></div>
+  <div class="hd"><h1>Tablets win on ease, injections on staying power</h1><p>Share of patients, 12-month follow-up</p></div>
+  <div class="body two-charts wide-left">
+    <div class="panel"><h2>Still on treatment</h2><p>% of patients, by month</p><div id="c1" class="chart"></div></div>
+    <div class="panel"><h2>Attacks cut by half</h2><p>% of patients after three months</p><div id="c2" class="chart"></div></div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><span class="org">Migraine outlook</span><b>4</b></div>
+</div>
+<script>
+SC.line('#c1',{categories:['0','2','4','6','8','10','12'],series:[{name:'Injection',values:[100,94,89,85,81,78,76],color:1},{name:'Tablet',values:[100,90,81,74,68,64,61],color:2},{name:'Older drugs',values:[100,72,58,49,45,43,42],color:4}],format:'{}%',min:20,max:100});
+SC.bar('#c2',{horizontal:true,categories:['Injection','Tablet','Older drugs'],series:[{values:[52,47,31],colors:[1,2,4]}],format:'{}%'});
+</script>
+<!-- slide: Highlights · Hub and list -->
+<div class="slide">
+  <div class="accent"></div>
+  <div class="hd"><h1>Five things to plan for now</h1><p>In the order they arrive</p></div>
+  <div class="body highlights">
+    <div class="hub"><b>$14Bn</b><span>a year by 2031, if payers open the door to first use</span></div>
+    <div class="hl"><div class="it"><div class="n">1</div><div><b>Family doctors start treatment themselves</b><span>Neurologists wait lists fall from five months to two</span></div></div><div class="it"><div class="n">2</div><div><b>Payers drop the “fail twice first” rule</b><span>Three of the largest eight have already</span></div></div><div class="it"><div class="n">3</div><div><b>Teenagers join the label</b><span>First approval expected in 2027</span></div></div><div class="it"><div class="n">4</div><div><b>Copies arrive from 2029</b><span>Prices fall by a third in the first year</span></div></div><div class="it"><div class="n">5</div><div><b>One yearly infusion enters trials</b><span>Results in late 2030</span></div></div></div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><span class="org">Migraine outlook</span><b>5</b></div>
+</div>

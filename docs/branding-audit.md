@@ -6,12 +6,12 @@
 
 | 位置 | 素材及行为 |
 | --- | --- |
-| 矢量母版 | `build/brand/penecho-mark.json`（96 × 96 坐标内的路径：壳体、螺旋壁、隔板）与 `build/brand/penecho-mark.svg`。由 `docs/design/logo-lines/shapes.py` 计算得出，不是手绘 |
-| 位图母版 | `scripts/make-brand-master.js` 生成 `penecho-logo-original.png`（竖排，尺寸与裁切不变）和 `penecho-mark-small.png`（去掉隔板、螺旋线加宽，用于 48 px 及以下）。字样取自 `build/brand/penecho-wordmark.png`（原母版里的 Poppins Light 字样，“Echo”改为新的蓝色） |
+| 矢量母版 | `assets/brand/penecho-mark.json`（96 × 96 坐标内的路径：壳体、螺旋壁、隔板）与 `assets/brand/penecho-mark.svg`。由 `docs/design/logo-lines/shapes.py` 计算得出，不是手绘 |
+| 位图母版 | `tooling/build/make-brand-master.js` 生成 `penecho-logo-original.png`（竖排，尺寸与裁切不变）和 `penecho-mark-small.png`（去掉隔板、螺旋线加宽，用于 48 px 及以下）。字样取自 `assets/brand/penecho-wordmark.png`（原母版里的 Poppins Light 字样，“Echo”改为新的蓝色） |
 | 派生素材 | `npm run icons` 先生成母版，再照旧生成 README 横排、favicon、`penecho-mark.png`、Windows/macOS 图标、安装动画、移动端源图，并新增 `integrations/penecho-cloud/assets/logo.png` |
-| 分享查看页 | `public/viewer.css` 的遮罩颜色改为 `#2563EB` |
+| 分享查看页 | `apps/web/canvas/styles/viewer.css` 的遮罩颜色改为 `#2563EB` |
 
-仍需处理：Cloud 仓库的 `public/media/brand-*.png`、网站页头和 Canvas 同步文件要在 Cloud 一侧更新；移动端图标要重新运行 `tools/mobile/build-mobile.js`（`tools/mobile/web/penecho-mark.png` 仍是旧图）；已安装的应用重新打包安装后才会换图标；GitHub 组织头像、社交账号、`og.png` 不在仓库内。尚未做商标检索。
+仍需处理：Cloud 仓库的 `public/media/brand-*.png`、网站页头和 Canvas 同步文件要在 Cloud 一侧更新；移动端图标要重新运行 `apps/mobile/build-mobile.js`（`apps/mobile/web/penecho-mark.png` 仍是旧图）；已安装的应用重新打包安装后才会换图标；GitHub 组织头像、社交账号、`og.png` 不在仓库内。尚未做商标检索。
 
 ## 2026-10-05：统一改为笔形标识
 
@@ -19,19 +19,19 @@
 
 | 位置 | 素材及行为 |
 | --- | --- |
-| 母版 | `build/brand/penecho-logo-original.png`（1248 × 1405 竖排：笔形在上，Poppins Light 字样在下，“Pen” #1D1D1F、“Echo” #2350E6，文字已烘焙进图）。`penecho-logo.json` 记录 logo / mark / wordmark 三个裁切。`penecho-mark-small.png` 是加粗笔画版，用于 48 px 及以下的图标和网页小图标 |
+| 母版 | `assets/brand/penecho-logo-original.png`（1248 × 1405 竖排：笔形在上，Poppins Light 字样在下，“Pen” #1D1D1F、“Echo” #2350E6，文字已烘焙进图）。`penecho-logo.json` 记录 logo / mark / wordmark 三个裁切。`penecho-mark-small.png` 是加粗笔画版，用于 48 px 及以下的图标和网页小图标 |
 | 主 README 与 8 个译本 | `public/penecho-readme-header.webp` / `-dark.webp` 改为横排；深色版用 #7C9AFF 和近白文字；显示宽度 280 → 320 px。`public/penecho-readme-header.png` 同步改为白底横排 |
-| macOS 应用、Dock、DMG | `build/icons/penecho.icns`：白色圆角底板 + 蓝笔，外角透明 |
-| Windows EXE、任务栏、Setup | `build/icons/penecho.ico`（16–256 px 共 7 个尺寸，48 px 及以下用加粗版）、`penecho.png`、`penecho-desktop-1024.png`：透明底 |
-| Windows 安装/更新动画 | `build/icons/penecho-install.gif`：竖排标识 + 加载点 |
-| 桌面更新窗口 | `desktop/update-window.html` 引用的 `public/penecho-mark.png`（加粗版蓝笔） |
+| macOS 应用、Dock、DMG | `assets/icons/penecho.icns`：白色圆角底板 + 蓝笔，外角透明 |
+| Windows EXE、任务栏、Setup | `assets/icons/penecho.ico`（16–256 px 共 7 个尺寸，48 px 及以下用加粗版）、`penecho.png`、`penecho-desktop-1024.png`：透明底 |
+| Windows 安装/更新动画 | `assets/icons/penecho-install.gif`：竖排标识 + 加载点 |
+| 桌面更新窗口 | `apps/desktop/update-window.html` 引用的 `public/penecho-mark.png`（加粗版蓝笔） |
 | Canvas 页签、局域网密码页 | `public/penecho-favicon.png`：白色圆角底板 + 加粗蓝笔 |
-| Canvas 分享查看页 | `public/viewer.js` / `viewer.css`：文字标前加笔形，`penecho-mark.png` 作为 CSS mask，品牌蓝 |
-| 移动端 | `build/icons/penecho-1024.png` 改为白色方底 + 蓝笔，并改由 `npm run icons` 生成；Android 自适应图标前景内缩到安全区，启动图上的图标加圆角，连接页图标加圆角 |
+| Canvas 分享查看页 | `apps/web/canvas/kit/viewer.js` / `viewer.css`：文字标前加笔形，`penecho-mark.png` 作为 CSS mask，品牌蓝 |
+| 移动端 | `assets/icons/penecho-1024.png` 改为白色方底 + 蓝笔，并改由 `npm run icons` 生成；Android 自适应图标前景内缩到安全区，启动图上的图标加圆角，连接页图标加圆角 |
 | 插件市场图标 | `integrations/penecho-cloud/assets/logo.png` 与 favicon 相同 |
 | Cloud | Canvas 同步文件（`penecho-favicon.png`、`penecho-mark.png`、`viewer.js`、`viewer.css`）；`public/media/brand-app-icon.png`、`brand-icon.png`、`brand-logo.png`、`penecho-mark.png`；网站顶部导航和首页页脚文字标前的笔形；README 顶部横排标识 |
 
-执行 `npm run icons` 可重新生成以上全部派生素材。`scripts/generate-icons.js` 直接写出 ICO/ICNS 的 PNG 条目，不再调用 png2icons。
+执行 `npm run icons` 可重新生成以上全部派生素材。`tooling/build/generate-icons.js` 直接写出 ICO/ICNS 的 PNG 条目，不再调用 png2icons。
 
 仍需注意：已安装的应用和线上安装包不会自动变化，需要重新打包、安装后才能在 Dock/任务栏看到新图标。GitHub 组织头像、社交账号、`og.png` 社交分享图等仓库外或非 Logo 素材不在本次范围内。Cloud `tools/make_brand_assets.py` 仍定义旧素材输出，本次未执行也未修改。`docs/design-previews/brand-20260915/` 是旧版预览截图，保留为历史。
 
@@ -44,23 +44,23 @@
 | 位置 | 素材及行为 |
 | --- | --- |
 | 主 README 与 8 个译本 | `public/penecho-readme-header.webp`，完整图形和 PenEcho 字样；透明、无损 WebP，浅/深色页面自动适配；显示宽度从 760 px 改为 280 px |
-| Windows EXE、任务栏和 Setup 图标 | `build/icons/penecho.ico`、`build/icons/penecho.png`；只有渐变图形；透明底 |
-| macOS 应用、Dock 和 DMG 图标 | `build/icons/penecho.icns`；只有渐变图形；保留现有白色圆角底板 |
-| Windows 安装/更新动画 | `build/icons/penecho-install.gif`；完整标识和加载点 |
-| 桌面更新窗口 | `desktop/update-window.html`；页头采用完整标识 |
+| Windows EXE、任务栏和 Setup 图标 | `assets/icons/penecho.ico`、`assets/icons/penecho.png`；只有渐变图形；透明底 |
+| macOS 应用、Dock 和 DMG 图标 | `assets/icons/penecho.icns`；只有渐变图形；保留现有白色圆角底板 |
+| Windows 安装/更新动画 | `assets/icons/penecho-install.gif`；完整标识和加载点 |
+| 桌面更新窗口 | `apps/desktop/update-window.html`；页头采用完整标识 |
 | Canvas 浏览器页签 | 071 `public/penecho-favicon.png`；Cloud 通过官方 Canvas 同步获取同名文件，页签独立引用新素材，白色圆角底板、外角透明 |
 | 局域网访问/密码解锁页 | 用户随后补充要求替换；`public/access.html` 的页头图标与 favicon 均引用新版 `penecho-favicon.png`；页头按 30 px 显示素材自带的白色圆角底板 |
 | Cloud 网站、下载页、Admin | `public/media/brand-app-icon.png`；14 个页面中的 favicon 和应用图标引用新素材，白色圆角底板、外角透明；下载页去除原有灰绿滤镜和混合效果，保留原图颜色 |
 | Cloud 默认 favicon 入口 | `src/routes/public-message.mjs` 中 `/favicon.ico` 重定向到 `/media/brand-app-icon.png`；复查发现该兜底入口仍指向旧图后，已补齐 |
 
-原附件、透明母版和裁切范围保留在 `build/brand/`；`scripts/prepare-brand-logo.js` 校验透明 PNG 并逐字节复制为母版，直接保留用户提供的透明通道与边缘；执行 `npm run icons` 可重新生成本次全部派生素材，不依赖会话临时文件或构建主机字体。
+原附件、透明母版和裁切范围保留在 `assets/brand/`；`tooling/build/prepare-brand-logo.js` 校验透明 PNG 并逐字节复制为母版，直接保留用户提供的透明通道与边缘；执行 `npm run icons` 可重新生成本次全部派生素材，不依赖会话临时文件或构建主机字体。
 
 ## 用户明确保留
 
 | 范围 | 已核实位置 | 保留内容 |
 | --- | --- | --- |
-| 公开分享查看页 | 071 `public/viewer.js:69`、Cloud 同名镜像 | 顶部品牌仍为旧图形加文字；按用户要求保留 |
-| 移动端 | `tools/mobile/build-mobile.js:13`、`tools/mobile/web/index.html:13` | Android/iOS 图标、原生启动图和移动连接页由 `build/icons/penecho-1024.png` 生成，仍是旧图形；本次保留该源图，桌面生成器改为独立输出，避免下次移动构建被连带改变 |
+| 公开分享查看页 | 071 `apps/web/canvas/kit/viewer.js:69`、Cloud 同名镜像 | 顶部品牌仍为旧图形加文字；按用户要求保留 |
+| 移动端 | `apps/mobile/build-mobile.js:13`、`apps/mobile/web/index.html:13` | Android/iOS 图标、原生启动图和移动连接页由 `assets/icons/penecho-1024.png` 生成，仍是旧图形；本次保留该源图，桌面生成器改为独立输出，避免下次移动构建被连带改变 |
 | Cloud 网站文字标 | 首页、登录、下载、Echoes、联系、赞助、条款、隐私和 404 页中的 `Pen<strong>Echo</strong>`；公共生成入口为 `public/js/site-header.js` | 当前是网页字体的旧文字处理，没有采用附件字形；按用户要求保留字体拼出的文字标 |
 | Cloud 客户端活动图片响应 | `src/routes/client-activity.mjs:12` | 返回 `public/media/brand-icon.png`；保留旧图与接口行为，新页面图标使用独立文件 |
 | 旧静态素材 | 071 `public/penecho-readme-header.png`；Cloud `public/media/brand-logo.png` | 旧文件仍保留，前者已经退出 README 与 npm 清单；按用户要求保留旧文件 |

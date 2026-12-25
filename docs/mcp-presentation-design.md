@@ -7,7 +7,7 @@ progress Widget. Existing saved progress boards remain editable and compatible.
 ## Shared visual authority
 
 MCP `penecho_visual_explorer` uses the same design section of
-`src/server/canvas-agent/visual-explorer-contract.md` as PenEcho Agent. The MCP
+`modules/canvas-agent/visual-explorer-contract.md` as PenEcho Agent. The MCP
 adapter adds purpose, delivery, sizing, and feedback rules; it does not fork the
 Agent's visual design principles or expose its internal tools.
 

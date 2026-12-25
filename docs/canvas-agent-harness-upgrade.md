@@ -48,7 +48,7 @@ ahead/behind counts would require a separately scoped read-only Git capability.
 
 ## Verification
 
-- `node scripts/build-harness-backports.cjs --check`
+- `node tooling/build/build-harness-backports.cjs --check`
 - `node --test test/canvas-agent*.test.js`
 - `npm run check`
 - Compare the shared source changes in root `main` and `claude/projects-v1`;

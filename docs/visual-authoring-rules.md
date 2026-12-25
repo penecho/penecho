@@ -29,8 +29,8 @@ dependency. Existing HTML/CSS/SVG rendering and saved artifacts are unchanged.
 ## Add one rule
 
 Register its unique ID, title, scope and base in
-`src/server/canvas-agent/visual-rules/registry.json`, and put the body in
-`src/server/canvas-agent/visual-rules/<id>.md`. Do not embed its body or detailed
+`modules/canvas-agent/visual-rules/registry.json`, and put the body in
+`modules/canvas-agent/visual-rules/<id>.md`. Do not embed its body or detailed
 layout constraints in the general Visual Explorer contract or global tool
 instructions. Sequence, Gantt and slide rules can each be added this way; they
 are not advertised until implemented.

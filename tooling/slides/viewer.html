@@ -1,0 +1,68 @@
+<!-- What every gallery deck shares: the frame that shows one slide at a time, the bar under it, and the messages of the gallery. -->
+<!-- css -->
+html, body { margin: 0; height: 100%; }
+body { background: color-mix(in srgb, var(--ink) 9%, var(--bg)); overflow: hidden; }
+.view { position: fixed; inset: 0 0 72px 0; }
+.view-scale { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform: translate(-50%, -50%); }
+.view-scale > .slide { isolation: isolate; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 18px 48px -18px rgba(0,0,0,.28); }
+.js .view-scale > .slide:not(.is-active) { display: none; }
+.slide :has(> .ground) { isolation: isolate; }
+.ground { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
+.is-embed .view, .is-thumb .view { inset: 0; }
+.is-embed .deck-bar, .is-thumb .deck-bar { display: none; }
+.is-thumb .view-scale > .slide { border-radius: 0; box-shadow: none; }
+html.is-thumb body { background: var(--bg); }
+.deck-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 999px; font: 600 13px system-ui, sans-serif; }
+.deck-bar button { min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.deck-bar button:hover { background: var(--surface); color: var(--ink); }
+.deck-bar [aria-current="true"] { background: var(--ink); color: var(--bg); }
+.deck-bar .pal { min-width: 22px; width: 22px; height: 22px; margin: 0 2px; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.deck-bar .pal[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.deck-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+<!-- /css -->
+<!-- nav -->
+<nav class="deck-bar" aria-label="Deck controls">
+  <button type="button" data-go="1">1</button><button type="button" data-go="2">2</button><button type="button" data-go="3">3</button><button type="button" data-go="4">4</button><button type="button" data-go="5">5</button>
+  <!-- palettes -->
+</nav>
+<!-- /nav -->
+<!-- script -->
+<script>
+(() => {
+  const root = document.documentElement, q = new URLSearchParams(location.search), PALETTES = [/* palettes */];
+  const slides = [...document.querySelectorAll('.slide')], total = slides.length, scale = document.getElementById('scale');
+  const thumb = q.get('thumb') === '1', embed = !thumb && q.get('embed') === '1';
+  root.classList.add('js'); if (thumb) root.classList.add('is-thumb'); else if (embed) root.classList.add('is-embed');
+  let cur = 1;
+  const post = () => { try { window.parent?.postMessage({ type: 'penecho-slide-state', slide: cur, total, title: slides[cur - 1].dataset.slideTitle, palette: root.dataset.palette }, '*'); } catch {} };
+  const sync = () => {
+    document.querySelectorAll('.deck-bar [data-go]').forEach(b => b.setAttribute('aria-current', +b.dataset.go === cur));
+    document.querySelectorAll('.deck-bar [data-pal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === root.dataset.palette));
+  };
+  function setPalette(p, quiet) { if (!PALETTES.includes(p)) return; root.dataset.palette = p; sync(); if (!quiet) post(); }
+  function go(n, quiet) {
+    n = Math.round(Number(n)); if (!Number.isFinite(n)) return;
+    cur = Math.max(1, Math.min(total, n)); slides.forEach((s, i) => s.classList.toggle('is-active', i === cur - 1)); fit(); sync(); if (!quiet) post();
+  }
+  function fit() {
+    const pad = thumb ? 0 : embed ? 20 : 32, bar = thumb || embed ? 0 : 72;
+    scale.style.transform = `translate(-50%, -50%) scale(${Math.max(0.05, Math.min((innerWidth - pad * 2) / 1280, (innerHeight - bar - pad * 2) / 720))})`;
+  }
+  document.querySelectorAll('.deck-bar [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll('.deck-bar [data-pal]').forEach(b => b.onclick = () => setPalette(b.dataset.pal));
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  });
+  addEventListener('message', e => {
+    const d = e.data; if (!d || typeof d !== 'object') return;
+    if ((d.type === 'penecho-slide-palette' || d.type === 'penecho-ui-palette') && typeof d.palette === 'string') setPalette(d.palette);
+    else if (d.type === 'penecho-slide-go') go(d.slide);
+    else if (d.type === 'penecho-slide-step') go(cur + (Number(d.delta) || 0));
+  });
+  addEventListener('resize', fit);
+  setPalette(q.get('palette') || root.dataset.palette, true); go(q.get('slide') || 1, true); post();
+})();
+</script>
+<!-- /script -->

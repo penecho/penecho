@@ -1,369 +1,177 @@
 <!doctype html>
-<!-- MIT License · PenEcho PPT Slide Template -->
+<!-- MIT License · PenEcho slide template. Made by tooling/slides/build-gallery.cjs from tooling/slides/samples/minimal-studio.html -->
 <html lang="en" data-palette="warm-linen">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atelier Norde — Creative Brief</title>
+<title>Minimal Studio</title>
 <style>
-:root, html[data-palette="warm-linen"] { --bg: #F7F4EF; --surface: #EFEAE1; --ink: #1D1B18; --accent: #8A6A4A; color-scheme: light; }
-html[data-palette="alabaster-ink"] { --bg: #FAFAFA; --surface: #F0F0EE; --ink: #141414; --accent: #3F3F46; color-scheme: light; }
-html[data-palette="sage-stone"] { --bg: #F4F6F3; --surface: #E8ECE6; --ink: #1A201B; --accent: #4B6B53; color-scheme: light; }
-html[data-palette="obsidian-sand"] { --bg: #121110; --surface: #1C1A18; --ink: #F3EEE6; --accent: #C9A87C; color-scheme: dark; }
-html {
-  --muted: color-mix(in srgb, var(--ink) 80%, var(--bg));
-  --faint: color-mix(in srgb, var(--ink) 66%, var(--bg));
-  --acc-ink: color-mix(in srgb, var(--accent) 78%, var(--ink));
-  --line: color-mix(in srgb, var(--ink) 16%, transparent);
-  --line-2: color-mix(in srgb, var(--ink) 34%, transparent);
-  --wash: color-mix(in srgb, var(--accent) 16%, transparent);
-  --t1: color-mix(in srgb, var(--ink) 5%, var(--surface));
-  --t2: color-mix(in srgb, var(--ink) 12%, var(--surface));
-  --t3: color-mix(in srgb, var(--ink) 21%, var(--surface));
-  --serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+:root, html[data-palette="warm-linen"] {
+  --bg: #FBF8F3; --surface: #EADFD0; --ink: #2E2823; --muted: #756A5F; --faint: #88847F; --accent: #B0653A; --line: #DEDBD6; --line-2: #BEBAB5; --a: #F1E6D6; --b: #B9764C; --c: #5F6B52; --shade: #4A2C18; --chart-3: #C9B8A3; --tone-1: #F5ECE0; --tone-2: #F7F1E7; --tone-3: #DDD0BF; --tone-4: #C79271; --tone-5: #D1A589; --tone-6: #8D5837; --tone-7: #AFB5A9; --tone-8: #554C35; --tone-9: #58563E; --tone-10: #DCBBA6; --tone-11: #825132; --tone-12: #935D3A; --tone-13: #E0D4C5; --tone-14: #B8A795; --tone-15: #9E8977; --tone-16: #D6B097; --tone-17: #F4EBDE; --tone-18: #A2A99B; --tone-19: #F7F2E9; --tone-20: #BFAE9D; --tone-21: #8F9786; --tone-22: #F6EFE4; --tone-23: #AE9C8A; --tone-24: #C79170; --tone-25: #57543D; --tone-26: #D9B59E; --tone-27: #98603C;
 }
-body { font-family: var(--sans); }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; }
-body { background: color-mix(in srgb, var(--ink) 9%, var(--bg)); color: var(--ink); -webkit-font-smoothing: antialiased; transition: background-color .3s; }
-button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
-:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
-.viewport { position: fixed; inset: 0; overflow: hidden; }
-.stage-scale { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; will-change: transform; }
-.stage-scale.ready { transition: transform .18s ease; }
-.slide { display: none; width: 1280px; height: 720px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 28px 64px -32px rgba(0,0,0,.35); }
-.slide.active { display: block; animation: sin .3s ease both; }
-@keyframes sin { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .slide.active { animation: none; } .stage-scale.ready { transition: none; } }
-.deckbar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 28px; background: var(--bg); border-top: 1px solid var(--line); z-index: 10; }
-.deckbar .grp { display: flex; align-items: center; gap: 6px; }
-.deckbar button { min-width: 30px; height: 30px; border: 1px solid transparent; border-radius: 15px; font: 500 13px var(--sans); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; transition: color .15s, border-color .15s; }
-.deckbar button:hover { color: var(--ink); border-color: var(--line-2); }
-.deckbar button[aria-current="true"] { color: var(--ink); border-color: var(--ink); }
-.deckbar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; }
-.deckbar .pal button { width: 22px; min-width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
-.deckbar .pal button[aria-pressed="true"] { outline: 1px solid var(--ink); outline-offset: 2px; }
-.deckbar .sep { width: 1px; height: 22px; background: var(--line-2); }
-html.is-embed .deckbar, html.is-thumb .deckbar { display: none; }
+html[data-palette="alabaster-ink"] {
+  --bg: #FFFFFF; --surface: #E8E9EB; --ink: #17191D; --muted: #666B73; --faint: #7D7E80; --accent: #17191D; --line: #DFDFDF; --line-2: #B9BABB; --a: #FAFAFA; --b: #2A2D33; --c: #C4372B; --shade: #1B2230; --chart-3: #C6CAD0; --tone-1: #FBFBFB; --tone-2: #FCFCFC; --tone-3: #DFE0E2; --tone-4: #55585D; --tone-5: #727478; --tone-6: #242932; --tone-7: #E29B95; --tone-8: #702D2E; --tone-9: #8B302D; --tone-10: #959699; --tone-11: #232832; --tone-12: #252932; --tone-13: #DCDDE0; --tone-14: #AEB1B5; --tone-15: #8B8E95; --tone-16: #838589; --tone-17: #FBFBFB; --tone-18: #DD8B84; --tone-19: #FCFCFC; --tone-20: #B7B9BD; --tone-21: #D6736B; --tone-22: #FCFCFC; --tone-23: #A1A4A9; --tone-24: #55575C; --tone-25: #872F2D; --tone-26: #8C8E91; --tone-27: #262A32;
+}
+html[data-palette="sage-stone"] {
+  --bg: #F8FAF6; --surface: #D6DFD0; --ink: #232B22; --muted: #647060; --faint: #81867F; --accent: #4F6B4A; --line: #DADDD8; --line-2: #B8BCB6; --a: #E9EEE2; --b: #5E7F68; --c: #D9A25C; --shade: #1F3324; --chart-3: #AEBCA6; --tone-1: #EFF2E9; --tone-2: #F2F5EE; --tone-3: #D1D8CB; --tone-4: #7F9987; --tone-5: #95AB9B; --tone-6: #45614D; --tone-7: #ECD1AE; --tone-8: #7C6B40; --tone-9: #9A7C49; --tone-10: #AFBFB4; --tone-11: #3F5946; --tone-12: #496551; --tone-13: #CBD5C6; --tone-14: #A4AEA1; --tone-15: #849183; --tone-16: #A2B5A7; --tone-17: #EDF1E8; --tone-18: #E9C9A0; --tone-19: #F3F6EF; --tone-20: #ACB6A9; --tone-21: #E4BE8D; --tone-22: #F0F4EC; --tone-23: #98A396; --tone-24: #7E9986; --tone-25: #967A48; --tone-26: #A8BAAD; --tone-27: #4B6854;
+}
+html[data-palette="obsidian-sand"] {
+  --bg: #161514; --surface: #292623; --ink: #EFE8DD; --muted: #A89F92; --faint: #908B85; --accent: #D9B48A; --line: #343330; --line-2: #575450; --a: #CDB493; --b: #4B453E; --c: #B9502F; --shade: #050403; --chart-3: #6F665B; --tone-1: #DAC7AE; --tone-2: #E2D4C0; --tone-3: #B59F82; --tone-4: #706B65; --tone-5: #888480; --tone-6: #2F2B26; --tone-7: #DCA897; --tone-8: #5F2A19; --tone-9: #7C3620; --tone-10: #A5A29F; --tone-11: #282521; --tone-12: #332F2A; --tone-13: #272421; --tone-14: #897862; --tone-15: #695C4B; --tone-16: #97938F; --tone-17: #D7C3A9; --tone-18: #D69A86; --tone-19: #E4D7C5; --tone-20: #917F68; --tone-21: #CE856D; --tone-22: #DECEB8; --tone-23: #7D6E59; --tone-24: #6F6A65; --tone-25: #78351F; --tone-26: #9E9B97; --tone-27: #36322C; color-scheme: dark;
+}
+.slide{position:relative;width:1280px;height:720px;overflow:hidden;font-family:var(--sans,Arial,Helvetica,sans-serif);background:var(--bg,#fff);color:var(--ink,#111);box-sizing:border-box}
+.slide *{box-sizing:border-box}
+.slide h1,.slide h2,.slide h3,.slide h4,.slide p,.slide ul,.slide ol,.slide dl,.slide dd{margin:0}
+.slide h1,.slide h2,.slide h3,.cover .sub{text-wrap:balance}
+.slide img,.slide svg{display:block}
+.chart{flex:1;min-height:160px;min-width:0}
+.chart svg text.cat{font-weight:400}
+.kicker,.eyebrow{display:block;font-size:14px;line-height:1.3;color:var(--muted)}
+.hd{position:absolute;left:64px;right:64px;top:44px}
+.hd .kicker,.hd .eyebrow{margin-bottom:8px}
+.hd h1{font-family:var(--display,var(--sans));font-size:34px;line-height:1.14;font-weight:700;color:var(--ink)}
+.hd p{margin-top:8px;font-size:17px;line-height:1.4;color:var(--muted)}
+.body{position:absolute;left:64px;right:64px;top:150px;height:490px;display:flex;gap:36px;min-height:0}
+.ft{position:absolute;left:64px;right:64px;top:672px;display:flex;align-items:baseline;gap:20px;font-size:12px;line-height:1.4;color:var(--faint)}
+.ft b,.ft .pg{font-weight:700;color:var(--ink)}
+.panel,.main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.panel p,.main p{margin:3px 0 12px;font-size:14px;line-height:1.4;color:var(--muted)}
+.slide.cover{background:var(--bg);color:var(--ink)}
+.cover .kicker,.cover .eyebrow{position:absolute;left:64px;top:56px}
+.cover .title-block{position:absolute;left:64px;top:150px;width:760px}
+.cover h1{font-family:var(--display,var(--sans));font-size:72px;line-height:1.02;font-weight:700;letter-spacing:-0.03em;color:var(--ink)}
+.cover .sub{margin-top:20px;font-size:22px;line-height:1.38;color:var(--muted)}
+.slide{--sans:'Gill Sans','Gill Sans MT','Segoe UI',Calibri,sans-serif;--display:Baskerville,'Baskerville Old Face','Libre Baskerville',Garamond,Georgia,serif;--sc-font:'Gill Sans','Gill Sans MT','Segoe UI',sans-serif;--sc-bar-axis:off;--sc-labels:all;--sc-bar-width:.28;--sc-line-width:1.5;--sc-scale:1.15;--title-lines:3;--title-gap:999px;--air:500}
+.stage{position:absolute;left:0;top:0;width:560px;height:720px;overflow:hidden;background-color:var(--surface);background-size:560px 720px}
+.stage.arch{background-image:}
+.stage.disc{background-image:}
+.stage.stones{background-image:}
+.stage.steps{background-image:}
+.hd{left:656px;right:auto;top:88px;width:528px}
+.hd .kicker,.hd .eyebrow{margin-bottom:18px;font-size:16px}
+.hd h1{font-size:46px;line-height:1.12;font-weight:400;letter-spacing:-0.018em}
+.hd p{margin-top:18px;font-size:18px;line-height:1.55}
+.body{left:656px;right:auto;top:auto;bottom:88px;width:528px;height:auto;gap:36px}
+.slide:has(.chart) .body{top:300px;height:332px}
+.ft{left:656px;right:96px;top:668px;justify-content:space-between}
+.panel p,.main p{font-size:16px}
+.facts-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;flex:1}
+.facts-row b{display:block;font-family:var(--display);font-size:48px;line-height:1;font-weight:400;letter-spacing:-0.03em}
+.facts-row span{display:block;margin-top:8px;font-size:15px;line-height:1.4;color:var(--muted)}
+.rows{flex:1;padding:0;list-style:none}
+.rows li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:17px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5;color:var(--muted)}
+.rows b{font-family:var(--display);font-size:22px;line-height:1.1;font-weight:400;color:var(--ink)}
+.slide.cover{background:var(--surface) }
+.cover .kicker{left:80px;top:72px;font-size:17px;color:var(--ink)}
+.cover .title-block{left:80px;top:auto;bottom:72px;width:470px}
+.cover h1{font-size:76px;line-height:1.02;font-weight:400;letter-spacing:-0.03em}
+.cover .sub{margin-top:18px;width:380px;font-size:19px;line-height:1.5;color:var(--ink)}
+html, body { margin: 0; height: 100%; }
+body { background: color-mix(in srgb, var(--ink) 9%, var(--bg)); overflow: hidden; }
+.view { position: fixed; inset: 0 0 72px 0; }
+.view-scale { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform: translate(-50%, -50%); }
+.view-scale > .slide { isolation: isolate; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 18px 48px -18px rgba(0,0,0,.28); }
+.js .view-scale > .slide:not(.is-active) { display: none; }
+.slide :has(> .ground) { isolation: isolate; }
+.ground { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
+.is-embed .view, .is-thumb .view { inset: 0; }
+.is-embed .deck-bar, .is-thumb .deck-bar { display: none; }
+.is-thumb .view-scale > .slide { border-radius: 0; box-shadow: none; }
 html.is-thumb body { background: var(--bg); }
-html.is-thumb .slide { border-radius: 0; box-shadow: none; animation: none; }
-
-/* shared slide parts */
-.eyebrow { font: 500 12px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--faint); margin: 0; }
-.eyebrow b { color: var(--acc-ink); font-weight: 500; }
-.run { position: absolute; left: 72px; right: 72px; top: 40px; display: flex; justify-content: space-between; align-items: center; }
-.run .mark { display: flex; align-items: center; gap: 12px; font: 500 12px/1 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--ink); }
-.run .mark svg { width: 18px; height: 18px; }
-.run .mark svg * { fill: none; stroke: var(--ink); stroke-width: 1.2; }
-.run .folio { font: 12px/1 var(--sans); letter-spacing: .22em; color: var(--faint); }
-.hair { border: 0; border-top: 1px solid var(--line-2); margin: 0; }
-h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 400; }
-svg text { font-family: var(--sans); }
-.d-stroke { fill: none; stroke: var(--ink); stroke-width: 1.1; }
-.d-line { fill: none; stroke: var(--line-2); stroke-width: 1; }
-.d-acc { fill: none; stroke: var(--accent); stroke-width: 1.4; }
-.d-lab { font-size: 11px; letter-spacing: .14em; fill: var(--muted); text-transform: uppercase; }
-.d-num { font-size: 12px; letter-spacing: .06em; fill: var(--ink); }
-
-/* 1 cover */
-.s1 .copy { position: absolute; left: 72px; top: 168px; width: 620px; }
-.s1 h1 { font-size: 88px; line-height: 1.02; font-weight: 300; letter-spacing: -.02em; margin: 30px 0 32px; }
-.s1 h1 i { color: var(--acc-ink); }
-.s1 .rule { width: 56px; height: 1px; background: var(--accent); margin-bottom: 26px; }
-.s1 .lede { font: 19px/1.62 var(--serif); color: var(--muted); max-width: 470px; }
-.s1 .index { position: absolute; left: 72px; bottom: 56px; width: 620px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line-2); padding-top: 18px; gap: 16px; }
-.s1 .index span { display: block; font: 11px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--faint); margin-bottom: 10px; }
-.s1 .index strong { font: 400 17px/1.2 var(--serif); }
-.s1 .frame { position: absolute; right: 72px; top: 104px; width: 448px; height: 528px; background: var(--surface); }
-.s1 .frame svg { width: 100%; height: 100%; display: block; }
-
-/* 2 four panels */
-.s2 .head { position: absolute; left: 72px; right: 72px; top: 96px; display: flex; justify-content: space-between; align-items: flex-end; }
-.s2 h2 { font-size: 40px; font-weight: 300; letter-spacing: -.01em; margin-top: 14px; }
-.s2 .scale { font: 12px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--faint); padding-bottom: 8px; }
-.s2 .panels { position: absolute; left: 72px; right: 72px; top: 188px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-.s2 figure { margin: 0; }
-.s2 .pn { height: 414px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-.s2 .pn svg { width: 100%; height: 100%; display: block; }
-.s2 figcaption { padding-top: 14px; display: flex; gap: 12px; align-items: baseline; }
-.s2 figcaption b { font: 400 15px/1 var(--serif); font-style: italic; color: var(--acc-ink); }
-.s2 figcaption strong { font: 400 19px/1.2 var(--serif); display: block; }
-.s2 figcaption span { display: block; font: 13px/1.4 var(--sans); color: var(--muted); margin-top: 3px; }
-
-/* 3 statement */
-.s3 .pull { position: absolute; left: 72px; top: 124px; width: 980px; }
-.s3 h2 { font-size: 62px; line-height: 1.1; font-weight: 300; letter-spacing: -.02em; margin-top: 28px; }
-.s3 h2 i { color: var(--acc-ink); }
-.s3 .by { margin-top: 26px; font: 13px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--faint); }
-.s3 .plumb { position: absolute; right: 72px; top: 104px; width: 64px; height: 200px; }
-.s3 .plumb svg { width: 100%; height: 100%; }
-.s3 .pr { position: absolute; left: 72px; right: 72px; bottom: 56px; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-2); }
-.s3 .pr > div { padding: 26px 40px 0 0; }
-.s3 .pr > div + div { padding-left: 40px; border-left: 1px solid var(--line); }
-.s3 .pr em { font: italic 15px/1 var(--serif); color: var(--acc-ink); }
-.s3 .pr h3 { font-size: 27px; margin: 14px 0 10px; }
-.s3 .pr p { font: 16px/1.6 var(--sans); color: var(--muted); }
-
-/* 4 object */
-.s4 .art { position: absolute; left: 0; top: 0; width: 560px; height: 720px; background: var(--surface); }
-.s4 .art svg { width: 100%; height: 100%; display: block; }
-.s4 .copy { position: absolute; left: 632px; right: 72px; top: 96px; }
-.s4 h2 { font-size: 46px; line-height: 1.08; font-weight: 300; letter-spacing: -.015em; margin: 18px 0 20px; }
-.s4 .copy > p.lede { font: 17px/1.65 var(--serif); color: var(--muted); }
-.s4 .spec { position: absolute; left: 632px; right: 72px; bottom: 56px; border-top: 1px solid var(--line-2); }
-.s4 .spec div { display: grid; grid-template-columns: 140px 1fr; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.s4 .spec dt { font: 11px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--faint); }
-.s4 .spec dd { margin: 0; font: 16px/1.35 var(--serif); }
-.s4 .folio { position: absolute; right: 72px; top: 40px; font: 12px/1 var(--sans); letter-spacing: .22em; color: var(--faint); }
-
-/* 5 cadence */
-.s5 h2 { position: absolute; left: 72px; top: 134px; font-size: 44px; font-weight: 300; letter-spacing: -.015em; }
-.s5 .eyebrow.l { position: absolute; left: 72px; top: 108px; }
-.s5 .total { position: absolute; right: 72px; top: 150px; font: 12px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--faint); }
-.s5 .track { position: absolute; left: 72px; right: 72px; top: 236px; display: grid; grid-template-columns: repeat(5, 1fr); }
-.s5 .st { position: relative; padding-right: 22px; }
-.s5 .st svg { display: block; width: 100%; height: 46px; overflow: visible; }
-.s5 .st em { display: block; font: italic 15px/1 var(--serif); color: var(--acc-ink); margin: 16px 0 8px; }
-.s5 .st h3 { font-size: 26px; margin-bottom: 8px; }
-.s5 .st .wk { font: 500 11px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--faint); margin-bottom: 12px; display: block; }
-.s5 .st p { font: 15px/1.55 var(--sans); color: var(--muted); }
-.s5 .card { position: absolute; left: 72px; right: 72px; bottom: 56px; height: 168px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); display: grid; grid-template-columns: 1.25fr 1fr 1fr; }
-.s5 .card > div { padding: 30px 36px; }
-.s5 .card > div + div { border-left: 1px solid var(--line-2); }
-.s5 .card h3 { font-size: 34px; font-weight: 300; letter-spacing: -.01em; line-height: 1.1; margin-top: 16px; }
-.s5 .card h3 i { color: var(--acc-ink); }
-.s5 .card .eyebrow { margin-bottom: 14px; }
-.s5 .card p.t, .s5 .card p.q { font: 17px/1.5 var(--serif); }
-.s5 .card p.q { color: var(--muted); font-size: 15px; margin-top: 6px; }
+.deck-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 999px; font: 600 13px system-ui, sans-serif; }
+.deck-bar button { min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.deck-bar button:hover { background: var(--surface); color: var(--ink); }
+.deck-bar [aria-current="true"] { background: var(--ink); color: var(--bg); }
+.deck-bar .pal { min-width: 22px; width: 22px; height: 22px; margin: 0 2px; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.deck-bar .pal[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.deck-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
-<div class="viewport" id="viewport">
-<div class="stage-scale" id="stage-scale">
-<section class="slide s1" data-slide="1" data-slide-title="Cover — A quiet house, made slowly">
-  <header class="run"><div class="mark"><svg viewBox="0 0 18 18"><path d="M3 16V8a6 6 0 0 1 12 0v8z"/><path d="M1 16h16"/></svg>Atelier Norde</div><div class="folio">01 — 05</div></header>
-  <div class="copy">
-    <p class="eyebrow"><b>Creative brief</b> &nbsp;·&nbsp; Spatial &amp; object studio</p>
-    <h1>A quiet house,<br><i>made slowly.</i></h1>
-    <div class="rule"></div>
-    <p class="lede">A brief for the Hallam residence at Skerry Point: nine rooms, one table, and a promise to leave out whatever the day does not need.</p>
-  </div>
-  <div class="index">
-    <div><span>Index</span><strong>No. 014</strong></div>
-    <div><span>Studio</span><strong>Atelier Norde</strong></div>
-    <div><span>Site</span><strong>Skerry Point</strong></div>
-    <div><span>Issued</span><strong>March 2027</strong></div>
-  </div>
-  <div class="frame">
-    <svg viewBox="0 0 448 528" aria-hidden="true">
-      <rect class="d-line" x="24" y="24" width="400" height="480"/>
-      <path class="d-line" d="M24 420H424"/>
-      <polygon style="fill: var(--ink); opacity: .07" points="112,420 336,420 400,470 176,470"/>
-      <path class="d-stroke" d="M112 420V220a112 112 0 0 1 224 0v200z"/>
-      <path class="d-line" d="M132 420V220a92 92 0 0 1 184 0v200"/>
-      <circle style="fill: var(--accent)" cx="224" cy="292" r="46"/>
-      <path class="d-line" d="M224 108V420"/>
-      <path class="d-line" d="M372 108h12M372 420h12M378 108V420"/>
-      <text class="d-num" transform="translate(402 264) rotate(-90)" text-anchor="middle">2 400</text>
-      <path class="d-line" d="M112 446v12M336 446v12M112 452H336"/>
-      <text class="d-num" x="224" y="476" text-anchor="middle">1 200</text>
-      <text class="d-lab" x="44" y="56">Elevation A</text>
-      <text class="d-lab" x="404" y="56" text-anchor="end">1 : 20</text>
-    </svg>
-  </div>
+<svg width="0" height="0" class="ground" aria-hidden="true"><defs>
+<symbol id="ground-1" viewBox="0 0 1280 720" preserveAspectRatio="none"><defs><filter id="ground-1-a" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="11"/></filter><linearGradient id="ground-1-b" ><stop offset="0" stop-color="var(--tone-1)"/><stop offset=".26" stop-color="var(--tone-2)"/><stop offset=".62" stop-color="var(--a)"/><stop offset="1" stop-color="var(--tone-3)"/></linearGradient><linearGradient id="ground-1-c" ><stop offset="0" stop-color="var(--tone-4)"/><stop offset=".26" stop-color="var(--tone-5)"/><stop offset=".62" stop-color="var(--b)"/><stop offset="1" stop-color="var(--tone-6)"/></linearGradient><radialGradient id="ground-1-d" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="var(--tone-7)"/><stop offset=".5" stop-color="var(--c)"/><stop offset=".92" stop-color="var(--tone-8)"/><stop offset="1" stop-color="var(--tone-9)"/></radialGradient><radialGradient id="ground-1-e" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="var(--tone-10)"/><stop offset=".5" stop-color="var(--b)"/><stop offset=".92" stop-color="var(--tone-11)"/><stop offset="1" stop-color="var(--tone-12)"/></radialGradient></defs><rect width="1280" height="720" fill="var(--surface)"/><rect y="504" width="1280" height="217" fill="var(--tone-13)"/><path d="M760 640H1260L1290 600H820Z" fill="var(--shade)" opacity="0.3" filter="url(#ground-1-a)"/><path d="M940 618V283A165 165 0 0 0 711.1 130.9l44 -18.48A165 165 0 0 1 984 264.52V599.52z" fill="var(--tone-14)"/><path d="M688 618V283A87 87 0 0 1 862 283V618z" fill="var(--tone-15)"/><path d="M732 599.52V264.52A87 87 0 0 1 862 264.53V618H732z" fill="var(--surface)"/><path fill-rule="evenodd" d="M610 618V283A165 165 0 0 1 940 283V618H862V283A87 87 0 0 0 688 283V618z" fill="url(#ground-1-b)"/><path d="M900 640h260l60 -40h-260z" fill="var(--shade)" opacity="0.34" filter="url(#ground-1-a)"/><path d="M1000 330V626A66 17.16 0 0 0 1132 626V330Z" fill="url(#ground-1-c)"/><ellipse cx="1066" cy="330" rx="66" ry="17.16" fill="var(--tone-16)"/><circle cx="1066" cy="256" r="74" fill="url(#ground-1-d)"/><path d="M700 640h190l30 -26h-180z" fill="var(--shade)" opacity="0.36" filter="url(#ground-1-a)"/><circle cx="806" cy="560" r="74" fill="url(#ground-1-e)"/></symbol>
+<symbol id="ground-2" viewBox="0 0 560 720" preserveAspectRatio="none"><defs><filter id="ground-2-a" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="11"/></filter><linearGradient id="ground-2-b" ><stop offset="0" stop-color="var(--tone-1)"/><stop offset=".26" stop-color="var(--tone-2)"/><stop offset=".62" stop-color="var(--a)"/><stop offset="1" stop-color="var(--tone-3)"/></linearGradient><radialGradient id="ground-2-c" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="var(--tone-7)"/><stop offset=".5" stop-color="var(--c)"/><stop offset=".92" stop-color="var(--tone-8)"/><stop offset="1" stop-color="var(--tone-9)"/></radialGradient></defs><rect width="560" height="720" fill="var(--surface)"/><rect y="504" width="560" height="217" fill="var(--tone-13)"/><path d="M250 620H560V570H300Z" fill="var(--shade)" opacity="0.3" filter="url(#ground-2-a)"/><path d="M396 596V300A150 150 0 0 0 187.9 161.7l44 -18.48A150 150 0 0 1 440 281.52V577.52z" fill="var(--tone-14)"/><path d="M166 596V300A80 80 0 0 1 326 300V596z" fill="var(--tone-15)"/><path d="M210 577.52V281.52A80 80 0 0 1 326 281.53V596H210z" fill="var(--surface)"/><path fill-rule="evenodd" d="M96 596V300A150 150 0 0 1 396 300V596H326V300A80 80 0 0 0 166 300V596z" fill="url(#ground-2-b)"/><path d="M330 640h170l30 -30h-170z" fill="var(--shade)" opacity="0.36" filter="url(#ground-2-a)"/><circle cx="376" cy="556" r="78" fill="url(#ground-2-c)"/></symbol>
+<symbol id="ground-3" viewBox="0 0 560 720" preserveAspectRatio="none"><defs><filter id="ground-3-a" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="11"/></filter><linearGradient id="ground-3-b" x2="0" y2="1"><stop offset="0" stop-color="var(--tone-17)"/><stop offset="1" stop-color="var(--a)"/></linearGradient><radialGradient id="ground-3-c" cx=".34" cy=".2" r=".9"><stop offset="0" stop-color="var(--tone-16)"/><stop offset=".5" stop-color="var(--b)"/><stop offset="1" stop-color="var(--tone-11)"/></radialGradient><radialGradient id="ground-3-d" cx=".34" cy=".2" r=".9"><stop offset="0" stop-color="var(--tone-18)"/><stop offset=".5" stop-color="var(--c)"/><stop offset="1" stop-color="var(--tone-8)"/></radialGradient><radialGradient id="ground-3-e" cx=".34" cy=".2" r=".9"><stop offset="0" stop-color="var(--tone-2)"/><stop offset=".5" stop-color="var(--a)"/><stop offset="1" stop-color="var(--tone-15)"/></radialGradient></defs><rect width="560" height="720" fill="var(--surface)"/><rect y="504" width="560" height="217" fill="var(--tone-13)"/><path d="M170 640H500L540 598H200Z" fill="var(--shade)" opacity="0.3" filter="url(#ground-3-a)"/><path d="M120 548h268v74h-268z" fill="url(#ground-3-b)"/><path d="M120 548l44 -22h268l-44 22z" fill="var(--tone-19)"/><path d="M388 548l44 -22v74l-44 22z" fill="var(--tone-20)"/><ellipse cx="274" cy="494" rx="122" ry="56" fill="url(#ground-3-c)"/><ellipse cx="262" cy="398" rx="84" ry="46" fill="url(#ground-3-d)"/><ellipse cx="272" cy="316" rx="52" ry="40" fill="url(#ground-3-e)"/></symbol>
+<symbol id="ground-4" viewBox="0 0 560 720" preserveAspectRatio="none"><defs><filter id="ground-4-a" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="11"/></filter><linearGradient id="ground-4-b" x2="0" y2="1"><stop offset="0" stop-color="var(--tone-17)"/><stop offset="1" stop-color="var(--a)"/></linearGradient><linearGradient id="ground-4-c" x2="0" y2="1"><stop offset="0" stop-color="var(--tone-17)"/><stop offset="1" stop-color="var(--a)"/></linearGradient><linearGradient id="ground-4-d" x2="0" y2="1"><stop offset="0" stop-color="var(--tone-17)"/><stop offset="1" stop-color="var(--a)"/></linearGradient><radialGradient id="ground-4-e" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="var(--tone-7)"/><stop offset=".5" stop-color="var(--c)"/><stop offset=".92" stop-color="var(--tone-8)"/><stop offset="1" stop-color="var(--tone-9)"/></radialGradient></defs><rect width="560" height="720" fill="var(--surface)"/><rect y="504" width="560" height="217" fill="var(--tone-13)"/><path d="M130 640H520L560 590H190Z" fill="var(--shade)" opacity="0.3" filter="url(#ground-4-a)"/><path d="M330 268h104v346h-104z" fill="url(#ground-4-b)"/><path d="M330 268l30 -15h104l-30 15z" fill="var(--tone-19)"/><path d="M434 268l30 -15v346l-30 15z" fill="var(--tone-20)"/><path d="M226 382h104v232h-104z" fill="url(#ground-4-c)"/><path d="M226 382l30 -15h104l-30 15z" fill="var(--tone-19)"/><path d="M330 382l30 -15v232l-30 15z" fill="var(--tone-20)"/><path d="M122 496h104v118h-104z" fill="url(#ground-4-d)"/><path d="M122 496l30 -15h104l-30 15z" fill="var(--tone-19)"/><path d="M226 496l30 -15v118l-30 15z" fill="var(--tone-20)"/><circle cx="286" cy="326" r="50" fill="url(#ground-4-e)"/></symbol>
+<symbol id="ground-5" viewBox="0 0 560 720" preserveAspectRatio="none"><defs><filter id="ground-5-a" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="11"/></filter><linearGradient id="ground-5-b" x2="1" y2="1"><stop offset="0" stop-color="var(--tone-21)"/><stop offset="1" stop-color="var(--c)"/></linearGradient><linearGradient id="ground-5-c" ><stop offset="0" stop-color="var(--tone-17)"/><stop offset=".26" stop-color="var(--tone-22)"/><stop offset=".62" stop-color="var(--a)"/><stop offset="1" stop-color="var(--tone-23)"/></linearGradient><linearGradient id="ground-5-d" x2="0" y2="1"><stop offset="0" stop-color="var(--tone-24)"/><stop offset="1" stop-color="var(--b)"/></linearGradient></defs><rect width="560" height="720" fill="var(--surface)"/><rect y="504" width="560" height="217" fill="var(--tone-13)"/><path d="M170 630H540L560 580H210Z" fill="var(--shade)" opacity="0.3" filter="url(#ground-5-a)"/><circle cx="280" cy="366" r="178" fill="var(--tone-25)"/><circle cx="262" cy="366" r="178" fill="url(#ground-5-b)"/><path d="M336 250V602A52 13.52 0 0 0 440 602V250Z" fill="url(#ground-5-c)"/><ellipse cx="388" cy="250" rx="52" ry="13.52" fill="var(--tone-2)"/><path d="M140 640h150l26 -24h-150z" fill="var(--shade)" opacity="0.34" filter="url(#ground-5-a)"/><path d="M112 528h116v84h-116z" fill="url(#ground-5-d)"/><path d="M112 528l30 -15h116l-30 15z" fill="var(--tone-26)"/><path d="M228 528l30 -15v84l-30 15z" fill="var(--tone-27)"/></symbol>
+</defs></svg>
+<main class="view"><div class="view-scale" id="scale">
+<section class="slide cover" data-slide-title="Cover · Still life"><svg class="ground" aria-hidden="true"><use href="#ground-1"/></svg>
+<div class="kicker">Studio Lind</div>
+<div class="title-block"><h1>Fewer, better things</h1>
+<div class="sub">The spring collection for Hem &amp; Aker, first presentation</div></div>
 </section>
 
-<section class="slide s2" data-slide="2" data-slide-title="Form, light and material study">
-  <header class="run"><div class="mark"><svg viewBox="0 0 18 18"><path d="M3 16V8a6 6 0 0 1 12 0v8z"/><path d="M1 16h16"/></svg>Atelier Norde</div><div class="folio">02 — 05</div></header>
-  <div class="head"><div><p class="eyebrow"><b>Study 01</b> &nbsp;·&nbsp; Hallam residence</p><h2>Form, light, material, proportion</h2></div><div class="scale">Drawn at 1 : 20</div></div>
-  <div class="panels">
-    <figure><div class="pn"><svg viewBox="0 0 269 414" aria-hidden="true">
-      <text class="d-lab" x="24" y="36">A — Volume</text>
-      <polygon style="fill: var(--ink); opacity: .07" points="54,266 134,306 96,325 16,285"/>
-      <polygon style="fill: var(--t1); stroke: var(--ink); stroke-width: 1.1" points="134,96 214,136 134,176 54,136"/>
-      <polygon style="fill: var(--t2); stroke: var(--ink); stroke-width: 1.1" points="54,136 134,176 134,306 54,266"/>
-      <polygon style="fill: var(--t3); stroke: var(--ink); stroke-width: 1.1" points="134,176 214,136 214,266 134,306"/>
-      <path class="d-line" d="M232 136h12M232 266h12M238 136V266"/>
-      <text class="d-num" transform="translate(256 201) rotate(-90)" text-anchor="middle">1 800</text>
-      <path class="d-acc" d="M54 136L134 96L214 136"/>
-      <text class="d-num" x="134" y="372" text-anchor="middle">900 × 900 × 1 800</text>
-    </svg></div><figcaption><b>I</b><div><strong>Form</strong><span>One volume, one cut</span></div></figcaption></figure>
-    <figure><div class="pn"><svg viewBox="0 0 269 414" aria-hidden="true">
-      <text class="d-lab" x="24" y="36">B — Aperture</text>
-      <path class="d-acc" style="fill: none; stroke-dasharray: 3 4" d="M36 82Q134 28 232 82"/>
-      <circle style="fill: var(--bg); stroke: var(--ink)" cx="76" cy="62" r="4.5"/><circle style="fill: var(--accent)" cx="134" cy="54" r="6"/><circle style="fill: var(--bg); stroke: var(--ink)" cx="192" cy="62" r="4.5"/>
-      <rect style="fill: var(--t1); stroke: var(--line-2)" x="28" y="104" width="213" height="244"/>
-      <polygon style="fill: var(--wash); stroke: var(--accent); stroke-dasharray: 3 3" points="58,226 122,226 206,326 142,326"/>
-      <rect style="fill: var(--bg); stroke: var(--ink); stroke-width: 1.1" x="58" y="130" width="64" height="96"/>
-      <path class="d-line" d="M90 130V226M58 178H122"/>
-      <path class="d-line" d="M48 130h8M48 226h8M52 130V226"/>
-      <text class="d-num" transform="translate(44 178) rotate(-90)" text-anchor="middle">1 300</text>
-      <path class="d-line" d="M58 120v6M122 120v6M58 123H122"/>
-      <text class="d-num" x="90" y="116" text-anchor="middle">640</text>
-      <text class="d-lab" style="fill: var(--acc-ink)" x="174" y="292" text-anchor="middle">14:00</text>
-      <text class="d-num" x="134" y="372" text-anchor="middle">Altitude 38°</text>
-    </svg></div><figcaption><b>II</b><div><strong>Light</strong><span>Afternoon, west reveal</span></div></figcaption></figure>
-    <figure><div class="pn"><svg viewBox="0 0 269 414" aria-hidden="true">
-      <defs><pattern id="msBrush" width="4" height="4" patternUnits="userSpaceOnUse"><path style="stroke: var(--bg); stroke-opacity: .32; stroke-width: .7" d="M0 2H4"/></pattern></defs>
-      <rect style="fill: var(--t2); stroke: var(--line-2)" x="24" y="34" width="221" height="80"/>
-      <path style="fill: none; stroke: var(--line-2)" d="M30 78Q80 60 130 76T240 66"/>
-      <path style="stroke: var(--ink); stroke-opacity: .35; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: .1 13" d="M36 50H236M52 62H224M40 94H230M60 104H216"/>
-      <text class="d-lab" x="24" y="134">Lime plaster</text><text class="d-num" x="245" y="134" text-anchor="end">0.6 mm</text>
-      <rect style="fill: var(--t3); stroke: var(--line-2)" x="24" y="146" width="221" height="80"/>
-      <path style="fill: none; stroke: var(--ink); stroke-opacity: .4" d="M24 160C80 154 140 168 245 158M24 176C90 170 150 182 245 174M24 192C70 186 160 198 245 190M24 208C100 202 150 214 245 205"/>
-      <text class="d-lab" x="24" y="246">Smoked oak</text><text class="d-num" x="245" y="246" text-anchor="end">32 mm</text>
-      <rect style="fill: var(--accent)" x="24" y="258" width="221" height="80"/>
-      <rect style="fill: url(#msBrush)" x="24" y="258" width="221" height="80"/>
-      <text class="d-lab" x="24" y="358">Brushed brass</text><text class="d-num" x="245" y="358" text-anchor="end">3 mm</text>
-    </svg></div><figcaption><b>III</b><div><strong>Material</strong><span>Three surfaces, one palette</span></div></figcaption></figure>
-    <figure><div class="pn"><svg viewBox="0 0 269 414" aria-hidden="true">
-      <text class="d-lab" x="24" y="36">D — Proportion</text>
-      <rect style="fill: var(--t1); stroke: var(--ink); stroke-width: 1.1" x="50" y="60" width="170" height="275"/>
-      <path class="d-line" d="M50 230H220M115 230V335M50 270H115M90 230V270M90 255H115"/>
-      <path class="d-acc" d="M50 60A170 170 0 0 1 220 230A105 105 0 0 1 115 335A65 65 0 0 1 50 270A40 40 0 0 1 90 230A25 25 0 0 1 115 255"/>
-      <text class="d-num" x="135" y="150" text-anchor="middle">170</text>
-      <text class="d-num" x="168" y="286" text-anchor="middle">105</text>
-      <text class="d-num" x="82" y="306" text-anchor="middle">65</text>
-      <text class="d-num" x="70" y="254" text-anchor="middle">40</text>
-      <path class="d-line" d="M236 60h8M236 335h8M240 60V335"/>
-      <text class="d-num" transform="translate(256 197) rotate(-90)" text-anchor="middle">275</text>
-      <text class="d-num" x="135" y="372" text-anchor="middle">1 : 1.618</text>
-    </svg></div><figcaption><b>IV</b><div><strong>Proportion</strong><span>One ratio, every drawer</span></div></figcaption></figure>
-  </div>
+<section class="slide" data-slide-title="Idea · One sentence">
+<div class="stage arch"><svg class="ground" style="left:0px;top:0px;width:560px;height:720px" aria-hidden="true"><use href="#ground-2"/></svg></div>
+<div class="hd"><div class="kicker">The idea</div><h1>A home needs one good chair before it needs six.</h1><p>So we start with one of everything, and make each worth keeping for thirty years.</p></div>
+<div class="body"><div class="facts-row"><div><b>9</b><span>pieces in the whole collection</span></div>
+<div><b>3</b><span>materials, all from one valley</span></div>
+<div><b>30</b><span>years of spare parts</span></div></div></div>
 </section>
 
-<section class="slide s3" data-slide="3" data-slide-title="Studio charter — three principles">
-  <header class="run"><div class="mark"><svg viewBox="0 0 18 18"><path d="M3 16V8a6 6 0 0 1 12 0v8z"/><path d="M1 16h16"/></svg>Atelier Norde</div><div class="folio">03 — 05</div></header>
-  <div class="pull">
-    <p class="eyebrow"><b>Studio charter</b></p>
-    <h2>Space is what remains when everything unnecessary has been removed — <i>with care.</i></h2>
-    <p class="by">Atelier Norde · founding note, 2019</p>
-  </div>
-  <div class="plumb"><svg viewBox="0 0 64 200" aria-hidden="true"><path class="d-line" d="M32 0V150"/><circle style="fill: var(--bg); stroke: var(--ink)" cx="32" cy="8" r="3.5"/><path class="d-stroke" d="M32 150L22 172H42Z"/><circle style="fill: var(--accent)" cx="32" cy="190" r="8"/></svg></div>
-  <div class="pr">
-    <div><em>01</em><h3>Subtract first</h3><p>Every brief begins with a list of what can go. What is left is the design.</p></div>
-    <div><em>02</em><h3>Sit with it</h3><p>We live with a drawing for a week before it earns a second one, and a mock-up for a season.</p></div>
-    <div><em>03</em><h3>Make it last</h3><p>Plain materials, honest joints, and finishes that improve with the people who use them.</p></div>
-  </div>
+<section class="slide" data-slide-title="Materials · Three rows">
+<div class="stage stones"><svg class="ground" style="left:0px;top:0px;width:560px;height:720px" aria-hidden="true"><use href="#ground-3"/></svg></div>
+<div class="hd"><div class="kicker">Materials</div><h1>Three, and nothing hidden</h1></div>
+<div class="body"><ul class="rows"><li><b>Ash</b><span>Soaped, not lacquered. It greys a little, then stops.</span></li><li><b>Limestone</b><span>Offcuts from the quarry at Nore, honed by hand.</span></li><li><b>Wool felt</b><span>Four millimetres thick, sewn once, no glue anywhere.</span></li></ul></div>
 </section>
 
-<section class="slide s4" data-slide="4" data-slide-title="Object 07 — the Hallam table">
-  <div class="art"><svg viewBox="0 0 560 720" aria-hidden="true">
-    <text class="d-lab" x="64" y="100">Composition 07 — elevation</text>
-    <path class="d-line" d="M40 520H520"/>
-    <ellipse style="fill: var(--ink); opacity: .08" cx="190" cy="527" rx="140" ry="9"/>
-    <ellipse style="fill: var(--ink); opacity: .08" cx="410" cy="527" rx="110" ry="9"/>
-    <path style="fill: var(--t2); stroke: var(--ink); stroke-width: 1.1" d="M96 520V277a87 87 0 0 1 174 0V520z"/>
-    <path style="fill: var(--t3); stroke: var(--ink); stroke-width: 1.1" d="M183 190a87 87 0 0 1 87 87V520H183z"/>
-    <path style="fill: var(--bg); stroke: var(--ink); stroke-width: 1.1" d="M141 520V320a42 42 0 0 1 84 0V520z"/>
-    <path style="fill: var(--t2); stroke: var(--ink); stroke-width: 1.1" d="M330 400V520a70 14 0 0 0 140 0V400z"/>
-    <path style="fill: var(--t3); stroke: var(--ink); stroke-width: 1.1" d="M400 400V534a70 14 0 0 0 70-14V400z"/>
-    <ellipse style="fill: var(--t1); stroke: var(--ink); stroke-width: 1.1" cx="400" cy="400" rx="70" ry="14"/>
-    <circle style="fill: var(--accent)" cx="400" cy="358" r="46"/>
-    <path style="fill: var(--ink); opacity: .16" d="M400 312A46 46 0 0 1 400 404A28 46 0 0 0 400 312Z"/>
-    <rect style="fill: var(--t3); stroke: var(--ink); stroke-width: 1.1" x="492" y="300" width="18" height="220"/>
-    <path class="d-line" d="M56 190h16M56 520h16M64 190V520"/>
-    <text class="d-num" transform="translate(50 355) rotate(-90)" text-anchor="middle">2 360</text>
-    <path class="d-line" d="M96 548v12M270 548v12M96 554H270"/>
-    <text class="d-num" x="183" y="578" text-anchor="middle">1 740</text>
-    <g style="fill: var(--bg); stroke: var(--ink)"><circle cx="183" cy="232" r="9"/><circle cx="470" cy="318" r="9"/><circle cx="470" cy="450" r="9"/></g>
-    <path class="d-line" d="M192 232h40M439 330l22-8M433 450h28"/>
-    <g class="d-num" text-anchor="middle"><text x="183" y="236">1</text><text x="470" y="322">2</text><text x="470" y="454">3</text></g>
-    <g class="d-num"><text x="64" y="636">1 &nbsp; Monolith — lime plaster</text><text x="64" y="662">2 &nbsp; Sphere — brushed brass</text><text x="64" y="688">3 &nbsp; Drum — smoked oak</text></g>
-  </svg></div>
-  <div class="folio">04 — 05</div>
-  <div class="copy">
-    <p class="eyebrow"><b>Object 07</b> &nbsp;·&nbsp; The Hallam table</p>
-    <h2>A table that makes the room quieter.</h2>
-    <p class="lede">Cut from a single smoked oak plank and set on a plaster drum, it asks for no centrepiece. Light travels across the top; everything else steps back.</p>
-  </div>
-  <dl class="spec" style="margin: 0">
-    <div><dt>Material</dt><dd>Smoked oak, lime-washed edge</dd></div>
-    <div><dt>Top</dt><dd>Honed travertine, 40 mm</dd></div>
-    <div><dt>Size</dt><dd>2 400 × 900 × 740 mm</dd></div>
-    <div><dt>Finish</dt><dd>Hand-rubbed hard wax, matte</dd></div>
-    <div><dt>Edition</dt><dd>Made to order, twelve a year</dd></div>
-  </dl>
+<section class="slide" data-slide-title="Numbers · Thin chart">
+<div class="stage steps"><svg class="ground" style="left:0px;top:0px;width:560px;height:720px" aria-hidden="true"><use href="#ground-4"/></svg></div>
+<div class="hd"><div class="kicker">What it costs to make</div><h1>Two thirds is the maker’s time</h1></div>
+<div class="body"><div class="panel"><p>Lounge chair, €</p>
+<div id="c1" class="chart"><svg width="528" height="295" viewBox="0 0 459.13043478260875 256.5217391304348" font-family="'Gill Sans','Gill Sans MT','Segoe UI',sans-serif" style="display: block; overflow: hidden;"><text class="cat" x="45.11304347826088" y="249.5217391304348" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Making</text><rect x="32.48139130434783" y="48.23447204968943" width="25.263304347826093" height="185.28726708074538" fill="var(--accent)"></rect><text x="45.11304347826088" y="42.23447204968943" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">€418</text><text class="cat" x="135.33913043478265" y="249.5217391304348" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Ash</text><rect x="122.7074782608696" y="190.96772563820622" width="25.263304347826093" height="42.55401349222859" fill="var(--chart-3)"></rect><text x="135.33913043478265" y="184.96772563820622" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">€96</text><text class="cat" x="225.56521739130437" y="249.5217391304348" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Felt</text><rect x="212.93356521739133" y="206.48220972391456" width="25.263304347826093" height="27.039529406520245" fill="var(--chart-3)"></rect><text x="225.56521739130437" y="200.48220972391456" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">€61</text><text class="cat" x="315.79130434782616" y="249.5217391304348" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Finish</text><rect x="303.1596521739131" y="216.67744212309432" width="25.263304347826093" height="16.844297007340487" fill="var(--chart-3)"></rect><text x="315.79130434782616" y="210.67744212309432" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">€38</text><text class="cat" x="406.0173913043479" y="249.5217391304348" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Boxing</text><rect x="393.38573913043484" y="223.7697777051324" width="25.263304347826093" height="9.751961425302397" fill="var(--chart-3)"></rect><text x="406.0173913043479" y="217.7697777051324" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">€22</text><line x1="0" x2="451.13043478260875" y1="233.5217391304348" y2="233.5217391304348" stroke="var(--line-2)"></line></svg></div></div></div>
+<div class="ft"><span>Source: sample data</span><b>4</b></div>
 </section>
 
-<section class="slide s5" data-slide="5" data-slide-title="Cadence and closing">
-  <header class="run"><div class="mark"><svg viewBox="0 0 18 18"><path d="M3 16V8a6 6 0 0 1 12 0v8z"/><path d="M1 16h16"/></svg>Atelier Norde</div><div class="folio">05 — 05</div></header>
-  <p class="eyebrow l"><b>Engagement rhythm</b></p>
-  <h2>Five stages, no rush.</h2>
-  <div class="total">Typically 26 weeks</div>
-  <div class="track">
-    <div class="st"><svg viewBox="0 0 227 46" aria-hidden="true"><path class="d-line" d="M0 23H227"/><circle style="fill: var(--bg); stroke: var(--ink); stroke-width: 1.1" cx="14" cy="23" r="12"/></svg><em>01</em><h3>Listen</h3><span class="wk">Weeks 1–3</span><p>Site, habits, and the things you refuse to part with.</p></div>
-    <div class="st"><svg viewBox="0 0 227 46" aria-hidden="true"><path class="d-line" d="M0 23H227"/><rect style="fill: var(--bg); stroke: var(--ink); stroke-width: 1.1" x="2" y="11" width="24" height="24"/></svg><em>02</em><h3>Draw</h3><span class="wk">Weeks 4–9</span><p>Plans, sections, and a clay model at one to twenty.</p></div>
-    <div class="st"><svg viewBox="0 0 227 46" aria-hidden="true"><path class="d-line" d="M0 23H227"/><path style="fill: var(--bg); stroke: var(--ink); stroke-width: 1.1" d="M14 9L27 35H1Z"/></svg><em>03</em><h3>Test</h3><span class="wk">Weeks 10–13</span><p>Full-size mock-ups of light, sill height, and reach.</p></div>
-    <div class="st"><svg viewBox="0 0 227 46" aria-hidden="true"><path class="d-line" d="M0 23H227"/><path style="fill: var(--bg); stroke: var(--ink); stroke-width: 1.1" d="M2 35V21a12 12 0 0 1 24 0V35z"/></svg><em>04</em><h3>Make</h3><span class="wk">Weeks 14–23</span><p>Joinery, plaster, and metal, finished by named hands.</p></div>
-    <div class="st"><svg viewBox="0 0 227 46" aria-hidden="true"><path class="d-line" d="M0 23H227"/><circle style="fill: var(--bg); stroke: var(--ink); stroke-width: 1.1" cx="14" cy="23" r="12"/><circle style="fill: var(--accent)" cx="14" cy="23" r="6"/></svg><em>05</em><h3>Hand over</h3><span class="wk">Weeks 24–26</span><p>A year of quiet follow-up visits, then silence.</p></div>
-  </div>
-  <div class="card">
-    <div><p class="eyebrow">Closing</p><h3>Thank you.<br><i>Let us begin.</i></h3></div>
-    <div><p class="eyebrow">Write to us</p><p class="t">studio@atelier-norde.example</p><p class="q">Replies within two working days</p></div>
-    <div><p class="eyebrow">Next step</p><p class="t">Site visit, week of 12 April</p><p class="q">Index No. 014 · Skerry Point</p></div>
-  </div>
+<section class="slide" data-slide-title="Next · Dates">
+<div class="stage disc"><svg class="ground" style="left:0px;top:0px;width:560px;height:720px" aria-hidden="true"><use href="#ground-5"/></svg></div>
+<div class="hd"><div class="kicker">Next</div><h1>Sit in it on the ninth of March</h1><p>We bring two chairs, the lamp and coffee.</p></div>
+<div class="body"><ul class="rows"><li><b>9 March</b><span>First samples at your shop, all day</span></li><li><b>2 April</b><span>You choose fabrics, we lock the price</span></li><li><b>20 May</b><span>First forty chairs leave the workshop</span></li></ul></div>
 </section>
-</div>
-</div>
-<nav class="deckbar" id="deckbar" aria-label="Deck controls">
-  <div class="grp">
-    <button data-step="-1" aria-label="Previous slide"><svg viewBox="0 0 14 14"><path d="M9 2 4 7l5 5"/></svg></button>
-    <button data-go="1" aria-label="Slide 1">1</button><button data-go="2" aria-label="Slide 2">2</button><button data-go="3" aria-label="Slide 3">3</button><button data-go="4" aria-label="Slide 4">4</button><button data-go="5" aria-label="Slide 5">5</button>
-    <button data-step="1" aria-label="Next slide"><svg viewBox="0 0 14 14"><path d="m5 2 5 5-5 5"/></svg></button>
-  </div>
-  <span class="sep"></span>
-  <div class="grp pal"><button data-pal="warm-linen" aria-label="warm-linen" title="warm-linen" style="--a:#F7F4EF;--b:#8A6A4A"></button><button data-pal="alabaster-ink" aria-label="alabaster-ink" title="alabaster-ink" style="--a:#FAFAFA;--b:#3F3F46"></button><button data-pal="sage-stone" aria-label="sage-stone" title="sage-stone" style="--a:#F4F6F3;--b:#4B6B53"></button><button data-pal="obsidian-sand" aria-label="obsidian-sand" title="obsidian-sand" style="--a:#121110;--b:#C9A87C"></button></div>
+</div></main>
+<nav class="deck-bar" aria-label="Deck controls">
+  <button type="button" data-go="1">1</button><button type="button" data-go="2">2</button><button type="button" data-go="3">3</button><button type="button" data-go="4">4</button><button type="button" data-go="5">5</button>
+  <button type="button" class="pal" data-pal="warm-linen" aria-label="Warm Linen" style="--a:#FBF8F3;--b:#B0653A"></button>
+  <button type="button" class="pal" data-pal="alabaster-ink" aria-label="Alabaster Ink" style="--a:#FFFFFF;--b:#17191D"></button>
+  <button type="button" class="pal" data-pal="sage-stone" aria-label="Sage Stone" style="--a:#F8FAF6;--b:#4F6B4A"></button>
+  <button type="button" class="pal" data-pal="obsidian-sand" aria-label="Obsidian Sand" style="--a:#161514;--b:#D9B48A"></button>
 </nav>
 <script>
 (() => {
-  const PAL = ["warm-linen","alabaster-ink","sage-stone","obsidian-sand"], TOTAL = 5, root = document.documentElement;
-  const q = new URLSearchParams(location.search);
-  const embed = q.get("embed") === "1", thumb = q.get("thumb") === "1";
-  root.classList.toggle("is-embed", embed); root.classList.toggle("is-thumb", thumb);
-  const slides = [...document.querySelectorAll(".slide")];
-  const ss = document.getElementById("stage-scale"), bar = document.getElementById("deckbar");
-  let cur = 0, pal = PAL[0];
-  const clampSlide = n => Math.min(TOTAL, Math.max(1, Math.round(Number(n)) || 1));
+  const root = document.documentElement, q = new URLSearchParams(location.search), PALETTES = ["warm-linen","alabaster-ink","sage-stone","obsidian-sand"];
+  const slides = [...document.querySelectorAll('.slide')], total = slides.length, scale = document.getElementById('scale');
+  const thumb = q.get('thumb') === '1', embed = !thumb && q.get('embed') === '1';
+  root.classList.add('js'); if (thumb) root.classList.add('is-thumb'); else if (embed) root.classList.add('is-embed');
+  let cur = 1;
+  const post = () => { try { window.parent?.postMessage({ type: 'penecho-slide-state', slide: cur, total, title: slides[cur - 1].dataset.slideTitle, palette: root.dataset.palette }, '*'); } catch {} };
+  const sync = () => {
+    document.querySelectorAll('.deck-bar [data-go]').forEach(b => b.setAttribute('aria-current', +b.dataset.go === cur));
+    document.querySelectorAll('.deck-bar [data-pal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === root.dataset.palette));
+  };
+  function setPalette(p, quiet) { if (!PALETTES.includes(p)) return; root.dataset.palette = p; sync(); if (!quiet) post(); }
+  function go(n, quiet) {
+    n = Math.round(Number(n)); if (!Number.isFinite(n)) return;
+    cur = Math.max(1, Math.min(total, n)); slides.forEach((s, i) => s.classList.toggle('is-active', i === cur - 1)); fit(); sync(); if (!quiet) post();
+  }
   function fit() {
-    const pad = thumb ? 0 : embed ? 16 : 28, bh = (embed || thumb) ? 0 : bar.offsetHeight;
-    const s = Math.max(.1, Math.min((innerWidth - pad * 2) / 1280, (innerHeight - bh - pad * 2) / 720));
-    const x = (innerWidth - 1280 * s) / 2, y = (innerHeight - bh - 720 * s) / 2;
-    ss.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+    const pad = thumb ? 0 : embed ? 20 : 32, bar = thumb || embed ? 0 : 72;
+    scale.style.transform = `translate(-50%, -50%) scale(${Math.max(0.05, Math.min((innerWidth - pad * 2) / 1280, (innerHeight - bar - pad * 2) / 720))})`;
   }
-  function post() {
-    const el = slides[cur];
-    window.parent?.postMessage({ type: "penecho-slide-state", slide: cur + 1, total: TOTAL, title: el.dataset.slideTitle, palette: pal }, "*");
-  }
-  function paint() {
-    slides.forEach((el, i) => el.classList.toggle("active", i === cur));
-    document.querySelectorAll("[data-go]").forEach(b => b.setAttribute("aria-current", String(+b.dataset.go === cur + 1)));
-    document.querySelectorAll("[data-pal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pal === pal)));
-  }
-  function setPalette(p) {
-    if (!PAL.includes(p)) return;
-    pal = p; root.dataset.palette = p; paint(); post();
-  }
-  function go(n) { cur = clampSlide(n) - 1; paint(); post(); }
-  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
-  document.querySelectorAll("[data-pal]").forEach(b => b.onclick = () => setPalette(b.dataset.pal));
-  document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + 1 + Number(b.dataset.step)));
-  addEventListener("keydown", e => {
-    if (e.key === "ArrowRight") go(cur + 2); else if (e.key === "ArrowLeft") go(cur);
+  document.querySelectorAll('.deck-bar [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll('.deck-bar [data-pal]').forEach(b => b.onclick = () => setPalette(b.dataset.pal));
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
   });
-  addEventListener("message", e => {
-    const d = e && e.data; if (!d || typeof d !== "object") return;
-    if (d.type === "penecho-slide-palette" || d.type === "penecho-ui-palette") setPalette(d.palette);
-    else if (d.type === "penecho-slide-go") go(d.slide);
-    else if (d.type === "penecho-slide-step") go(cur + 1 + (Number(d.delta) || 0));
+  addEventListener('message', e => {
+    const d = e.data; if (!d || typeof d !== 'object') return;
+    if ((d.type === 'penecho-slide-palette' || d.type === 'penecho-ui-palette') && typeof d.palette === 'string') setPalette(d.palette);
+    else if (d.type === 'penecho-slide-go') go(d.slide);
+    else if (d.type === 'penecho-slide-step') go(cur + (Number(d.delta) || 0));
   });
-  addEventListener("resize", fit);
-  const qp = q.get("palette"); if (PAL.includes(qp)) pal = qp; root.dataset.palette = pal;
-  cur = thumb && !q.get("slide") ? 0 : clampSlide(q.get("slide") || 1) - 1;
-  paint(); fit(); post();
-  requestAnimationFrame(() => requestAnimationFrame(() => ss.classList.add("ready")));
+  addEventListener('resize', fit);
+  setPalette(q.get('palette') || root.dataset.palette, true); go(q.get('slide') || 1, true); post();
 })();
 </script>
 </body>

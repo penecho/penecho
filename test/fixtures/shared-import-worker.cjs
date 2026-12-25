@@ -1,5 +1,5 @@
 "use strict";
-const { Service } = require("../../src/server/project-lines/service.js");
+const { Service } = require("../../modules/lines/service.js");
 const fs = require("node:fs");
 const agents = { available:() => [], list:() => [], get:() => null, has:() => false, defaultId:() => "" };
 process.once("message", async ({ docs, directory, home, action = "import", count = 1 }) => {

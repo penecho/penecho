@@ -1,0 +1,39 @@
+<!-- Academic Research, five sample slides, written the way an agent writes them. -->
+<!-- slide: Cover · Title and abstract -->
+<div class="slide cover">
+  <div class="kicker">Coastal Physics Group, seminar of 12 March 2027</div>
+  <div class="title-block"><h1>Twelve gauges are enough to forecast a storm tide</h1><div class="sub">I. Okafor, M. Lindqvist, T. Reyes</div></div>
+  <div class="abstract">Storm tides are forecast from hundreds of sensors, most of which repeat each other. We ask how few are needed. Ranking 214 gauges by what each adds, we find that twelve keep the error within a centimetre of the full network, 48 hours ahead, and that they are not the twelve anyone would have picked.</div>
+  <div class="margin"><p><sup>1</sup> All data and code: tides.example, version 3. Every figure here is redrawn from the public release.</p><p><sup>2</sup> Gauge records 1994 to 2024, hourly, North Sea only.</p></div>
+</div>
+<!-- slide: Result · Figure and notes -->
+<div class="slide">
+  <div class="hd"><div class="kicker">§3 Main result</div><h1>Beyond twelve gauges, the forecast hardly improves</h1></div>
+  <div class="body"><div class="main"><div id="c1" class="chart"></div><p class="caption"><b>Figure 2.</b> Mean error of the 48-hour forecast in centimetres, against the number of gauges used. Chosen by our ranking, and at random.</p></div>
+    <div class="margin"><p><sup>3</sup> At random it takes about ninety gauges to reach the same error. Most neighbours tell the same story.</p><p><sup>4</sup> The dashed line is the full network: 7.1 cm with all 214.</p><p><sup>5</sup> Averaged over 38 storms the model had never seen. The spread between storms is 1.9 cm.</p></div></div>
+  <div class="ft"><span>Source: sample data</span><b>2</b></div>
+</div>
+<script>SC.line('#c1',{categories:['2','4','6','8','10','12','20','40','90','214'],series:[{name:'Ranked',values:[21.4,14.9,11.2,9.3,8.4,7.9,7.6,7.3,7.2,7.1],color:1},{name:'Random',values:[31.0,26.2,22.8,19.9,17.6,15.8,12.7,10.1,8.0,7.1],color:3}],format:'{1}',zero:true,refLines:[{value:7.1,label:''}]});</script>
+<!-- slide: Method · Equation -->
+<div class="slide">
+  <div class="hd"><div class="kicker">§2 Method</div><h1>Pick the gauge that removes the most doubt, then ask again</h1></div>
+  <div class="body"><div class="prose"><p>Given the gauges already chosen, <em>S</em>, each candidate is scored by how much of the remaining variance at the coast it explains. The best one joins, and the scores are worked out afresh.</p><div class="equation"><i>g</i>* = arg max<small> g ∉ S</small>  Var( <i>y</i> | <i>S</i> ) − Var( <i>y</i> | <i>S</i>, <i>g</i> )</div><p>The rule is greedy, so it can miss the best set. On networks small enough to try every combination, it came within 2% each time.</p></div>
+    <div class="margin"><p><sup>6</sup> For Gaussian fields this gain is submodular, which bounds the loss at 37%. In practice it is far smaller.</p><p><sup>7</sup> One pass over 214 gauges takes four minutes on a laptop.</p></div></div>
+  <div class="ft"><span>Source: sample data</span><b>3</b></div>
+</div>
+<!-- slide: Table · Results in order -->
+<div class="slide">
+  <div class="hd"><div class="kicker">§4 The twelve</div><h1>Quiet estuaries matter more than famous harbours</h1></div>
+  <div class="body"><div class="main"><table class="d"><tr><th>Gauge</th><th>Coast</th><th>Error before, cm</th><th>after, cm</th></tr><tr class="hi"><td>Wick</td><td>Scotland</td><td>31.0</td><td>21.4</td></tr><tr><td>Den Helder</td><td>Netherlands</td><td>21.4</td><td>17.2</td></tr><tr><td>Tregde</td><td>Norway</td><td>17.2</td><td>14.9</td></tr><tr><td>Immingham</td><td>England</td><td>14.9</td><td>12.8</td></tr><tr><td>Esbjerg</td><td>Denmark</td><td>12.8</td><td>11.2</td></tr><tr><td>Cuxhaven</td><td>Germany</td><td>11.2</td><td>10.1</td></tr><tr><td>Six more</td><td></td><td>10.1</td><td>7.9</td></tr></table><p class="caption"><b>Table 1.</b> The order in which gauges are chosen, and what each removes from the error.</p></div>
+    <div class="margin"><p><sup>8</sup> Wick sees a surge six hours before it reaches the southern coast. No other gauge sees it earlier.</p><p><sup>9</sup> Rotterdam ranks 41st: everything it knows, Den Helder knew first.</p></div></div>
+  <div class="ft"><span>Source: sample data</span><b>4</b></div>
+</div>
+<!-- slide: Limits · What it does not show -->
+<div class="slide">
+  <div class="hd"><div class="kicker">§5 Limits</div><h1>Three things this does not show</h1></div>
+  <div class="body narrative">
+    <div class="pillars"><div class="pillar"><div class="n">i</div><h3>Other seas</h3><p>The Baltic has almost no tide and long memory. The ranking there may need more gauges, not fewer.</p></div><div class="pillar"><div class="n">ii</div><h3>A failed gauge</h3><p>With twelve, losing Wick costs 3.8 cm. With the full network it costs nothing one can measure.</p></div><div class="pillar"><div class="n">iii</div><h3>A changing coast</h3><p>We assume the sea bed stays as it is. After the 2013 storm it did not, and errors doubled for a year.</p></div></div>
+    <div class="quote"><h2>Keep the other gauges running. Just do not wait for them before you warn the coast.</h2></div>
+  </div>
+  <div class="ft"><span>Source: sample data</span><b>5</b></div>
+</div>

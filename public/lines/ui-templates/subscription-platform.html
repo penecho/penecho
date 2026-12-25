@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="coral-cobalt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnstile</title>
+<style>
+:root,html[data-palette="coral-cobalt"]{--bg:#F9524F;--on:#FFFFFF;--card:#FFFFFF;--tint:#FFF0EE;--ink:#1A1030;--ink-2:#6A6080;--accent:#1F3FE0;--hot:#FFE066}
+html[data-palette="electric-indigo"]{color-scheme:dark;--bg:#3D2BE0;--on:#FFFFFF;--card:#FFFFFF;--tint:#EFEDFF;--ink:#120B3A;--ink-2:#625C86;--accent:#FF5A36;--hot:#B8FF5C}
+html[data-palette="obsidian-mint"]{color-scheme:dark;--bg:#0B1114;--on:#EAFBF4;--card:#151E22;--tint:#1E2A2F;--ink:#EAFBF4;--ink-2:#8FA6A0;--accent:#17C98D;--hot:#17C98D}
+html[data-palette="sunburst-ink"]{--bg:#FFB81F;--on:#1A1206;--card:#FFFDF6;--tint:#FFF1CF;--ink:#1A1206;--ink-2:#73664C;--accent:#D9420B;--hot:#D9420B}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--card);color:var(--ink);font:400 17px/1.55 Verdana,"DejaVu Sans",Geneva,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.02em;overflow-x:hidden}
+h1,h2{font-weight:700;letter-spacing:-.075em;line-height:.98;text-wrap:balance}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:inherit}
+:focus-visible{outline:4px solid var(--hot);outline-offset:4px}
+
+/* A wall of real paywalls. The visitor is the test. */
+.hero{background:var(--bg);color:var(--on);position:relative;height:100svh;min-height:680px;overflow:hidden}
+.hero header{position:relative;z-index:3;display:flex;justify-content:space-between;padding:20px clamp(20px,3vw,44px);font-weight:700;align-items:center}
+.hero header button{background:var(--card);color:var(--ink);border-radius:99px;padding:11px 20px}
+.hero h1{position:absolute;z-index:3;left:clamp(20px,3vw,44px);bottom:clamp(28px,5vw,64px);font-size:clamp(46px,7.4vw,124px);width:min(5.6em,92%)}
+.wall{position:absolute;left:44%;top:-34%;display:grid;grid-template-columns:repeat(4,232px);gap:30px;transform:perspective(1900px) rotateX(38deg) rotateY(-14deg) rotateZ(26deg) translateY(var(--m,0px));transform-style:preserve-3d}
+.wall>div{display:grid;gap:30px;align-content:start}.wall>div:nth-child(2){margin-top:-150px}.wall>div:nth-child(3){margin-top:60px}.wall>div:nth-child(4){margin-top:-90px}
+.ph{position:relative;width:232px;height:476px;border-radius:36px;background:var(--f);color:var(--t);overflow:hidden;box-shadow:-22px 30px 44px #0004,0 0 0 7px #0D0D12;text-align:left;padding:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2);display:block;font-size:12px;line-height:1.35}
+.ph:hover{transform:translate(12px,-26px) scale(1.05);z-index:2}
+.ph img{position:absolute;left:0;top:0;width:100%;height:58%;object-fit:cover}.ph.cut img{object-fit:contain;top:7%;height:46%}
+.ph div{position:absolute;inset:auto 16px 18px}
+.ph b{display:block;font-size:25px;line-height:1;letter-spacing:-.07em;margin-bottom:14px}
+.ph u{text-decoration:none;display:flex;justify-content:space-between;border:1.5px solid currentColor;border-radius:11px;padding:9px 11px;margin-bottom:6px;opacity:.72}.ph u:nth-of-type(1){opacity:1;border-width:2.5px;font-weight:700}
+.ph s{text-decoration:none;display:block;text-align:center;border-radius:99px;padding:12px;margin-top:10px;font-weight:700;background:var(--t);color:var(--f)}
+
+.wrap{width:min(1300px,100% - 2*clamp(20px,3vw,44px));margin-inline:auto}
+.race{display:grid;grid-template-columns:repeat(2,minmax(0,290px)) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:center;padding:clamp(60px,8vw,130px) 0}
+.race .ph{width:100%;height:auto;aspect-ratio:232/476;max-width:264px;margin:auto;box-shadow:0 0 0 7px #0D0D12;font-size:13px;cursor:default}.race .ph:hover{transform:none}
+.race .ph.won{box-shadow:0 0 0 7px #0D0D12,0 0 0 15px var(--accent)}
+.race h2{font-size:clamp(34px,4.6vw,74px)}
+.lane{margin-top:24px}.lane span{display:flex;justify-content:space-between;margin-bottom:6px}.lane b{font-variant-numeric:tabular-nums}
+.lane i{display:block;height:34px;border-radius:8px;background:var(--tint);overflow:hidden}.lane i::after{content:"";display:block;height:100%;width:var(--w);background:var(--c);border-radius:8px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+
+.world{background:var(--tint);padding:clamp(60px,8vw,130px) 0}
+.world h2,.ship h2{font-size:clamp(38px,5.6vw,92px)}
+.world ul{list-style:none;padding:0;margin-top:clamp(28px,4vw,56px);display:grid;grid-template-columns:repeat(6,1fr);align-items:end;gap:clamp(6px,1.2vw,18px);height:clamp(240px,30vw,400px)}
+.world li{background:var(--card);border-radius:18px;height:var(--h);padding:14px;display:flex;flex-direction:column;justify-content:space-between;transition:background .2s,color .2s;font-size:clamp(12px,1.2vw,16px)}
+.world li:hover{background:var(--accent);color:#fff}.world b{font-size:clamp(17px,2.3vw,36px);letter-spacing:-.08em;white-space:nowrap}
+.ship{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center;padding:clamp(60px,8vw,130px) 0}
+pre{background:#0D0D12;color:#F3F1FF;border-radius:22px;padding:clamp(20px,2.6vw,38px);font:500 clamp(14px,1.25vw,18px)/1.75 "SF Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;overflow:auto;tab-size:2}pre em{font-style:normal;color:#FFB3A8}
+.go{margin-top:28px;background:var(--accent);color:#fff;font-weight:700;border-radius:99px;padding:19px 34px;font-size:19px}
+@media (max-width:820px){.hero header{background:linear-gradient(var(--bg) 40%,#0000);padding-bottom:40px}.wall{left:-6%;top:-22%;grid-template-columns:repeat(3,190px);scale:.82;transform-origin:0 0}.hero h1{bottom:26px;font-size:13.6vw}.hero::after{content:"";position:absolute;inset:auto 0 0;height:56%;background:linear-gradient(#0000,var(--bg) 62%);z-index:2}.race{grid-template-columns:1fr 1fr;gap:20px}.race>div:last-child{grid-column:1/-1}.race .ph b{font-size:18px}.race .ph u{font-size:10.5px;padding:7px 8px}.world ul{grid-template-columns:repeat(3,1fr);height:auto}.world li{height:120px}.ship{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<section class="hero"><header><span>Turnstile</span><button data-to="ship">For developers</button></header><div class="wall"></div><h1>Which one would you pay for?</h1></section>
+<section class="race wrap" id="race" aria-live="polite"></section>
+<section class="world"><div class="wrap"><h2>Same app, a fair price everywhere</h2><ul></ul></div></section>
+<section class="ship wrap" id="ship"><div><h2>Nine lines. Change the rest without a release.</h2><button class="go">Put it in your app</button></div><pre>import <em>Turnstile</em>
+
+struct Gate: View {
+  var body: some View {
+    <em>Paywall</em>("winter")
+      .onPaid { user in
+        open(user)
+      }
+  }
+}</pre></section>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
+/* picture, cut out, background, ink, line, year, month, share who pay in 1000 */
+const P=[["cover-silk",0,"#1B0E3F","#F6EFFF","Every record, no ads","$59","$7.99",41],["clay-star",1,"#FFD043","#3A1D00","A kinder diary","$24","$3.49",63],["hills",0,"#F3E6D3","#2B2417","Weather you can trust","$18","$2.49",38],["dish-ramen",1,"#D8512F","#FFF4E2","Cook it tonight","$32","$4.99",52],["cover-portal",0,"#0C2430","#FFE9C4","Sleep by the lake","$49","$6.99",57],["home-lamp",1,"#CFE3DA","#12342A","Lights that listen","$29","$3.99",33],["clay-cloud",1,"#2B49F0","#FFFFFF","Plan around rain","$15","$1.99",46],["perfume",0,"#2A150B","#FFE8D2","One scent a month","$180","$17.00",29],["dish-poke",1,"#E9F5D6","#1E3414","Eat like you meant to","$36","$4.99",48],["cover-walls",0,"#FF9DB0","#4A0F22","Draw one thing a day","$22","$2.99",59],["watch",1,"#EFE9DF","#241B12","Know when to stop","$40","$5.49",36],["clay-rainbow",1,"#141321","#FFF3D8","Words for small people","$27","$3.99",61]];
+const ph=(i,tag="button",x="")=>{const p=P[i];return `<${tag} class="ph${p[1]?" cut":""}${x}" ${tag==="button"?`data-p="${i}" aria-label="${p[4]}, ${p[5]} a year"`:""} style="--f:${p[2]};--t:${p[3]}"><img src="media/${p[0]}.webp" alt=""><div><b>${p[4]}</b><u><span>A year</span><span>${p[5]}</span></u><u><span>A month</span><span>${p[6]}</span></u><s>Start free</s></div></${tag}>`;};
+$(".wall").innerHTML=[[0,1,2],[3,4,5],[6,7,8],[9,10,11]].map(c=>`<div>${c.map(i=>ph(i)).join("")}</div>`).join("");
+let pick=4,other=1;
+function race(){const a=P[pick],b=P[other],w=a[7]>=b[7],up=Math.round((Math.max(a[7],b[7])/Math.min(a[7],b[7])-1)*100),lane=(p,c)=>`<div class="lane"><span>${p[4]}<b>${(p[7]/10).toFixed(1)}% pay</b></span><i style="--c:var(--${c});--w:0%" data-w="${p[7]*1.45}"></i></div>`;
+  $(".race").innerHTML=ph(pick,"div",w?" won":"")+ph(other,"div",w?"":" won")+`<div><h2>${w?`You and most people. It earns ${up}% more.`:`Most people chose the other one. It earns ${up}% more.`}</h2>${lane(a,w?"accent":"ink-2")}${lane(b,w?"ink-2":"accent")}<p style="margin-top:22px;color:var(--ink-2)">After 8,400 visitors, 97 times in 100 this is not luck.</p></div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$$(".lane i").forEach(i=>i.style.setProperty("--w",i.dataset.w+"%"))));}
+$(".world ul").innerHTML=[["Zürich","CHF 9.90",100],["New York","$7.99",86],["Lisbon","€5.99",68],["São Paulo","R$ 19.90",54],["Mumbai","₹199",42],["Lagos","₦2,400",36]].map(c=>`<li style="--h:${c[2]}%"><span>${c[0]}</span><b>${c[1]}</b></li>`).join("");
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.p){pick=+b.dataset.p;other=(pick+5)%P.length;race();$("#race").scrollIntoView();}if(b.dataset.to)$("#"+b.dataset.to).scrollIntoView();if(b.matches(".go"))b.textContent="Added. It is live already.";});
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)addEventListener("scroll",()=>{if(scrollY<innerHeight)$(".wall").style.setProperty("--m",-scrollY*.5+"px");},{passive:true});
+race();
+const paint=p=>p&&root.setAttribute("data-palette",p);paint(new URLSearchParams(location.search).get("palette"));
+addEventListener("message",e=>{if(e.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")paint(e.data.palette);});
+})();
+</script>
+</body>
+</html>

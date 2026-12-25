@@ -5,6 +5,7 @@
 //
 // A script entry is one of:
 //   "ok"                       a whole answer (the text given by `answer`, or "Done.")
+//   { reply:"..." }            a whole answer specific to this turn
 //   "refuse"                   the connection is closed before any answer
 //   { status, retryAfter, body }   an HTTP error answer
 //   { status, cloudflare:true }    Cloudflare's own HTML error page with that status (it replaces any 502 or 504 from Cloud)
@@ -76,7 +77,7 @@ function startFakeModelCloud({ script = [], answer = "Done.", after = "ok" } = {
       res.writeHead(step.status, { "content-type":"text/html; charset=UTF-8", server:"cloudflare" });
       return res.end(`<!DOCTYPE html><html><head><title>penecho.ai | ${step.status}: ${step.status === 504 ? "Gateway time-out" : "Bad gateway"}</title></head><body><h1>${step.status === 504 ? "Gateway time-out" : "Bad gateway"}</h1><span>Error code ${step.status}</span><p>Cloudflare</p></body></html>`);
     }
-    if (step && typeof step === "object") {
+    if (step && typeof step === "object" && typeof step.reply !== "string") {
       res.writeHead(step.status, { "content-type":"application/json", ...(step.retryAfter !== undefined ? { "retry-after":String(step.retryAfter) } : {}) });
       return res.end(JSON.stringify(step.body || { error:`fake_${step.status}`, message:`Fake Cloud answered ${step.status}.` }));
     }
@@ -88,17 +89,17 @@ function startFakeModelCloud({ script = [], answer = "Done.", after = "ok" } = {
       const error = { code:"provider_timeout", message:"The provider produced no model progress within the inactivity timeout." };
       return res.end(anthropic ? anthropicEvent({ type:"error", error:{ type:error.code, message:error.message } }) : `data: ${JSON.stringify({ error })}\n\n`);
     }
-    // "ok": a whole answer.
+    const reply = step?.reply ?? answer;
     start();
     if (anthropic) {
       res.write(anthropicEvent({ type:"message_start", message:{ id:"msg_fake", type:"message", role:"assistant", model:"fake", content:[], usage:{ input_tokens:5, output_tokens:0 } } }));
       res.write(anthropicEvent({ type:"content_block_start", index:0, content_block:{ type:"text", text:"" } }));
-      res.write(anthropicEvent({ type:"content_block_delta", index:0, delta:{ type:"text_delta", text:answer } }));
+      res.write(anthropicEvent({ type:"content_block_delta", index:0, delta:{ type:"text_delta", text:reply } }));
       res.write(anthropicEvent({ type:"content_block_stop", index:0 }));
       res.write(anthropicEvent({ type:"message_delta", delta:{ stop_reason:"end_turn", stop_sequence:null }, usage:{ output_tokens:3 } }));
       return res.end(anthropicEvent({ type:"message_stop" }));
     }
-    res.write(openaiChunk({ role:"assistant", content:answer }));
+    res.write(openaiChunk({ role:"assistant", content:reply }));
     res.write(openaiChunk({}, "stop", { prompt_tokens:5, completion_tokens:3, total_tokens:8 }));
     res.end("data: [DONE]\n\n");
   });

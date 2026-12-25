@@ -1,0 +1,351 @@
+/* Canvases & files (files.js): kinds, cards and the sheet on the right. The design: docs/design/next/files.html. */
+.page.fl-page { --fl-mat: #eef2f7; padding: 0; min-height: 100%; }
+.fl-wrap { display: flex; min-height: 100%; }
+.fl-main { flex: 1; min-width: 0; padding: 18px var(--pad-r) 70px var(--pad-l); }
+/* One calm header: the title, how much is in view, and the two ways to add something. */
+.fl-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fl-heading { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.fl-bar h2 { margin: 0; font-size: 22px; font-weight: 680; letter-spacing: -.01em; }
+.fl-count { color: var(--ink3); font-size: 13px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.fl-sp { flex: 1; }
+
+/* One toolbar: kinds on the left, and search, filters, order and the gallery/list choice on the right. */
+.fl-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; margin-top: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.fl-kinds { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; min-width: 0; }
+.fl-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 0; background: none; font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.fl-chip svg { color: var(--ink3); }
+.fl-chip:hover { background: var(--hover); color: var(--ink); }
+.fl-chip em { font-style: normal; color: var(--ink3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fl-chip.on { background: var(--paper); color: var(--ink); font-weight: 620; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line); }
+.fl-chip.on em { color: var(--accent-label); font-weight: 600; }
+.fl-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.fl-search { display: flex; align-items: center; gap: 6px; height: 32px; width: 196px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink3); font-size: 13px; transition: width .16s ease, border-color .14s, box-shadow .14s; }
+.fl-search:focus-within { width: 240px; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.fl-search input { border: 0; outline: 0; background: none; flex: 1; min-width: 0; color: var(--ink); font-size: 13px; }
+.fl-search-clear { width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink3); }
+.fl-search-clear:hover { background: var(--hover); color: var(--ink); }
+.fl-filter { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.fl-filter svg { color: var(--ink3); }
+.fl-filter:hover, .fl-filter[aria-expanded="true"] { border-color: var(--line2); color: var(--ink); }
+.fl-filter.on { background: var(--selected); border-color: var(--accent); color: var(--accent-label); font-weight: 600; }
+.fl-filter.on svg { color: var(--accent-label); }
+.fl-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fl-filter-n { min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--accent); color: #fff; font-style: normal; font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fl-sort { border-color: transparent; background: none; }
+.fl-view { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.fl-view button { width: 28px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: var(--ink3); }
+.fl-view button:hover { color: var(--ink); }
+.fl-view button.on { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1); }
+
+/* What is on, as chips that can be taken off, with the count and size of what is left. */
+.fl-active { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12.5px; color: var(--ink2); }
+.fl-chip-f { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 7px 0 9px; border-radius: 999px; background: var(--selected); color: var(--accent-label); font-size: 12px; font-weight: 580; }
+.fl-chip-f button { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; color: inherit; }
+.fl-chip-f button:hover { background: var(--accent-soft); }
+.fl-clear-all { font-weight: 600; color: var(--accent-label); }
+.fl-strip-meta { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.fl-strip-meta b { color: var(--ink); font-weight: 600; }
+.fl-strip-meta .link { font-weight: 600; color: var(--accent-label); }
+.fl-page .cv-groups { margin: 12px 0 0; }
+.fl-list { margin-top: 20px; }
+.fl-sec + .fl-sec { margin-top: 26px; }
+.fl-sec h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; font-size: 13px; font-weight: 640; color: var(--ink2); }
+.fl-sec h3 em { font-style: normal; color: var(--ink3); font-weight: 500; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.fl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 18px; }
+.fl-all { margin-top: 12px; }
+.fl-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 52px 20px; border: 1px dashed var(--line2); border-radius: 14px; text-align: center; color: var(--ink2); }
+.fl-empty h4 { margin: 0; font-size: 15px; font-weight: 650; color: var(--ink); }
+.fl-empty p { margin: 0 0 8px; font-size: 13.5px; }
+
+/* A gallery card: a picture on a recessed paper mat, its name, and only the facts that differ from card to card. */
+.fl-card { position: relative; display: flex; flex-direction: column; min-width: 0; text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; box-shadow: var(--shadow-1); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+.fl-card { content-visibility: auto; contain-intrinsic-size: auto 244px; contain: layout style paint; }
+.fl-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--line2); }
+.fl-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fl-card.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.fl-thumb { position: relative; aspect-ratio: 16 / 10; padding: 10px; background: var(--fl-mat); display: flex; align-items: stretch; justify-content: center; color: var(--ink3); overflow: hidden; }
+.fl-thumb.is-bleed { padding: 0; }
+/* Pictures, drawings and prototypes stay on white paper, because they were drawn on it. */
+.fl-paper { position: relative; flex: 1; min-width: 0; min-height: 0; border: 1px solid rgba(15, 23, 42, .08); border-radius: 8px; background: var(--paper); box-shadow: 0 1px 3px rgba(15, 23, 42, .05); overflow: hidden; display: grid; place-items: center; }
+.fl-paper.has-pic { background: #fff; }
+.fl-thumb.is-bleed .fl-paper { border: 0; border-radius: 0; box-shadow: none; }
+.fl-paper img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.fl-page-preview { position: absolute; inset: 0; overflow: hidden; pointer-events: none; contain: strict; }
+.fl-page-frame { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; background: #fff; transform-origin: top left; pointer-events: none; visibility: hidden; }
+.fl-page-frame.is-ready { visibility: visible; }
+.fl-mark { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; align-content: center; gap: 1px; background: var(--paper); border: 1px solid var(--line); }
+.fl-mark small { font: 600 9.5px/1 var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); }
+.fl-mark.big { width: 80px; height: 80px; border-radius: 18px; }
+.fl-art { background: linear-gradient(160deg, #fff7ed, #fde7d6); }
+.fl-art .fl-mark { color: #c2410c; }
+.fl-pagek { background: linear-gradient(160deg, #eff6ff, #e0ecff); }
+.fl-pagek .fl-mark { color: var(--accent); }
+.fl-docs { background: linear-gradient(160deg, #f8fafc, #eef2f7); }
+.fl-meet { background: linear-gradient(160deg, #f5f3ff, #ede9fe); }
+.fl-meet .fl-mark { color: #7c3aed; }
+.fl-stack-n { position: absolute; right: 10px; bottom: 10px; z-index: 2; padding: 2px 8px; border-radius: 999px; background: rgba(15, 23, 42, .78); color: #fff; font-size: 11px; font-weight: 620; }
+.fl-k { position: absolute; left: 10px; top: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 6px; background: rgba(255, 255, 255, .92); border: 1px solid rgba(15, 23, 42, .08); color: #475569; font-size: 11px; font-weight: 600; box-shadow: var(--shadow-1); pointer-events: none; }
+/* A file whose line is archived, deleted or missing says so on its picture. */
+.fl-tag { position: absolute; left: 10px; bottom: 10px; z-index: 2; height: 20px; padding: 0 7px; border-radius: 6px; background: #fef3c7; color: #8f5410; font-size: 11px; font-weight: 620; line-height: 20px; box-shadow: var(--shadow-1); }
+.fl-tx { padding: 11px 13px 12px; min-width: 0; }
+.fl-title-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.fl-tx b { flex: 1; min-width: 0; display: block; font-size: 14px; font-weight: 620; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-card-acts { display: inline-flex; align-items: center; gap: 2px; flex: none; margin-right: -4px; }
+.fl-fav, .fl-more { width: 24px; height: 24px; margin: 0; border-radius: 6px; color: var(--ink3); opacity: 0; transition: opacity .12s, color .12s, background .12s; }
+.fl-fav:hover, .fl-more:hover { background: var(--hover); color: var(--ink); }
+.fl-card:hover .fl-fav, .fl-fav:focus-visible, .fl-fav.on, .fl-card:hover .fl-more, .fl-more:focus-visible, .fl-more[aria-expanded="true"] { opacity: 1; }
+.fl-by { display: flex; align-items: center; gap: 6px; margin-top: 5px; min-height: 22px; font-size: 12px; color: var(--ink3); min-width: 0; }
+.fl-by .fl-where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-ai { flex: none; height: 18px; padding: 0 5px; border-radius: 5px; background: var(--c-run-soft); color: var(--c-run-label); font-size: 10.5px; font-weight: 650; line-height: 18px; }
+.fl-size { flex: none; color: var(--ink3); font-variant-numeric: tabular-nums; }
+@media (hover: none) { .fl-fav, .fl-more { opacity: 1; } }
+
+/* List view: the same files as one crisp table, with the line, maker, date and size the gallery leaves out. */
+.fl-list.is-list { margin-top: 20px; }
+.fl-rows { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-1); }
+.fl-rows + .fl-rows { margin-top: 14px; }
+.fl-thead, .fl-row { display: grid; grid-template-columns: 28px 44px minmax(180px, 2.2fr) minmax(110px, 1.2fr) 96px 124px 74px 56px; align-items: center; gap: 10px; padding: 0 14px; }
+.fl-thead { height: 36px; font-size: 11.5px; font-weight: 620; color: var(--ink3); background: var(--raised); border-bottom: 1px solid var(--line); }
+.fl-thead .fl-row-size { font: inherit; color: inherit; }
+.fl-row { min-height: 56px; padding-top: 7px; padding-bottom: 7px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; transform: none; cursor: pointer; transition: background .1s; contain-intrinsic-size: auto 56px; }
+.fl-row:last-child { border-bottom: 0; }
+.fl-row:hover { background: var(--hover); border-color: transparent; border-bottom-color: var(--line); box-shadow: none; transform: none; }
+.fl-row:focus-visible { outline-offset: -5px; }
+.fl-row.picked { background: var(--selected); }
+.fl-row .fl-select { position: static; width: 20px; height: 20px; opacity: 0; }
+.fl-row:hover .fl-select, .fl-select:focus-visible, .picking .fl-row .fl-select, .fl-row .fl-select[aria-checked="true"] { opacity: 1; }
+.fl-row-thumb { width: 44px; height: 30px; border: 1px solid var(--line); border-radius: 5px; background: #fff; overflow: hidden; display: grid; place-items: center; color: var(--ink3); }
+.fl-row-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.fl-row-name { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fl-row-name b { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-row-sub { font-size: 11.5px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-row-tag { font-style: normal; color: var(--amber); }
+.fl-row-where, .fl-row-by, .fl-row-when { font-size: 12.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fl-row-size { font-size: 12.5px; color: var(--ink2); text-align: right; font-variant-numeric: tabular-nums; }
+.fl-row-acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.fl-row .fl-fav, .fl-row .fl-more { opacity: .6; }
+.fl-row:hover .fl-fav, .fl-row:hover .fl-more, .fl-row .fl-fav.on, .fl-row .fl-fav:focus-visible, .fl-row .fl-more:focus-visible { opacity: 1; }
+
+/* The sheet on the right. */
+.fl-sheet { position: sticky; top: 0; align-self: flex-start; width: 400px; flex: none; height: calc(var(--lines-viewport-height, 100vh) - var(--fl-top, 56px)); height: calc(var(--lines-viewport-dynamic-height, 100dvh) - var(--fl-top, 56px)); overflow: auto; border-left: 1px solid var(--line); background: var(--paper); }
+.fl-big-wrap { position: relative; }
+.fl-big { height: 250px; background: var(--soft); display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid var(--line); color: var(--ink3); }
+.fl-big.has-pic { background: #fff; }
+.fl-big img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fl-x { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; background: rgba(255, 255, 255, .92); color: #475569; box-shadow: var(--shadow-1); }
+.fl-x:hover { background: #fff; color: #0f172a; }
+.fl-in { padding: 16px 18px 24px; }
+.fl-in h3 { margin: 0 0 4px; font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.fl-meta { color: var(--ink3); font-size: 13px; }
+.fl-acts .btn.sm { padding: 0 9px; }
+.fl-acts .fl-dots { width: 31px; height: 31px; }
+.fl-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+.fl-acts a.btn { text-decoration: none; color: inherit; }
+.fl-acts a.btn.primary { color: #fff; }
+.fl-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin: 14px 0; }
+.fl-strip button { height: 64px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.fl-strip button:hover { border-color: var(--accent); }
+.fl-strip img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.fl-strip-file { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 100%; padding: 4px; color: var(--ink3); }
+.fl-strip-file small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.fl-from { margin-top: 6px; padding: 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); font-size: 13.5px; }
+.fl-from .t { display: block; font-weight: 600; margin-bottom: 6px; }
+.fl-line { display: block; font-weight: 600; text-decoration: none; line-height: 1.35; }
+.fl-line:hover { color: var(--accent); }
+.fl-mini { display: flex; align-items: center; margin-top: 12px; max-width: 240px; }
+.fl-mini i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--c-ask); background: var(--paper); flex: none; }
+.fl-mini i.hl { box-shadow: 0 0 0 4px var(--accent-soft); background: currentColor; color: var(--paper); }
+.fl-mini s { flex: 1; min-width: 8px; height: 2px; background: var(--l-line); }
+.fl-step { margin-top: 8px; color: var(--ink3); font-size: 12.5px; }
+.fl-dl { display: grid; grid-template-columns: 70px 1fr; gap: 6px 10px; margin: 14px 0 0; font-size: 13px; }
+.fl-dl dt { color: var(--ink3); }
+.fl-dl dd { margin: 0; min-width: 0; }
+.fl-path { font: 12px/1.45 var(--mono); word-break: break-all; }
+.fl-name-row { display: flex; align-items: center; gap: 6px; }
+.fl-name-row input { flex: 1; min-width: 0; }
+.fl-ext { color: var(--ink3); font: 13px var(--mono); }
+
+/* The viewer (files-view.js): the file on the left, what it is and what to do with it on the right. */
+#lightbox:has(> .fv) { padding: 18px; }
+.fv { display: flex; width: min(1680px, 100%); height: 100%; background: var(--paper); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-3); }
+.fv-stage { position: relative; flex: 1; min-width: 0; display: grid; place-items: center; background: var(--soft); color: var(--ink3); }
+.fv-stage .lb-image-viewport { position: absolute; inset: 0; height: auto; }
+.fv-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; opacity: 0; transition: opacity .12s ease; }
+.fv-frame.is-ready { opacity: 1; }
+.fv-loading { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; z-index: 1; }
+.fv-stage.is-loading .fv-loading { display: grid; animation: fv-wait .18s ease .15s both; }
+.fv-spinner { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--ink2); animation: fv-spin .75s linear infinite; }
+@keyframes fv-wait { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fv-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .fv-frame { transition: none; }
+  .fv-spinner { animation: none; border-color: var(--ink3); }
+}
+.fv-doc { position: absolute; inset: 0; overflow: auto; background: var(--paper); }
+.fv-doc-in { max-width: 760px; margin: 0 auto; padding: 36px 40px 60px; }
+.fv-text { margin: 0; padding: 28px 36px 60px; font: 13px/1.6 var(--mono); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.fv-zoom { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-2); }
+.fv-zoom .btn { min-width: 34px; height: 34px; }
+.fv-nav { position: absolute; top: 50%; z-index: 2; width: 42px; height: 42px; margin-top: -21px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .94); color: #334155; box-shadow: var(--shadow-2); cursor: pointer; }
+.fv-nav:hover { background: #fff; color: #0f172a; }
+.fv-nav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fv-nav.prev { left: 14px; }
+.fv-nav.next { right: 14px; }
+.fv-count { position: absolute; top: 14px; left: 50%; z-index: 2; transform: translateX(-50%); padding: 3px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink2); font-size: 13px; font-variant-numeric: tabular-nums; box-shadow: var(--shadow-2); pointer-events: none; }
+.fv-side { width: 360px; flex: none; overflow: auto; border-left: 1px solid var(--line); background: var(--paper); }
+.fv-head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 10px 0 18px; }
+.fv-head h3 { flex: 1; min-width: 0; margin: 5px 0 4px; font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.fv-x, .fv-more { flex: none; width: 34px; height: 34px; }
+.fv-in { padding: 0 18px 24px; }
+.fv-open { width: 100%; justify-content: center; height: 38px; margin-top: 14px; }
+.fv-acts { margin-top: 10px; }
+.fv-strip button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.fl-card.fv-on { border-color: var(--accent); }
+/* Menus and messages opened from the viewer show over it. */
+#lightbox:not([hidden]):has(> .fv) ~ :is(.menu, #toast) { z-index: 95; }
+
+/* Narrower: the sheet comes over the list. A phone: it takes the screen. */
+@media (max-width: 1100px) {
+  .fl-sheet { position: fixed; right: 0; top: var(--fl-top, 56px); bottom: 0; height: auto; align-self: stretch; z-index: 40; width: min(400px, var(--lines-viewport-width, 100vw)); box-shadow: var(--shadow-3); }
+}
+@media (max-width: 900px) {
+  .fv { flex-direction: column; }
+  .fv-side { width: auto; max-height: 42%; border-left: 0; border-top: 1px solid var(--line); }
+}
+/* Narrower: the Line, creator and date columns step aside before the names get cramped. */
+@media (max-width: 1180px) {
+  .fl-thead, .fl-row { grid-template-columns: 28px 44px minmax(160px, 1fr) 74px 56px; }
+  .fl-col-md { display: none !important; }
+}
+@media (max-width: 760px) {
+  #lightbox:has(> .fv) { padding: 0; }
+  .fv { border-radius: 0; }
+  .fv-nav { width: 36px; height: 36px; margin-top: -18px; }
+  .fl-heading { width: 100%; }
+  .fl-bar h2 { font-size: 19px; }
+  .fl-bar .fl-sp { display: none; }
+  .fl-tools { margin-left: 0; width: 100%; }
+  .fl-search { flex: 1 1 100%; width: auto; order: 3; }
+  .fl-tools { min-width: 0; }
+  .fl-kinds { flex: 1 1 100%; width: 100%; flex-wrap: nowrap; overflow-x: auto; margin-right: calc(-1 * var(--pad-r)); padding-right: var(--pad-r); scrollbar-width: none; }
+  .fl-kinds::-webkit-scrollbar { display: none; }
+  .fl-chip { flex: none; }
+  .fl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .fl-thumb { padding: 7px; }
+  .fl-thead { grid-template-columns: 28px minmax(120px, 1fr) 60px 56px; }
+  .fl-row { grid-template-columns: 28px minmax(120px, 1fr) 60px 56px; }
+  .fl-row-thumb, .fl-thead > span:nth-child(2) { display: none; }
+  .fl-sheet { width: var(--lines-viewport-width, 100vw); border-left: 0; }
+  .fl-big { height: 220px; }
+}
+
+/* Dark: the cards and sheet follow the tokens; the kinds' own tints get darker ones. */
+:root[data-mode="dark"] .fl-page { --fl-mat: #1c2430; }
+:root[data-mode="dark"] .fl-paper { border-color: rgba(226, 232, 240, .1); }
+:root[data-mode="dark"] .fl-art { background: linear-gradient(160deg, #2a1d14, #33210f); }
+:root[data-mode="dark"] .fl-art .fl-mark { color: #fdba74; }
+:root[data-mode="dark"] .fl-pagek { background: linear-gradient(160deg, #142035, #182a48); }
+:root[data-mode="dark"] .fl-pagek .fl-mark { color: #93c5fd; }
+:root[data-mode="dark"] .fl-docs { background: linear-gradient(160deg, #1b222c, #202833); }
+:root[data-mode="dark"] .fl-meet { background: linear-gradient(160deg, #211a35, #281f45); }
+:root[data-mode="dark"] .fl-meet .fl-mark { color: #c4b5fd; }
+:root[data-mode="dark"] .fv-nav { background: rgba(30, 41, 59, .94); color: #e2e8f0; }
+:root[data-mode="dark"] .fv-nav:hover { background: #334155; color: #fff; }
+
+/* Choosing files: a box on a card shows on hover, keyboard focus or touch, and on every card once one is chosen.
+   What is chosen and what to do with it float at the bottom. */
+.fl-select { position: absolute; right: 8px; top: 8px; z-index: 2; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1.5px solid rgba(15, 23, 42, .35); border-radius: 7px; background: rgba(255, 255, 255, .94); color: transparent; box-shadow: var(--shadow-1); opacity: 0; transition: opacity .12s; }
+.fl-card:hover .fl-select, .fl-select:focus-visible, .fl-list.picking .fl-select, .fl-select[aria-checked="true"] { opacity: 1; }
+.fl-select:hover { border-color: var(--accent); }
+.fl-select[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fl-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fl-card.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.fl-row.picked { box-shadow: inset 0 0 0 2px var(--accent); }
+.fl-card.picked .fl-thumb :is(img, .fl-mark, .fl-page-preview) { opacity: .82; }
+.fl-selbar { position: sticky; bottom: 18px; z-index: 30; display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 20px auto 0; padding: 6px 6px 6px 16px; border-radius: 12px; background: var(--ink); color: var(--paper); box-shadow: var(--shadow-3); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.fl-selbar > span { color: var(--paper); opacity: .65; margin-right: 6px; }
+.fl-selbar .btn.ghost-b { color: var(--paper); }
+.fl-selbar .btn.ghost-b:hover { background: rgba(255, 255, 255, .12); }
+.fl-selbar .fl-del { background: var(--red); border-color: var(--red); color: #fff; }
+.fl-selbar .fl-del:hover { background: #9b1c24; }
+.fl-cleanup-note { margin: 12px 0 0; font-size: 13px; color: var(--red); line-height: 1.5; }
+@media (hover: none), (pointer: coarse) { .fl-select { opacity: 1; width: 32px; height: 32px; } }
+@media (max-width: 760px) {
+  .fl-selbar { flex-wrap: wrap; justify-content: center; bottom: 10px; }
+}
+:root[data-mode="dark"] .fl-tag { background: #3a2a10; color: #fcd34d; }
+:root[data-mode="dark"] .fl-select { background: rgba(30, 41, 59, .94); border-color: rgba(226, 232, 240, .4); }
+:root[data-mode="dark"] .fl-select[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.cv-gone-note { margin: -4px 0 10px; color: var(--ink3); font-size: 13px; }
+
+/* Favourites: a star beside the title on hover, kept in sight once starred, as on the line page. */
+.fl-fav { flex: none; }
+.fl-card:hover .fl-fav, .fl-fav:focus-visible, .fl-fav.on, .fl-sheet .fl-fav, .fv-side .fl-fav { opacity: 1; }
+.fl-sheet .fl-fav, .fv-side .fl-fav { margin: 0; }
+.fv-head .fv-fav { width: 34px; height: 34px; margin: 0; }
+.fl-fav:hover { color: var(--amber-mark); }
+.fl-fav.on { color: var(--amber-mark); }
+.fl-fav.on svg { fill: currentColor; }
+@media (hover: none) { .fl-fav { opacity: 1; } }
+.lb-card header .lb-fav { flex: none; margin: 0 0 0 auto; opacity: 1; }
+.lb-count + .lb-fav { margin-left: 0; }
+
+/* A phone: one card per row with a full-width picture, one swipe-row for kinds and filters, and 44px controls.
+   The select box moves out of the picture into the card's text corner, beside the title. */
+@media (max-width: 600px) {
+  .fl-main { padding-top: 10px; }
+  /* A phone keeps the search, the kinds and the list: the page title repeats the tab above, and the big
+     Add files button, the who/size/Line filters and the totals are not needed to find something. */
+  .fl-bar { gap: 8px; flex-wrap: nowrap; }
+  .fl-bar h2 { display: none; }
+  .fl-bar .btn[data-act="file-add"] { display: none; }
+  .fl-bar .btn.primary[data-act="new-canvas"] { width: 44px; min-width: 44px; padding: 0; border-color: transparent; background: none; color: var(--ink2); font-size: 0; gap: 0; box-shadow: none; }
+  .fl-bar .btn.primary[data-act="new-canvas"] .ic { color: var(--ink2); }
+  .fl-search { order: 0; flex: 1 1 auto; width: auto; min-width: 0; height: 44px; }
+  .fl-bar .btn { height: 44px; padding: 0 14px; }
+  .fl-kinds { margin-top: 8px; padding-bottom: 4px; }
+  .fl-chip { height: 44px; padding: 0 12px; }
+  .fl-chip em { display: none; }
+  .fl-tools, .fl-sum, .cv-groups, .cv-gone { display: none; }
+  .btn.fl-all { height: 44px; border-color: transparent; background: none; color: var(--accent-label); }
+  .fl-sec h3 em { display: none; }
+  .fl-sec { margin-top: 18px; }
+  .fl-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .fl-card { border-radius: 14px; }
+  .fl-thumb, .fl-stack::before { height: 150px; }
+  .fl-stack-n { display: none; }
+  .fl-tx { padding: 10px 12px 8px; }
+  .fl-tx b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.75em; padding-right: 0; font-size: 15px; line-height: 1.35; white-space: normal; }
+  .fl-select + .fl-tx b { padding-right: 52px; }
+  .fl-by { min-height: 44px; margin-top: 2px; gap: 2px 6px; font-size: 12.5px; }
+  .fl-size { font-size: 12px; }
+  .fl-fav, .fl-more { width: 44px; height: 44px; margin: -4px -6px -4px 0; }
+  .fl-card .fl-fav { display: none; }
+  .fl-card .fl-more { width: 44px; height: 44px; }
+  .fl-sheet .fl-dots, .fv-side .fl-dots, .fv-head .fv-fav { width: 44px; height: 44px; }
+  .fl-select { top: 158px; right: 10px; width: 44px; height: 44px; border-radius: 10px; }
+  /* The select box shows only once a selection is under way: a phone opens files, it does not sort them. */
+  .fl-list:not(.picking) .fl-select:not([aria-checked="true"]) { display: none; }
+  .fl-list:not(.picking) .fl-select:not([aria-checked="true"]) + .fl-tx b { padding-right: 0; }
+  .fl-selbar { width: 100%; max-width: 100%; margin-top: 16px; padding: 8px; bottom: 8px; gap: 6px; }
+  .fl-selbar > span, .fl-selbar [data-act="file-select-all"] { display: none; }
+  .fl-selbar .btn.sm { height: 44px; }
+  .fl-big { height: 200px; }
+  .fl-from .fl-line { display: inline-flex; align-items: center; min-height: 44px; }
+  .fl-sheet .fl-x { width: 44px; height: 44px; }
+  .fl-sheet .fl-acts [data-act="file-copy-link"], .fl-sheet .fl-acts [data-act="file-vault"], .fl-sheet .fl-dl { display: none; }
+  .fl-acts .btn.sm { height: 44px; }
+  .fl-strip button { min-height: 56px; }
+  /* The viewer over the list: its controls stay in thumb reach. Copy, Delete and Reveal are on the card menu. */
+  .fv-head { gap: 4px; padding: 10px 8px 0 14px; }
+  .fv-x, .fv-more, .fv-fav { width: 44px; height: 44px; }
+  .fv-open, .fv-acts .btn.sm { height: 44px; }
+  .fv-acts [data-act="fv-copy"], .fv-acts [data-act="fv-delete"], .fv-acts [data-act="fv-reveal"] { display: none; }
+  .fv-count, .fv-strip, .fv-side .fl-dl { display: none; }
+  .fv-nav { width: 44px; height: 44px; margin-top: -22px; }
+  .fv-zoom .btn { min-width: 44px; height: 44px; }
+  .fv-in { padding: 0 14px 18px; }
+  .fv-side { max-height: 46%; }
+  .fv-doc-in { padding: 22px 18px 40px; }
+  .fv-text { padding: 18px 16px 40px; font-size: 12.5px; }
+}

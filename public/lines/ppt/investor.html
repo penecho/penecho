@@ -1,430 +1,234 @@
 <!doctype html>
-<!-- MIT License · PenEcho PPT Slide Template -->
+<!-- MIT License · PenEcho slide template. Made by tooling/slides/build-gallery.cjs from tooling/slides/samples/investor.html -->
 <html lang="en" data-palette="corporate-navy">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Investor Update — 5-Slide PPT Template</title>
+<title>Investor update</title>
 <style>
 :root, html[data-palette="corporate-navy"] {
-  --bg: #FFFFFF; --surface: #E9EBEE; --surface-2: #F4F6F9; --ink: #111827; --accent: #0B5DAA;
-  --bar-strong: #1F6FD1; --bar-soft: #9CC3EE; --pct-strong: #4B2A99; --pct-soft: #A58BE0;
-  --muted: #4B5563; --faint: #6B7280; --line: #C6CDD6; --on-accent: #FFFFFF;
-  --pos-bg: #D1F0DF; --pos-ink: #11663B; --neg-bg: #FADEDB; --neg-ink: #A33325;
-  --stage-bg: #E5E9EF; color-scheme: light;
+  --bg: #FFFFFF; --surface: #F1F4F8; --ink: #0D1B2E; --muted: #4F5D70; --faint: #777F8A; --accent: #0B5DAA; --line: #C6CEDA; --line-2: #8C99AB; --rule: #0D1B2E; --pos-ink: #11663B; --neg-ink: #A33325; --band: #0C2340; --on-band: #FFFFFF; --engrave: #8FB7E6; --chart-1: #1F6FD1; --chart-2: #9CC3EE; --chart-3: #4B2A99; --chart-4: #A58BE0; --tone-1: #365275; --tone-2: #4E6D93; --tone-3: #5D7FA7; --tone-4: #7599C5;
 }
 html[data-palette="royal-ledger"] {
-  --bg: #FFFFFF; --surface: #F1F0F8; --surface-2: #F7F6FC; --ink: #141224; --accent: #4B2A99;
-  --bar-strong: #5B38B5; --bar-soft: #B5A2E8; --pct-strong: #1F6FD1; --pct-soft: #9CC3EE;
-  --muted: #514C66; --faint: #706B87; --line: #CFCBE0; --on-accent: #FFFFFF;
-  --pos-bg: #D1F0DF; --pos-ink: #11663B; --neg-bg: #FADEDB; --neg-ink: #A33325;
-  --stage-bg: #E7E5F0; color-scheme: light;
+  --bg: #FFFFFF; --surface: #F4F2FA; --ink: #1B1430; --muted: #575069; --faint: #7F7B8B; --accent: #4B2A99; --line: #D0CADF; --line-2: #978EB0; --rule: #1B1430; --pos-ink: #11663B; --neg-ink: #A33325; --band: #2B1659; --on-band: #FFFFFF; --engrave: #C2ACF2; --chart-1: #5B38B5; --chart-2: #B5A2E8; --chart-3: #1F6FD1; --chart-4: #9CC3EE; --tone-1: #5B468A; --tone-2: #7761A6; --tone-3: #8973B8; --tone-4: #A48ED3;
 }
 html[data-palette="forest-capital"] {
-  --bg: #FAFBF9; --surface: #ECF1EC; --surface-2: #F4F7F4; --ink: #112018; --accent: #1B6B46;
-  --bar-strong: #1B6B46; --bar-soft: #9BC7B0; --pct-strong: #0F5E73; --pct-soft: #8DC2CF;
-  --muted: #42574C; --faint: #61776B; --line: #C4D2C7; --on-accent: #FFFFFF;
-  --pos-bg: #CBEAD8; --pos-ink: #115E38; --neg-bg: #F9DFDC; --neg-ink: #9E3022;
-  --stage-bg: #E2E9E3; color-scheme: light;
+  --bg: #FCFBF6; --surface: #F0F1E8; --ink: #14241B; --muted: #4C5C50; --faint: #7A837B; --accent: #1B6B46; --line: #CBD2C3; --line-2: #8E9A88; --rule: #14241B; --pos-ink: #11663B; --neg-ink: #A33325; --band: #123B2A; --on-band: #FBF6E6; --engrave: #C8B878; --chart-1: #1B6B46; --chart-2: #9BC7B0; --chart-3: #0F5E73; --chart-4: #8DC2CF; --tone-1: #4C6343; --tone-2: #6D7A51; --tone-3: #83895A; --tone-4: #A49F68;
 }
 html[data-palette="midnight-board"] {
-  --bg: #0B111C; --surface: #151F30; --surface-2: #1B273D; --ink: #F0F4FA; --accent: #60A5FA;
-  --bar-strong: #3B82F6; --bar-soft: #29497A; --pct-strong: #A78BFA; --pct-soft: #4C3E78;
-  --muted: #B0BDD0; --faint: #8D9EB5; --line: #283750; --on-accent: #FFFFFF;
-  --pos-bg: rgba(34, 197, 94, .2); --pos-ink: #6EE7B7; --neg-bg: rgba(248, 113, 113, .2); --neg-ink: #FCA5A5;
-  --stage-bg: #05080F; color-scheme: dark;
+  --bg: #0B111C; --surface: #141D2C; --ink: #F0F4FA; --muted: #A9B6CA; --faint: #8B9098; --accent: #6EA8FF; --line: #2A384F; --line-2: #53657F; --rule: #F0F4FA; --pos-ink: #6EE7B7; --neg-ink: #FCA5A5; --band: #1A2A45; --on-band: #FFFFFF; --engrave: #7FB0F5; --chart-1: #6EA8FF; --chart-2: #2F4F80; --chart-3: #B39DFF; --chart-4: #57498C; --tone-1: #3A557D; --tone-2: #4D6D9D; --tone-3: #597DB2; --tone-4: #6B95D2; color-scheme: dark;
 }
-html[data-palette="midnight-board"] .bar,
-html[data-palette="midnight-board"] .tag.done,
-html[data-palette="midnight-board"] .cover .right,
-html[data-palette="midnight-board"] .hud-btn.on { background: #1D4ED8; color: #FFFFFF; border-color: #1D4ED8; }
-* { box-sizing: border-box; }
-html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--stage-bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, Helvetica, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
-body.is-thumb { background: var(--bg); }
-.deck-shell { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 16px 64px; }
-body.is-embed .deck-shell { padding: 10px 12px; }
-body.is-thumb .deck-shell { padding: 0; }
-.stage-box { position: relative; width: 1280px; height: 720px; transform-origin: center center; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 48px rgba(0, 0, 0, .2); background: var(--bg); flex: none; }
-body.is-thumb .stage-box { border-radius: 0; box-shadow: none; }
-
-.slide { display: none; position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
-.slide.is-active { display: block; }
-.slide h1, .slide h2, .slide h3, .slide p { margin: 0; }
-
-/* Shared Content Chrome */
-.hd { position: absolute; left: 64px; top: 38px; width: 1152px; }
-.hd h1 { font-size: 28px; line-height: 1.24; font-weight: 400; color: var(--ink); letter-spacing: -0.015em; }
-.hd h1 b { font-weight: 700; color: var(--accent); }
-.body { position: absolute; left: 64px; top: 132px; width: 1152px; height: 502px; display: flex; gap: 24px; }
-.ft { position: absolute; left: 64px; right: 64px; top: 654px; border-top: 1px solid var(--line); padding-top: 7px; font-size: 11px; color: var(--faint); display: flex; align-items: center; justify-content: space-between; }
-.ft .co { font-size: 14px; font-weight: 700; color: var(--ink); }
-.ft .pg { font-size: 12.5px; font-weight: 700; color: var(--ink); }
-
-/* Slide 1: Cover */
-.cover .co-top { position: absolute; left: 64px; top: 48px; font-size: 21px; font-weight: 700; color: var(--accent); letter-spacing: .01em; }
-.cover .title-block { position: absolute; left: 64px; top: 208px; width: 650px; }
-.cover .rule { width: 68px; height: 4px; background: var(--accent); margin-bottom: 24px; }
-.cover h1 { font-size: 46px; line-height: 1.15; font-weight: 400; color: var(--ink); letter-spacing: -0.02em; }
-.cover h1 b { font-weight: 700; }
-.cover .sub { margin-top: 18px; font-size: 20px; line-height: 1.4; color: var(--muted); }
-.cover .by { position: absolute; left: 64px; top: 632px; font-size: 15px; font-weight: 600; color: var(--accent); }
-.cover .panel { position: absolute; right: 0; top: 0; width: 472px; height: 720px; background: var(--accent); color: var(--on-accent); display: flex; flex-direction: column; justify-content: center; padding: 0 56px; }
-.cover .panel > div { padding: 28px 0; border-bottom: 1px solid rgba(255, 255, 255, .28); }
-.cover .panel > div:last-child { border-bottom: 0; }
-.cover .panel b { display: block; font-size: 44px; line-height: 1.08; font-weight: 700; }
-.cover .panel span { display: block; font-size: 15px; margin-top: 8px; opacity: .92; line-height: 1.35; }
-
-/* Columns & Bars */
-.col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.col.wide { flex: 1.75; }
-.bar { background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 15px; height: 42px; flex: none; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12px; border-radius: 3px 3px 0 0; }
-.cap { font-size: 13.5px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
-.chart-box { flex: 1; min-height: 0; display: flex; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 12px; }
-.chart-box svg { width: 100%; height: 100%; display: block; }
-
-/* Stack items & Pillars */
-.stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.item { flex: 1; background: var(--surface); border-radius: 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
-.item strong { font-size: 16px; color: var(--accent); display: block; }
-.item em { font-style: normal; font-size: 13.5px; color: var(--muted); display: block; margin-top: 4px; line-height: 1.35; }
-.tag { border: 1.5px solid var(--accent); color: var(--accent); border-radius: 14px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; white-space: nowrap; flex: none; }
-.tag.done { background: var(--accent); color: var(--on-accent); }
-
-/* Slide 3: Executive Thesis + 3 Pillars */
-.thesis-wrap { flex: 1; display: flex; flex-direction: column; gap: 20px; }
-.thesis-band { background: var(--surface); border-left: 5px solid var(--accent); padding: 20px 24px; border-radius: 0 6px 6px 0; }
-.thesis-band strong { display: block; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
-.thesis-band p { font-size: 18px; line-height: 1.45; color: var(--ink); }
-.pillar-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.pillar { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; overflow: hidden; }
-.pillar-body { flex: 1; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
-.pillar-body h3 { font-size: 18px; color: var(--ink); line-height: 1.25; }
-.pillar-body p { font-size: 14px; color: var(--muted); line-height: 1.48; }
-.pillar-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--line); }
-.pillar-foot b { font-size: 20px; color: var(--accent); }
-
-/* Slide 5: 6-Tile KPI Grid */
-.tiles { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 18px; }
-.tile { background: var(--surface); border-radius: 6px; text-align: center; padding: 20px 18px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-.tile b { font-size: 46px; line-height: 1.08; color: var(--accent); font-weight: 700; }
-.tile span.lbl { font-size: 16px; font-weight: 600; color: var(--ink); margin-top: 8px; }
-.tile i { font-style: normal; font-size: 13px; color: var(--muted); margin-top: 4px; }
-.tile-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-.delta { display: inline-block; padding: 3px 11px; border-radius: 12px; font-size: 13px; font-weight: 700; background: var(--pos-bg); color: var(--pos-ink); }
-.delta.bad { background: var(--neg-bg); color: var(--neg-ink); }
-
-/* Standalone Viewer Bar */
-.hud { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .14); backdrop-filter: blur(8px); z-index: 20; }
-body.is-embed .hud, body.is-thumb .hud { display: none; }
-.hud-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; height: 28px; min-width: 28px; padding: 0 10px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.hud-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.hud-sep { width: 1px; height: 18px; background: var(--line); }
-.hud-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); cursor: pointer; padding: 0; }
-.hud-dot.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.slide{position:relative;width:1280px;height:720px;overflow:hidden;font-family:var(--sans,Arial,Helvetica,sans-serif);background:var(--bg,#fff);color:var(--ink,#111);box-sizing:border-box}
+.slide *{box-sizing:border-box}
+.slide h1,.slide h2,.slide h3,.slide h4,.slide p,.slide ul,.slide ol,.slide dl,.slide dd{margin:0}
+.slide h1,.slide h2,.slide h3,.cover .sub{text-wrap:balance}
+.slide img,.slide svg{display:block}
+.chart{flex:1;min-height:160px;min-width:0}
+.chart svg text.cat{font-weight:400}
+table.d{border-collapse:collapse;font-size:13px;width:100%;color:var(--ink,#111)}
+table.d th{font-weight:700;text-align:right;padding:6px 8px;border-bottom:1.5px solid var(--rule,var(--ink,#222));color:var(--ink,#111)}
+table.d td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line,#E3E3E3);color:var(--ink,#222)}
+table.d th:first-child,table.d td:first-child{text-align:left}
+.hd{position:absolute;left:64px;right:64px;top:44px}
+.hd h1{font-family:var(--display,var(--sans));font-size:34px;line-height:1.14;font-weight:700;color:var(--ink)}
+.body{position:absolute;left:64px;right:64px;top:150px;height:490px;display:flex;gap:36px;min-height:0}
+.ft{position:absolute;left:64px;right:64px;top:672px;display:flex;align-items:baseline;gap:20px;font-size:12px;line-height:1.4;color:var(--faint)}
+.ft b,.ft .pg{font-weight:700;color:var(--ink)}
+.panel,.main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.tile{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;min-height:0}
+.fig,.tile b,.spec b,.pill b,.card b,.facts b,.specs b{display:block;font-family:var(--display,var(--sans));font-size:44px;line-height:1.02;font-weight:700;letter-spacing:-0.03em;color:var(--ink)}
+.tile p,.tile span,.spec span,.pill span,.card p,.card span,.pillar p,.facts span,.specs span,.call li,.phase li{display:block;margin-top:6px;font-size:15px;line-height:1.42;color:var(--muted)}
+.tag,.badge{display:inline-block;align-self:flex-start;font-size:13px;line-height:1.3;font-weight:700;color:var(--accent)}
+.tag.done,.badge.ok{color:var(--pos-ink)}
+.delta{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:var(--pos-ink)}
+.delta.bad,.delta.down{color:var(--neg-ink)}
+.slide.cover{background:var(--bg);color:var(--ink)}
+.cover .title-block{position:absolute;left:64px;top:150px;width:760px}
+.cover h1{font-family:var(--display,var(--sans));font-size:72px;line-height:1.02;font-weight:700;letter-spacing:-0.03em;color:var(--ink)}
+.cover .sub{margin-top:20px;font-size:22px;line-height:1.38;color:var(--muted)}
+.slide{--sans:Arial,Helvetica,sans-serif;--sc-font:Arial,Helvetica,sans-serif;--sc-bar-axis:off;--sc-labels:all;--sc-bar-width:.74;--sc-scale:1.08;--air:110}
+.hd{left:0;right:0;top:0;height:116px;padding:0 64px;display:flex;flex-direction:column;justify-content:center;background:var(--band)}
+.hd h1{font-size:29px;line-height:1.22;font-weight:400;letter-spacing:-0.018em;color:var(--on-band)}
+.hd h1 b{font-weight:700}
+.body{left:64px;right:64px;top:148px;height:486px;gap:32px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.col.wide{flex:2}
+.bar{flex:none;padding:9px 0 8px;border-top:4px solid var(--band);border-bottom:1px solid var(--line-2);font-size:17px;line-height:1.3;font-weight:700;color:var(--ink)}
+.cap{margin:10px 0 6px;font-size:14px;color:var(--muted)}
+.stack{flex:1;min-height:0;display:flex;flex-direction:column}
+.item{flex:1;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.item strong{display:block;font-size:17px;line-height:1.3;color:var(--ink)}
+.item em{display:block;margin-top:3px;font-style:normal;font-size:14px;line-height:1.35;color:var(--muted)}
+.tag{padding:4px 11px;border:1px solid var(--line-2);font-size:13px;white-space:nowrap;color:var(--ink)}
+.item .tag{align-self:center}
+.tag.done{background:var(--band);border-color:var(--band);color:var(--on-band)}
+.tiles{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:1px;background:var(--line-2);border-top:4px solid var(--band);border-bottom:1px solid var(--line-2)}
+.tile{padding:22px 28px;background:var(--bg);display:flex;flex-direction:column;justify-content:center}
+.tile:nth-child(3n+1){padding-left:4px}
+.tile b{font-size:62px;font-weight:400;letter-spacing:-0.055em;color:var(--ink)}
+.tile span{margin-top:10px;font-size:17px;font-weight:700;color:var(--ink)}
+.tile i{margin-top:3px;font-style:normal;font-size:14px;color:var(--muted)}
+.tile .delta{margin:7px 0 0;font-size:19px;font-weight:700;color:var(--pos-ink)}
+.tile .delta.bad{color:var(--neg-ink)}
+table.d{font-size:16px;align-self:flex-start}
+table.d th{padding:10px 12px;font-size:14px;color:var(--muted);border-top:4px solid var(--band);border-bottom:1px solid var(--ink)}
+table.d td{padding:0 12px;height:47px;font-variant-numeric:tabular-nums}
+table.d tr.sum td{font-weight:700;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);background:var(--surface)}
+table.d .now{background:var(--surface)}
+.ft{left:64px;right:64px;top:662px;gap:28px;font-size:12px}
+.ft .co{margin-left:auto;font-weight:700;color:var(--ink)}
+.slide.cover{background:var(--band) ;color:var(--on-band)}
+.cover .co{position:absolute;left:64px;top:56px;font-size:20px;font-weight:700;color:var(--on-band)}
+.cover .title-block{left:64px;top:150px;width:600px}
+.cover h1{font-size:64px;line-height:1.06;font-weight:400;letter-spacing:-0.04em;color:var(--on-band)}
+.cover .sub{width:480px;font-size:20px;line-height:1.45;color:var(--engrave)}
+.cover .by{position:absolute;left:64px;top:84px;font-size:16px;color:var(--engrave)}
+.cover .panel{position:absolute;left:64px;right:64px;bottom:48px;height:128px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--engrave);border-top:1px solid var(--engrave);border-bottom:1px solid var(--engrave)}
+.cover .panel div{padding:24px 28px 0;background:var(--band)}
+.cover .panel div:first-child{padding-left:0}
+.cover .panel b{display:block;font-size:44px;line-height:1;font-weight:400;letter-spacing:-0.045em;color:var(--on-band)}
+.cover .panel span{display:block;margin-top:9px;font-size:15px;color:var(--engrave)}
+html, body { margin: 0; height: 100%; }
+body { background: color-mix(in srgb, var(--ink) 9%, var(--bg)); overflow: hidden; }
+.view { position: fixed; inset: 0 0 72px 0; }
+.view-scale { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform: translate(-50%, -50%); }
+.view-scale > .slide { isolation: isolate; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 18px 48px -18px rgba(0,0,0,.28); }
+.js .view-scale > .slide:not(.is-active) { display: none; }
+.slide :has(> .ground) { isolation: isolate; }
+.ground { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; }
+.is-embed .view, .is-thumb .view { inset: 0; }
+.is-embed .deck-bar, .is-thumb .deck-bar { display: none; }
+.is-thumb .view-scale > .slide { border-radius: 0; box-shadow: none; }
+html.is-thumb body { background: var(--bg); }
+.deck-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 999px; font: 600 13px system-ui, sans-serif; }
+.deck-bar button { min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.deck-bar button:hover { background: var(--surface); color: var(--ink); }
+.deck-bar [aria-current="true"] { background: var(--ink); color: var(--bg); }
+.deck-bar .pal { min-width: 22px; width: 22px; height: 22px; margin: 0 2px; border: 1px solid var(--line-2); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.deck-bar .pal[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.deck-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
-<div class="deck-shell">
-  <div class="stage-box" id="stageBox">
+<svg width="0" height="0" class="ground" aria-hidden="true"><defs>
+<symbol id="ground-1" viewBox="0 0 1280 720" preserveAspectRatio="none"><rect width="1280" height="720" fill="var(--band)"/><defs><path id="ground-1-a" d="M330.0 0.0Q372.2 30.5 370.3 65.3Q360.2 98.6 310.1 112.9Q261.2 124.0 246.0 142.0Q238.0 164.2 252.8 212.1Q265.4 262.6 241.7 288.0Q212.5 307.0 165.0 285.8Q120.4 262.9 97.1 266.9Q76.8 278.7 57.3 325.0Q34.5 371.8 0.0 376.0Q-34.5 371.8 -57.3 325.0Q-76.8 278.7 -97.1 266.9Q-120.4 262.9 -165.0 285.8Q-212.5 307.0 -241.7 288.0Q-265.4 262.6 -252.8 212.1Q-238.0 164.2 -246.0 142.0Q-261.2 124.0 -310.1 112.9Q-360.2 98.6 -370.3 65.3Q-372.2 30.5 -330.0 0.0Q-287.8 -27.2 -279.7 -49.3Q-279.8 -72.9 -310.1 -112.9Q-339.3 -156.0 -325.6 -188.0Q-304.7 -215.8 -252.8 -212.1Q-203.0 -205.9 -182.6 -217.6Q-167.5 -235.7 -165.0 -285.8Q-159.6 -337.6 -128.6 -353.3Q-94.7 -361.2 -57.3 -325.0Q-23.2 -288.2 -0.0 -284.0Q23.2 -288.2 57.3 -325.0Q94.7 -361.2 128.6 -353.3Q159.6 -337.6 165.0 -285.8Q167.5 -235.7 182.6 -217.6Q203.0 -205.9 252.8 -212.1Q304.7 -215.8 325.6 -188.0Q339.3 -156.0 310.1 -112.9Q279.8 -72.9 279.7 -49.3Q287.8 -27.2 330.0 -0.0Z"/><path id="ground-1-b" d="M226.0 0.0Q279.4 39.7 270.1 87.8Q249.4 132.1 182.8 132.8Q120.8 127.2 98.7 135.9Q83.7 154.2 69.8 214.9Q48.6 278.0 0.0 284.0Q-48.6 278.0 -69.8 214.9Q-83.7 154.2 -98.7 135.9Q-120.8 127.2 -182.8 132.8Q-249.4 132.1 -270.1 87.8Q-279.4 39.7 -226.0 0.0Q-172.5 -31.9 -159.8 -51.9Q-158.3 -75.6 -182.8 -132.8Q-202.7 -196.3 -166.9 -229.8Q-124.1 -253.5 -69.8 -214.9Q-23.0 -174.0 -0.0 -168.0Q23.0 -174.0 69.8 -214.9Q124.1 -253.5 166.9 -229.8Q202.7 -196.3 182.8 -132.8Q158.3 -75.6 159.8 -51.9Q172.5 -31.9 226.0 -0.0Z"/><path id="ground-1-c" d="M118.0 0.0Q158.4 15.4 157.9 36.0Q149.4 54.9 106.3 51.2Q65.1 43.8 57.9 46.1Q57.2 53.7 73.6 92.3Q86.7 133.4 70.3 146.0Q50.2 151.0 26.3 115.0Q6.3 78.2 0.0 74.0Q-6.3 78.2 -26.3 115.0Q-50.2 151.0 -70.3 146.0Q-86.7 133.4 -73.6 92.3Q-57.2 53.7 -57.9 46.1Q-65.1 43.8 -106.3 51.2Q-149.4 54.9 -157.9 36.0Q-158.4 15.4 -118.0 0.0Q-77.6 -11.2 -72.1 -16.5Q-74.8 -23.6 -106.3 -51.2Q-136.0 -82.6 -126.7 -101.0Q-110.8 -114.2 -73.6 -92.3Q-39.6 -67.7 -32.1 -66.7Q-28.2 -73.2 -26.3 -115.0Q-20.3 -157.8 -0.0 -162.0Q20.3 -157.8 26.3 -115.0Q28.2 -73.2 32.1 -66.7Q39.6 -67.7 73.6 -92.3Q110.8 -114.2 126.7 -101.0Q136.0 -82.6 106.3 -51.2Q74.8 -23.6 72.1 -16.5Q77.6 -11.2 118.0 -0.0Z"/><path id="ground-1-d" d="M420.0 0.0Q442.0 18.8 442.3 38.7Q438.5 58.3 413.6 72.9Q388.9 86.8 382.5 102.5Q380.2 119.3 394.7 143.6Q408.9 168.8 402.4 187.6Q392.1 204.7 363.7 210.0Q335.8 214.5 324.4 227.1Q316.4 242.1 321.7 270.0Q326.5 298.5 314.0 314.0Q298.5 326.5 270.0 321.7Q242.1 316.4 227.1 324.4Q214.5 335.8 210.0 363.7Q204.7 392.1 187.6 402.4Q168.8 408.9 143.6 394.7Q119.3 380.2 102.5 382.5Q86.8 388.9 72.9 413.6Q58.3 438.5 38.7 442.3Q18.8 442.0 0.0 420.0Q-17.9 398.0 -34.5 394.5Q-51.5 395.1 -72.9 413.6Q-95.2 432.0 -114.9 428.9Q-133.5 421.7 -143.6 394.7Q-153.0 367.9 -167.4 358.9Q-183.5 353.7 -210.0 363.7Q-237.2 373.4 -254.7 363.7Q-269.7 350.6 -270.0 321.7Q-269.6 293.4 -280.0 280.0Q-293.4 269.6 -321.7 270.0Q-350.6 269.7 -363.7 254.7Q-373.4 237.2 -363.7 210.0Q-353.7 183.5 -358.9 167.4Q-367.9 153.0 -394.7 143.6Q-421.7 133.5 -428.9 114.9Q-432.0 95.2 -413.6 72.9Q-395.1 51.5 -394.5 34.5Q-398.0 17.9 -420.0 0.0Q-442.0 -18.8 -442.3 -38.7Q-438.5 -58.3 -413.6 -72.9Q-388.9 -86.8 -382.5 -102.5Q-380.2 -119.3 -394.7 -143.6Q-408.9 -168.8 -402.4 -187.6Q-392.1 -204.7 -363.7 -210.0Q-335.8 -214.5 -324.4 -227.1Q-316.4 -242.1 -321.7 -270.0Q-326.5 -298.5 -314.0 -314.0Q-298.5 -326.5 -270.0 -321.7Q-242.1 -316.4 -227.1 -324.4Q-214.5 -335.8 -210.0 -363.7Q-204.7 -392.1 -187.6 -402.4Q-168.8 -408.9 -143.6 -394.7Q-119.3 -380.2 -102.5 -382.5Q-86.8 -388.9 -72.9 -413.6Q-58.3 -438.5 -38.7 -442.3Q-18.8 -442.0 -0.0 -420.0Q17.9 -398.0 34.5 -394.5Q51.5 -395.1 72.9 -413.6Q95.2 -432.0 114.9 -428.9Q133.5 -421.7 143.6 -394.7Q153.0 -367.9 167.4 -358.9Q183.5 -353.7 210.0 -363.7Q237.2 -373.4 254.7 -363.7Q269.7 -350.6 270.0 -321.7Q269.6 -293.4 280.0 -280.0Q293.4 -269.6 321.7 -270.0Q350.6 -269.7 363.7 -254.7Q373.4 -237.2 363.7 -210.0Q353.7 -183.5 358.9 -167.4Q367.9 -153.0 394.7 -143.6Q421.7 -133.5 428.9 -114.9Q432.0 -95.2 413.6 -72.9Q395.1 -51.5 394.5 -34.5Q398.0 -17.9 420.0 -0.0Z"/></defs><g transform="translate(1000 318)" fill="none" stroke-width="1"><g stroke="var(--tone-1)"><use href="#ground-1-d" transform="rotate(0.00)"/><use href="#ground-1-d" transform="rotate(2.00)"/><use href="#ground-1-d" transform="rotate(4.00)"/><use href="#ground-1-d" transform="rotate(6.00)"/><use href="#ground-1-d" transform="rotate(8.00)"/><use href="#ground-1-d" transform="rotate(10.00)"/><use href="#ground-1-d" transform="rotate(12.00)"/><use href="#ground-1-d" transform="rotate(14.00)"/><use href="#ground-1-d" transform="rotate(16.00)"/><use href="#ground-1-d" transform="rotate(18.00)"/></g><g stroke="var(--tone-2)"><use href="#ground-1-a" transform="rotate(0.00)"/><use href="#ground-1-a" transform="rotate(2.00)"/><use href="#ground-1-a" transform="rotate(4.00)"/><use href="#ground-1-a" transform="rotate(6.00)"/><use href="#ground-1-a" transform="rotate(8.00)"/><use href="#ground-1-a" transform="rotate(10.00)"/><use href="#ground-1-a" transform="rotate(12.00)"/><use href="#ground-1-a" transform="rotate(14.00)"/><use href="#ground-1-a" transform="rotate(16.00)"/><use href="#ground-1-a" transform="rotate(18.00)"/><use href="#ground-1-a" transform="rotate(20.00)"/><use href="#ground-1-a" transform="rotate(22.00)"/><use href="#ground-1-a" transform="rotate(24.00)"/><use href="#ground-1-a" transform="rotate(26.00)"/><use href="#ground-1-a" transform="rotate(28.00)"/><use href="#ground-1-a" transform="rotate(30.00)"/><use href="#ground-1-a" transform="rotate(32.00)"/><use href="#ground-1-a" transform="rotate(34.00)"/><use href="#ground-1-a" transform="rotate(36.00)"/><use href="#ground-1-a" transform="rotate(38.00)"/></g><g stroke="var(--tone-3)"><use href="#ground-1-b" transform="rotate(0.00)"/><use href="#ground-1-b" transform="rotate(3.00)"/><use href="#ground-1-b" transform="rotate(6.00)"/><use href="#ground-1-b" transform="rotate(9.00)"/><use href="#ground-1-b" transform="rotate(12.00)"/><use href="#ground-1-b" transform="rotate(15.00)"/><use href="#ground-1-b" transform="rotate(18.00)"/><use href="#ground-1-b" transform="rotate(21.00)"/><use href="#ground-1-b" transform="rotate(24.00)"/><use href="#ground-1-b" transform="rotate(27.00)"/><use href="#ground-1-b" transform="rotate(30.00)"/><use href="#ground-1-b" transform="rotate(33.00)"/><use href="#ground-1-b" transform="rotate(36.00)"/><use href="#ground-1-b" transform="rotate(39.00)"/><use href="#ground-1-b" transform="rotate(42.00)"/><use href="#ground-1-b" transform="rotate(45.00)"/><use href="#ground-1-b" transform="rotate(48.00)"/><use href="#ground-1-b" transform="rotate(51.00)"/><use href="#ground-1-b" transform="rotate(54.00)"/><use href="#ground-1-b" transform="rotate(57.00)"/><use href="#ground-1-b" transform="rotate(60.00)"/><use href="#ground-1-b" transform="rotate(63.00)"/><use href="#ground-1-b" transform="rotate(66.00)"/><use href="#ground-1-b" transform="rotate(69.00)"/></g><g stroke="var(--tone-4)"><use href="#ground-1-c" transform="rotate(0.00)"/><use href="#ground-1-c" transform="rotate(2.34)"/><use href="#ground-1-c" transform="rotate(4.68)"/><use href="#ground-1-c" transform="rotate(7.02)"/><use href="#ground-1-c" transform="rotate(9.36)"/><use href="#ground-1-c" transform="rotate(11.70)"/><use href="#ground-1-c" transform="rotate(14.04)"/><use href="#ground-1-c" transform="rotate(16.38)"/><use href="#ground-1-c" transform="rotate(18.72)"/><use href="#ground-1-c" transform="rotate(21.06)"/><use href="#ground-1-c" transform="rotate(23.40)"/><use href="#ground-1-c" transform="rotate(25.74)"/><use href="#ground-1-c" transform="rotate(28.08)"/><use href="#ground-1-c" transform="rotate(30.42)"/><use href="#ground-1-c" transform="rotate(32.76)"/><use href="#ground-1-c" transform="rotate(35.10)"/><use href="#ground-1-c" transform="rotate(37.44)"/><use href="#ground-1-c" transform="rotate(39.78)"/><use href="#ground-1-c" transform="rotate(42.12)"/><use href="#ground-1-c" transform="rotate(44.46)"/><use href="#ground-1-c" transform="rotate(46.80)"/><use href="#ground-1-c" transform="rotate(49.14)"/></g><circle r="58" fill="var(--band)" stroke="var(--engrave)"/><circle r="50" stroke="var(--engrave)"/></g></symbol>
+</defs></svg>
+<main class="view"><div class="view-scale" id="scale">
+<section class="slide cover" data-slide-title="Cover · Engraved"><svg class="ground" aria-hidden="true"><use href="#ground-1"/></svg>
+<div class="co">Brightwater Group</div>
+<div class="by">Investor day, 18 February 2027</div>
+<div class="title-block"><h1>Results for the year 2026</h1>
+<div class="sub">Water, heat and the pipes between them: a steady business that grew faster this year</div></div>
+<div class="panel"><div><b><nobr>$8.4Bn</nobr></b><span>revenue, up 11%</span></div>
+<div><b>27.9%</b><span>operating margin</span></div>
+<div><b><nobr>$1.62</nobr></b><span>dividend a share</span></div></div>
+</section>
 
-    <!-- SLIDE 1: COVER -->
-    <section class="slide cover is-active" data-slide="1" data-slide-title="Cover · Strategic Update">
-      <div class="co-top">Harborline Financial Group</div>
-      <div class="title-block">
-        <div class="rule"></div>
-        <h1><b>FY2025</b> Strategic Update<br>&amp; 2027 Operating Targets</h1>
-        <div class="sub">Disciplined fee growth, operating leverage across Wealth &amp; Treasury, and record capital return to shareholders</div>
-      </div>
-      <div class="by">Annual Investor Briefing · Q1 2026</div>
-      <div class="panel">
-        <div><b>$4.8Tn</b><span>Total client assets under management, up 14% YoY</span></div>
-        <div><b>18.6%</b><span>Return on tangible common equity, ahead of 17% target</span></div>
-        <div><b>$6.4Bn</b><span>Total capital returned via dividends and buybacks</span></div>
-      </div>
-    </section>
+<section class="slide" data-slide-title="Figures · Ledger">
+<div class="hd"><h1><b>The year in six figures:</b> every target met but one</h1></div>
+<div class="body"><div class="tiles">
+<div class="tile"><b><nobr>$8.42Bn</nobr></b><span>Revenue</span><i><nobr>$7.59Bn</nobr> in 2025</i><span class="delta"><nobr>+11%</nobr></span></div>
+<div class="tile"><b><nobr>$2.35Bn</nobr></b><span>Operating profit</span><i><nobr>$2.02Bn</nobr> in 2025</i><span class="delta"><nobr>+16%</nobr></span></div>
+<div class="tile"><b><nobr>$4.18</nobr></b><span>Earnings a share</span><i><nobr>$3.55 </nobr>in 2025</i><span class="delta"><nobr>+18%</nobr></span></div>
+<div class="tile"><b>14.2%</b><span>Return on capital</span><i>12.9% in 2025, target 14%</i><span class="delta"><nobr>+1.3 </nobr>pts</span></div>
+<div class="tile"><b>2.1×</b><span>Net debt to profit</span><i>2.6× in 2025, target 2.3×</i><span class="delta">−0.5×</span></div>
+<div class="tile"><b>6.8%</b><span>Water lost on the way</span><i>6.5% in 2025, target 6.0%</i><span class="delta bad"><nobr>+0.3 </nobr>pts</span></div>
+</div></div>
+<div class="ft"><span>Source: sample data</span><span class="co">Brightwater Group</span><span class="pg">2</span></div>
+</section>
 
-    <!-- SLIDE 2: PURE VISUAL / 3-COLUMN CHARTS -->
-    <section class="slide" data-slide="2" data-slide-title="Visual · Segment Performance">
-      <div class="hd">
-        <h1><b>Wealth &amp; Treasury:</b> Revenue up 39% since 2022 at an expanded 29.4% margin</h1>
-      </div>
-      <div class="body">
-        <div class="col">
-          <div class="bar">Growing Client Revenue</div>
-          <div class="cap">Net revenue ($Bn)</div>
-          <div class="chart-box">
-            <svg viewBox="0 0 330 340" role="img" aria-label="Revenue bar chart 2022 to 2025">
-              <rect x="26" y="138" width="52" height="162" rx="2" fill="var(--bar-soft)"/>
-              <rect x="98" y="110" width="52" height="190" rx="2" fill="var(--bar-soft)"/>
-              <rect x="170" y="84" width="52" height="216" rx="2" fill="var(--bar-soft)"/>
-              <rect x="242" y="46" width="52" height="254" rx="2" fill="var(--bar-strong)"/>
-              <g font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">
-                <text x="52" y="128">$11.4</text><text x="124" y="100">$13.1</text><text x="196" y="74">$14.6</text><text x="268" y="36" fill="var(--bar-strong)">$15.9</text>
-              </g>
-              <line x1="16" y1="300" x2="312" y2="300" stroke="var(--line)" stroke-width="1.5"/>
-              <g font-size="13" font-weight="700" fill="var(--muted)" text-anchor="middle">
-                <text x="52" y="324">2022</text><text x="124" y="324">2023</text><text x="196" y="324">2024</text><text x="268" y="324" fill="var(--ink)">2025</text>
-              </g>
-            </svg>
-          </div>
-        </div>
-
-        <div class="col">
-          <div class="bar">Operating Leverage</div>
-          <div class="cap">Pre-tax margin (%) vs. 28% target</div>
-          <div class="chart-box">
-            <svg viewBox="0 0 330 340" role="img" aria-label="Pre-tax margin chart 2022 to 2025">
-              <line x1="16" y1="76" x2="312" y2="76" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="6 4"/>
-              <text x="20" y="68" font-size="11.5" font-weight="700" fill="var(--accent)">Target 28.0%</text>
-              <rect x="26" y="124" width="52" height="176" rx="2" fill="var(--pct-soft)"/>
-              <rect x="98" y="106" width="52" height="194" rx="2" fill="var(--pct-soft)"/>
-              <rect x="170" y="88" width="52" height="212" rx="2" fill="var(--pct-soft)"/>
-              <rect x="242" y="54" width="52" height="246" rx="2" fill="var(--pct-strong)"/>
-              <g font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">
-                <text x="52" y="114">23.8%</text><text x="124" y="96">25.4%</text><text x="196" y="78">27.1%</text><text x="268" y="44" fill="var(--pct-strong)">29.4%</text>
-              </g>
-              <line x1="16" y1="300" x2="312" y2="300" stroke="var(--line)" stroke-width="1.5"/>
-              <g font-size="13" font-weight="700" fill="var(--muted)" text-anchor="middle">
-                <text x="52" y="324">2022</text><text x="124" y="324">2023</text><text x="196" y="324">2024</text><text x="268" y="324" fill="var(--ink)">2025</text>
-              </g>
-            </svg>
-          </div>
-        </div>
-
-        <div class="col">
-          <div class="bar">Organic Asset Gathering</div>
-          <div class="cap">Net new client assets ($Bn)</div>
-          <div class="chart-box">
-            <svg viewBox="0 0 330 340" role="img" aria-label="Net new client assets 2022 to 2025">
-              <rect x="26" y="160" width="52" height="140" rx="2" fill="var(--bar-soft)"/>
-              <rect x="98" y="128" width="52" height="172" rx="2" fill="var(--bar-soft)"/>
-              <rect x="170" y="98" width="52" height="202" rx="2" fill="var(--bar-soft)"/>
-              <rect x="242" y="50" width="52" height="250" rx="2" fill="var(--bar-strong)"/>
-              <g font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">
-                <text x="52" y="150">$148</text><text x="124" y="118">$186</text><text x="196" y="88">$219</text><text x="268" y="40" fill="var(--bar-strong)">$268</text>
-              </g>
-              <line x1="16" y1="300" x2="312" y2="300" stroke="var(--line)" stroke-width="1.5"/>
-              <g font-size="13" font-weight="700" fill="var(--muted)" text-anchor="middle">
-                <text x="52" y="324">2022</text><text x="124" y="324">2023</text><text x="196" y="324">2024</text><text x="268" y="324" fill="var(--ink)">2025</text>
-              </g>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <div class="ft"><span>Source: Harborline Financial Group FY2025 audited filings</span><span class="co">Harborline Financial</span><span class="pg">2</span></div>
-    </section>
-
-    <!-- SLIDE 3: TEXT / STRATEGIC PRIORITIES -->
-    <section class="slide" data-slide="3" data-slide-title="Narrative · Strategic Pillars">
-      <div class="hd">
-        <h1><b>2027 Strategy:</b> Three multi-year pillars anchor durable 18%+ tangible returns</h1>
-      </div>
-      <div class="body">
-        <div class="thesis-wrap">
-          <div class="thesis-band">
-            <strong>Executive Thesis</strong>
-            <p>Shifting revenue mix toward recurring advisory and treasury fees lowers earnings volatility while funding self-financed platform modernization with zero equity dilution.</p>
-          </div>
-          <div class="pillar-grid">
-            <div class="pillar">
-              <div class="bar">01 · Scale Advisory Platform</div>
-              <div class="pillar-body">
-                <div>
-                  <h3>Capture high-growth workplace &amp; private client flows</h3>
-                  <p style="margin-top:10px">Unify equity administration, tax-aware direct indexing, and lending under one advisor desktop across 14 regional hubs.</p>
-                </div>
-                <div class="pillar-foot"><b>$5.5Tn+</b><span class="tag">On track</span></div>
-              </div>
-            </div>
-            <div class="pillar">
-              <div class="bar">02 · Structural Cost Discipline</div>
-              <div class="pillar-body">
-                <div>
-                  <h3>Automate settlement &amp; middle-office workflows</h3>
-                  <p style="margin-top:10px">Consolidate six legacy ledger cores into two cloud-native engines, driving a 310 bps structural reduction in efficiency ratio.</p>
-                </div>
-                <div class="pillar-foot"><b>&lt; 62%</b><span class="tag done">Achieved</span></div>
-              </div>
-            </div>
-            <div class="pillar">
-              <div class="bar">03 · Disciplined Capital Return</div>
-              <div class="pillar-body">
-                <div>
-                  <h3>Maintain 13.5% CET1 floor while returning excess capital</h3>
-                  <p style="margin-top:10px">Pair a 10% annual dividend progression with opportunistic repurchases that retired 4.2% of diluted share count in FY2025.</p>
-                </div>
-                <div class="pillar-foot"><b>85%+</b><span class="tag">Ahead</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="ft"><span>Source: Harborline Financial Group 2027 Strategic Plan</span><span class="co">Harborline Financial</span><span class="pg">3</span></div>
-    </section>
-
-    <!-- SLIDE 4: VISUAL + TEXT COMBINATION -->
-    <section class="slide" data-slide="4" data-slide-title="Split · Earnings & Milestones">
-      <div class="hd">
-        <h1><b>Earnings Power:</b> Diluted EPS compounded 16.8% annually as milestones hit plan</h1>
-      </div>
-      <div class="body">
-        <div class="col wide">
-          <div class="bar">Six-Year Diluted Earnings Per Share Trajectory</div>
-          <div class="cap">Diluted EPS ($ per share), FY2020–FY2025</div>
-          <div class="chart-box">
-            <svg viewBox="0 0 650 350" role="img" aria-label="Six year diluted EPS bar chart">
-              <line x1="28" y1="88" x2="626" y2="88" stroke="var(--pct-strong)" stroke-width="1.6" stroke-dasharray="6 4"/>
-              <text x="34" y="79" font-size="12" font-weight="700" fill="var(--pct-strong)">2025 Guidance Floor: $7.90</text>
-              <g>
-                <rect x="44" y="196" width="66" height="114" rx="3" fill="var(--bar-soft)"/><text x="77" y="186" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">$3.88</text><text x="77" y="332" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">2020</text>
-                <rect x="142" y="170" width="66" height="140" rx="3" fill="var(--bar-soft)"/><text x="175" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">$4.74</text><text x="175" y="332" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">2021</text>
-                <rect x="240" y="148" width="66" height="162" rx="3" fill="var(--bar-soft)"/><text x="273" y="138" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">$5.46</text><text x="273" y="332" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">2022</text>
-                <rect x="338" y="126" width="66" height="184" rx="3" fill="var(--bar-soft)"/><text x="371" y="116" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">$6.18</text><text x="371" y="332" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">2023</text>
-                <rect x="436" y="102" width="66" height="208" rx="3" fill="var(--bar-soft)"/><text x="469" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">$6.95</text><text x="469" y="332" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">2024</text>
-                <rect x="534" y="56" width="66" height="254" rx="3" fill="var(--bar-strong)"/><text x="567" y="46" text-anchor="middle" font-size="15" font-weight="700" fill="var(--bar-strong)">$8.42</text><text x="567" y="332" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">2025</text>
-              </g>
-              <line x1="26" y1="310" x2="626" y2="310" stroke="var(--line)" stroke-width="1.5"/>
-            </svg>
-          </div>
-        </div>
-
-        <div class="col">
-          <div class="bar">Execution Milestones</div>
-          <div class="cap">Program delivery status, Q1 2026</div>
-          <div class="stack">
-            <div class="item"><div><strong>Core ledger unification</strong><em>Migrated 94% of institutional accounts ahead of schedule</em></div><span class="tag done">Done</span></div>
-            <div class="item"><div><strong>Digital advisor workbench</strong><em>Active across 6,200 relationship managers</em></div><span class="tag done">Done</span></div>
-            <div class="item"><div><strong>Cross-border treasury rails</strong><em>Live in 11 European clearing corridors</em></div><span class="tag">On track</span></div>
-            <div class="item"><div><strong>Expense ratio below 61%</strong><em>$420M annualized run-rate savings locked</em></div><span class="tag">Ahead</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="ft"><span>Source: Harborline Financial Group Investor Relations (2026)</span><span class="co">Harborline Financial</span><span class="pg">4</span></div>
-    </section>
-
-    <!-- SLIDE 5: OTHER / 6-TILE KPI SCORECARD -->
-    <section class="slide" data-slide="5" data-slide-title="Scorecard · FY2025 Key Metrics">
-      <div class="hd">
-        <h1><b>Full-Year Scorecard:</b> Five of six financial targets met or exceeded in FY2025</h1>
-      </div>
-      <div class="body">
-        <div class="tiles">
-          <div class="tile">
-            <b>$8.42</b>
-            <span class="lbl">Diluted EPS</span>
-            <i>vs. $6.95 in FY2024</i>
-            <div class="tile-row"><span class="delta">+21.2%</span><span class="tag done">Target met</span></div>
-          </div>
-          <div class="tile">
-            <b>18.6%</b>
-            <span class="lbl">Return on Tangible Equity</span>
-            <i>Target range 17.0%–19.0%</i>
-            <div class="tile-row"><span class="delta">+190 bps</span><span class="tag done">Target met</span></div>
-          </div>
-          <div class="tile">
-            <b>60.8%</b>
-            <span class="lbl">Efficiency Ratio</span>
-            <i>Lower is better · Target &lt;62%</i>
-            <div class="tile-row"><span class="delta">-240 bps</span><span class="tag done">Target met</span></div>
-          </div>
-          <div class="tile">
-            <b>$268Bn</b>
-            <span class="lbl">Net New Client Assets</span>
-            <i>6.2% annualized organic growth</i>
-            <div class="tile-row"><span class="delta">+22.4%</span><span class="tag done">Target met</span></div>
-          </div>
-          <div class="tile">
-            <b>14.1%</b>
-            <span class="lbl">CET1 Capital Ratio</span>
-            <i>60 bps buffer above 13.5% floor</i>
-            <div class="tile-row"><span class="delta">+40 bps</span><span class="tag done">Target met</span></div>
-          </div>
-          <div class="tile">
-            <b>0.31%</b>
-            <span class="lbl">Net Credit Loss Rate</span>
-            <i>Normalized cycle vs. 0.24% prior</i>
-            <div class="tile-row"><span class="delta bad">+7 bps</span><span class="tag">Within band</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="ft"><span>Source: Harborline Financial Group FY2025 Earnings Release</span><span class="co">Harborline Financial</span><span class="pg">5</span></div>
-    </section>
-
-  </div>
+<section class="slide" data-slide-title="Columns · Charts and status">
+<div class="hd"><h1><b>Heat networks:</b> the smallest business earned a third of the growth</h1></div>
+<div class="body">
+<div class="col wide"><div class="bar">Revenue by quarter</div>
+<div class="cap">Heat networks, $M</div>
+<div id="c1" class="chart"><svg width="544" height="410" viewBox="0 0 503.7037037037037 379.6296296296296" font-family="Arial,Helvetica,sans-serif" style="display: block; overflow: hidden;"><text class="cat" x="30.98148148148148" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Q1 25</text><rect x="8.055185185185184" y="173.63704013119218" width="45.85259259259259" height="182.99258949843744" fill="var(--chart-2)"></rect><text x="30.98148148148148" y="167.63704013119218" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">212</text><text class="cat" x="92.94444444444444" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Q2</text><rect x="70.01814814814814" y="211.61663417803769" width="45.85259259259259" height="145.01299545159193" fill="var(--chart-2)"></rect><text x="92.94444444444444" y="205.61663417803769" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">168</text><text class="cat" x="154.9074074074074" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Q3</text><rect x="131.9811111111111" y="234.92229416132926" width="45.85259259259259" height="121.70733546830036" fill="var(--chart-2)"></rect><text x="154.9074074074074" y="228.92229416132926" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">141</text><text class="cat" x="216.87037037037038" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Q4</text><rect x="193.94407407407408" y="142.56282682013676" width="45.85259259259259" height="214.06680280949286" fill="var(--chart-2)"></rect><text x="216.87037037037038" y="136.56282682013676" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">248</text><text class="cat" x="278.8333333333333" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Q1 26</text><rect x="255.90703703703701" y="114.07813128500263" width="45.85259259259259" height="242.551498344627" fill="var(--chart-1)"></rect><text x="278.8333333333333" y="108.07813128500263" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">281</text><text class="cat" x="340.79629629629625" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Q2 </text><rect x="317.86999999999995" y="161.55262384355953" width="45.85259259259259" height="195.0770057860701" fill="var(--chart-1)"></rect><text x="340.79629629629625" y="155.55262384355953" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">226</text><text class="cat" x="402.75925925925924" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Q3 </text><rect x="379.83296296296294" y="189.17414678671992" width="45.85259259259259" height="167.4554828429097" fill="var(--chart-1)"></rect><text x="402.75925925925924" y="183.17414678671992" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">194</text><text class="cat" x="464.72222222222223" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Q4 </text><rect x="441.7959259259259" y="61.42460317460319" width="45.85259259259259" height="295.2050264550264" fill="var(--chart-1)"></rect><text x="464.72222222222223" y="55.42460317460319" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">342</text><line x1="0" x2="495.7037037037037" y1="356.6296296296296" y2="356.6296296296296" stroke="var(--line-2)"></line></svg></div></div>
+<div class="col"><div class="bar">Margin</div>
+<div class="cap">Operating margin, %</div>
+<div id="c2" class="chart"><svg width="272" height="410" viewBox="0 0 251.85185185185185 379.6296296296296" font-family="Arial,Helvetica,sans-serif" style="display: block; overflow: hidden;"><text class="cat" x="40.641975308641975" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2024</text><rect x="10.566913580246915" y="138.97846605685592" width="60.15012345679012" height="217.6511635727737" fill="var(--chart-4)"></rect><text x="40.641975308641975" y="132.97846605685592" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">17.4%</text><text class="cat" x="121.92592592592592" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2025</text><rect x="91.85086419753087" y="108.95761590888708" width="60.15012345679012" height="247.67201372074254" fill="var(--chart-4)"></rect><text x="121.92592592592592" y="102.95761590888708" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">19.8%</text><text class="cat" x="203.20987654320987" y="372.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2026</text><rect x="173.1348148148148" y="61.42460317460319" width="60.15012345679012" height="295.2050264550264" fill="var(--chart-3)"></rect><text x="203.20987654320987" y="55.42460317460319" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle" class="dl" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">23.6%</text><line x1="0" x2="243.85185185185185" y1="356.6296296296296" y2="356.6296296296296" stroke="var(--line-2)"></line></svg></div></div>
+<div class="col"><div class="bar">Under way</div>
+<div class="cap">Status at year end</div>
+<div class="stack"><div class="item"><div><strong>Harbour loop</strong><em>18 km, 9,000 homes</em></div><span class="tag done">Running</span></div>
+<div class="item"><div><strong>Northfield</strong><em>31 km, 22,000 homes</em></div><span class="tag">On time</span></div>
+<div class="item"><div><strong>Hospital ring</strong><em>Six sites, one plant</em></div><span class="tag">On time</span></div>
+<div class="item"><div><strong>East bank</strong><em>Permit expected in May</em></div><span class="tag">Waiting</span></div></div></div>
 </div>
+<div class="ft"><span>Source: sample data</span><span class="co">Brightwater Group</span><span class="pg">3</span></div>
+</section>
 
-<nav class="hud" aria-label="Slide controls">
-  <button type="button" class="hud-btn" id="prevBtn" aria-label="Previous slide">&#8592;</button>
-  <button type="button" class="hud-btn on" data-go="1">1</button>
-  <button type="button" class="hud-btn" data-go="2">2</button>
-  <button type="button" class="hud-btn" data-go="3">3</button>
-  <button type="button" class="hud-btn" data-go="4">4</button>
-  <button type="button" class="hud-btn" data-go="5">5</button>
-  <button type="button" class="hud-btn" id="nextBtn" aria-label="Next slide">&#8594;</button>
-  <span class="hud-sep"></span>
-  <button type="button" class="hud-dot on" data-pal="corporate-navy" style="background:linear-gradient(135deg,#FFFFFF 50%,#0B5DAA 50%)" title="Corporate Navy"></button>
-  <button type="button" class="hud-dot" data-pal="royal-ledger" style="background:linear-gradient(135deg,#FFFFFF 50%,#4B2A99 50%)" title="Royal Ledger"></button>
-  <button type="button" class="hud-dot" data-pal="forest-capital" style="background:linear-gradient(135deg,#FAFBF9 50%,#1B6B46 50%)" title="Forest Capital"></button>
-  <button type="button" class="hud-dot" data-pal="midnight-board" style="background:linear-gradient(135deg,#0B111C 50%,#3B82F6 50%)" title="Midnight Board"></button>
+<section class="slide" data-slide-title="Accounts · Table">
+<div class="hd"><h1><b>Income statement:</b> revenue outgrew costs for the third year</h1></div>
+<div class="body"><table class="d"><tbody><tr><th>$M, year to 31 December</th><th>2023</th><th>2024</th><th>2025</th><th class="now">2026</th><th>Change</th></tr>
+<tr><td>Water</td><td>4,310</td><td>4,480</td><td>4,702</td><td class="now">5,038</td><td><nobr>+7%</nobr></td></tr>
+<tr><td>Waste water</td><td>1,905</td><td>2,010</td><td>2,119</td><td class="now">2,339</td><td><nobr>+10%</nobr></td></tr>
+<tr><td>Heat networks</td><td>488</td><td>602</td><td>769</td><td class="now">1,043</td><td><nobr>+36%</nobr></td></tr>
+<tr class="sum"><td>Revenue</td><td>6,703</td><td>7,092</td><td>7,590</td><td>8,420</td><td><nobr>+11%</nobr></td></tr>
+<tr><td>People</td><td>1,610</td><td>1,655</td><td>1,702</td><td class="now">1,771</td><td><nobr>+4%</nobr></td></tr>
+<tr><td>Energy</td><td>1,322</td><td>1,248</td><td>1,190</td><td class="now">1,226</td><td><nobr>+3%</nobr></td></tr>
+<tr><td>Upkeep and other</td><td>2,041</td><td>2,298</td><td>2,678</td><td class="now">3,073</td><td><nobr>+15%</nobr></td></tr>
+<tr class="sum"><td>Operating profit</td><td>1,730</td><td>1,891</td><td>2,020</td><td>2,350</td><td><nobr>+16%</nobr></td></tr></tbody></table></div>
+<div class="ft"><span>Source: sample data</span><span class="co">Brightwater Group</span><span class="pg">4</span></div>
+</section>
+
+<section class="slide" data-slide-title="Outlook · Bridge">
+<div class="hd"><h1><b>2029 target:</b><nobr> $3.1Bn</nobr> of profit, most of it already signed</h1></div>
+<div class="body">
+<div class="col wide"><div class="bar">From this year’s profit to the target</div>
+<div class="cap">Operating profit, $Bn</div>
+<div id="c1" class="chart"><svg width="747" height="410" viewBox="0 0 691.6666666666666 379.6296296296296" font-family="Arial,Helvetica,sans-serif" style="display: block; overflow: hidden;"><text class="cat" x="56.97222222222222" y="357.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2026</text><rect x="14.812777777777775" y="341.6296296296296" width="84.31888888888889" height="0" fill="var(--bg)"></rect><rect x="14.812777777777775" y="156.19722222222222" width="84.31888888888889" height="185.4324074074074" fill="var(--chart-1)" class="sc-over"></rect><text class="cat" x="170.91666666666666" y="357.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Signed heat</text><text class="cat" x="170.91666666666666" y="371.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">networks</text><rect x="128.7572222222222" y="156.19722222222222" width="84.31888888888889" height="185.4324074074074" fill="var(--bg)"></rect><rect x="128.7572222222222" y="123.84518518518516" width="84.31888888888889" height="32.352037037037064" fill="var(--chart-2)"></rect><text class="cat" x="284.8611111111111" y="357.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Agreed prices</text><rect x="242.70166666666665" y="123.84518518518516" width="84.31888888888889" height="217.78444444444446" fill="var(--bg)"></rect><rect x="242.70166666666665" y="97.8057407407407" width="84.31888888888889" height="26.039444444444428" fill="var(--chart-2)"></rect><text class="cat" x="398.80555555555554" y="357.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">Fewer leaks</text><rect x="356.6461111111111" y="97.8057407407407" width="84.31888888888889" height="243.82388888888892" fill="var(--bg)"></rect><rect x="356.6461111111111" y="86.75870370370367" width="84.31888888888889" height="11.047037037037057" fill="var(--chart-2)"></rect><text class="cat" x="512.75" y="357.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">New energy costs</text><rect x="470.59055555555557" y="97.01666666666662" width="84.31888888888889" height="244.612962962963" fill="var(--bg)"></rect><rect x="470.59055555555557" y="86.75870370370367" width="84.31888888888889" height="10.25796296296295" fill="var(--chart-3)" class="sc-over"></rect><text class="cat" x="626.6944444444443" y="357.6296296296296" font-size="12.5" fill="var(--ink)" text-anchor="middle" font-weight="400">2029</text><rect x="584.5349999999999" y="341.6296296296296" width="84.31888888888889" height="0" fill="var(--bg)"></rect><rect x="584.5349999999999" y="97.01666666666665" width="84.31888888888889" height="244.61296296296297" fill="var(--chart-1)" class="sc-over"></rect><line x1="0" x2="683.6666666666666" y1="341.6296296296296" y2="341.6296296296296" stroke="var(--line-2)"></line><line x1="99.13166958257835" x2="128.75722600955578" y1="156.19722594262097" y2="156.19722594262097" stroke="var(--line-2)" stroke-width="1" class="sc-over"></line><text class="dl sc-over" x="56.97222389803354" y="149.19722594262097" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">2.35</text><line x1="213.07611737864545" x2="242.70167380562287" y1="123.84518813500378" y2="123.84518813500378" stroke="var(--line-2)" stroke-width="1" class="sc-over"></line><text class="dl sc-over" x="170.91667169410061" y="116.84518813500378" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">+0.41</text><line x1="327.02056517471254" x2="356.64612160168997" y1="97.80574307033628" y2="97.80574307033628" stroke="var(--line-2)" stroke-width="1" class="sc-over"></line><text class="dl sc-over" x="284.8611194901677" y="90.80574307033628" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">+0.33</text><line x1="440.96501297077964" x2="470.590569397757" y1="86.75870577017432" y2="86.75870577017432" stroke="var(--line-2)" stroke-width="1" class="sc-over"></line><text class="dl sc-over" x="398.8055672862348" y="79.75870577017432" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">+0.14</text><line x1="554.9094607668467" x2="584.5350171938242" y1="97.01666897746757" y2="97.01666897746757" stroke="var(--line-2)" stroke-width="1" class="sc-over"></line><text class="dl sc-over" x="512.7500150823018" y="79.75870577017432" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">−0.13</text><text class="dl sc-over" x="626.694462878369" y="90.0166689774676" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">3.10</text></svg></div></div>
+<div class="col"><div class="bar">What we count on</div>
+<div class="cap">For 2027</div>
+<div class="stack"><div class="item"><div><strong>Revenue up 8 to 10%</strong><em>Prices agreed for 71% of it</em></div></div>
+<div class="item"><div><strong>Margin above 28%</strong><em>Energy bought to 2028</em></div></div>
+<div class="item"><div><strong><nobr>$1.9Bn</nobr> invested</strong><em>Two thirds in heat networks</em></div></div>
+<div class="item"><div><strong>Dividend up 8%</strong><em>Fourteenth rise in a row</em></div></div></div></div>
+</div>
+<div class="ft"><span>Source: sample data</span><span class="co">Brightwater Group</span><span class="pg">5</span></div>
+</section>
+</div></main>
+<nav class="deck-bar" aria-label="Deck controls">
+  <button type="button" data-go="1">1</button><button type="button" data-go="2">2</button><button type="button" data-go="3">3</button><button type="button" data-go="4">4</button><button type="button" data-go="5">5</button>
+  <button type="button" class="pal" data-pal="corporate-navy" aria-label="Corporate Navy" style="--a:#FFFFFF;--b:#0B5DAA"></button>
+  <button type="button" class="pal" data-pal="royal-ledger" aria-label="Royal Ledger" style="--a:#FFFFFF;--b:#4B2A99"></button>
+  <button type="button" class="pal" data-pal="forest-capital" aria-label="Forest Capital" style="--a:#FCFBF6;--b:#1B6B46"></button>
+  <button type="button" class="pal" data-pal="midnight-board" aria-label="Midnight Board" style="--a:#0B111C;--b:#6EA8FF"></button>
 </nav>
-
 <script>
 (() => {
-  const PALETTES = ["corporate-navy", "royal-ledger", "forest-capital", "midnight-board"];
-  const slides = [...document.querySelectorAll(".slide")];
-  const stage = document.getElementById("stageBox");
-  const params = new URLSearchParams(location.search);
-  const isThumb = params.get("thumb") === "1";
-  const isEmbed = params.get("embed") === "1";
-  if (isThumb) document.body.classList.add("is-thumb");
-  if (isEmbed) document.body.classList.add("is-embed");
-
-  let cur = Math.max(1, Math.min(slides.length, Number(params.get("slide")) || 1));
-  let pal = PALETTES.includes(params.get("palette")) ? params.get("palette") : PALETTES[0];
-
-  function notify() {
-    const active = slides[cur - 1];
-    try { window.parent?.postMessage({ type: "penecho-slide-state", slide: cur, total: slides.length, title: active?.dataset.slideTitle || "", palette: pal }, "*"); } catch {}
-  }
-  function setPalette(next) {
-    if (!PALETTES.includes(next)) return;
-    pal = next;
-    document.documentElement.dataset.palette = pal;
-    document.querySelectorAll(".hud-dot").forEach(b => b.classList.toggle("on", b.dataset.pal === pal));
-    notify();
-  }
-  function go(n) {
-    cur = ((n - 1 + slides.length) % slides.length) + 1;
-    slides.forEach((s, i) => s.classList.toggle("is-active", i === cur - 1));
-    document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("on", Number(b.dataset.go) === cur));
-    notify();
+  const root = document.documentElement, q = new URLSearchParams(location.search), PALETTES = ["corporate-navy","royal-ledger","forest-capital","midnight-board"];
+  const slides = [...document.querySelectorAll('.slide')], total = slides.length, scale = document.getElementById('scale');
+  const thumb = q.get('thumb') === '1', embed = !thumb && q.get('embed') === '1';
+  root.classList.add('js'); if (thumb) root.classList.add('is-thumb'); else if (embed) root.classList.add('is-embed');
+  let cur = 1;
+  const post = () => { try { window.parent?.postMessage({ type: 'penecho-slide-state', slide: cur, total, title: slides[cur - 1].dataset.slideTitle, palette: root.dataset.palette }, '*'); } catch {} };
+  const sync = () => {
+    document.querySelectorAll('.deck-bar [data-go]').forEach(b => b.setAttribute('aria-current', +b.dataset.go === cur));
+    document.querySelectorAll('.deck-bar [data-pal]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === root.dataset.palette));
+  };
+  function setPalette(p, quiet) { if (!PALETTES.includes(p)) return; root.dataset.palette = p; sync(); if (!quiet) post(); }
+  function go(n, quiet) {
+    n = Math.round(Number(n)); if (!Number.isFinite(n)) return;
+    cur = Math.max(1, Math.min(total, n)); slides.forEach((s, i) => s.classList.toggle('is-active', i === cur - 1)); fit(); sync(); if (!quiet) post();
   }
   function fit() {
-    if (isThumb) { stage.style.transform = "none"; return; }
-    const padX = isEmbed ? 24 : 32, padY = isEmbed ? 20 : 80;
-    const scale = Math.min((window.innerWidth - padX) / 1280, (window.innerHeight - padY) / 720, 1);
-    stage.style.transform = `scale(${Math.max(0.2, scale)})`;
+    const pad = thumb ? 0 : embed ? 20 : 32, bar = thumb || embed ? 0 : 72;
+    scale.style.transform = `translate(-50%, -50%) scale(${Math.max(0.05, Math.min((innerWidth - pad * 2) / 1280, (innerHeight - bar - pad * 2) / 720))})`;
   }
-
-  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(Number(b.dataset.go))));
-  document.querySelectorAll("[data-pal]").forEach(b => b.addEventListener("click", () => setPalette(b.dataset.pal)));
-  document.getElementById("prevBtn")?.addEventListener("click", () => go(cur - 1));
-  document.getElementById("nextBtn")?.addEventListener("click", () => go(cur + 1));
-  document.addEventListener("keydown", e => {
-    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(cur + 1); }
-    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+  document.querySelectorAll('.deck-bar [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll('.deck-bar [data-pal]').forEach(b => b.onclick = () => setPalette(b.dataset.pal));
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
   });
-  window.addEventListener("message", e => {
-    const d = e.data;
-    if (!d || typeof d !== "object") return;
-    if ((d.type === "penecho-slide-palette" || d.type === "penecho-ui-palette") && d.palette) setPalette(d.palette);
-    else if (d.type === "penecho-slide-go" && d.slide) go(Number(d.slide));
-    else if (d.type === "penecho-slide-step") go(cur + (Number(d.delta) || 1));
+  addEventListener('message', e => {
+    const d = e.data; if (!d || typeof d !== 'object') return;
+    if ((d.type === 'penecho-slide-palette' || d.type === 'penecho-ui-palette') && typeof d.palette === 'string') setPalette(d.palette);
+    else if (d.type === 'penecho-slide-go') go(d.slide);
+    else if (d.type === 'penecho-slide-step') go(cur + (Number(d.delta) || 0));
   });
-  window.addEventListener("resize", fit);
-  setPalette(pal);
-  go(cur);
-  fit();
+  addEventListener('resize', fit);
+  setPalette(q.get('palette') || root.dataset.palette, true); go(q.get('slide') || 1, true); post();
 })();
 </script>
 </body>

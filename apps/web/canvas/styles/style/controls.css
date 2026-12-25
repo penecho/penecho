@@ -1,0 +1,673 @@
+/* Buttons, switches and choices. */
+/* History confirmations use the same compact control family as the library. */
+.history-delete-dialog .studio-session-delete-actions button {
+  width: auto;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: transparent;
+  font: 500 13px/1 var(--ai-font, system-ui, sans-serif);
+  box-shadow: none;
+}
+.history-delete-dialog .studio-session-delete-actions button:hover,
+.history-delete-dialog .studio-session-delete-actions button:focus-visible {
+  color: var(--ai-accent-2, var(--studio-accent));
+  border-color: color-mix(in srgb, var(--ai-accent, var(--studio-accent)) 48%, var(--studio-line, #d9dce3));
+  background: transparent;
+}
+.history-delete-dialog .studio-session-delete-actions .danger,
+body[data-theme="studio"] .history-delete-dialog .studio-session-delete-actions .danger {
+  color: #fff;
+  border-color: var(--ai-danger, #b4232f);
+  background: var(--ai-danger, #b4232f);
+  font-weight: 500;
+}
+.history-delete-dialog .studio-session-delete-actions .danger:hover,
+.history-delete-dialog .studio-session-delete-actions .danger:focus-visible {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--ai-danger, #b4232f) 82%, #000);
+  background: color-mix(in srgb, var(--ai-danger, #b4232f) 82%, #000);
+}
+
+body[data-theme="studio"]:is(body[data-theme="studio"]) :where(
+  .plugin-option-api,
+  .plugin-editor-meta output,
+  .plugin-option-detail pre,
+  .plugin-editor-field textarea,
+  .settings-combobox-options button,
+  .settings-cli-command code,
+  .settings-provider-notice code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ——— PenEcho button + semantic tint contract ———
+   Incrementally embedded from penecho_design. Low-specificity structural
+   defaults let each surface keep its positioning and responsive width. The
+   specificity anchor is reserved for the closed visual vocabulary. */
+body[data-theme="studio"] {
+  --pe-font-ui: var(--studio-ui-font, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif);
+  --pe-surface: var(--studio-panel, #ffffff);
+  --pe-surface-raised: var(--studio-panel-raised, #f8f9fb);
+  --pe-surface-muted: var(--studio-toolbar, #f2f3f6);
+  --pe-surface-pressed: color-mix(in srgb, var(--studio-accent, #4f46e5) 10%, var(--studio-panel, #ffffff));
+  --pe-ink: var(--studio-text, #20242c);
+  --pe-ink-2: var(--studio-muted, #4e5764);
+  --pe-ink-3: var(--studio-muted, #626b78);
+  --pe-line: color-mix(in srgb, var(--studio-text, #20242c) 14%, transparent);
+  --pe-line-strong: color-mix(in srgb, var(--studio-text, #20242c) 22%, transparent);
+  --pe-hover: color-mix(in srgb, var(--studio-accent, #4f46e5) 6%, var(--studio-panel, #ffffff));
+  --pe-selected: color-mix(in srgb, var(--studio-accent, #4f46e5) 10%, var(--studio-panel, #ffffff));
+  --pe-accent: var(--studio-accent, #4f46e5);
+  --pe-accent-strong: var(--studio-accent-strong, #4338ca);
+  --pe-accent-label: var(--studio-accent-strong, #3730a3);
+  --pe-accent-soft: color-mix(in srgb, var(--studio-accent, #4f46e5) 9%, transparent);
+  --pe-accent-focus: color-mix(in srgb, var(--studio-accent, #4f46e5) 28%, transparent);
+  --pe-accent-ink: #ffffff;
+  --pe-danger: #b4232c;
+  --pe-danger-fill: #a91f28;
+  --pe-danger-soft: rgba(180, 35, 44, .08);
+  --pe-success: #277a4c;
+  --pe-success-soft: rgba(39, 122, 76, .09);
+  --pe-control-radius: 5px;
+  --pe-button-standard-h: 30px;
+  --pe-button-compact-h: 28px;
+  --pe-menu-item-h: 30px;
+  --pe-icon-button-h: 28px;
+}
+
+:where([data-pe-button]) {
+  position: relative;
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+  transform: none;
+}
+
+:is(#pe-button-contract, [data-pe-button]) {
+  display: inline-flex;
+  box-sizing: border-box;
+  height: var(--pe-button-standard-h, 30px);
+  min-width: 36px;
+  min-height: var(--pe-button-standard-h, 30px);
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 9px;
+  appearance: none;
+  color: var(--pe-ink);
+  border: 1px solid var(--pe-line-strong);
+  border-radius: var(--pe-control-radius, 5px);
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  opacity: 1;
+  filter: none;
+  font-family: var(--pe-font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  font-style: normal;
+  line-height: var(--pe-button-standard-h, 30px);
+  letter-spacing: normal;
+  text-align: center;
+  text-decoration: none;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 160ms ease-out, border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out, opacity 160ms ease-out;
+}
+
+:is(#pe-button-contract, [data-pe-button])::after {
+  position: absolute;
+  z-index: 1;
+  inset-block: -3px;
+  inset-inline: 0;
+  border: 0;
+  border-radius: calc(var(--pe-control-radius, 5px) + 3px);
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+  content: "";
+}
+
+:where([data-pe-button]) > svg { display: block; }
+
+:is(#pe-button-contract, [data-pe-button]) > svg {
+  width: 14px;
+  height: 14px;
+  min-width: 0;
+  flex: 0 0 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:is(#pe-button-contract, [data-pe-button="secondary"], [data-pe-button][data-pe-density="standard"]) {
+  height: var(--pe-button-standard-h, 30px);
+  min-height: var(--pe-button-standard-h, 30px);
+  border-radius: var(--pe-control-radius, 5px);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:is(#pe-button-contract, [data-pe-button][data-pe-density="compact"]) {
+  height: var(--pe-button-compact-h, 28px);
+  min-height: var(--pe-button-compact-h, 28px);
+  padding-inline: 8px;
+  font-size: 12.5px;
+  line-height: var(--pe-button-compact-h, 28px);
+}
+
+:is(#pe-button-contract, [data-pe-button][data-pe-density="compact"])::after {
+  inset-block: -4px;
+  inset-inline: 0;
+  border-radius: calc(var(--pe-control-radius, 5px) + 4px);
+}
+
+:is(#pe-button-contract, [data-pe-button="icon"], [data-pe-button="toolbar"], [data-pe-button="composer-action"]) {
+  width: var(--pe-icon-button-h, 28px);
+  min-width: var(--pe-icon-button-h, 28px);
+  height: var(--pe-icon-button-h, 28px);
+  min-height: var(--pe-icon-button-h, 28px);
+  flex: 0 0 var(--pe-icon-button-h, 28px);
+  padding: 0;
+  font-size: 13px;
+}
+
+:where([data-pe-button="icon"], [data-pe-button="toolbar"], [data-pe-button="composer-action"]) {
+  margin-inline: 4px;
+}
+
+/* Keep the catalog's compact button frames while giving the Canvas header and
+   main toolbar glyphs a little more optical presence. */
+:is(#pe-button-contract, body[data-theme="studio"] :is(.top-row, .toolbar) [data-pe-button="toolbar"]) > svg {
+  width: 16px;
+  height: 16px;
+  flex-basis: 16px;
+}
+
+:is(#pe-button-contract, [data-pe-button="icon"], [data-pe-button="toolbar"], [data-pe-button="composer-action"])::after { inset: -4px; }
+
+/* The quiet corner fit control keeps its own geometry over the shared button contract. */
+#canvasFitContents {
+  display: grid;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  place-items: center;
+}
+#canvasFitContents > svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+}
+
+@media (pointer: fine) {
+  :is(#pe-button-contract, body[data-theme="studio"] .top-row [data-pe-button="toolbar"]) {
+    margin-inline: 2px;
+  }
+
+  :is(#pe-button-contract, body[data-theme="studio"] .top-row [data-pe-button="toolbar"])::after {
+    inset-block: -4px;
+    inset-inline: -2px;
+  }
+}
+
+:is(#pe-button-contract, [data-pe-button="toolbar"]) { color: var(--pe-ink-2); border-color: transparent; }
+:is(#pe-button-contract, [data-pe-button="ghost"]) { border-color: transparent; }
+:is(#pe-button-contract, [data-pe-button="danger"]) { color: var(--pe-danger); border-color: color-mix(in srgb, var(--pe-danger) 35%, var(--pe-line)); }
+:is(#pe-button-contract, [data-pe-button="danger-primary"]) { color: #fff; border-color: var(--pe-danger-fill); background: var(--pe-danger-fill); }
+:is(#pe-button-contract, [data-pe-button="primary"], [data-pe-button="composer-action"]) { color: var(--pe-accent-ink); border-color: var(--pe-accent-strong); background: var(--pe-accent-strong); }
+
+:is(#pe-button-contract, [data-pe-button="segment"], [data-pe-button][data-pe-density="segment"]) {
+  height: 24px;
+  min-height: 24px;
+  min-width: 36px;
+  padding: 0 8px;
+  color: var(--pe-ink-2);
+  border-color: transparent;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+:is(#pe-button-contract, [data-pe-button="segment"], [data-pe-button][data-pe-density="segment"])::after { inset-block: -6px; inset-inline: 0; border-radius: 7px; }
+
+:is(#pe-button-contract, [data-pe-button="menu-item"]) {
+  display: grid;
+  width: 100%;
+  height: var(--pe-menu-item-h, 30px);
+  min-height: var(--pe-menu-item-h, 30px);
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: initial;
+  gap: 7px;
+  margin: 0;
+  padding: 0 7px;
+  color: var(--pe-ink);
+  border-color: transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 12.5px;
+  line-height: var(--pe-menu-item-h, 30px);
+  text-align: start;
+}
+
+:is(#pe-button-contract, [data-pe-button="menu-item"])::after { inset-block: -3px; inset-inline: 0; border-radius: 5px; }
+
+:is(#pe-button-contract, [data-pe-button="menu-item"])[data-pe-tone="danger"] { color: var(--pe-danger); }
+
+:is(#pe-button-contract, [data-pe-button]):not(:disabled):not([aria-disabled="true"]):hover {
+  color: var(--pe-accent-label);
+  border-color: color-mix(in srgb, var(--pe-accent) 45%, var(--pe-line));
+}
+
+:is(#pe-button-contract, [data-pe-button="ghost"], [data-pe-button="toolbar"], [data-pe-button="menu-item"]):not(:disabled):not([aria-disabled="true"]):hover {
+  border-color: transparent;
+  background: var(--pe-hover);
+}
+
+:is(#pe-button-contract, [data-pe-button="menu-item"])[data-pe-tone="danger"]:not(:disabled):not([aria-disabled="true"]):hover {
+  color: var(--pe-danger);
+  background: color-mix(in srgb, var(--pe-danger) 9%, transparent);
+}
+
+:is(#pe-button-contract, [data-pe-button="toolbar"]):not(:disabled):not([aria-disabled="true"]):hover { color: var(--pe-ink); }
+
+:is(#pe-button-contract, [data-pe-button="primary"], [data-pe-button="composer-action"]):not(:disabled):not([aria-disabled="true"]):hover {
+  color: var(--pe-accent-ink);
+  border-color: color-mix(in srgb, var(--pe-accent-strong) 84%, #000);
+  background: color-mix(in srgb, var(--pe-accent-strong) 89%, #000);
+}
+
+:is(#pe-button-contract, [data-pe-button="danger"]):not(:disabled):not([aria-disabled="true"]):hover { color: var(--pe-danger); border-color: var(--pe-danger); background: transparent; }
+:is(#pe-button-contract, [data-pe-button="danger-primary"]):not(:disabled):not([aria-disabled="true"]):hover { color: #fff; border-color: var(--pe-danger-fill); background: color-mix(in srgb, var(--pe-danger-fill) 89%, #000); }
+
+/* Batch draft decisions are equal, ordinary outlined actions. Semantic color
+   stays in the glyph and hairline; no default, hover, or pressed tint fill. */
+#batchActions > :is(#rejectBatch, #acceptBatch)[data-pe-button] {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+#batchActions > #rejectBatch[data-pe-button="danger"] {
+  color: var(--pe-danger, var(--danger));
+  border-color: color-mix(in srgb, var(--pe-danger, var(--danger)) 35%, var(--pe-line, var(--line)));
+}
+#batchActions > #acceptBatch[data-pe-button="secondary"] {
+  color: var(--pe-success, var(--confirm));
+  border-color: color-mix(in srgb, var(--pe-success, var(--confirm)) 35%, var(--pe-line, var(--line)));
+}
+#batchActions > #rejectBatch[data-pe-button]:not(:disabled):hover { border-color: var(--pe-danger, var(--danger)); }
+#batchActions > #acceptBatch[data-pe-button]:not(:disabled):hover { border-color: var(--pe-success, var(--confirm)); }
+#batchActions > :is(#rejectBatch, #acceptBatch)[data-pe-button]:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: transparent;
+  transform: none;
+}
+#batchActions > :is(#rejectBatch, #acceptBatch)[data-pe-button]:not(:disabled):active { opacity: .72; }
+
+:is(#pe-button-contract, [data-pe-button]):not(:disabled):not([aria-disabled="true"]):active {
+  color: var(--pe-ink);
+  border-color: var(--pe-line-strong);
+  background: var(--pe-surface-pressed);
+}
+
+:is(#pe-button-contract, [data-pe-button="primary"], [data-pe-button="composer-action"]):not(:disabled):not([aria-disabled="true"]):active { color: var(--pe-accent-ink); border-color: var(--pe-accent-strong); background: color-mix(in srgb, var(--pe-accent-strong) 80%, #000); }
+:is(#pe-button-contract, [data-pe-button="danger-primary"]):not(:disabled):not([aria-disabled="true"]):active { color: #fff; border-color: var(--pe-danger-fill); background: color-mix(in srgb, var(--pe-danger-fill) 80%, #000); }
+
+:is(#pe-button-contract, [data-pe-button]):focus-visible {
+  border-color: var(--pe-accent);
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--pe-accent-focus);
+}
+
+:is(#pe-button-contract, [data-pe-button])[aria-pressed="true"],
+:is(#pe-button-contract, [data-pe-button])[aria-selected="true"],
+:is(#pe-button-contract, [data-pe-button])[aria-checked="true"],
+:is(#pe-button-contract, [data-pe-button]).active,
+:is(#pe-button-contract, [data-pe-button]).has-project,
+:is(#pe-button-contract, [data-pe-button]).has-file {
+  color: var(--pe-accent-label);
+  border-color: color-mix(in srgb, var(--pe-accent) 28%, var(--pe-line));
+  background: var(--pe-selected);
+  box-shadow: none;
+}
+
+:is(#pe-button-contract, [data-pe-button="segment"])[aria-pressed="true"],
+:is(#pe-button-contract, [data-pe-button="segment"])[aria-selected="true"],
+:is(#pe-button-contract, [data-pe-button="segment"])[aria-checked="true"] {
+  color: var(--pe-ink);
+  border-color: var(--pe-line);
+  background: var(--pe-surface);
+}
+
+:is(#pe-button-contract, .snapshot-location-options input:checked + [data-pe-button="menu-item"]),
+:is(#pe-button-contract, [data-pe-button="menu-item"])[aria-checked="true"],
+:is(#pe-button-contract, [data-pe-button="menu-item"])[aria-selected="true"],
+:is(#pe-button-contract, [data-pe-button="menu-item"])[aria-current="page"] {
+  color: var(--pe-accent-label);
+  border-color: transparent;
+  background: var(--pe-selected);
+}
+
+:is(#pe-button-contract, [data-pe-button]):disabled,
+:is(#pe-button-contract, [data-pe-button])[aria-disabled="true"] {
+  color: var(--pe-ink-3);
+  border-color: var(--pe-line);
+  background: transparent;
+  box-shadow: none;
+  opacity: .5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+:is(#pe-button-contract, [data-pe-button])[aria-busy="true"] { opacity: .74; cursor: progress; pointer-events: none; }
+:is(#pe-button-contract, [data-pe-button])[aria-busy="true"]::before { width: 11px; height: 11px; flex: 0 0 11px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; content: ""; animation: pe-public-spin .8s linear infinite; }
+:is(#pe-button-contract, [data-pe-button])[aria-busy="true"] > svg { display: none; }
+:is(#pe-button-contract, [data-pe-button])[hidden] { display: none; }
+@keyframes pe-public-spin { to { transform: rotate(360deg); } }
+
+/* Switch, segmented and tab are separate closed control patterns. */
+:is(#pe-button-contract, [data-pe-control="switch"]) {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 36px;
+  min-width: 36px;
+  height: 20px;
+  min-height: 20px;
+  flex: 0 0 36px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  border: 1px solid var(--pe-line-strong);
+  border-radius: 999px;
+  outline: 0;
+  background: var(--pe-surface);
+  box-shadow: none;
+  cursor: pointer;
+  transition: border-color 170ms ease-out, background-color 170ms ease-out, opacity 170ms ease-out;
+}
+
+:is(#pe-button-contract, [data-pe-control="switch"])::before { position: absolute; inset-block: -8px; inset-inline: 0; background: none; content: ""; }
+:is(#pe-button-contract, [data-pe-control="switch"])::after { position: absolute; inset-block-start: 1px; inset-inline-start: 1px; width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--pe-ink-2); box-shadow: none; content: ""; transition: inset-inline-start 170ms ease-out, background-color 170ms ease-out; }
+:is(#pe-button-contract, [data-pe-control="switch"])[aria-checked="true"] { border-color: var(--pe-accent); background: var(--pe-accent); }
+:is(#pe-button-contract, [data-pe-control="switch"])[aria-checked="true"]::after { background: #fff; inset-inline-start: calc(100% - 17px); transform: none; }
+:is(#pe-button-contract, [data-pe-control="switch"]):focus-visible { box-shadow: 0 0 0 2px var(--pe-accent-focus); }
+:is(#pe-button-contract, [data-pe-control="switch"]):disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
+:is(#pe-button-contract, [data-pe-control="switch"]) > * { display: none; }
+
+:is(#pe-button-contract, [data-pe-control="segmented"]) {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  height: 30px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--pe-line);
+  border-radius: 6px;
+  background: var(--pe-surface-muted);
+  box-shadow: none;
+}
+
+:is(#pe-button-contract, [data-pe-control="segmented"]) > :where(button, [role="radio"], [role="tab"], [data-pe-button="segment"]) {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 8px;
+  color: var(--pe-ink-2);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  outline: 0;
+  background: transparent;
+  font-family: var(--pe-font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:is(#pe-button-contract, [data-pe-control="segmented"]) > :where(button, [role="radio"], [role="tab"]):hover {
+  color: var(--pe-ink);
+}
+
+:is(#pe-button-contract, [data-pe-control="segmented"]) > :where([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [data-pe-state="selected"]) {
+  color: var(--pe-ink);
+  border-color: var(--pe-line);
+  background: var(--pe-surface);
+}
+
+:is(#pe-button-contract, [data-pe-control="segmented"]) > :where(button, [role="radio"], [role="tab"]):focus-visible {
+  border-color: var(--pe-accent);
+  box-shadow: 0 0 0 2px var(--pe-accent-focus);
+}
+
+/* Native radio markup may implement the same closed segmented control. */
+:is(#pe-button-contract, [data-pe-control="segmented"]) > label {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 24px;
+  cursor: pointer;
+}
+
+:is(#pe-button-contract, [data-pe-control="segmented"]) > label > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(#pe-button-contract, [data-pe-control="segmented"]) > label > span {
+  display: flex;
+  box-sizing: border-box;
+  height: 24px;
+  min-height: 24px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--pe-ink-2);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--pe-font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+:is(#pe-button-contract, [data-pe-control="segmented"]) > label:hover > span { color: var(--pe-ink); }
+:is(#pe-button-contract, [data-pe-control="segmented"]) > label > input:checked + span {
+  color: var(--pe-ink);
+  border-color: var(--pe-line);
+  background: var(--pe-surface);
+  box-shadow: none;
+}
+:is(#pe-button-contract, [data-pe-control="segmented"]) > label > input:checked + span::before { color: currentColor; }
+:is(#pe-button-contract, [data-pe-control="segmented"]) > label > input:focus-visible + span {
+  border-color: var(--pe-accent);
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--pe-accent-focus);
+}
+:is(#pe-button-contract, [data-pe-control="segmented"]) > label > input:disabled + span {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* This dialog owns only the distribution of its standard segments. */
+:is(#pe-button-contract, #newCanvasDialog) [data-pe-control="segmented"] {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:is(#pe-button-contract, [data-pe-control="tab"]) {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  border-bottom: 1px solid var(--pe-line);
+}
+
+:is(#pe-button-contract, [data-pe-control="tab"]) > :where(button, [role="tab"]) {
+  position: relative;
+  box-sizing: border-box;
+  width: auto;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 1px;
+  appearance: none;
+  color: var(--pe-ink-2);
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--pe-font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:is(#pe-button-contract, [data-pe-control="tab"]) > :where(button, [role="tab"])[aria-selected="true"] { color: var(--pe-ink); }
+:is(#pe-button-contract, [data-pe-control="tab"]) > :where(button, [role="tab"])[aria-selected="true"]::after { position: absolute; inset-inline: 0; bottom: -1px; height: 2px; border: 0; border-radius: 0; background: var(--pe-accent); box-shadow: none; content: ""; }
+:is(#pe-button-contract, [data-pe-control="tab"]) > :where(button, [role="tab"]):focus-visible { box-shadow: 0 0 0 2px var(--pe-accent-focus); }
+
+/* Choice rows keep their location-owned content layout, but their paint and
+   semantic tint come only from the closed choice/tint rules. */
+:is(#pe-button-contract, button[data-pe-hit="choice"]) {
+  box-sizing: border-box;
+  min-height: 36px;
+  gap: 8px;
+  appearance: none;
+  color: var(--pe-ink);
+  border: 1px solid transparent;
+  border-radius: var(--pe-control-radius, 5px);
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--pe-font-ui);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 160ms ease-out, border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+:is(#pe-button-contract, button[data-pe-hit="choice"]):hover { color: var(--pe-ink); border-color: transparent; background: var(--pe-hover); }
+:is(#pe-button-contract, button[data-pe-hit="choice"]):focus-visible { border-color: var(--pe-accent); box-shadow: 0 0 0 2px var(--pe-accent-focus); }
+:is(#pe-button-contract, button[data-pe-hit="choice"])[aria-checked="true"],
+:is(#pe-button-contract, button[data-pe-hit="choice"])[aria-pressed="true"],
+:is(#pe-button-contract, button[data-pe-hit="choice"])[aria-current="page"],
+:is(#pe-button-contract, button[data-pe-hit="choice"]).active,
+:is(#pe-button-contract, button[data-pe-hit="choice"]).current { color: var(--pe-accent-label); border-color: color-mix(in srgb, var(--pe-accent) 28%, var(--pe-line)); background: var(--pe-selected); }
+:is(#pe-button-contract, button[data-pe-hit="choice"]):disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
+
+/* Location-only positioning/content exceptions; no new visual variant. */
+:is(#pe-button-contract, .color-orb-trigger)[data-pe-button] { position: absolute; top: 50%; right: auto; bottom: auto; left: 50%; margin: 0; transform: translate(-50%, -50%); }
+:is(#pe-button-contract, .color-orb-trigger)[data-pe-button] > span { display: grid; width: 18px; height: 18px; place-items: center; color: #fff; border-radius: 50%; background: var(--selected-color); font: 500 9px/1 var(--pe-font-ui); text-shadow: none; }
+:is(#pe-button-contract, .orbit-swatch)[data-pe-button] { margin: 0; transform: none; }
+:is(#pe-button-contract, .orbit-swatch)[data-pe-button]::before { width: 16px; height: 16px; border: 1px solid color-mix(in srgb, var(--swatch) 72%, var(--pe-line)); border-radius: 50%; background: var(--swatch); content: ""; }
+:is(#pe-button-contract, .settings-ai-color-swatch)[data-pe-button] {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  flex: 0 0 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: none;
+}
+:is(#pe-button-contract, .settings-ai-color-swatch)[data-pe-button]:not(:disabled):not([aria-disabled="true"]):is(:hover, :active) {
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  background: var(--swatch);
+}
+:is(#pe-button-contract, .settings-ai-color-swatch)[data-pe-button][aria-checked="true"] {
+  color: var(--pe-ink);
+  border-color: transparent;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px var(--panel-raised, #fff), 0 0 0 4px var(--gold, #4f46e5);
+}
+:is(#pe-button-contract, .canvas-navigation-lock)[data-pe-button] { position: absolute; z-index: 7; top: calc(var(--studio-toolbar-height) + 10px); left: 10px; margin: 0; }
+:is(#pe-button-contract, .settings-combobox-toggle)[data-pe-button] { position: absolute; z-index: 2; top: 4px; right: 4px; margin: 0; }
+
+@media (pointer: coarse) {
+  :is(#pe-button-contract, [data-pe-button])::after { inset-block: -7px; inset-inline: 0; border-radius: calc(var(--pe-control-radius, 5px) + 7px); }
+  :is(#pe-button-contract, [data-pe-button][data-pe-density="compact"], [data-pe-button="icon"], [data-pe-button="toolbar"], [data-pe-button="composer-action"])::after { inset-block: -8px; inset-inline: 0; }
+  :where([data-pe-button="icon"], [data-pe-button="toolbar"], [data-pe-button="composer-action"]) { margin-inline: 8px; }
+  :is(#pe-button-contract, [data-pe-button]:not([data-pe-button="icon"]):not([data-pe-button="toolbar"]):not([data-pe-button="composer-action"])) { min-width: 44px; }
+  :is(#pe-button-contract, [data-pe-button="segment"])::after { inset-block: -10px; inset-inline: 0; }
+  :is(#pe-button-contract, [data-pe-button="menu-item"])::after { inset-block: -7px; inset-inline: 0; }
+  :is(#pe-button-contract, [data-pe-control="switch"])::before { inset-block: -12px; inset-inline: -4px; }
+  :is(#pe-button-contract, button[data-pe-hit="choice"]) { min-height: 44px; }
+  :is(#pe-button-contract, [data-pe-control="tab"]) > :where(button, [role="tab"]) { height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#pe-button-contract, [data-pe-button], [data-pe-control]),
+  :is(#pe-button-contract, [data-pe-button], [data-pe-control])::before,
+  :is(#pe-button-contract, [data-pe-button], [data-pe-control])::after { animation: none; transition-duration: .01ms; }
+}
+
+/* ——— PenEcho typography contract ———
+   Embedded from penecho_design. The specificity anchor closes the legacy
+   cascade without importing a second stylesheet or changing geometry. */
+:is(#pe-type-contract, body[data-theme="studio"]) {
+  --pe-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --pe-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --pe-font-hand: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  --pe-type-page: 20px;
+  --pe-type-dialog: 17px;
+  --pe-type-section: 13.5px;
+  --pe-type-label: 13px;
+  --pe-type-body: 13px;
+  --pe-type-description: 13px;
+  --pe-type-supporting: 12px;
+  --pe-type-meta: 11.5px;
+  --pe-type-overline: 10.5px;
+  --pe-type-regular: 400;
+  --pe-type-medium: 500;
+  --pe-type-semibold: 600;
+  --studio-ui-font: var(--pe-font-ui);
+  --studio-type-heading: var(--pe-ink, var(--studio-text));
+  --studio-type-primary: var(--pe-ink, var(--studio-text));
+  --studio-type-secondary: var(--pe-ink-2, var(--studio-muted));
+  --studio-type-faint: var(--pe-ink-3, var(--studio-muted));
+  color: var(--pe-ink, var(--studio-text));
+  font: var(--pe-type-regular) var(--pe-type-body)/1.45 var(--pe-font-ui);
+}
+
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .topbar, .studio-navigator, .history-panel, .new-canvas-dialog,
+  .plugin-modal, .settings-panel,
+  .configuration-panel, .crafts-modal,
+  .studio-session-delete-dialog, .desktop-update-prompt
+) {
+  color: var(--pe-ink);
+  font: var(--pe-type-regular) var(--pe-type-body)/1.45 var(--pe-font-ui);
+}
+
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  .topbar, .studio-navigator, .history-panel, .new-canvas-dialog,
+  .plugin-modal, .settings-panel,
+  .configuration-panel, .crafts-modal,
+  .studio-session-delete-dialog, .desktop-update-prompt
+) :where(*) { font-family: var(--pe-font-ui); }
+
+:is(#pe-type-contract, body[data-theme="studio"]) :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select, textarea
+) { font: var(--pe-type-regular) var(--pe-type-body)/1.35 var(--pe-font-ui); letter-spacing: normal; }

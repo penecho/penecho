@@ -73,7 +73,7 @@ GLM Flash 的 983.901 秒样本用了 15 个模型步骤，其中第 2 步
    丢失原生签名或退化回放；Completions 的模型语义不变。
 
 完整来源、许可证与移除条件位于
-[`src/server/canvas-agent/vendor/README.md`](../src/server/canvas-agent/vendor/README.md)。
+[`packages/agent-core/vendor/README.md`](../packages/agent-core/vendor/README.md)。
 生成器校验锁定包的 SHA-256，离线生成两个 MIT 模块，不改 node_modules、
 不增加第三方依赖。NOTICE 明确保留 MIT 原文及本地改编许可；PenEcho 集成
 代码仍按项目 AGPL-3.0-only。
@@ -98,8 +98,8 @@ GLM Flash 的 983.901 秒样本用了 15 个模型步骤，其中第 2 步
 复现命令：
 
 ```sh
-node scripts/audit-canvas-agent-performance.cjs <requests-directory> 40
-node scripts/build-harness-backports.cjs --check
-node --test test/canvas-agent-decision-admission.test.js test/canvas-agent-tool-batch.test.js test/canvas-agent-harness-backports.test.js test/canvas-agent-batch-integration.test.js
+node tooling/bench/audit-canvas-agent-performance.cjs <requests-directory> 40
+node tooling/build/build-harness-backports.cjs --check
+node --test test/canvas-agent/canvas-agent-decision-admission.test.js test/canvas-agent-tool-batch.test.js test/canvas-agent-harness-backports.test.js test/canvas-agent-batch-integration.test.js
 node --test test/canvas-agent*.test.js
 ```

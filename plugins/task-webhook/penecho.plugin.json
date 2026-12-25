@@ -1,0 +1,32 @@
+{
+  "api": 1,
+  "id": "task-webhook",
+  "name": "Task messages",
+  "version": "1.0.0",
+  "description": "Sends a message to Slack, Discord, Teams or any web address when a Task finishes or an agent asks you something.",
+  "author": "PenEcho",
+  "license": "AGPL-3.0-only",
+  "main": "main.mjs",
+  "permissions": ["projects:read", "network"],
+  "settings": {
+    "address": { "type": "address", "title": "Webhook address", "hint": "https://hooks.slack.com/services/…" },
+    "finished": { "type": "yes-no", "title": "When a Task finishes", "default": true },
+    "asked": { "type": "yes-no", "title": "When an agent asks something", "default": true }
+  },
+  "contributes": {
+    "events": ["task.finished", "task.asked"],
+    "capabilities": [
+      {
+        "id": "task-webhook.send",
+        "title": "Send a message",
+        "description": "Sends one message to the webhook address that was filled in.",
+        "input": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 2000, "default": "PenEcho can reach you here." } }, "additionalProperties": false },
+        "effect": "write",
+        "button": "Send a test"
+      }
+    ]
+  },
+  "names": {
+    "zh": { "name": "任务消息", "description": "任务完成或智能体有问题要问你时，向 Slack、Discord、Teams 或任意网址发一条消息。" }
+  }
+}

@@ -10,7 +10,7 @@ Design sources:
 - Canvas rows → existing Recent work / Canvases group rows and canonical content-list hierarchy; preserve preview, title and metadata geometry.
 - Update state → existing workspace unread dot and sidebar launcher indicator; no new visual component.
 
-Scope: the 071 Canvas client, generated through `node scripts/build-client.js`. Existing `mcpLocal()` capability gating remains authoritative; Cloud/viewer runtimes do not expose local discovery. No Cloud mirror sync or deployment is included.
+Scope: the 071 Canvas client, generated through `npm run build`. Existing `mcpLocal()` capability gating remains authoritative; Cloud/viewer runtimes do not expose local discovery. No Cloud mirror sync or deployment is included.
 
 Validation (2026-09-08): 60 targeted navigator, MCP settings/runtime, workspace and build-structure tests pass. The already-running 071 runtime at port 3921 was inspected in the in-app browser at 1280px and 390px widths, in English and Chinese, and at the supported 125% interface scale. Opening MCP closed Agent and selected MCP; disabling it removed the tab. Rendered inspection found and fixed clipped Canvases text (equal-width tabs) and overlapping footer actions (inherited horizontal footer layout). Tabs now size to content and footer groups stack; the checked regions have no horizontal overflow. The temporary MCP connection was disabled, language/scale restored, and test tab closed. No PenEcho process was started.
 

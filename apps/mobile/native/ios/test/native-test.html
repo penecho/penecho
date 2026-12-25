@@ -1,0 +1,318 @@
+<!doctype html>
+<!-- Development only. Never part of web/ or of a release build: `node build-mobile.js sim --test-page` copies it into
+     the Debug simulator app and opens it (-PenEchoStartPath native-test.html). It calls every PenEchoNative method.
+     Scripted runs: write {"id":<n>,"run":["fs","keychain",…]} to <cache>/test-command.json (the page polls it) and read
+     <cache>/test-results.json; or tap the buttons. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PenEchoNative test</title>
+<style>
+  body { font: 15px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: env(safe-area-inset-top) 16px 16px; background: #f7f5f0; color: #0f172a; }
+  h1 { font-size: 18px; margin: 12px 0 8px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  button { font: inherit; min-height: 44px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+  button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  #log { font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; min-height: 200px; }
+  .pass { color: #15803d; } .fail { color: #b91c1c; font-weight: 600; } .info { color: #475569; }
+  #summary { font-weight: 600; margin: 6px 0; }
+</style>
+</head>
+<body>
+<h1>PenEchoNative · test page</h1>
+<div class="bar" id="bar"></div>
+<div id="summary"></div>
+<div id="log"></div>
+<script>
+const N = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PenEchoNative;
+const logEl = document.getElementById('log');
+const results = [];
+let counts = { pass: 0, fail: 0 };
+
+function line(kind, text) {
+  const row = document.createElement('div');
+  row.className = kind;
+  row.textContent = (kind === 'pass' ? 'PASS ' : kind === 'fail' ? 'FAIL ' : '     ') + text;
+  logEl.appendChild(row);
+  results.push({ kind, text });
+  if (kind === 'pass') counts.pass++;
+  if (kind === 'fail') counts.fail++;
+  document.getElementById('summary').textContent = `${counts.pass} passed, ${counts.fail} failed`;
+}
+function info(text) { line('info', text); }
+function check(name, ok, detail) { line(ok ? 'pass' : 'fail', name + (detail === undefined ? '' : ' — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)))); return ok; }
+async function expectReject(name, promise, codes) {
+  try { const value = await promise; return check(name, false, 'resolved ' + JSON.stringify(value)); }
+  catch (error) { return check(name, !codes || codes.includes(error.code), `rejected ${error.code}: ${error.message}`); }
+}
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const b64 = bytes => btoa(String.fromCharCode(...bytes));
+
+const events = [];
+if (N) {
+  for (const name of ['pencil', 'pushToken', 'pushOpened', 'shareInbox', 'openUrl']) {
+    N.addListener(name, data => { events.push({ name, data }); info(`event ${name} ${JSON.stringify(data)}`); });
+  }
+}
+
+const tests = {
+  async info() {
+    const app = await N.appInfo();
+    check('appInfo', !!app.version && !!app.build && ['sandbox', 'production'].includes(app.environment) && typeof app.iCloudSignedIn === 'boolean', app);
+    const roots = await N.fsRoots();
+    check('fsRoots local', roots.local.available === true && roots.local.path.endsWith('/Documents'), roots.local);
+    check('fsRoots icloud', typeof roots.icloud.available === 'boolean', roots.icloud);
+    check('fsRoots cache', roots.cache.path.includes('/Library/Caches/PenEcho'), roots.cache);
+    window.__roots = roots;
+  },
+
+  async fs() {
+    const roots = window.__roots || await N.fsRoots();
+    const project = 'PenEcho Test Project';
+    await N.fsRemove({ root: 'local', path: project });
+    await N.fsMkdir({ root: 'local', path: project + '/docs' });
+    await N.fsWrite({ root: 'local', path: project + '/.penecho/project.json', data: JSON.stringify({ name: project, createdAt: Date.now(), kind: 'ipad' }) });
+    await N.fsWrite({ root: 'local', path: project + '/MEMORY.md', data: '# Memory\n\nÜnïcödé ✓\n' });
+    await N.fsWrite({ root: 'local', path: project + '/docs/note.md', data: 'A note' });
+    await N.fsWrite({ root: 'local', path: project + '/files/deep/a.penecho.json', data: '{"v":1}' });
+    const top = (await N.fsList({ root: 'local', path: '' })).entries;
+    const mine = top.find(entry => entry.name === project);
+    check('fsList root shows the project folder', !!mine && mine.dir === true && mine.path === project, mine);
+    check('fsList root hides iOS Inbox', !top.some(entry => entry.name === 'Inbox'));
+    const inside = (await N.fsList({ root: 'local', path: project })).entries.map(e => e.name + (e.dir ? '/' : ''));
+    check('fsList project', ['.penecho/', 'MEMORY.md', 'docs/', 'files/'].every(name => inside.includes(name)), inside);
+    const memory = await N.fsRead({ root: 'local', path: project + '/MEMORY.md' });
+    check('fsRead text (UTF-8)', memory.data === '# Memory\n\nÜnïcödé ✓\n', memory.data);
+    const bytes = Array.from({ length: 256 }, (_, i) => i);
+    await N.fsWrite({ root: 'local', path: project + '/files/bytes.bin', data: b64(bytes), as: 'base64' });
+    const back = await N.fsRead({ root: 'local', path: project + '/files/bytes.bin', as: 'base64' });
+    check('fsWrite/fsRead base64 round trip', back.data === b64(bytes), back.data.length + ' chars');
+    const stat = await N.fsStat({ root: 'local', path: project + '/files/bytes.bin' });
+    check('fsStat file', stat.exists && !stat.dir && stat.size === 256 && stat.mtime > 1.7e12, stat);
+    const missing = await N.fsStat({ root: 'local', path: project + '/nope' });
+    check('fsStat missing', missing.exists === false, missing);
+    await N.fsWrite({ root: 'local', path: project + '/docs/note.md', data: 'replaced' });
+    check('fsWrite replaces atomically', (await N.fsRead({ root: 'local', path: project + '/docs/note.md' })).data === 'replaced');
+    await N.fsMove({ root: 'local', from: project + '/docs/note.md', to: project + '/docs/moved/note2.md' });
+    check('fsMove creates parents', (await N.fsStat({ root: 'local', path: project + '/docs/moved/note2.md' })).exists && !(await N.fsStat({ root: 'local', path: project + '/docs/note.md' })).exists);
+    await expectReject('fsMove onto an existing file', N.fsMove({ root: 'local', from: project + '/MEMORY.md', to: project + '/docs/moved/note2.md' }), ['EEXIST']);
+    await expectReject('fsRead missing file', N.fsRead({ root: 'local', path: project + '/missing.txt' }), ['ENOENT']);
+    await expectReject('path with ..', N.fsRead({ root: 'local', path: project + '/../../etc/hosts' }), ['EINVAL']);
+    await expectReject('absolute path', N.fsRead({ root: 'local', path: '/etc/hosts' }), ['EINVAL']);
+    await expectReject('unknown root', N.fsList({ root: 'nowhere', path: '' }), ['EINVAL']);
+    await N.fsRemove({ root: 'local', path: project + '/docs/moved' });
+    check('fsRemove folder (recursive)', !(await N.fsStat({ root: 'local', path: project + '/docs/moved' })).exists);
+    await N.fsRemove({ root: 'local', path: project + '/never-existed' });
+    check('fsRemove missing is a no-op', true);
+    // The web view loads files by URL (images, PDFs).
+    const url = window.Capacitor.convertFileSrc('file://' + roots.local.path + '/' + project + '/MEMORY.md');
+    const fetched = await fetch(url).then(r => r.text()).catch(error => 'ERR ' + error);
+    check('fs.url: web view can load a local file', fetched.includes('Ünïcödé'), url);
+    // Cache root.
+    await N.fsWrite({ root: 'cache', path: 'probe/x.txt', data: 'cache' });
+    check('cache root write/read', (await N.fsRead({ root: 'cache', path: 'probe/x.txt' })).data === 'cache');
+    await N.fsRemove({ root: 'cache', path: 'probe' });
+    // iCloud: works when signed in, otherwise fails cleanly.
+    if (roots.icloud.available) {
+      await N.fsWrite({ root: 'icloud', path: 'PenEcho iCloud Test/x.txt', data: 'icloud' });
+      check('icloud write/read', (await N.fsRead({ root: 'icloud', path: 'PenEcho iCloud Test/x.txt' })).data === 'icloud');
+    } else {
+      await expectReject('icloud root unavailable fails cleanly', N.fsList({ root: 'icloud', path: '' }), ['UNAVAILABLE']);
+    }
+    info('left in On My iPad › PenEcho: "' + project + '"');
+  },
+
+  async keychain() {
+    const key = 'test.key.' + Math.random().toString(36).slice(2);
+    check('keychainGet missing is null', (await N.keychainGet({ key })).value === null);
+    await N.keychainSet({ key, value: 'secret ✓' });
+    check('keychainSet/Get', (await N.keychainGet({ key })).value === 'secret ✓');
+    await N.keychainSet({ key, value: 'second' });
+    check('keychainSet overwrites', (await N.keychainGet({ key })).value === 'second');
+    await N.keychainDelete({ key });
+    check('keychainDelete', (await N.keychainGet({ key })).value === null);
+    const a = await N.deviceId(), b = await N.deviceId();
+    check('deviceId is stable', !!a.id && a.id === b.id, a.id);
+    check('deviceId is in the Keychain', (await N.keychainGet({ key: 'penecho.native.deviceId' })).value === a.id);
+  },
+
+  async attest() {
+    const key = await N.appAttestKey();
+    check('appAttestKey reports support', typeof key.supported === 'boolean' && typeof key.keyId === 'string', key);
+    if (key.supported) {
+      info('App Attest supported: keyId ' + key.keyId);
+    } else {
+      await expectReject('appAttestAttest fails cleanly when unsupported', N.appAttestAttest({ keyId: 'x', challenge: 'c' }), ['unsupported']);
+      await expectReject('appAttestAssert fails cleanly when unsupported', N.appAttestAssert({ keyId: 'x', clientData: 'c' }), ['unsupported']);
+    }
+    await expectReject('appAttestAttest needs a challenge', N.appAttestAttest({ keyId: 'x' }), ['EINVAL']);
+    const device = await N.deviceCheckToken();
+    check('deviceCheckToken', device.supported === false || typeof device.token === 'string', device.token ? 'token ' + device.token.length + ' chars' : device);
+  },
+
+  async apple() {
+    await expectReject('signInWithApple fails cleanly without an Apple ID/capability (or is cancelled)', N.signInWithApple(), ['unavailable', 'cancelled', 'failed']);
+  },
+
+  async push() {
+    const status = await N.pushPermission({ request: false });
+    check('pushPermission (read only)', ['granted', 'denied', 'prompt'].includes(status.status), status);
+    try {
+      const registered = await N.pushRegister();
+      check('pushRegister', !!registered.token && ['development', 'production'].includes(registered.environment), registered.environment);
+    } catch (error) {
+      check('pushRegister fails cleanly', ['registrationFailed', 'timeout'].includes(error.code), `${error.code}: ${error.message}`);
+    }
+  },
+
+  async pushAsk() {
+    info('notification permission asked — allow it');
+    const status = await N.pushPermission();
+    check('pushPermission asks once and answers', ['granted', 'denied'].includes(status.status), status);
+    info('then: xcrun simctl push <device> ai.penecho.mobile payload.json, and tap the banner → event pushOpened');
+  },
+
+  async inbox() {
+    const result = await N.shareInbox();
+    check('shareInbox returns items', Array.isArray(result.items), result.items.map(i => ({ id: i.id, kind: i.kind, name: i.name, path: i.path, project: i.project })));
+    for (const item of result.items) {
+      if (item.path) {
+        const head = await N.fsRead({ root: 'cache', path: item.path, as: 'base64' });
+        check('inbox file readable from the cache root: ' + item.name, head.data.length > 0 && item.size > 0, item.path);
+      }
+    }
+    await N.shareProjects({ projects: [{ ref: 'local:Test', name: 'Test project', kind: 'local' }, { ref: 'cloud:abc', name: 'A Cloud project', kind: 'cloud' }] }).then(
+      () => check('shareProjects published', true),
+      error => check('shareProjects fails cleanly without an App Group', error.code === 'UNAVAILABLE', error.code));
+    return result.items;
+  },
+
+  async inboxClear() {
+    const items = (await N.shareInbox()).items;
+    await N.shareInboxClear({ ids: items.map(i => i.id) });
+    const after = (await N.shareInbox()).items;
+    check('shareInboxClear empties the inbox', after.length === 0, { before: items.length, after: after.length });
+  },
+
+  async bridge() {
+    // A widget iframe (sandboxed, AI-made) must not reach the native bridge.
+    const probe = 'iframe.probe.' + Date.now();
+    const post = `window.webkit.messageHandlers.bridge.postMessage({type:'message',pluginId:'PenEchoNative',methodName:'keychainSet',callbackId:'probe',options:{key:${JSON.stringify(probe)},value:'leak'}})`;
+    for (const sandbox of ['allow-scripts', 'allow-scripts allow-same-origin']) {
+      const frame = document.createElement('iframe');
+      frame.setAttribute('sandbox', sandbox);
+      frame.srcdoc = `<script>try{${post}}catch(e){}<\/script>`;
+      document.body.appendChild(frame);
+      await sleep(700);
+      frame.remove();
+      check(`iframe (${sandbox}) cannot call native`, (await N.keychainGet({ key: probe })).value === null);
+    }
+    await N.keychainSet({ key: probe, value: 'ok' });
+    check('main frame can call native', (await N.keychainGet({ key: probe })).value === 'ok');
+    await N.keychainDelete({ key: probe });
+  },
+
+  async share() {
+    const roots = window.__roots || await N.fsRoots();
+    const path = 'PenEcho Test Project/MEMORY.md';
+    info('share sheet presented — dismiss it to finish');
+    const result = await N.share({ paths: [{ root: 'local', path }], text: 'PenEcho test', url: 'https://penecho.ai' });
+    check('share resolved after the sheet closed', typeof result.completed === 'boolean', result);
+  },
+
+  async pick() {
+    info('document picker presented — choose a file (or Cancel)');
+    const result = await N.pickFiles({ types: ['pdf', 'image', 'any'], multiple: true });
+    check('pickFiles resolved', Array.isArray(result.files), result.files);
+    for (const file of result.files) {
+      const data = await N.fsRead({ root: 'cache', path: file.path, as: 'base64' });
+      check('picked file copied into cache/imports: ' + file.name, data.data.length > 0 && file.path.startsWith('imports/') && file.size > 0, { path: file.path, size: file.size, type: file.type });
+    }
+  },
+
+  async export() {
+    info('Save to Files presented — save it (or Cancel)');
+    const result = await N.exportFile({ root: 'local', path: 'PenEcho Test Project/MEMORY.md' });
+    check('exportFile resolved', typeof result.exported === 'boolean', result);
+  },
+
+  async files() {
+    const result = await N.openInFiles({ root: 'local', path: '' });
+    check('openInFiles', typeof result.opened === 'boolean', result);
+  },
+
+  async auth() {
+    const base = new URLSearchParams(location.search).get('authBase') || 'http://127.0.0.1:8765';
+    info('web authentication sheet presented — continue/allow when asked');
+    const state = 'S' + Date.now();
+    const result = await N.webAuth({ url: `${base}/auth?state=${state}`, callbackScheme: 'ai.penecho.mobile://' });
+    check('webAuth returns the callback URL', result.url.startsWith('ai.penecho.mobile://cloud-sign-in') && result.url.includes('state=' + state) && result.url.includes('code='), result.url);
+  },
+
+  async authCancel() {
+    info('web authentication sheet presented — cancel it');
+    await expectReject('webAuth rejects "cancelled"', N.webAuth({ url: 'http://127.0.0.1:8765/hold', callbackScheme: 'ai.penecho.mobile' }), ['cancelled']);
+  },
+
+  async badArgs() {
+    await expectReject('webAuth needs an http(s) URL', N.webAuth({ url: 'file:///etc/hosts', callbackScheme: 'x' }), ['EINVAL']);
+    await expectReject('share with nothing', N.share({}), ['EINVAL']);
+    await expectReject('keychainGet without key', N.keychainGet({}), ['EINVAL']);
+  },
+};
+
+const groups = {
+  all: ['info', 'fs', 'keychain', 'attest', 'apple', 'push', 'inbox', 'bridge', 'badArgs'],
+};
+
+async function run(names) {
+  for (const name of names.flatMap(n => groups[n] || [n])) {
+    info('— ' + name);
+    try { await tests[name](); }
+    catch (error) { check(name + ' threw', false, `${error.code || ''} ${error.message || error}`); }
+  }
+  info('done');
+  await publish();
+}
+
+async function publish() {
+  try {
+    await N.fsWrite({ root: 'cache', path: 'test-results.json', data: JSON.stringify({ at: Date.now(), counts, results, events }) });
+  } catch (error) { /* shown in the log already */ }
+}
+
+async function poll() {
+  let last = 0;
+  for (;;) {
+    await sleep(700);
+    try {
+      const stat = await N.fsStat({ root: 'cache', path: 'test-command.json' });
+      if (!stat.exists) continue;
+      const command = JSON.parse((await N.fsRead({ root: 'cache', path: 'test-command.json' })).data);
+      if (command.id === last) continue;
+      last = command.id;
+      logEl.textContent = ''; results.length = 0; counts = { pass: 0, fail: 0 };
+      await run(command.run || ['all']);
+    } catch (error) { /* ignore half-written commands */ }
+  }
+}
+
+const bar = document.getElementById('bar');
+for (const name of Object.keys(tests)) {
+  const button = document.createElement('button');
+  button.textContent = name;
+  button.onclick = () => run([name]);
+  bar.appendChild(button);
+}
+const all = document.createElement('button');
+all.textContent = 'run all';
+all.className = 'primary';
+all.onclick = () => run(['all']);
+bar.prepend(all);
+
+if (!N) { info('PenEchoNative is not available: open this page inside the app.'); }
+else { info('PenEchoNative loaded; waiting for taps or <cache>/test-command.json'); poll(); }
+</script>
+</body>
+</html>

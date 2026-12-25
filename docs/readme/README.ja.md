@@ -1,29 +1,41 @@
-<p align="center">
-  <a href="https://penecho.ai/lines.html">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../assets/penecho-lines-logo-dark.svg">
-      <img src="../assets/penecho-lines-logo.svg" alt="PenEcho Lines" width="340">
-    </picture>
-  </a>
+<div align="center">
+
+<a href="https://penecho.ai/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/penecho-lines-logo-dark.svg">
+    <img src="../assets/penecho-lines-logo.svg" alt="PenEcho" width="340">
+  </picture>
+</a>
+
+<h3>Canvas で AI と一緒に考え、AI Team と一緒に形にする。</h3>
+
+<p>
+  視覚的思考とマルチエージェント開発をひとつに統合した、オープンソースのローカルファーストアプリ。<br>
+  ローカル環境で無料・アカウント不要ですぐに使えます。
 </p>
 
-<h3 align="center">もうひとつの AI Agent ではなく、あなたの Agent と働くためのより良い方法。</h3>
-
-<p align="center">
-  複数の Agent が 1 本の Line でシームレスに連携し、ワンクリックでレビュー、実際のトークン削減、コスト効率の高い Orchestrator、そしてインタラクティブな AI Canvas。<br>
-  今使っている Agent がそのまま使えます。オープンソース、ローカルで無料、アカウント不要。
+<p>
+  <a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.2-2563eb?style=flat-square&labelColor=0f172a" alt="Release v1.5.2"></a>
+  <img src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-334155?style=flat-square&labelColor=0f172a" alt="macOS, Windows, Linux">
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-334155?style=flat-square&labelColor=0f172a" alt="AGPL-3.0"></a>
+  <a href="https://discord.gg/3jrPJ3mXdX"><img src="https://img.shields.io/badge/discord-community-334155?style=flat-square&labelColor=0f172a&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
-<p align="center">
+<p>
+  <a href="#install"><strong>ダウンロード</strong></a> &nbsp;·&nbsp;
+  <a href="https://penecho.ai/try.html"><strong>ブラウザで試す</strong></a> &nbsp;·&nbsp;
   <a href="https://penecho.ai">公式サイト</a> &nbsp;·&nbsp;
-  <a href="#install">ダウンロード</a> &nbsp;·&nbsp;
-  <a href="https://penecho.ai/try.html">ブラウザーで試す</a> &nbsp;·&nbsp;
-  <a href="https://penecho.ai/leaderboard">Agent リーダーボード</a> &nbsp;·&nbsp;
+  <a href="#penecho-ai-team">AI Team</a> &nbsp;·&nbsp;
+  <a href="https://penecho.ai/leaderboard">リーダーボード</a> &nbsp;·&nbsp;
   <a href="https://discord.gg/3jrPJ3mXdX">Discord</a> &nbsp;·&nbsp;
   <a href="https://buymeacoffee.com/penecho">コーヒーをおごる</a>
 </p>
 
-<p align="center">
+<p>
+  <sub>対応エージェント: <strong>Claude Code</strong> · <strong>Codex</strong> · <strong>Antigravity</strong> · <strong>Kimi</strong> · <strong>DeepSeek Harness</strong> · <strong>OpenCode</strong> · <strong>Pi</strong> · <strong>omp</strong></sub>
+</p>
+
+<p>
   <sub>
     <a href="../../README.md">English</a> ·
     <a href="README.zh-CN.md">简体中文</a> ·
@@ -37,83 +49,137 @@
   </sub>
 </p>
 
+</div>
+
 ---
 
-## PenEcho Lines を選ぶ理由
+| ワークスペース | 用途 |
+| :--- | :--- |
+| [**PenEcho&nbsp;Canvas**](#penecho-canvas)<br><sub>Desktop&nbsp;·&nbsp;npm&nbsp;·&nbsp;Web</sub> | スケッチ、数式、UI テンプレート、スライド作成、MCP リアルタイム共同編集のための無限キャンバス |
+| [**PenEcho&nbsp;AI&nbsp;Team**](#penecho-ai-team)<br><sub>Canvas と同じアプリに同梱</sub> | クラウド同期、Bots、Routines、Workflows、Challengers、Code Map を備えたマルチエージェント作業環境 |
 
-<table width="100%">
+---
+
+<a name="penecho-canvas"></a>
+
+## PenEcho Canvas
+
+アイデアのスケッチ、数式の可視化、UI やスライドの作成、AI とのリアルタイム協働を行うための無限空間ワークスペース。
+
+<table>
   <tr>
-    <td width="50%" valign="top">
-      <strong>1. 複数の Agent を 1 本の Line で、ワンクリックレビュー</strong><br><br>
-      ある Agent が設計し、別の Agent が実装し、さらに別の Agent がワンクリックでレビューします。<em>Send fixes</em> は指摘を同じ Line にそのまま返すので、チャット画面をまたいで文脈をコピーする必要はありません。
+    <td width="50%" align="center" valign="top">
+      <a href="../assets/canvas-maze.gif"><img src="../assets/canvas-maze.gif" width="100%" alt="手描き迷路にエージェントが青いルートを描画"></a>
+      <br>
+      <sub><strong>描いて解く</strong> — 手描き迷路にエージェントがルートを直接描画</sub>
     </td>
-    <td width="50%" valign="top">
-      <strong>2. 実測できるトークン削減</strong><br><br>
-      コンパクトな文脈で新しく始めるか、温かいセッションを続けるかを自動で判断し、長いタスクのトークン使用量をおよそ半分に。各ジョブがなぜトークンを節約できたかも表示します。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>3. コスト効率の高い Orchestrator</strong><br><br>
-      大きな仕事を分割し、実タスクの評価とモデル価格をもとに各パートを最も得な Agent に割り当て、完了した実行から学んで低コストのまま品質を保ちます。
-    </td>
-    <td width="50%" valign="top">
-      <strong>4. インタラクティブな AI Canvas とテンプレート</strong><br><br>
-      組み込みテンプレートから UI デザイン、5 枚構成の PPT スライド、図表、クリックできるプロトタイプを生成。Canvas 上の画像に直接描き込めば、Agent はプロンプトと一緒に見てその場で更新します。
+    <td width="50%" align="center" valign="top">
+      <a href="../assets/canvas-fix.gif"><img src="../assets/canvas-fix.gif" width="100%" alt="丸で囲んだ箇所にエージェントが修正案を提示"></a>
+      <br>
+      <sub><strong>囲んで直す</strong> — 問題箇所を囲むとその場で具体的な修正案を提示</sub>
     </td>
   </tr>
 </table>
 
-Claude Code、Codex、OpenCode、Antigravity、Kimi、Pi、DeepSeek Harness、omp、および PenEcho 組み込みランナーに対応しています。
+- **描画・注釈・解法** — 無限キャンバス上で自由にスケッチし、スクリーンショットを囲んで AI に直接フィードバックを求めたり、数式をインタラクティブなグラフや視覚的解説へ変換したりできます。
+- **テンプレート・スライド・図表** — [29 種の UI テンプレートと 13 種のスライドデッキ](https://penecho.ai/#templates)からすぐ始められ、PowerPoint 形式での書き出しや編集可能なアーキテクチャ図の作成に対応します。
+- **リアルタイム共同編集と MCP** — ロールベースの権限でキャンバスをライブ共有でき、[1 行のコマンドで任意のエージェントに MCP を接続](https://penecho.ai/agents.md)できます。
 
 ---
 
-## 3 分でわかる
+<a name="penecho-ai-team"></a>
+
+## PenEcho AI Team
+
+> [!NOTE]
+> **ダウンロードは一度だけ。** PenEcho をインストールすると、Canvas と AI Team の両方が使えます。
+
+Claude Code や Codex などのエージェントが、ひとつのタスクを分担して進めます。タスクは手元のパソコンで実行され、クラウド同期を有効にするとスマートフォンから指示を出したり、成果をチームのメンバーと共有したりできます。
+
+<a name="cloud-and-teams"></a>
+
+### クラウド同期・どこからでも操作・チーム共有
+
+デフォルトでローカルファースト。クラウド同期を有効にするか共有リンクを作成するまで、データが外部へ送信されることはありません。
+
+- **双方向クラウド同期** — ローカルの Task・Docs・ファイル・Canvas を [penecho.ai](https://penecho.ai) と毎分および各実行直後に自動同期。スマートマージと競合バックアップにより、ローカルの編集内容を確実に保護します。
+- **どこからでもローカルプロジェクトを操作** — ブラウザ・スマートフォン・タブレットから [penecho.ai](https://penecho.ai) 上の同期済みプロジェクトを開き、Task の追加、質問への回答、*Run with an agent* による自宅や職場の PC での実行が可能。Task ロックが重複実行を防ぎます。
+- **ワンクリックでチーム共有** — 共有リンクを発行すれば、メンバーはインストールやアカウント不要で Task・Docs・Canvas を閲覧しコメントを追加可能。共有されたプロジェクトは *Shared with you* にそのまま表示されます。
+
+### Bots・Routines・Workflows・Challengers
+
+| 機能 | 役割 |
+| :--- | :--- |
+| **Bots**<br><sub>プロジェクト<br>Canvas&nbsp;対応</sub> | プロジェクトや Canvas 専用のチャットインターフェース。本当に必要な確認事項だけを質問し、Task の作成・軌道修正・キュー追加を行い、追加の LLM 呼び出しなしでブロッカーを監視して返信を的確に橋渡しします。 |
+| **Routines**<br><sub>ワンクリック<br>定期実行</sub> | 定型作業をワンクリックまたは定期実行 Task に変換（毎時・毎日・平日・毎週・任意間隔・1 回限り）。実行ごとに新しい Task を自動起動し、定期チェックやレポートを自動化します。 |
+| **Workflows**<br><sub>16&nbsp;フロー<br>31&nbsp;スキル</sub> | バグ修正、コーディング、大型機能、UI 設計、調査、スライド、文書、データ、財務、学習、アート、目標ループを網羅するプレーン Markdown パイプライン。[penecho.ai/workflows](https://penecho.ai/workflows) でコミュニティパックを探すか、`create-workflow` で自作できます。 |
+| **Challengers**<br><sub>29&nbsp;レビュアー<br>6&nbsp;ステージ</sub> | Idea・Plan・Make・Check・Finish・Changes の全工程をカバーする異種モデル独立レビュー（反証、コード正当性、セキュリティ、アクセシビリティ、回帰検証など）。P0/P1 の問題を検出し、同一 Task へ修正を差し戻します。 |
 
 <p align="center">
-  <a href="https://penecho.ai/lines.html#film">
-    <img src="https://github.com/penecho/penecho/releases/download/v0.1.0/penecho_lines.gif" alt="PenEcho Lines の映像：複数の Agent を 1 本の Line で、ワンクリックレビュー、修正の送信、根拠付きのトークン削減、コスト効率の高い Orchestrator、インタラクティブな AI Canvas" width="100%">
+  <a href="../assets/aibench-workflow.webp">
+    <img src="../assets/aibench-workflow.webp" width="100%" alt="異種モデルの独立 Challenger と自動修正を行うワークフロー">
   </a>
+  <br>
+  <sub><strong>実装 → レビュー → 自動修正：</strong>Claude Code が実装し、Codex が独立 Challenger を実行して P0 1 件・P1 2 件を検出し、自動で修正へ差し戻します。</sub>
 </p>
-<p align="center"><a href="https://penecho.ai/lines.html#film">▶ 本編を見る</a></p>
+
+<details>
+<summary><strong>並列サブタスク（Parallel Subtasks）</strong> — 大きな仕事を同一 Task 内の複数エージェントで同時進行</summary>
+<br>
+<p align="center">
+  <a href="../assets/aibench-subtasks.webp">
+    <img src="../assets/aibench-subtasks.webp" width="100%" alt="1 つの Task 内で並列実行されるサブタスク">
+  </a>
+  <br>
+  <sub>1 つの Task 配下で 5 つのサブタスクが並列稼働し、進捗とレビュー状況をリアルタイム表示します。</sub>
+</p>
+</details>
+
+### Code Map
+
+リポジトリのアーキテクチャを一度マッピングすれば、各 Task がどのモジュールとファイルを変更しているかをリアルタイムに把握できます。
 
 <p align="center">
-  <img src="../assets/penecho-lines-architecture.svg" alt="タスクが Agent に届く仕組み：1 つの Agent に直接届けるか、Orchestrator が同じプロジェクト記録を共有する複数の Agent に分割して届けます。" width="880">
+  <a href="../assets/readme/card-code-map.webp">
+    <img src="../assets/readme/card-code-map.webp" width="60%" alt="Code Map のプロジェクトモジュールマップ">
+  </a>
+  <br>
+  <sub><strong>プロジェクトマップ：</strong>リポジトリ全体のサブシステム、モジュール構成、境界を越えた依存関係を俯瞰できます。</sub>
 </p>
+
+### プレーン Markdown 記録と Agent Index
+
+- **ディスク上のプレーン Markdown** — すべての Task、実行ログ、メモリルール、Docs はワークスペース内のプレーン Markdown（`MEMORY.md`、`lines/`、`works/`、Docs）として保存され、検索・移植・Git 管理が容易です。
+- **Agent Index** — 各エージェントの実測成果をローカルで記録し、[公開 Agent リーダーボード](https://penecho.ai/leaderboard)と同期します。
 
 ---
 
-<a name="quick-start"></a>
-<a name="install"></a>
+<a name="quick-start"></a><a name="install"></a>
 
 ## インストール
 
-<a href="https://github.com/penecho/penecho/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-2563eb" alt="Release v1.5.1"></a>
-<img src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-64748b" alt="macOS, Windows, Linux">
-<a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-64748b" alt="AGPL-3.0"></a>
+最新リリース: **[v1.5.2](https://github.com/penecho/penecho/releases/latest)** — 一度のダウンロードで **PenEcho Canvas** と **PenEcho AI Team** の両方が使えます。
 
-| | |
-| :--- | :--- |
-| **デスクトップアプリ** | [penecho.ai](https://penecho.ai/downloads.html) から macOS 版または Windows 版をダウンロード。 |
-| **npm** | `npm install -g penecho` のあと `penecho` を実行（Node.js 22.19 以上）。 |
-| **ブラウザー** | [penecho.ai](https://penecho.ai) を開くだけ。インストール不要。 |
+| 方法 | 要件 | はじめ方 |
+| :--- | :--- | :--- |
+| **デスクトップアプリ** | macOS · Windows | [penecho.ai/downloads](https://penecho.ai/downloads.html) からダウンロード |
+| **CLI (npm)** | Node.js 22.19+ | `npm install -g penecho` の後 `penecho` を実行 |
+| **ブラウザ** | モダンブラウザ | [penecho.ai](https://penecho.ai) を開くだけ（インストール不要） |
 
-アクセスコードを設定し、プロジェクトフォルダーを開いて、**設定 → Agents** からお使いの Agent を追加します。すでに契約中の Agent プラン、ご自身の API キー、または PenEcho モデルを利用できます。
+アクセスコードを設定し、プロジェクトフォルダを開いて **Settings → Agents** からエージェントを追加してください。契約済みのエージェントプラン、独自の API キー、または PenEcho モデルをそのまま利用できます。
 
-1.5.1 の新機能：20 種類の UI デザインテンプレートと 13 種類の 5 枚 PPT テンプレート（各 4 カラーパレット）＆ライブショーケースを備えた新しいクイックスタート `+` ギャラリー、Line ごとのデスクトップ内蔵ブラウザ、既定でオンの Orchestrator と複数コードフォルダ対応プロジェクト、統合されたプロジェクトホームと即時表示のインタラクティブ Canvas サンプル、Windows システムトレイ常駐と設定からの更新確認、Work 単位の停止、プロジェクトへのコピーと Line レールの Agent アバター、Work 結果の LaTeX、Windows DeepSeek Harness 検出と Antigravity ACP/stream-json 選択、Canvas 閲覧モードと刷新されたトップバー、大規模プロジェクトの高速読み込み。詳しくは [変更履歴](../../CHANGELOG.md#151) をご覧ください。
+### ソースから実行
 
-### ソースから実行する
-
-Git と Node.js 22.19 以上が必要です。ビルド済みのページがリポジトリに含まれているため、ビルド手順は不要です。
+Git と Node.js 22.19+ が必要です。ビルド済みのフロントエンド資産がリポジトリに含まれているため、ビルド手順は不要です。
 
 ```bash
 git clone https://github.com/penecho/penecho.git
 cd penecho
 npm install
-npm start        # PenEcho が http://localhost:3888 で開きます
+npm start        # http://localhost:3888 で起動
 ```
 
-ソースからデスクトップアプリを実行する場合は、最初に一度 `npm run desktop:deps` を実行し、その後 `npm run desktop` を実行します。`npm run check` で全チェックとテストを実行できます。
+ソースからデスクトップアプリを実行する場合は、初回のみ `npm run desktop:deps` を実行し、その後 `npm run desktop` を実行してください。`npm run check` で全チェックとテストを実行できます。
 
 ---
 
@@ -128,7 +194,9 @@ npm start        # PenEcho が http://localhost:3888 で開きます
   </a>
 </p>
 
-PenEcho は Kimi Open Source Friends の一員です。Kimi Code も他の Agent と同様に PenEcho 上で動作します。**設定 → Agents** から追加するか、[Kimi Code を入手](https://www.kimi.com/code?aff=penecho) してください。
+<p align="center">
+  PenEcho は <strong>Kimi Open Source Friends</strong> のメンバーです。<strong>Settings → Agents</strong> から Kimi Code を追加するか、<a href="https://www.kimi.com/code?aff=penecho">Kimi Code を入手</a>してください。
+</p>
 
 ---
 
@@ -137,13 +205,13 @@ PenEcho は Kimi Open Source Friends の一員です。Kimi Code も他の Agent
 
 ## その他
 
-- **コミュニティ：** [公式サイト](https://penecho.ai) · [リーダーボード](https://penecho.ai/leaderboard) · [Discord](https://discord.gg/3jrPJ3mXdX) · [Discussions](https://github.com/penecho/penecho/discussions) · [Issues](https://github.com/penecho/penecho/issues) · [コントリビュート](../../CONTRIBUTING.md)
-- **支援する：** PenEcho が午後の時間を節約してくれたなら、[コーヒーをおごる](https://buymeacoffee.com/penecho) か [GitHub Sponsors](https://github.com/sponsors/penecho) で応援していただけると嬉しいです。スターや丁寧なバグ報告も同じくらい力になります。
-- **ドキュメント：** [アーキテクチャ](../architecture.md) · [Project Lines](../project-lines.md) · [MCP セットアップ](../mcp-setup.md) · [変更履歴](../../CHANGELOG.md)
-- **ライセンス：** [AGPL-3.0-only](../../LICENSE)（[商用ライセンス](../../COMMERCIAL-LICENSE.md) もあります）。[商標ポリシー](../../TRADEMARKS.md) と [CLA](../../CONTRIBUTOR-LICENSE-AGREEMENT.md) をご覧ください。図表レンダラーは tt-a1i による [Archify](https://github.com/tt-a1i/archify)（MIT）のコードを改変しています。詳しくは [NOTICE](../../NOTICE) をご覧ください。
+- **コミュニティ** — [公式サイト](https://penecho.ai) · [リーダーボード](https://penecho.ai/leaderboard) · [Discord](https://discord.gg/3jrPJ3mXdX) · [Discussions](https://github.com/penecho/penecho/discussions) · [Issues](https://github.com/penecho/penecho/issues) · [コントリビュート](../../CONTRIBUTING.md)
+- **ドキュメント** — [アーキテクチャ](../architecture.md) · [プロジェクトとタスク](../project-lines.md) · [MCP セットアップ](../mcp-setup.md) · [変更履歴](../../CHANGELOG.md)
+- **支援する** — PenEcho が作業時間を節約できたら、[コーヒーをおごる](https://buymeacoffee.com/penecho) または [GitHub Sponsors](https://github.com/sponsors/penecho) で応援してください。Star や質の高いバグ報告も同じくらい励みになります。
+- **ライセンス** — [AGPL-3.0-only](../../LICENSE)（[商用ライセンス](../../COMMERCIAL-LICENSE.md)あり）。[商標ポリシー](../../TRADEMARKS.md)および [CLA](../../CONTRIBUTOR-LICENSE-AGREEMENT.md)もご確認ください。図表レンダラーは tt-a1i 氏による [Archify](https://github.com/tt-a1i/archify)（MIT）のコードを改変して使用しています（[NOTICE](../../NOTICE) 参照）。
 
 <details>
-<summary><strong>Star の推移</strong></summary>
+<summary><strong>Star 推移</strong></summary>
 <br>
 <p align="center">
   <a href="https://www.star-history.com/?repos=penecho%2Fpenecho&amp;type=date&amp;legend=top-left">

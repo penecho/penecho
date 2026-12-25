@@ -1,0 +1,298 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<!-- Type: 13px, 15px, 18px and 36px (30px on phones), weights 400 to 600. One accent colour. -->
+<html lang="en" data-penecho-prototype data-palette="paper-teal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cairn</title>
+<style>
+:root{
+  --type-meta:13px;
+  --type-body:15px;
+  --type-heading:18px;
+  --type-display:36px;
+}
+:root,html[data-palette="paper-teal"]{--bg:#F6F3EC;--side:#E7E1D4;--ink:#1D1A17;--ink-2:#6A635A;--line:#1D1A171F;--accent:#0F6E66;--on:#FFFFFF;--shade:#3A2E1E}
+html[data-palette="slate-indigo"]{--bg:#F2F5F8;--side:#D5DEE7;--ink:#141C28;--ink-2:#586475;--line:#141C281F;--accent:#3B49B8;--on:#FFFFFF;--shade:#1B2A40}
+html[data-palette="oat-sienna"]{--bg:#F5ECDD;--side:#E3CDB0;--ink:#2B1D12;--ink-2:#755F4A;--line:#2B1D1221;--accent:#A3421B;--on:#FFFFFF;--shade:#4A2A10}
+html[data-palette="graphite-sage"]{color-scheme:dark;--bg:#161817;--side:#232725;--ink:#ECEEE9;--ink-2:#99A29B;--line:#ECEEE924;--accent:#A5CDA9;--on:#12201A;--shade:#000000}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:Optima,Candara,"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-size:var(--type-body);line-height:1.5}
+:lang(zh),:lang(ja),:lang(ko){font-style:normal;}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+
+/* Words on the left, the pile on the right. Both pages share the pile. */
+.shell{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(360px,42%);min-height:100vh}
+.bar{grid-area:1/1;display:flex;align-items:center;gap:28px;padding:22px clamp(20px,4.6vw,68px);font-size:var(--type-body)}
+.brand{font-size:var(--type-heading);font-weight:600;letter-spacing:-.01em;margin-right:auto}
+.bar button{color:var(--ink-2);padding:6px 0}
+.bar button:hover,.bar [aria-current="page"]{color:var(--ink)}
+.bar [aria-current="page"]{font-weight:600}
+.bar .count{display:inline-block;min-width:20px;padding:0 6px;margin-left:5px;border-radius:99px;background:var(--accent);color:var(--on);font-size:var(--type-meta);font-weight:600;text-align:center}
+.page{grid-area:2/1;padding:clamp(18px,4.4vh,52px) clamp(20px,4.6vw,68px) 64px;min-width:0}
+h1{font-size:var(--type-display);font-weight:400;line-height:1.14;letter-spacing:-.022em;text-wrap:balance;max-width:15em}
+.lead{font-size:var(--type-heading);color:var(--ink-2);margin-top:10px;max-width:30em}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.main,.quiet{border-radius:99px;padding:10px 20px;font-size:var(--type-body);font-weight:600}
+.main{background:var(--accent);color:var(--on)}.main:hover{filter:brightness(1.12)}
+.quiet{box-shadow:inset 0 0 0 1px var(--line)}.quiet:hover{background:var(--line)}
+
+/* The log. The open line says what was decided. */
+.log{margin-top:clamp(18px,3.4vh,34px)}
+.p-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto 84px;gap:0 10px;align-items:baseline;width:100%;padding:10px 0;border-top:1px solid var(--line);font-size:var(--type-body)}
+.p-row svg{width:18px;height:11px;align-self:center;fill:none;stroke:var(--ink-2);stroke-width:1.5}.p-row svg.set{fill:var(--ink-2)}
+.p-row span{overflow-wrap:anywhere}.p-row span+span{color:var(--ink-2);font-size:var(--type-meta)}.p-row span:last-child{text-align:right}
+.p-row:hover{color:var(--accent)}
+.p-row[aria-pressed="true"]{color:var(--accent);font-weight:600}.p-row[aria-pressed="true"] svg{stroke:var(--accent)}.p-row[aria-pressed="true"] svg.set{fill:var(--accent)}
+.outcome{padding:0 94px 16px 36px;font-size:var(--type-heading);line-height:1.4}
+.outcome span{display:block;font-size:var(--type-meta);color:var(--ink-2);margin-top:5px}
+.md{margin-top:18px;background:var(--side);border-radius:14px;padding:14px 16px}
+.md .row{justify-content:space-between}.md strong{font-size:var(--type-meta);font-weight:600}
+.md .quiet{padding:5px 13px;font-size:var(--type-meta)}
+.md pre{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:var(--type-meta);line-height:1.6;white-space:pre-wrap;margin-top:10px}
+.md [role="status"]{color:var(--accent);font-size:var(--type-meta);margin-top:8px}
+
+/* Set stones touch. Loose ones hang above until somebody confirms them. */
+.side{grid-area:1/2/3/3;background:var(--side);position:sticky;top:0;height:100vh;overflow:hidden;container-type:size}
+.pile{--u:min(74cqw,42cqh);position:absolute;left:50%;bottom:92px;width:0}
+.pile img{position:absolute;bottom:calc(var(--y)*var(--u));left:0;width:calc(var(--w)*var(--u));transform:translateX(calc(-50% + var(--x)*var(--u))) rotate(var(--r));filter:drop-shadow(0 .5cqh .6cqh color-mix(in srgb,var(--shade) 50%,#0000));transition:bottom .75s cubic-bezier(.55,0,.35,1.18),transform .5s cubic-bezier(.3,1.3,.5,1);cursor:pointer}
+.pile img.loose{filter:drop-shadow(0 3cqh 1.8cqh color-mix(in srgb,var(--shade) 26%,#0000));animation:hang 6s ease-in-out var(--d) infinite alternate}
+@keyframes hang{from{translate:0 -.4cqh}to{translate:0 .6cqh}}
+.ground{position:absolute;left:50%;bottom:78px;width:min(66cqw,38cqh);height:20px;translate:-50% 0;border-radius:50%;background:var(--shade);opacity:.4;filter:blur(9px)}
+.base{position:absolute;inset:auto clamp(20px,3vw,40px) 26px;display:flex;justify-content:space-between;gap:24px;font-size:var(--type-meta);color:var(--ink-2)}
+.base>:last-child{text-align:right}.base strong{color:var(--ink);font-weight:600}
+
+/* Confirming */
+.tally{margin-top:10px;color:var(--ink-2);font-size:var(--type-body)}.tally b{color:var(--ink);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:26px}
+.tools button{color:var(--ink-2);padding:6px 0}.tools button:hover,.tools [aria-pressed="true"]{color:var(--ink)}.tools [aria-pressed="true"]{font-weight:600}
+.in{width:100%;background:var(--side);border:0;border-radius:10px;padding:10px 14px;font-size:var(--type-body)}.tools .in{width:auto;flex:1 1 180px}
+.in::placeholder{color:var(--ink-2);opacity:1}.in[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.q-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 20px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+#queueList{margin-top:16px}
+.q-item h2{font-size:var(--type-heading);font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.q-item p{font-size:var(--type-body)}.q-item small{font-size:var(--type-meta);color:var(--ink-2)}
+.q-item button{grid-column:2;grid-row:1/4;min-width:94px;text-align:center}
+.toast{display:flex;justify-content:space-between;gap:20px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;margin-top:20px;font-size:var(--type-body)}.toast button{font-weight:600}
+form{display:grid;gap:10px;margin-top:20px}form label{font-size:var(--type-meta);color:var(--ink-2)}form .in{color:var(--ink);margin-top:3px}
+.err{color:var(--accent);font-size:var(--type-meta);font-weight:600;margin-right:auto}
+.none{padding:40px 0;border-top:1px solid var(--line)}.none h2{font-size:var(--type-heading);font-weight:600}.none p{margin:4px 0 16px;color:var(--ink-2)}
+
+@media (max-width:900px){.shell{grid-template:auto 46vh 1fr/minmax(0,1fr)}.side{grid-area:2/1;position:relative;height:auto}.page{grid-area:3/1;padding-top:32px}.pile{--u:min(52cqw,40cqh);bottom:62px}.ground{bottom:50px;width:min(46cqw,34cqh)}.base{bottom:16px}}
+@media (max-width:600px){
+:root{--type-display:30px}
+.bar{gap:18px;padding-block:16px}.p-row{grid-template-columns:24px minmax(0,1fr) 70px}.p-row span:nth-of-type(2){display:none}.outcome{padding:0 0 16px 34px}.q-item{grid-template-columns:1fr}.q-item button{grid-area:auto;justify-self:start;margin-top:8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <span class="brand">Cairn</span>
+    <button type="button" data-nav="overview" aria-current="page">Log</button>
+    <button type="button" data-nav="workspace">To confirm<span class="count num" id="navPendingCount">3</span></button>
+    <button type="button" id="topRecordBtn" data-open-composer>Add</button>
+  </header>
+
+  <main class="page" id="pageOverview">
+    <h1>Leave a stone where you decided something.</h1>
+    <p class="lead">A decision log for teams of five to forty. One line each, kept as plain Markdown.</p>
+    <div class="row" style="margin-top:22px">
+      <button type="button" class="main" id="heroReviewBtn">Review 3 pending decisions</button>
+      <button type="button" class="quiet" id="heroMdToggle" aria-expanded="false" aria-controls="mdExportPreview">Show the Markdown</button>
+    </div>
+    <div class="md" id="mdExportPreview" hidden>
+      <div class="row"><strong id="mdPreviewTitle"></strong><span class="row"><button type="button" class="quiet" id="mdCopyBtn">Copy .md</button><button type="button" class="quiet" id="mdCloseBtn" aria-label="Close Markdown">Close</button></span></div>
+      <div id="mdCopyStatus" hidden role="status"></div>
+      <pre id="mdExportCode" tabindex="-1"></pre>
+    </div>
+    <div class="log" id="previewList" role="group" aria-label="Decision records"></div>
+    <div class="outcome" id="previewOutcome" aria-live="polite"></div>
+  </main>
+
+  <section class="page" id="pageWorkspace" hidden aria-labelledby="wsHeading">
+    <h1 id="wsHeading"><span class="num" id="wsPendingHeadline">3</span> <span id="wsHeadingSuffix">decisions awaiting confirmation</span></h1>
+    <p class="tally num"><b id="kpiTotal">7</b> written down, <b id="kpiPending">3</b> loose, <b id="kpiConfirmed">4</b> set. <span id="kpiOutcomePct"></span></p>
+    <div id="toastBar" class="toast" hidden role="status"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
+    <form id="composerForm" hidden novalidate>
+      <label>What was the question<input class="in" id="decTitle" type="text" placeholder="Keep CSV export synchronous under 10k rows"></label>
+      <label>What did you decide<input class="in" id="decOutcome" type="text" placeholder="Run exports inline up to 10,000 rows, queue the rest"></label>
+      <label>Team<select class="in" id="decTeam"><option>Product</option><option>Backend</option><option>Design</option><option>Infra</option></select></label>
+      <div class="row"><span class="err" id="formErr" role="alert"></span><button type="button" class="quiet" id="cancelComposer">Cancel</button><button type="button" class="main" id="saveComposer">Leave the stone</button></div>
+    </form>
+    <div class="tools"><span class="row" role="group" aria-label="Show" style="gap:18px"><button type="button" data-qstatus="pending" aria-pressed="false" id="tabPending">Loose</button><button type="button" data-qstatus="confirmed" aria-pressed="false" id="tabConfirmed">Set</button><button type="button" data-qstatus="all" aria-pressed="true" id="tabAll">All</button></span><input class="in" id="queueSearch" type="search" aria-label="Search decisions" placeholder="Search"><button type="button" id="wsNewBtn">Add</button></div>
+    <div id="queueList"></div>
+    <div class="none" id="emptyState" hidden><h2 id="emptyTitle"></h2><p id="emptyDesc"></p><button type="button" class="quiet" id="resetFilters">Show everything</button></div>
+  </section>
+
+  <aside class="side" aria-label="Sample workspace data"><div class="ground"></div><div class="pile" id="pile" aria-hidden="true"></div><div class="base"><span><strong class="num" id="overviewTotalCount">7</strong> stones</span><span id="queryLog"></span></div></aside>
+</div>
+
+<script>
+(() => {
+  const rec = (id, title, team, when, status, owner, outcome) => ({ id, title, team, when, status, owner, outcome });
+  const records = [
+    rec("d1", "Q4 checkout cutover checklist", "Product", "Today", "pending", "Maya Lin", "Keep guest checkout on one screen. The saved address book waits for 2.5."),
+    rec("d2", "Webhook retry backoff contract", "Backend", "Yesterday", "pending", "Tomasz K.", "Retry a failed delivery five times over six hours, always with the same key."),
+    rec("d3", "What a phone shows in the big table", "Design", "Dec 10", "pending", "Sora Takahashi", "Name, state and the confirm button stay. Times fold under the title."),
+    rec("d4", "Stripe payout reconciliation cutoff", "Backend", "Dec 9", "confirmed", "Tomasz K.", "Close the ledger at midnight UTC and keep the raw payout number on every row."),
+    rec("d5", "What the freight people asked for", "Product", "Dec 8", "confirmed", "Maya Lin", "Plain CSV and Markdown first. No custom triggers until someone asks twice."),
+    rec("d6", "When the spare database takes over", "Infra", "Dec 6", "confirmed", "Devon Price", "Only after three missed health checks in a row, and never at night by itself."),
+    rec("d7", "How long an invite stays open", "Product", "Dec 5", "confirmed", "Sora Takahashi", "Three days. One click sends it again.")
+  ];
+  /* width and height of each stone picture, all at one scale */
+  const STONE = [[771, 224], [660, 260], [620, 185], [527, 218], [487, 157], [393, 167], [306, 114], [220, 110]];
+  let picked = "d1", status = "all", query = "", last = null, copySeq = 0, copyTimer = null;
+  const $ = id => document.getElementById(id);
+  const all = sel => [...document.querySelectorAll(sel)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const loose = () => records.filter(r => r.status === "pending");
+  const open = $("previewOutcome");
+  records.forEach((r, i) => { r.stone = records.length - 1 - i; });
+
+  function pile() {
+    const old = [...records].reverse(), seen = {};
+    let y = 0;
+    [...old.filter(r => r.status === "confirmed"), ...old.filter(r => r.status === "pending")].forEach((r, i) => {
+      const [w, h] = STONE[Math.min(r.stone, 4 + r.stone % 4)], hang = r.status === "pending", side = i % 2 ? 1 : -1;
+      let el = $("pile").querySelector(`[data-pick="${r.id}"]`);
+      if (!el) {
+        el = document.createElement("img");
+        el.setAttribute("data-pick", r.id);
+        el.setAttribute("alt", "");
+        el.setAttribute("src", `media/stone-${Math.min(r.stone, 4 + r.stone % 4)}.webp`);
+        $("pile").appendChild(el);
+      }
+      if (hang) y += .075;
+      const out = r.id === picked ? -.09 : 0;
+      el.setAttribute("class", hang ? "loose" : "");
+      el.setAttribute("style", `--w:${(w / 771).toFixed(3)};--y:${y.toFixed(3)};--x:${(side * (hang ? .05 : .018) + out).toFixed(3)};--r:${side * (hang ? 5 : 1.2)}deg;--d:${-i}s;z-index:${i}`);
+      y += h * .915 / 771;
+      seen[r.id] = 1;
+    });
+    [...$("pile").children].forEach(el => { if (!seen[el.dataset.pick]) el.remove(); });
+  }
+
+  const markdown = r => ["---", `id: ${r.id}`, `status: ${r.status}`, `team: ${r.team}`, `owner: ${r.owner}`, `updated: ${r.when}`, "---", "", `# ${r.title}`, "", `**Decided:** ${r.outcome}`].join("\n");
+  function resetCopy() { copySeq += 1; clearTimeout(copyTimer); $("mdCopyBtn").textContent = "Copy .md"; $("mdCopyStatus").hidden = true; $("mdCopyStatus").textContent = ""; }
+
+  function log() {
+    const list = $("previewList"), focused = document.activeElement?.closest?.("#previewList [data-pick]")?.dataset?.pick;
+    const cur = records.find(r => r.id === picked) || records[0];
+    picked = cur.id;
+    list.innerHTML = records.map(r => `<button type="button" class="p-row" data-pick="${esc(r.id)}" aria-pressed="${r.id === picked}"><svg viewBox="0 0 18 11" class="${r.status === "confirmed" ? "set" : ""}" role="img" aria-label="${r.status === "confirmed" ? "Set" : "Loose"}"><path d="M1.2 6.4C1 3 5 1 9.6 1s7.3 2.300 7.200 5-3.800 4-8 4-7.400-.9-7.600-3.600z"/></svg><span>${esc(r.title)}</span><span>${esc(r.team)}</span><span class="num">${esc(r.when)}</span></button>`).join("");
+    open.innerHTML = `${esc(cur.outcome)}<span>${esc(cur.owner)}</span>`;
+    list.querySelector(`[data-pick="${picked}"]`).after(open);
+    if (focused) list.querySelector(`[data-pick="${focused}"]`)?.focus();
+    $("mdPreviewTitle").textContent = `${cur.id}.md`;
+    $("mdExportCode").textContent = markdown(cur);
+    resetCopy();
+    pile();
+  }
+
+  function queue() {
+    const n = loose().length, set = records.length - n, q = query.trim().toLowerCase();
+    $("navPendingCount").textContent = $("wsPendingHeadline").textContent = $("kpiPending").textContent = String(n);
+    $("wsHeadingSuffix").textContent = n === 1 ? "decision awaiting confirmation" : "decisions awaiting confirmation";
+    $("heroReviewBtn").textContent = n ? `Review ${n} pending ${n === 1 ? "decision" : "decisions"}` : `Browse ${set} confirmed ${set === 1 ? "decision" : "decisions"}`;
+    $("kpiTotal").textContent = $("overviewTotalCount").textContent = String(records.length);
+    $("kpiConfirmed").textContent = String(set);
+    $("kpiOutcomePct").textContent = `${Math.round(records.filter(r => r.outcome.trim()).length / records.length * 100)}% say what was decided.`;
+    $("queryLog").innerHTML = set ? `Last set: ${records.filter(r => r.status === "confirmed").slice(0, 1).map(r => esc(r.title))}` : "";
+    const show = records.filter(r => (status === "all" || r.status === status) && (!q || [r.title, r.outcome, r.team, r.owner].some(t => t.toLowerCase().includes(q))));
+    $("emptyState").hidden = !!show.length;
+    $("emptyTitle").textContent = q ? `Nothing about "${query.trim()}"` : "Nothing is loose";
+    $("emptyDesc").textContent = q ? "Try a shorter word." : "Every stone is on the pile.";
+    $("queueList").innerHTML = show.map(r => `<article class="q-item"><h2>${esc(r.title)}</h2><p>${esc(r.outcome)}</p><small class="num">${esc(r.team)}, ${esc(r.owner)}, ${esc(r.when)}</small><button type="button" class="${r.status === "pending" ? "main" : "quiet"}" data-toggle-id="${esc(r.id)}">${r.status === "pending" ? "Confirm" : "Reopen"}</button></article>`).join("");
+    all("[data-qstatus]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qstatus === status)));
+  }
+  const draw = () => { log(); queue(); };
+
+  function page(name) {
+    $("pageOverview").hidden = name !== "overview";
+    $("pageWorkspace").hidden = name !== "workspace";
+    all("[data-nav]").forEach(b => b.dataset.nav === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  }
+  function form(show) {
+    if (show) page("workspace");
+    $("composerForm").hidden = !show;
+    $("formErr").textContent = "";
+    [$("decTitle"), $("decOutcome")].forEach(f => f.removeAttribute("aria-invalid"));
+    if (show) $("decTitle").focus();
+  }
+  function filter(next) { status = next; query = ""; $("queueSearch").value = ""; queue(); }
+  function toast(text, action) { last = action; $("toastMsg").textContent = text; $("toastBar").hidden = false; draw(); }
+  function closeMd() { $("mdExportPreview").hidden = true; resetCopy(); $("heroMdToggle").setAttribute("aria-expanded", "false"); $("heroMdToggle").focus(); }
+
+  function copy() {
+    const seq = ++copySeq, code = $("mdExportCode");
+    clearTimeout(copyTimer);
+    const done = () => {
+      if (seq !== copySeq) return;
+      $("mdCopyStatus").hidden = true;
+      $("mdCopyBtn").textContent = "Copied";
+      copyTimer = setTimeout(() => { if (seq === copySeq) $("mdCopyBtn").textContent = "Copy .md"; }, 1800);
+      copyTimer?.unref?.();
+    };
+    const byHand = () => {
+      if (seq !== copySeq) return;
+      if (document.createRange && window.getSelection) { const range = document.createRange(); range.selectNodeContents(code); window.getSelection()?.removeAllRanges(); window.getSelection()?.addRange(range); }
+      code.focus();
+      $("mdCopyBtn").textContent = "Copy manually";
+      $("mdCopyStatus").textContent = "It is selected. Press Ctrl/Cmd+C to copy.";
+      $("mdCopyStatus").hidden = false;
+    };
+    try { const w = navigator.clipboard?.writeText?.(code.textContent); w ? Promise.resolve(w).then(done, byHand) : byHand(); } catch { byHand(); }
+  }
+
+  document.addEventListener("click", e => {
+    const at = sel => e.target.closest(sel);
+    if (at("[data-nav]")) page(at("[data-nav]").dataset.nav);
+    else if (at("#heroReviewBtn")) { filter(loose().length ? "pending" : "all"); page("workspace"); }
+    else if (at("[data-open-composer]") || at("#wsNewBtn")) form(true);
+    else if (at("#cancelComposer")) form(false);
+    else if (at("#saveComposer")) save();
+    else if (at("#heroMdToggle")) { const box = $("mdExportPreview"); box.hidden = !box.hidden; $("heroMdToggle").setAttribute("aria-expanded", String(!box.hidden)); }
+    else if (at("#mdCloseBtn")) closeMd();
+    else if (at("#mdCopyBtn")) copy();
+    else if (at("[data-pick]")) { picked = at("[data-pick]").dataset.pick; log(); }
+    else if (at("[data-qstatus]")) { status = at("[data-qstatus]").dataset.qstatus; queue(); }
+    else if (at("#resetFilters")) filter("all");
+    else if (at("#toastUndo") && last) { last(); last = null; $("toastBar").hidden = true; draw(); }
+    else if (at("[data-toggle-id]")) {
+      const r = records.find(x => x.id === at("[data-toggle-id]").dataset.toggleId), before = r.status;
+      r.status = before === "pending" ? "confirmed" : "pending";
+      picked = r.id;
+      toast(r.status === "confirmed" ? `Set: ${r.title}` : `Loose again: ${r.title}`, () => { r.status = before; });
+    }
+  });
+  function save() {
+    const t = $("decTitle"), o = $("decOutcome"), bad = [t, o].find(f => !f.value.trim());
+    [t, o].forEach(f => f.setAttribute("aria-invalid", String(!f.value.trim())));
+    if (bad) { $("formErr").textContent = bad === t ? "Write the question first." : "Write what you decided."; bad.focus(); return; }
+    const r = rec("d" + (Date.now() % 100000), t.value.trim(), $("decTeam").value || "Product", "Just now", "pending", "You", o.value.trim());
+    r.stone = records.length;
+    records.unshift(r);
+    picked = r.id;
+    t.value = o.value = "";
+    form(false);
+    toast(`Left: ${r.title}`, () => records.splice(records.indexOf(r), 1));
+  }
+  $("composerForm").addEventListener("submit", e => { e.preventDefault(); save(); });
+  $("composerForm").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); save(); } });
+  $("queueSearch").addEventListener("input", e => { query = e.target.value; queue(); });
+  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("composerForm").hidden) form(false); else if (!$("mdExportPreview").hidden) closeMd(); });
+  draw();
+  const paint = p => { if (typeof p === "string" && p) document.documentElement.setAttribute("data-palette", p); };
+  if (typeof location !== "undefined") paint(new URLSearchParams(location.search).get("palette"));
+  window.addEventListener?.("message", e => { if (e?.data?.type === "penecho-ui-palette") paint(e.data.palette); });
+})();
+</script>
+</body>
+</html>

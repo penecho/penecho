@@ -31,6 +31,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run test:browser
 
   mac:
     if: github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'mac'
@@ -60,9 +61,9 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            tools/electron/package-lock.json
+            apps/desktop/packaging/package-lock.json
       - run: npm ci
-      - run: npm ci --prefix tools/electron
+      - run: npm ci --prefix apps/desktop/packaging
       - name: Validate Apple signing credentials
         shell: bash
         run: |
@@ -160,9 +161,9 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            tools/electron/package-lock.json
+            apps/desktop/packaging/package-lock.json
       - run: npm ci
-      - run: npm ci --prefix tools/electron
+      - run: npm ci --prefix apps/desktop/packaging
       - name: Select Windows signing mode
         shell: pwsh
         run: |
@@ -341,13 +342,13 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            tools/mobile/package-lock.json
+            apps/mobile/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
       - run: npm ci
-      - run: npm ci --prefix tools/mobile
+      - run: npm ci --prefix apps/mobile
       - name: Restore Android signing key
         if: env.ANDROID_KEYSTORE_BASE64 != ''
         run: |

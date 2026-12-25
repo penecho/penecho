@@ -204,11 +204,11 @@ Host 根据实际事件展示读取、提交、等待截图等状态，以及真
 
 ## 9. 实施文件范围
 
-- `src/server/canvas-agent/runtime.mjs`、General HTML / Visual Explorer contracts：工具语义、source snapshot、复核解耦、分类重试、回执。
-- `src/client/app/canvas-agent-runtime.js`：源码提交、身份及资源校验、保留最新几何、历史、能力协商。
-- `src/server/widget-patch.js`：按需暴露实际修改范围及资源更新，保持旧接口。
-- `public/widget-host.js`、`src/client/app/canvas-runtime.js`：截图阶段诊断、真实 renderer 所有权、ready/取消/代次，以及后续自动高度。
-- `src/server/canvas-agent/codex-native-host.mjs`、请求 trace 与活动 UI：公开进展投影和可测阶段事件。
+- `modules/canvas-agent/runtime.mjs`、General HTML / Visual Explorer contracts：工具语义、source snapshot、复核解耦、分类重试、回执。
+- `apps/web/canvas/app/canvas-agent-runtime.js`：源码提交、身份及资源校验、保留最新几何、历史、能力协商。
+- `modules/canvas/widget-patch.js`：按需暴露实际修改范围及资源更新，保持旧接口。
+- `apps/web/widget-host/widget-host.js`、`apps/web/canvas/app/canvas-runtime.js`：截图阶段诊断、真实 renderer 所有权、ready/取消/代次，以及后续自动高度。
+- `modules/canvas-agent/codex-native-host.mjs`、请求 trace 与活动 UI：公开进展投影和可测阶段事件。
 - Widget 序列化及 Cloud 源码校验：sizing policy 的兼容保存与同步。
 
 本轮主任务负责架构、UI/尺寸策略和最终复核；Sol 审查非 UI 实施依赖，Luna 统计请求与核验边界。委派模型请求配置为 Sol/high、Luna/max；未获得额外 provider 元数据独立核验实际运行模型。

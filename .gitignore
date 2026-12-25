@@ -15,30 +15,34 @@ debug_logs/
 .sidebar-contract-staging/
 # Keep curated manual scenarios; runtime evidence stays local. Automated inputs
 # belong in test/fixtures/ and must not depend on ignored files here.
-testcase/*
-!testcase/README.md
-!testcase/canvas-agent-visual-explorer-en.md
-!testcase/canvas-agent-visual-explorer-zh.md
-!testcase/professional-diagrams-en.md
+docs/testcases/*
+!docs/testcases/README.md
+!docs/testcases/canvas-agent-visual-explorer-en.md
+!docs/testcases/canvas-agent-visual-explorer-zh.md
+!docs/testcases/professional-diagrams-en.md
 test-results/
 playwright-report/
 coverage/
-out/
-output/
-release/
-build/icons/generated/
+# Only at the top: a source folder may be named release or output (tooling/release).
+/out/
+/output/
+/release/
+/build/
+assets/icons/generated/
 .DS_Store
 Thumbs.db
 *.pem
 *.key
 *.p12
 *.pfx
+*.srl
 local/*
 public/plugins/private/
 docs/assets/penecho-demo.gif
-tools/mobile/android/
-tools/mobile/ios/
-tools/mobile/web/penecho-mark.png
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/web/
+apps/mobile/native/ios/test/ui-tap/Taps.xcodeproj/
 .claude
 .impeccable/
 .penecho/
@@ -62,9 +66,13 @@ tools/mobile/web/penecho-mark.png
 # Maintained regression tests belong in test/; retain the manual test guide.
 docs/verification/
 docs/design-previews/
+docs/design/*/
+docs/071/
 docs/testing/*
 !docs/testing/penecho-regression-guide-20260929-20260930.md
 docs/codex-0.157.0-cache-smoke.json
+/proto/
+/testcase/
 
 # Demo videos are hosted externally; commit URLs and metadata only.
 *.[mM][pP]4
@@ -79,5 +87,12 @@ docs/codex-0.157.0-cache-smoke.json
 *.[fF][lL][vV]
 *.[oO][gG][vV]
 
-# Moved-aside local leftovers (old test results, scratch output, browser profiles)
+# Moved-aside local leftovers (old test results, scratch output, browser profiles, pre-refactor tools/)
 tmp/
+.tmp/
+.tmp-*/
+.work/
+/tools/
+
+# What the pages load, built from apps/web (npm run build)
+public/build/

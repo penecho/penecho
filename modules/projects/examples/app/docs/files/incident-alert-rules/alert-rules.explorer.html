@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseBoard — Alert Rules &amp; Dry-Run Webhook Explorer</title>
+<style>
+  :root {
+    --bg: #08090A; --s1: #0F1012; --s2: #15161A; --s3: #1C1D22;
+    --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .14);
+    --tx: #F7F8F8; --tx-2: #B4B8C0; --tx-3: #8A8F98; --tx-4: #62666D;
+    --ac: #5E6AD2; --ac-2: #7C86FF; --ac-soft: rgba(94, 106, 210, .18);
+    --ok: #4CB782; --ok-soft: rgba(76, 183, 130, .16);
+    --warn: #F2994A; --warn-soft: rgba(242, 153, 74, .16);
+    --urgent: #F2555A; --urgent-soft: rgba(242, 85, 90, .16);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--tx); }
+  .pb-wrap {
+    width: 1200px;
+    min-height: 750px;
+    margin: 0 auto;
+    background: var(--bg);
+    color: var(--tx);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+  }
+  .pb-nav {
+    height: 54px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--line); background: var(--s1);
+  }
+  .pb-brand { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; }
+  .pb-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px;
+    padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--tx-3);
+  }
+  .pb-summary-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; background: var(--urgent-soft); color: var(--urgent);
+  }
+  .pb-summary-pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pb-grid { flex: 1; display: grid; grid-template-columns: 650px 550px; }
+  .pb-left { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .pb-left h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.025em; }
+  .pb-sub { font-size: 12.5px; color: var(--tx-3); margin-top: 2px; }
+  .pb-rules { display: flex; flex-direction: column; gap: 10px; }
+  .pb-rule {
+    padding: 13px 15px; border-radius: 11px; background: var(--s1); border: 1px solid var(--line-2);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .pb-rule-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .pb-rule-top strong { display: block; font-size: 13.5px; }
+  .pb-meta { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--tx-3); }
+  .pb-badge {
+    padding: 3px 9px; border-radius: 999px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px; font-weight: 700;
+  }
+  .pb-badge.firing { background: var(--urgent-soft); color: var(--urgent); }
+  .pb-badge.muted { background: var(--warn-soft); color: var(--warn); }
+  .pb-badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .pb-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pb-input-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tx-3); }
+  .pb-input-lbl input {
+    width: 74px; height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line-2);
+    background: var(--s2); color: var(--tx); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+  }
+  .pb-actions { display: flex; gap: 8px; }
+  .pb-btn, .pb-ghost {
+    height: 30px; padding: 0 11px; border-radius: 7px; font-size: 12px; font-weight: 560; cursor: pointer;
+  }
+  .pb-btn { border: 0; background: var(--ac); color: #fff; }
+  .pb-ghost { border: 1px solid var(--line-2); background: transparent; color: var(--tx-2); }
+
+  .pb-right {
+    background: var(--s2);
+    box-shadow: inset 1px 0 0 var(--line-2);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .pb-right h2 { font-size: 17px; font-weight: 600; }
+  .pb-panel {
+    padding: 14px 15px; border-radius: 11px; background: var(--s1); border: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .pb-panel-h { display: flex; justify-content: space-between; align-items: center; }
+  .pb-panel-h strong { font-size: 13px; }
+  .pb-json {
+    margin: 0; padding: 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.5; color: var(--tx-2);
+    overflow: auto;
+  }
+  .pb-tests {
+    margin-top: auto;
+    padding: 11px 14px; border-radius: 9px; background: var(--s1); border: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--tx-2);
+  }
+  .pb-tests code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--ok); }
+</style>
+</head>
+<body>
+<div class="pb-wrap">
+  <header class="pb-nav">
+    <div class="pb-brand">
+      <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="6" fill="#5E6AD2"/><path d="M4.5 12h3.2l1.8-4.4 2.7 7.6 1.9-3.2h3.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>PulseBoard · Alert Rules</span>
+      <span class="pb-chip">branch: alert-rules (from status-redesign)</span>
+    </div>
+    <span class="pb-summary-pill" id="headerBadge">1 firing · 0 muted</span>
+  </header>
+
+  <div class="pb-grid">
+    <section class="pb-left">
+      <div>
+        <h1>Threshold &amp; mute-window rules</h1>
+        <p class="pb-sub">Edit thresholds or toggle a 1-hour mute window to test live evaluation across all 4 services</p>
+      </div>
+      <div class="pb-rules" id="rulesHost"></div>
+    </section>
+
+    <aside class="pb-right">
+      <div>
+        <h2>Dry-run webhook tester</h2>
+        <p class="pb-sub">Inspect structured webhook payloads locally with zero external network calls</p>
+      </div>
+      <div class="pb-panel">
+        <div class="pb-panel-h">
+          <strong id="payloadTitle">rule-billing-p95</strong>
+          <span class="pb-badge ok">Simulated · 0 network calls</span>
+        </div>
+        <pre class="pb-json" id="payloadJson"></pre>
+      </div>
+      <div class="pb-tests">
+        <span><code>node alerts.test.js</code> · p95, SLA uptime, mute windows, dry-run</span>
+        <code>4/4 tests passed</code>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const SNAPSHOTS = {
+  "billing-webhook": { p95Ms: 612, uptimePct: 98.74 },
+  "search-index": { p95Ms: 318, uptimePct: 99.94 },
+  "api-gateway": { p95Ms: 84, uptimePct: 99.98 },
+  "auth-sso": { p95Ms: 52, uptimePct: 99.99 },
+};
+const RULES = [
+  { id: "rule-billing-p95", name: "Billing Webhook high p95", serviceId: "billing-webhook", serviceName: "Billing Webhook", metric: "p95", threshold: 400, unit: "ms", severity: "critical", channel: "ops-webhook:payments-oncall", muted: false },
+  { id: "rule-search-p95", name: "Search Index tail latency", serviceId: "search-index", serviceName: "Search Index", metric: "p95", threshold: 350, unit: "ms", severity: "warning", channel: "slack:#discovery-ops", muted: false },
+  { id: "rule-gateway-uptime", name: "API Gateway SLA floor", serviceId: "api-gateway", serviceName: "API Gateway", metric: "uptime", threshold: 99.95, unit: "%", severity: "critical", channel: "pager:edge-primary", muted: false },
+  { id: "rule-auth-uptime", name: "Auth & SSO SLA floor", serviceId: "auth-sso", serviceName: "Auth & SSO", metric: "uptime", threshold: 99.95, unit: "%", severity: "critical", channel: "pager:identity-oncall", muted: false },
+];
+
+let activePayloadRule = RULES[0].id;
+
+function evalRule(rule) {
+  const snap = SNAPSHOTS[rule.serviceId];
+  const actual = rule.metric === "uptime" ? snap.uptimePct : snap.p95Ms;
+  const breached = rule.metric === "uptime" ? actual < rule.threshold : actual > rule.threshold;
+  const status = !breached ? "ok" : rule.muted ? "muted" : "firing";
+  return {
+    actual,
+    status,
+    reason: status === "firing"
+      ? `${rule.metric === "uptime" ? "Uptime" : "p95"} ${actual}${rule.unit} crossed ${rule.threshold}${rule.unit}`
+      : status === "muted"
+        ? `Breached (${actual}${rule.unit}) — muted for 1h window`
+        : `Within threshold (${actual}${rule.unit})`,
+  };
+}
+
+function render() {
+  const evals = RULES.map(evalRule);
+  const firing = evals.filter(e => e.status === "firing").length;
+  const muted = evals.filter(e => e.status === "muted").length;
+
+  const badge = document.getElementById("headerBadge");
+  badge.className = `pb-summary-pill ${firing ? "" : "ok"}`;
+  badge.textContent = `${firing} firing · ${muted} muted`;
+
+  const host = document.getElementById("rulesHost");
+  host.innerHTML = RULES.map((rule, i) => {
+    const ev = evals[i];
+    return `<article class="pb-rule">
+      <div class="pb-rule-top">
+        <div><strong>${rule.name}</strong><span class="pb-meta">${rule.serviceName} · ${rule.channel}</span></div>
+        <span class="pb-badge ${ev.status}">${ev.status.toUpperCase()}</span>
+      </div>
+      <div class="pb-controls">
+        <label class="pb-input-lbl">
+          <span>${rule.metric === "uptime" ? "Uptime <" : "p95 >"}</span>
+          <input type="number" step="${rule.metric === "uptime" ? "0.01" : "10"}" value="${rule.threshold}" data-th="${rule.id}">
+          <span>${rule.unit}</span>
+        </label>
+        <span class="pb-meta">Now: <strong>${ev.actual}${rule.unit}</strong></span>
+        <div class="pb-actions">
+          <button type="button" class="pb-ghost" data-mute="${rule.id}">${rule.muted ? "Unmute" : "Mute 1h"}</button>
+          <button type="button" class="pb-btn" data-dry="${rule.id}">Dry-run</button>
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+
+  host.querySelectorAll("[data-th]").forEach(inp => inp.addEventListener("change", () => {
+    const r = RULES.find(x => x.id === inp.dataset.th);
+    const v = Number(inp.value);
+    if (r && Number.isFinite(v)) { r.threshold = v; render(); }
+  }));
+  host.querySelectorAll("[data-mute]").forEach(btn => btn.addEventListener("click", () => {
+    const r = RULES.find(x => x.id === btn.dataset.mute);
+    if (r) { r.muted = !r.muted; activePayloadRule = r.id; render(); }
+  }));
+  host.querySelectorAll("[data-dry]").forEach(btn => btn.addEventListener("click", () => {
+    activePayloadRule = btn.dataset.dry;
+    render();
+  }));
+
+  const target = RULES.find(r => r.id === activePayloadRule) || RULES[0];
+  const targetEv = evalRule(target);
+  document.getElementById("payloadTitle").textContent = `${target.id} · ${target.channel}`;
+  document.getElementById("payloadJson").textContent = JSON.stringify({
+    event: "pulseboard.alert",
+    dryRun: true,
+    delivered: false,
+    ruleId: target.id,
+    serviceId: target.serviceId,
+    serviceName: target.serviceName,
+    severity: target.severity,
+    channel: target.channel,
+    metric: target.metric,
+    actual: targetEv.actual,
+    threshold: target.threshold,
+    status: targetEv.status,
+    summary: targetEv.reason,
+    timestamp: "2026-12-10T16:30:00.000Z",
+  }, null, 2);
+
+  try { window.parent?.postMessage({ type: "penecho-widget-updated" }, "*"); } catch {}
+}
+
+render();
+</script>
+</body>
+</html>

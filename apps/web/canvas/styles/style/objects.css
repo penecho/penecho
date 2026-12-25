@@ -1,0 +1,496 @@
+/* The toolbar on an object. */
+/* Focused Canvas objects share one attached top toolbar. The empty surface is
+   the move target; selected Widget material lives behind the complete object. */
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-surface) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  box-sizing: border-box;
+  width: var(--object-control-width, 104px);
+  min-width: 0;
+  height: var(--object-control-height, 34px);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: auto;
+  outline: 0;
+  cursor: grab;
+  touch-action: none;
+  opacity: 1;
+  transform: translate3d(var(--object-control-x, 0), var(--object-control-y, 0), 0);
+  transform-origin: top left;
+}
+:is(#pe-button-contract, .object-toolbar-shell) {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  background: color-mix(in srgb, var(--panel-raised) 88%, transparent);
+  box-shadow: none;
+  -webkit-backdrop-filter: saturate(1.12) blur(14px);
+  backdrop-filter: saturate(1.12) blur(14px);
+  transition: opacity 200ms ease-out, border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+:is(#pe-button-contract, .object-toolbar-shell):hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--studio-accent, #4f46e5) 34%, var(--line));
+  background: color-mix(in srgb, var(--panel-raised) 96%, transparent);
+}
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-surface):focus-visible {
+  border-color: var(--studio-accent, #4f46e5);
+  outline: 2px solid color-mix(in srgb, var(--studio-accent, #4f46e5) 36%, transparent);
+  outline-offset: 1px;
+}
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-surface):active { cursor: grabbing; }
+
+/* Keep the visual Widget/header gap, but route its pointer events to the header.
+   The bridge spans only their horizontal overlap and inherits hide behavior. */
+.object-chrome-button.object-toolbar-surface.floating-widget-toolbar::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 1px);
+  left: calc(var(--widget-header-bridge-x, 0px) - 1px);
+  width: var(--widget-header-bridge-width, 0px);
+  height: var(--widget-header-bridge-height, 0px);
+  pointer-events: inherit;
+}
+
+/* Widget chrome is only the interaction layer. The selected Widget's single
+   frosted silhouette lives underneath the toolbar and iframe in widgetLayer. */
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-surface.widget-object-toolbar),
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-surface.widget-object-toolbar):hover {
+  border-color: var(--line);
+  border-bottom-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-surface.widget-object-toolbar):focus-visible {
+  border-color: var(--studio-accent, #4f46e5);
+  border-bottom-color: transparent;
+}
+
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  box-sizing: border-box;
+  width: var(--object-control-width, 28px);
+  min-width: 0;
+  height: var(--object-control-height, 28px);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  pointer-events: auto;
+  color: var(--muted);
+  border: 0;
+  border-radius: 5px;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  touch-action: manipulation;
+  transform: translate3d(var(--object-control-x, 0), var(--object-control-y, 0), 0);
+  transform-origin: top left;
+  transition: color 160ms ease-out, background-color 160ms ease-out, opacity 200ms ease-out;
+}
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button]:hover {
+  color: var(--ink);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button]:focus-visible {
+  border-color: transparent;
+  outline: 2px solid color-mix(in srgb, var(--studio-accent, #4f46e5) 42%, transparent);
+  outline-offset: 0;
+  box-shadow: none;
+}
+/* Context toolbar primary action uses the page's semantic accent label. */
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button].interact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 9px;
+  white-space: nowrap;
+  font: 500 13px/28px var(--pe-font-ui, system-ui, sans-serif);
+  color: var(--pe-accent-label, var(--studio-accent, var(--gold-bright)));
+}
+.object-chrome-button.interact .widget-interact-label { flex: 0 0 auto; }
+/* Widget header: instant suggestion chips and Refine sit beside Use.
+   PenEchoLLM suggestions are requested explicitly inside Refine. */
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button]:is(.suggest, .refine) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 9px;
+  overflow: visible;
+  white-space: nowrap;
+  font: 500 13px/28px var(--pe-font-ui, system-ui, sans-serif);
+  color: var(--pe-accent-label, var(--studio-accent, #2563eb));
+  opacity: 1;
+}
+.object-chrome-button.object-toolbar-item:is(.suggest, .refine) :is(.widget-interact-label, .widget-refine-button-label) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button]:is(.suggest, .refine) { color: var(--pe-accent-label, var(--studio-accent-strong)); font-weight: 500; }
+.object-chrome-button.object-toolbar-item.refine.is-open { background: color-mix(in srgb, #2563eb 12%, transparent); }
+.object-chrome-button.object-toolbar-item.refine.refine-has-marks::after { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; content: ""; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 2px var(--panel-raised, #fff); pointer-events: none; }
+.widget-refine-confirmation.widget-refine-panel { flex-direction: column; align-items: stretch; gap: 8px; min-height: 0; padding: 10px; border-color: var(--line); border-radius: 12px; font: 500 13px/1.3 var(--pe-font-ui, system-ui), "Noto Sans SC", sans-serif; box-shadow: 0 12px 32px rgba(15, 23, 42, .14), 0 2px 6px rgba(15, 23, 42, .08); }
+.widget-refine-panel svg { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.widget-refine-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.widget-refine-panel-title { display: inline-flex; align-items: center; gap: 6px; color: #2563eb; font-weight: 600; }
+.widget-refine-panel-close { display: grid; width: 26px; height: 26px; padding: 0; place-items: center; color: var(--muted); border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.widget-refine-panel-close:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 10%, transparent); outline: none; }
+.widget-refine-panel-marks { display: flex; width: 100%; min-height: 36px; align-items: center; gap: 8px; padding: 0 12px; color: #1d4ed8; border: 1px solid color-mix(in srgb, #2563eb 50%, var(--line)); border-radius: 8px; background: color-mix(in srgb, #2563eb 9%, transparent); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.widget-refine-panel-marks:is(:hover, :focus-visible) { background: color-mix(in srgb, #2563eb 15%, transparent); outline: none; }
+.widget-refine-panel-label { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+.widget-refine-panel-suggest { align-self: flex-start; }
+button.widget-refine-panel-suggest { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; cursor: pointer; }
+button.widget-refine-panel-suggest:is(:hover, :focus-visible) { border-color: #2563eb; background: color-mix(in srgb, #2563eb 7%, transparent); }
+button.widget-refine-panel-suggest:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.widget-refine-panel-status { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.widget-refine-panel-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.widget-refine-panel-more > summary { width: fit-content; padding: 4px 0; color: var(--muted); cursor: pointer; font: inherit; }
+.widget-refine-panel-more > summary:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.widget-refine-panel-more[open] > summary { margin-bottom: 6px; }
+.widget-refine-panel-chip { display: inline-flex; min-height: 30px; align-items: center; gap: 5px; padding: 0 10px; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; background: transparent; font: inherit; font-size: 12.5px; cursor: pointer; }
+.widget-refine-panel-chip:is(:hover, :focus-visible) { color: #1d4ed8; border-color: #2563eb; background: color-mix(in srgb, #2563eb 7%, transparent); outline: none; }
+.widget-refine-panel-chip.kind-local { border-style: dashed; }
+.widget-refine-panel-ask { display: flex; align-items: center; gap: 6px; padding: 3px 3px 3px 10px; border: 1px solid var(--line); border-radius: 9px; background: color-mix(in srgb, var(--panel-raised, #fff) 70%, transparent); }
+.widget-refine-panel-ask:focus-within { border-color: #2563eb; }
+.widget-refine-panel-ask input { min-width: 0; height: 30px; flex: 1 1 auto; color: var(--ink); border: 0; outline: none; background: transparent; font: inherit; }
+.widget-refine-panel-ask button { display: grid; width: 30px; height: 30px; padding: 0; place-items: center; color: #fff; border: 0; border-radius: 7px; background: #2563eb; cursor: pointer; }
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button].cancel { color: var(--danger); }
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button].accept { color: var(--confirm); }
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button].merge { color: #a86208; }
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button] > svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  stroke-width: 1.8;
+}
+/* AI Refine maps to the catalog's ordinary compact secondary button. Its
+   accent stays in the label and hairline while a bounded control-glass blur
+   and one composited entrance provide material and reveal without a tint fill. */
+:is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"] {
+  display: inline-flex;
+  width: var(--object-control-width, 92px);
+  min-width: 0;
+  height: var(--object-control-height, 28px);
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 8px;
+  color: var(--pe-accent-label, var(--gold-bright, #ead28e));
+  border: 1px solid color-mix(in srgb, var(--pe-accent, var(--gold, #c6a35b)) 36%, var(--pe-line, var(--line)));
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  backdrop-filter: blur(14px) saturate(1.12);
+  font: 500 12.5px/var(--object-control-height, 28px) var(--pe-font-ui, system-ui, -apple-system, "Segoe UI", sans-serif);
+  white-space: nowrap;
+  opacity: 1;
+  animation: widget-refine-button-in 180ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes widget-refine-button-in {
+  from { opacity: 0; translate: 0 3px; }
+  to { opacity: 1; translate: 0 0; }
+}
+:is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"] > svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  stroke-width: 1.7;
+}
+:is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"]:is(:hover, .refine-hovered) {
+  color: var(--pe-accent-label, var(--gold-bright, #ead28e));
+  border-color: color-mix(in srgb, var(--pe-accent, var(--gold, #c6a35b)) 58%, var(--pe-line, var(--line)));
+  background: transparent;
+  box-shadow: none;
+}
+:is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"]:focus-visible {
+  color: var(--pe-accent-label, var(--gold-bright, #ead28e));
+  border-color: var(--pe-accent, var(--gold, #c6a35b));
+  outline: 0;
+  background: transparent;
+  box-shadow: 0 0 0 2px var(--pe-accent-focus, color-mix(in srgb, var(--gold, #c6a35b) 28%, transparent));
+}
+:is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"]:active {
+  color: var(--pe-accent-label, var(--gold-bright, #ead28e));
+  border-color: color-mix(in srgb, var(--pe-accent, var(--gold, #c6a35b)) 64%, var(--pe-line, var(--line)));
+  background: transparent;
+  box-shadow: none;
+}
+:is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool.refine-no-input)[data-pe-button="secondary"][data-pe-material="control-glass"] {
+  color: var(--pe-ink-2, var(--muted, #a99c80));
+  border-color: var(--pe-line-strong, var(--line));
+  background: transparent;
+}
+#viewport:is(.is-drawing, .canvas-navigation-previewing) :is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"],
+[data-pe-reduced-transparency="true"] :is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#viewport:is(.is-drawing, .canvas-navigation-previewing) :is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"] {
+  animation: none;
+  translate: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#pe-button-contract, .object-chrome-button.refine.solo-widget-tool)[data-pe-button="secondary"][data-pe-material="control-glass"] {
+    animation: none;
+    translate: none;
+  }
+}
+/* Keep the AI Refine confirmation check as a semantic hairline action. The
+   shared button states must not turn it back into a filled primary control. */
+:is(#pe-button-contract, .widget-refine-confirmation-button.confirm)[data-pe-button="secondary"] {
+  color: var(--pe-success, var(--confirm));
+  border-color: color-mix(in srgb, var(--pe-success, var(--confirm)) 35%, var(--pe-line, var(--line)));
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+:is(#pe-button-contract, .widget-refine-confirmation-button.confirm)[data-pe-button="secondary"]:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible, :active) {
+  color: var(--pe-success, var(--confirm));
+  border-color: var(--pe-success, var(--confirm));
+  background: transparent;
+  transform: none;
+}
+:is(#pe-button-contract, .widget-refine-confirmation-button.confirm)[data-pe-button="secondary"]:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--pe-accent-focus, color-mix(in srgb, var(--pe-accent, #c6a35b) 28%, transparent));
+}
+:is(#pe-button-contract, .widget-refine-confirmation-button.confirm)[data-pe-button="secondary"]:not(:disabled):active { opacity: .72; }
+.widget-refine-button-label { display: block; min-width: 0; pointer-events: none; }
+body[data-theme="studio"] :is(#pe-button-contract, .object-toolbar-shell) {
+  color: var(--studio-text);
+  border-color: var(--studio-line);
+  background: color-mix(in srgb, var(--studio-panel) 88%, transparent);
+  box-shadow: none;
+}
+body[data-theme="studio"] .selected-widget-material {
+  outline: 0;
+  background: color-mix(in srgb, var(--studio-panel) 80%, transparent);
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--studio-chrome-shadow-color) 72%, transparent));
+}
+body[data-theme="studio"] .widget-interaction-status {
+  color: var(--studio-accent-strong);
+  border-color: var(--studio-accent-border);
+  background: color-mix(in srgb, var(--studio-panel) 88%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--studio-chrome-shadow-color) 72%, transparent);
+}
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-surface.widget-object-toolbar),
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-surface.widget-object-toolbar):hover {
+  border-color: var(--studio-line);
+  border-bottom-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-surface.widget-object-toolbar):focus-visible {
+  border-color: var(--studio-accent);
+  border-bottom-color: transparent;
+}
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button] { color: var(--studio-muted); }
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button].cancel { color: var(--danger); }
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button].accept { color: var(--confirm); }
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button].merge { color: #a86208; }
+/* The shared button contract resets every toolbar SVG to an outline and the
+   Studio toolbar resets item color to muted. Restore the favorite's pressed
+   state after both resets so a saved Widget remains visibly selected. */
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item.favorite)[data-pe-button][aria-pressed="true"] {
+  color: var(--pe-accent-label, var(--gold-bright));
+}
+body[data-theme="studio"] :is(#pe-button-contract, .object-chrome-button.object-toolbar-item.favorite)[data-pe-button][aria-pressed="true"] {
+  color: var(--studio-accent-strong);
+}
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item.favorite)[data-pe-button][aria-pressed="true"] > svg {
+  fill: currentColor;
+}
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-surface).hand-toolbar-hiding,
+:is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button].hand-toolbar-hiding {
+  pointer-events: none;
+  opacity: 0;
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .selected-widget-material { background: var(--studio-panel, var(--panel-raised, #ffffff)); }
+  :is(#pe-button-contract, .object-toolbar-shell):not(.widget-object-toolbar) { background: var(--panel-raised, #ffffff); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selected-widget-material,
+  .canvas-widget-frame,
+  :is(#pe-button-contract, .object-toolbar-shell),
+  :is(#pe-button-contract, .object-chrome-button.object-toolbar-item)[data-pe-button] { transition-duration: .01ms; }
+}
+
+/* Studio navigator location corrections.
+   These surfaces select only existing PenEcho button roles. They restore the
+   navigator hierarchy and keep Scale 90's compact view-control pair without
+   creating another button variant. */
+:is(#pe-button-contract, body[data-theme="studio"]) .studio-navigator :is(
+  .studio-navigator-group-heading,
+  .studio-navigator-item
+)[data-pe-hit="choice"] {
+  border-color: transparent;
+  border-radius: 6px;
+}
+
+:is(#pe-button-contract, body[data-theme="studio"]) .studio-navigator :is(
+  .studio-navigator-group-heading,
+  .studio-navigator-item
+)[data-pe-hit="choice"]:is([aria-current="page"], .current) {
+  border-color: transparent;
+  background: var(--pe-selected);
+}
+
+:is(#pe-type-contract, body[data-theme="studio"]) .studio-navigator-section-label {
+  color: var(--pe-ink-3);
+  font-size: var(--pe-type-overline);
+  font-weight: var(--pe-type-semibold);
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+:is(#pe-type-contract, body[data-theme="studio"]) .studio-navigator-item-body strong,
+:is(#pe-type-contract, body[data-theme="studio"]) .studio-navigator-group-heading .studio-navigator-item-body strong,
+:is(#pe-type-contract, body[data-theme="studio"]) .studio-navigator-item.current .studio-navigator-item-body strong {
+  color: var(--pe-ink);
+  font-size: var(--pe-type-label);
+  font-weight: var(--pe-type-regular);
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+
+:is(#pe-type-contract, body[data-theme="studio"]) .studio-navigator-item-body small {
+  color: var(--pe-ink-3);
+  font-size: var(--pe-type-meta);
+  font-weight: var(--pe-type-regular);
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+@media (max-width: 700px) {
+  body[data-theme="studio"] .canvas-agent-control {
+    height: 46px;
+    min-height: 46px;
+  }
+}
+
+/* A Favorite row has one removal action. The toolbar role keeps the button
+   borderless; the single masked cross is its entire visible label. */
+:is(#pe-button-contract, .crafts-remove)[data-pe-button="toolbar"] {
+  margin-inline: 0;
+  color: var(--pe-ink-2);
+  border-color: transparent;
+  background: transparent;
+  font-size: 0;
+}
+
+:is(#pe-button-contract, .crafts-remove)[data-pe-button="toolbar"]:hover {
+  color: var(--pe-danger);
+  border-color: transparent;
+  background: var(--pe-danger-soft);
+}
+
+:is(#pe-button-contract, .crafts-remove)[data-pe-button="toolbar"]:focus-visible {
+  color: var(--pe-danger);
+  border-color: transparent;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pe-danger) 16%, transparent);
+}
+
+body[data-theme="studio"] .view-tools > :is(#fullscreenBtn, #gridToggle)[data-pe-button] {
+  width: 30px;
+  min-width: 30px;
+  height: 29px;
+  min-height: 29px;
+  margin: 0;
+  padding: 5px;
+  color: var(--studio-text);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-theme="studio"] .view-tools > :is(#fullscreenBtn, #gridToggle)[data-pe-button] > svg {
+  width: 16px;
+  height: 16px;
+  flex-basis: 16px;
+}
+
+body[data-theme="studio"] .view-tools > #fullscreenBtn[data-pe-button] > .fullscreen-exit { display: none; }
+body[data-theme="studio"].is-fullscreen .view-tools > #fullscreenBtn[data-pe-button] > .fullscreen-enter { display: none; }
+body[data-theme="studio"].is-fullscreen .view-tools > #fullscreenBtn[data-pe-button] > .fullscreen-exit { display: block; }
+
+body[data-theme="studio"] .view-tools > #fullscreenBtn[data-pe-button][aria-pressed="true"] {
+  color: var(--studio-text);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-theme="studio"] .view-tools > :is(#fullscreenBtn, #gridToggle)[data-pe-button]:hover {
+  color: var(--studio-text);
+  border-color: transparent;
+  background: var(--studio-accent-soft);
+}
+
+body[data-theme="studio"] .view-tools > #gridToggle[data-pe-button].active {
+  color: var(--pe-accent-label);
+  border-color: color-mix(in srgb, var(--pe-accent) 28%, var(--pe-line));
+  background: var(--pe-selected);
+  box-shadow: none;
+}
+
+body[data-theme="studio"] .view-tools > :is(#fullscreenBtn, #gridToggle)[data-pe-button]:active { transform: translateY(1px); }
+
+body[data-theme="studio"].studio-toolbar-controls-compact .view-tools > :is(#fullscreenBtn, #gridToggle)[data-pe-button] {
+  width: 27px;
+  min-width: 27px;
+  height: 27px;
+  min-height: 27px;
+  padding: 4px;
+}
+
+/* On a wide pointer-driven Canvas, keep the second toolbar's related actions
+   visually close. The title row, touch spacing, wrapped layout, and Agent's
+   stable right rail keep their existing geometry. */
+@media (min-width: 901px) {
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools { gap: 0; }
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools .ai-tools-section { gap: 2px; }
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools .mode-tools,
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools .view-tools { gap: 0; }
+}
+
+body[data-theme="studio"] .primary-tools .view-tools { gap: 8px; }
+
+@media (min-width: 901px) and (pointer: fine) {
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools > :is(#pe-button-contract, button[data-pe-button="toolbar"]),
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools .mode-tools :is(#pe-button-contract, button[data-pe-button="toolbar"]),
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools .ai-tools-section :is(#pe-button-contract, button[data-pe-button="toolbar"]) {
+    margin-inline: 2px;
+  }
+
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools > :is(#pe-button-contract, button[data-pe-button="toolbar"])::after,
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools .mode-tools :is(#pe-button-contract, button[data-pe-button="toolbar"])::after,
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools .ai-tools-section :is(#pe-button-contract, button[data-pe-button="toolbar"])::after {
+    inset-block: -4px;
+    inset-inline: -2px;
+  }
+
+  body[data-theme="studio"]:not(.studio-toolbar-two-row) .primary-tools .view-tools > :is(#fullscreenBtn, #gridToggle)[data-pe-button] { margin-inline: 0; }
+}

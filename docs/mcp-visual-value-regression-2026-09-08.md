@@ -49,9 +49,9 @@ ZCode 修订报告：revision 8，pixelVerified=true，runtime errors=[]。主�
 
 ## 代码与验证
 
-修改集中在 `src/server/mcp/{guidance,schema,stdio}.js`、`src/client/app/mcp-runtime.js`、`skills/penecho-mcp/SKILL.md` 和对应回归测试；重建客户端。同步已安装的 MCP 技能，并将用户的可交互预览/收益成本偏好记入既有 PenEcho 工程技能。
+修改集中在 `src/server/mcp/{guidance,schema,stdio}.js`、`apps/web/canvas/app/mcp-runtime.js`、`skills/penecho-mcp/SKILL.md` 和对应回归测试；重建客户端。同步已安装的 MCP 技能，并将用户的可交互预览/收益成本偏好记入既有 PenEcho 工程技能。
 
-- `node --test test/mcp-schema.test.js test/mcp-stdio.test.js test/mcp-canvas-runtime.test.js`：32 passed，0 failed。
+- `node --test test/mcp/mcp-schema.test.js test/mcp/mcp-stdio.test.js test/mcp/mcp-canvas-runtime.test.js`：32 passed，0 failed。
 - 其中涵盖尺寸互斥、默认不截图、stdio精简结果、直接done/error、attention元数据、显式聚焦/自动不扰动，以及隐页/锁定/活跃手势/文本编辑/Widget交互/设置/队列均不被显式Show绕过。
 - 最终悬停修复后重跑20项画布运行时测试全通过，并运行既有“Canvas navigation temporarily hides Agent”真实按下/悬停记账测试通过；加上最终12项schema/stdio，本轮33项独立用例通过。
 - `npm run check:client`、`git diff --check` 通过。

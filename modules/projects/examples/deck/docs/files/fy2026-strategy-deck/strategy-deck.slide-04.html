@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Product Mix &amp; Reliability</title><script src="penecho-slide-charts.js"></script><style>
+table.d{margin-top:12px;font-size:13px}
+table.d th{font-size:12px}
+table.d th,table.d td{padding:5px 8px}
+</style></head><body>
+<div class="slide" data-penecho-slide data-penecho-template="executive-strategy" data-penecho-palette="boardroom-indigo" data-penecho-deck="Northstar FY26 Review & FY27 Plan">
+  <div class="hd">
+    <h1>Add-on modules drive $27.0M ARR while cutting ticket load 47.8%</h1>
+    <p>Add-ons now bring 46.2% of ARR, and tickets per 100 accounts fell by almost half</p>
+  </div>
+  <div class="body split">
+    <div class="main">
+      <h2>Ending ARR by module</h2>
+      <p>Q4 FY26; the three add-ons make up 46.2%</p>
+      <div id="c1" class="chart"></div>
+      <table class="d">
+        <tr><th>Module</th><th>Q4 ARR</th><th>Adoption</th><th>Q1 tickets/100</th><th>Q4 tickets/100</th></tr>
+        <tr><td>Core Platform</td><td>$31.4M</td><td>100%</td><td>11.2</td><td>6.4</td></tr>
+        <tr class="hi"><td>Workflow Automation</td><td>$14.6M</td><td>64%</td><td>4.8</td><td>2.1</td></tr>
+        <tr><td>AI Triage Add-on</td><td>$7.6M</td><td>38%</td><td>1.4</td><td>0.6</td></tr>
+        <tr><td>Security &amp; Audit</td><td>$4.8M</td><td>29%</td><td>1.0</td><td>0.5</td></tr>
+        <tr><td><strong>Total</strong></td><td><strong>$58.4M</strong></td><td>—</td><td><strong>18.4</strong></td><td><strong>9.6 (−47.8%)</strong></td></tr>
+      </table>
+    </div>
+    <div class="side">
+      <h3>Expansion &amp; reliability</h3>
+      <div class="spec"><b>64%</b><span>Workflow Automation adoption ($14.6M Q4 ARR; AI Triage 38%, Security &amp; Audit 29%)</span></div>
+      <div class="spec"><b>9.6 vs 18.4</b><span>Tickets per 100 accounts in Q4 vs Q1 FY26 (−47.8% across all four modules)</span></div>
+      <div class="spec"><b>121%</b><span>Q4 FY26 net retention (+7 pts from 114% in Q1 FY26)</span></div>
+    </div>
+  </div>
+  <div class="ft"><span>Source: northstar-fy2026-ops.xlsx (Product &amp; Reliability, ARR &amp; P&amp;L sheets); add-on sum and ticket reduction computed</span><span class="org">Northstar Cloud</span><b>4</b></div>
+</div>
+<script>
+SC.donut('#c1', {
+  items:[
+    { label:'Core Platform ($31.4M)', value:31.4, color:3 },
+    { label:'Workflow Automation ($14.6M)', value:14.6, color:1 },
+    { label:'AI Triage Add-on ($7.6M)', value:7.6, color:2 },
+    { label:'Security & Audit ($4.8M)', value:4.8, color:4 }
+  ],
+  format:'{1}%',
+  center:'$58.4M\nQ4 ARR'
+});
+</script>
+</body></html>

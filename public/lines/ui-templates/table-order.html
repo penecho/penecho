@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- MIT License · PenEcho UI Design Template -->
+<html lang="en" data-penecho-prototype data-palette="terracotta-cream">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mesa</title>
+<style>
+/* You look down at the table you are sitting at. Swipe and the plates roll past. */
+:root,html[data-palette="terracotta-cream"]{--cloth:#D8512F;--weave:#C64624;--ink:#FFF4E2;--paper:#FFF7EA;--text:#33160B;--accent:#FFC94A;--on:#33160B}
+html[data-palette="matcha-linen"]{--cloth:#9DB77F;--weave:#8FAA70;--ink:#17280F;--paper:#FBFBEF;--text:#17280F;--accent:#24481C;--on:#FBFBEF}
+html[data-palette="espresso-amber"]{color-scheme:dark;--cloth:#2B1A12;--weave:#35221A;--ink:#FBEBD3;--paper:#FBEBD3;--text:#2B1A12;--accent:#F09A2E;--on:#2B1A12}
+html[data-palette="berry-porcelain"]{--cloth:#F3C6D3;--weave:#EDB8C8;--ink:#4A0F2A;--paper:#FFF7F9;--text:#4A0F2A;--accent:#A51450;--on:#FFF7F9}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{height:100dvh;overflow:hidden;color:var(--ink);background:var(--cloth);background-image:repeating-linear-gradient(90deg,var(--weave) 0 2px,#0000 2px 5px),repeating-linear-gradient(0deg,var(--weave) 0 2px,#0000 2px 5px);font:400 19px/1.4 Superclarendon,"Bookman Old Style",Bookman,"URW Bookman",Georgia,"Songti SC",SimSun,serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:12px}
+header{display:flex;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) clamp(18px,3vw,44px) 0;font-size:21px;position:relative;z-index:3}
+
+.table{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:max(0px,50vw - min(50vw,36dvh + 90px))}
+.table::-webkit-scrollbar{display:none}
+.dish{flex:0 0 min(100vw,72dvh + 180px);scroll-snap-align:center;position:relative;display:grid;place-items:center;padding:0}
+.dish img{width:min(94vw,66dvh);filter:drop-shadow(0 24px 22px #0006);transform:rotate(var(--r,0deg)) scale(var(--s,1));will-change:transform}
+.fork{position:absolute;height:min(56dvh,86vw);opacity:.95;filter:drop-shadow(0 8px 6px #0004)}
+
+/* The menu card slides under the plate */
+.card{position:relative;z-index:2;background:var(--paper);color:var(--text);width:min(860px,100%);margin-inline:auto;border-radius:26px 26px 0 0;padding:26px clamp(20px,3.4vw,44px) calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;box-shadow:0 -14px 40px #0004}
+.card h1{font-weight:400;font-size:clamp(33px,5.6vw,60px);line-height:1;letter-spacing:-.045em}
+.price{font-size:clamp(33px,5.6vw,60px);line-height:1;letter-spacing:-.045em}
+.with{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 4px;margin:8px -10px 4px;font-size:18px}
+.with button{padding:6px 10px;border-radius:9px}.with button:hover{background:color-mix(in srgb,var(--text) 9%,#0000)}
+.with [aria-pressed="false"]{text-decoration:line-through;opacity:.5}
+.act{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
+.n{display:flex;align-items:center;border:2px solid;border-radius:99px;font-size:24px}.n button{width:52px;height:52px}.n b{font-weight:400;min-width:1.1em;text-align:center}
+.send{background:var(--accent);color:var(--on);border-radius:99px;padding:14px 24px;font-size:21px;min-height:56px}
+.send:hover{filter:brightness(1.05)}.send:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+.sent{grid-column:1/-1;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.03em;padding:14px 0 26px}
+.dots{position:absolute;left:0;right:0;top:-34px;display:flex;justify-content:center;gap:4px;color:var(--ink)}
+.dots button{width:26px;height:26px;padding:8px}.dots i{display:block;width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.4}.dots [aria-current] i{opacity:1;scale:1.25}
+@media (max-width:640px){.card{border-radius:22px 22px 0 0;padding-top:22px}.fork{display:none}.dish img{width:min(112vw,56dvh)}.dish{flex-basis:100vw}.table{padding-inline:0}}
+@media (prefers-reduced-motion:reduce){.dish img{transform:none!important}}
+</style>
+</head>
+<body>
+<header><span>Mesa</span><span class="tot" role="status">Table 12</span></header>
+<main class="table" tabindex="0" aria-label="Dishes"></main>
+<section class="card" aria-live="polite"></section>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement,E=n=>"€"+n.toFixed(2).replace(".00","");
+const D=[["gyoza","Gyoza, six of them",9.5,"pork/chive/black vinegar/chilli oil"],["ramen","Ramen of the house",15,"soft egg/spring onion/pork belly/noodles/bamboo"],["poke","Tuna on rice",16.5,"tuna/avocado/cucumber/radish/sesame"],["pizza","Pizza with too much basil",13,"tomato/buffalo milk cheese/basil/olive oil"],["cheesecake","Burnt cheesecake",7.5,"berries/sea salt"],["coffee","Coffee, small and serious",3.2,"milk/sugar"]];
+let at=1,n=D.map(()=>0),out={},sent=false;
+const FORK='<svg class="fork" viewBox="0 0 40 400" style="left:1%" aria-hidden="true"><path d="M8 4v80q0 22 9 28l-4 262q7 24 14 0l-4-262q9-6 9-28V4h-5v72h-4V4h-6v72h-4V4z" fill="#EDEAE4"/></svg><svg class="fork" viewBox="0 0 40 400" style="right:1%" aria-hidden="true"><path d="M14 4q18 22 18 96 0 62-8 72l3 202q-7 24-14 0z" fill="#EDEAE4"/></svg>';
+$(".table").innerHTML=D.map((d,i)=>`<button class="dish" data-d="${i}" tabindex="-1" aria-label="${d[1]}">${FORK}<img src="media/dish-${d[0]}.webp" alt=""></button>`).join("");
+const total=()=>n.reduce((a,k,i)=>a+k*D[i][2],0);
+function card(){const d=D[at],k=n[at],t=total();$(".tot").textContent=t?`Table 12, ${E(t)}`:"Table 12";
+  $(".card").innerHTML=`<div class="dots" role="group" aria-label="Dish">${D.map((x,i)=>`<button data-g="${i}" aria-label="${x[1]}" ${i===at?'aria-current="true"':""}><i></i></button>`).join("")}</div>`+(sent?`<h1 class="sent">The kitchen has it. Bread is on the way, the rest in twelve minutes.</h1><button class="send" data-more>Order more</button>`:`<h1>${d[1]}</h1><span class="price">${E(d[2])}</span><div class="with" role="group" aria-label="Leave out what you do not like">${d[3].split("/").map(w=>`<button data-w="${w}" aria-pressed="${!out[at+w]}">${w}</button>`).join("")}</div><div class="act"><div class="n"><button data-n="-1" aria-label="One less">−</button><b>${k}</b><button data-n="1" aria-label="One more">+</button></div><button class="send" ${t?"":"disabled"}>${t?`Send to the kitchen, ${E(t)}`:"Nothing on the table yet"}</button></div>`);}
+const T=$(".table"),go=(i,b="smooth")=>{const e=T.children[Math.max(0,Math.min(D.length-1,i))];T.scrollTo({left:e.offsetLeft+e.offsetWidth/2-T.clientWidth/2,behavior:b});};
+let want=false;function roll(){want=false;const c=T.scrollLeft+T.clientWidth/2;let best=0,bd=1e9;$$(".dish").forEach((e,i)=>{const o=(e.offsetLeft+e.offsetWidth/2-c)/e.offsetWidth,im=e.querySelector("img");im.style.setProperty("--r",(o*150).toFixed(1)+"deg");im.style.setProperty("--s",(1-Math.min(.2,Math.abs(o)*.2)).toFixed(3));if(Math.abs(o)<bd){bd=Math.abs(o);best=i;}});if(best!==at){at=best;card();}}
+T.addEventListener("scroll",()=>{if(!want){want=true;requestAnimationFrame(roll);}},{passive:true});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.d)+d.d===at?(n[at]++,card()):go(+d.d);if(d.g)go(+d.g);if(d.n){n[at]=Math.max(0,n[at]+ +d.n);card();}if(d.w){out[at+d.w]=!out[at+d.w];card();}if("more" in d){sent=false;n=D.map(()=>0);card();}else if(b.matches(".send")){sent=true;card();}});
+addEventListener("keydown",e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();go(at+k);}});
+card();go(1,"instant");roll();addEventListener("resize",()=>go(at,"instant"));
+const paint=p=>p&&root.setAttribute("data-palette",p);paint(new URLSearchParams(location.search).get("palette"));
+addEventListener("message",e=>{if(e.data?.type==="penecho-ui-palette"&&typeof e.data.palette==="string")paint(e.data.palette);});
+})();
+</script>
+</body>
+</html>

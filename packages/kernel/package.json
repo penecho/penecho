@@ -1,0 +1,12 @@
+{
+  "name": "@penecho/kernel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PenEcho's micro-kernel: modules, services, events, capabilities, routes and jobs. No dependencies.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./index.d.mts", "default": "./index.mjs" },
+    "./node": "./node.mjs"
+  }
+}

@@ -27,6 +27,7 @@ jobs:
       IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}
       IOS_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
       IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+      IOS_SHARE_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_SHARE_PROVISIONING_PROFILE_BASE64 }}
       IOS_SIGNING_IDENTITY: ${{ secrets.IOS_SIGNING_IDENTITY }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
@@ -45,9 +46,9 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            tools/mobile/package-lock.json
+            apps/mobile/package-lock.json
       - run: npm ci
-      - run: npm ci --prefix tools/mobile
+      - run: npm ci --prefix apps/mobile
       - name: Validate iOS signing credentials
         shell: bash
         run: |
@@ -55,6 +56,7 @@ jobs:
             IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64
             IOS_DISTRIBUTION_CERTIFICATE_PASSWORD
             IOS_PROVISIONING_PROFILE_BASE64
+            IOS_SHARE_PROVISIONING_PROFILE_BASE64
             APPLE_TEAM_ID
           )
           if [[ "$UPLOAD_TESTFLIGHT" == "true" ]]; then
@@ -72,10 +74,13 @@ jobs:
           CERTIFICATE_PATH="$RUNNER_TEMP/penecho-ios.p12"
           PROFILE_PATH="$RUNNER_TEMP/penecho-ios.mobileprovision"
           PROFILE_PLIST="$RUNNER_TEMP/penecho-ios-profile.plist"
+          SHARE_PROFILE_PATH="$RUNNER_TEMP/penecho-ios-share.mobileprovision"
+          SHARE_PROFILE_PLIST="$RUNNER_TEMP/penecho-ios-share-profile.plist"
           KEYCHAIN_PATH="$RUNNER_TEMP/penecho-ios-signing.keychain-db"
           KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
           printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64" | /usr/bin/base64 -D > "$CERTIFICATE_PATH"
           printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | /usr/bin/base64 -D > "$PROFILE_PATH"
+          printf '%s' "$IOS_SHARE_PROVISIONING_PROFILE_BASE64" | /usr/bin/base64 -D > "$SHARE_PROFILE_PATH"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
@@ -85,14 +90,19 @@ jobs:
           security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
           PROFILE_UUID="$(plutil -extract UUID raw "$PROFILE_PLIST")"
           PROFILE_NAME="$(plutil -extract Name raw "$PROFILE_PLIST")"
+          security cms -D -i "$SHARE_PROFILE_PATH" > "$SHARE_PROFILE_PLIST"
+          SHARE_PROFILE_UUID="$(plutil -extract UUID raw "$SHARE_PROFILE_PLIST")"
+          SHARE_PROFILE_NAME="$(plutil -extract Name raw "$SHARE_PROFILE_PLIST")"
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
           cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          cp "$SHARE_PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$SHARE_PROFILE_UUID.mobileprovision"
           echo "IOS_PROVISIONING_PROFILE_SPECIFIER=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "IOS_SHARE_PROVISIONING_PROFILE_SPECIFIER=$SHARE_PROFILE_NAME" >> "$GITHUB_ENV"
           if [[ -z "$IOS_SIGNING_IDENTITY" ]]; then
             echo "IOS_SIGNING_IDENTITY=Apple Distribution" >> "$GITHUB_ENV"
           fi
       - run: npm run check:client
-      - run: node --test test/mobile-package.test.js
+      - run: node --test test/apps/mobile-package.test.js
       - name: Build signed IPA
         run: npm run mobile:ipa
       - name: Verify signed IPA

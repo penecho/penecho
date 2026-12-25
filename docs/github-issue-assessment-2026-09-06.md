@@ -17,7 +17,7 @@
 
 公开 1.2.0 已有“设置 → AI 与连接 → AI 连接 → 管理 → 编辑”，可修改 Base URL、API key 和模型，保存原连接。不是只提供了桌面系统菜单入口。
 
-证据：[设置表单](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/public/index.html#L989)、[编辑及保存逻辑](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/src/client/app/core.js#L2705)。静态入口、编辑处理与相关契约测试已核查；未进行桌面点击实测。
+证据：[设置表单](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/public/index.html#L989)、[编辑及保存逻辑](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/apps/web/canvas/app/core.js#L2705)。静态入口、编辑处理与相关契约测试已核查；未进行桌面点击实测。
 
 可直接回复：
 
@@ -33,7 +33,7 @@
 
 现有实现是围绕当前输入区域的双轮廓空间回声、简短状态文案和工作中的 AI 按钮环形动画。它实现了等待反馈，但与原帖要求的撕裂画布、传送门或发光符文等强烈效果不同，原帖要求的截图也未在讨论中交付。因此不能声称原验收已经完成。
 
-证据：[动画实现](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/public/summon.js)、[6 项相关测试](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/test/summon.test.js#L12)。测试已通过；本次未做视觉截图验收。
+证据：[动画实现](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/apps/web/canvas/kit/summon.js)、[6 项相关测试](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/test/summon.test.js#L12)。测试已通过；本次未做视觉截图验收。
 
 下述回复包含“采用当前克制设计、放弃旧强特效方向”的产品决定；建议你认可此方向后使用。如果仍想做强特效，则保留 issue。
 
@@ -57,7 +57,7 @@ We have decided to keep this feedback restrained so it remains comfortable durin
 | 对象锁定 | 未发现阻止指定对象被移动或覆盖的对象级锁定；现有画布导航锁只冻结视角。 |
 | Windows 安装体验 | 1.2.0 Release 已提供 Windows x64 安装包及 macOS 安装包。 |
 
-证据：[旧排版函数](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/src/client/app/ai-runtime.js#L1114)、[Agent 自动放置](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/src/client/app/canvas-agent-runtime.js#L3901)、[图表插件](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/public/plugins/flowchart/plugin.md#L32)、[导航锁](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/src/client/app/core.js#L4471)。
+证据：[旧排版函数](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/apps/web/canvas/app/ai-runtime.js#L1114)、[Agent 自动放置](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/apps/web/canvas/app/canvas-agent-runtime.js#L3901)、[图表插件](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/public/plugins/flowchart/plugin.md#L32)、[导航锁](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/apps/web/canvas/app/core.js#L4471)。
 
 建议后续至少拆出“传统 Canvas AI 避让已有内容”“对象级锁定”“整理已有画布布局”三个可独立验收的需求。本次没有创建这些 issue。
 
@@ -83,7 +83,7 @@ We will keep this feedback issue open while the remaining items are tracked more
 
 此外，图片被加入自动 AI 的候选脏内容，启用 Auto AI 后，结束图片编辑可进入自动请求调度。因此原要求“直到用户明确发起 AI 请求前保持本地”的含义仍需与 Auto AI 行为一起明确，回复中不要作绝对隐私承诺。
 
-证据：[文件选择入口](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/public/index.html#L151)、[导入处理](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/src/client/app/canvas-runtime.js#L1075)、[图片结束编辑后调度](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/src/client/app/canvas-runtime.js#L864)。
+证据：[文件选择入口](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/public/index.html#L151)、[导入处理](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/apps/web/canvas/app/canvas-runtime.js#L1075)、[图片结束编辑后调度](https://github.com/penecho/penecho/blob/84d4f8dc45cf5970193895f7d8b084d172f2dd7b/apps/web/canvas/app/canvas-runtime.js#L864)。
 
 建议标题：`Camera capture: preview, retake, confirmation, and permission handling`。
 
@@ -142,7 +142,7 @@ We are reviewing CLI error handling and adding regression coverage. We would sti
 
 新增跨 provider 集成回归覆盖：模拟 CLI 输出看似合法的 Harness 答案但报告失败时，不能生成最终答案或工具调用，也不能触发一次错误的 JSON 修复重试。未修改 UI、没有发布或推送代码。
 
-统一验证：`test/claude-cli.test.js`、`test/kimi-cli.test.js`、`test/kimi-acp.test.js`、`test/cli.test.js`、`test/canvas-agent-cli-progress.test.js`、`test/canvas-agent-cli-failures.test.js` 合计 **88/88 通过**；修改源码的语法检查及 `git diff --check` 通过。
+统一验证：`test/agents/claude-cli.test.js`、`test/agents/kimi-cli.test.js`、`test/agents/kimi-acp.test.js`、`test/apps/cli.test.js`、`test/canvas-agent-cli-progress.test.js`、`test/canvas-agent-cli-failures.test.js` 合计 **88/88 通过**；修改源码的语法检查及 `git diff --check` 通过。
 
 只读检查了本机 Claude Code 2.1.223、Kimi Code CLI 0.35.0 的命令兼容性。Claude 本机认证状态报告已登录，但没有进行真实模型请求；Kimi ACP 协议检查未发现需要改动的确定问题。真实账号、Windows 运行环境与用户所遇具体症状仍未完成端到端验证，因此不能写成“Claude / Kimi 全面修复”或“所有平台已验证”。
 

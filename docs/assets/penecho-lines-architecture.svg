@@ -22,7 +22,7 @@
     <!-- ===== PenEcho ===== -->
     <rect x="80" y="20" width="560" height="104" rx="18" fill="#eff6ff" stroke="#2563eb" stroke-width="2" filter="url(#shadow)"/>
     <text x="360" y="68" text-anchor="middle" font-size="22" font-weight="700" fill="#1d4ed8">PenEcho</text>
-    <text x="360" y="96" text-anchor="middle" font-size="14" fill="#64748b">Canvas · Lines · Asks</text>
+    <text x="360" y="96" text-anchor="middle" font-size="14" fill="#64748b">Canvas · Tasks · Workflows</text>
 
     <!-- ===== Direct job (left lane) ===== -->
     <line x1="200" y1="124" x2="200" y2="398" stroke="#2563eb" stroke-width="2.5" marker-end="url(#a-blue)"/>
@@ -88,7 +88,7 @@
     <!-- PenEcho <-> Project Doc -->
     <line x1="644" y1="72" x2="796" y2="72" stroke="#0d9488" stroke-width="2.5" marker-start="url(#a-teal)" marker-end="url(#a-teal)"/>
     <rect x="660" y="38" width="120" height="28" rx="14" fill="#ffffff" stroke="#ccfbf1" stroke-width="1.5"/>
-    <text x="720" y="57" text-anchor="middle" font-size="13" font-weight="600" fill="#0f766e">Asks · results</text>
+    <text x="720" y="57" text-anchor="middle" font-size="13" font-weight="600" fill="#0f766e">Tasks · results</text>
 
     <!-- Agents <-> Project Doc -->
     <line x1="644" y1="477" x2="796" y2="477" stroke="#0d9488" stroke-width="2.5" marker-start="url(#a-teal)" marker-end="url(#a-teal)"/>

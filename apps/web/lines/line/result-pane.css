@@ -1,0 +1,77 @@
+/* The Result column (line/result-pane.js): what a Task made, beside the steps that made it. It keeps the size of the screen it shows, so --task-scale leaves it out. */
+.lp { --rp-ground: #f6f3ee; --rp-ink: #5d564b; --rp-quiet: rgba(70, 52, 24, .07); --rp-press: rgba(70, 52, 24, .12); --rp-line: rgba(70, 52, 24, .13); }
+:root[data-mode="dark"] .lp { --rp-ground: #1b1916; --rp-ink: #b9b2a6; --rp-quiet: rgba(255, 240, 215, .07); --rp-press: rgba(255, 240, 215, .13); --rp-line: rgba(255, 240, 215, .11); }
+.lp.has-result:not(.has-panel, .has-browser, .has-brief) {
+  --lp-result-width: clamp(340px, min(46%, calc(100% - var(--lp-side-width) - 600px)), 860px);
+  grid-template:
+    "side head result" auto
+    "side main result" minmax(0, 1fr)
+    / var(--lp-side-width) minmax(0, 1fr) min(var(--lp-result-width), 60%);
+}
+.lp.has-result.is-result-phone:not(.has-panel, .has-browser, .has-brief) { --lp-result-width: clamp(340px, calc(100% - var(--lp-side-width) - 700px), 480px); }
+.lp-result { position: relative; grid-area: result; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-left: 1px solid var(--lt-ln); background: var(--rp-ground); color: var(--rp-ink); }
+:is(.lp.has-panel, .lp.has-browser, .lp.has-brief, html.is-embed) .lp-result { display: none; }
+.lp-result-show { display: none; }
+.lp.can-result .lp-result-show { display: inline-grid; }
+
+.rp-resize { position: absolute; inset: 0 auto 0 0; z-index: 3; width: 8px; cursor: col-resize; }
+.rp-resize:hover, .lp.is-resizing-result .rp-resize { background: linear-gradient(to right, var(--accent) 2px, transparent 2px); }
+.lp.is-resizing-result { transition: none; user-select: none; cursor: col-resize; }
+.lp:is(.is-resizing-result, .is-resizing-study, .is-resizing-brief) .lp-result iframe { pointer-events: none; }
+
+.rp-bar { display: flex; align-items: center; gap: 6px; flex: none; min-height: 52px; padding: 8px 12px 0 16px; }
+.rp-gap { flex: 1; }
+.rp-btn, .rp-word, .rp-seg button { display: inline-flex; align-items: center; justify-content: center; height: 32px; border-radius: 9px; color: var(--rp-ink); font-size: 13px; font-weight: 520; }
+.rp-btn { width: 32px; }
+.rp-word { gap: 6px; padding: 0 10px; white-space: nowrap; }
+.rp-word + .rp-word { margin-left: -4px; }
+:is(.rp-btn, .rp-word):hover { background: var(--rp-quiet); color: var(--ink); }
+.rp-word:disabled { opacity: .6; }
+.rp-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 11px; background: var(--rp-quiet); }
+.rp-seg button { width: 36px; height: 28px; }
+.rp-seg button:hover { color: var(--ink); }
+.rp-seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(40, 24, 8, .12); }
+
+.rp-stage { flex: 1; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 14px 24px 20px; }
+.rp-screen { position: relative; border-radius: 13px; background: #fff; box-shadow: 0 0 0 1px var(--rp-line), 0 22px 46px -22px rgba(40, 24, 8, .4); }
+.rp-glass { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: #fff; }
+.rp-screen[data-screen="phone"] { border-radius: 42px; background: #15171c; box-shadow: 0 24px 50px -20px rgba(40, 24, 8, .5); }
+.rp-screen[data-screen="phone"] .rp-glass { inset: 9px; border-radius: 33px; }
+:root[data-mode="dark"] .rp-screen[data-screen="phone"] { box-shadow: 0 0 0 1px #3a3631, 0 24px 50px -20px #000; }
+.rp-glass iframe { position: absolute; left: 0; top: 0; width: var(--rp-w); height: var(--rp-h); border: 0; background: #fff; transform: scale(var(--rp-k)); transform-origin: 0 0; opacity: 0; }
+.rp-glass iframe.is-on { opacity: 1; transition: opacity .18s ease; }
+.rp-pic { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; cursor: zoom-in; }
+.rp-pic img { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--rp-line), 0 22px 46px -26px rgba(40, 24, 8, .4); }
+
+/* A deck: its slides one under the other, each as wide as the column. They fade out under what stands below them. */
+.rp-picks, .rp-foot { position: relative; z-index: 1; }
+.rp-stage[data-kind="deck"] + .rp-picks:not([hidden]), .rp-stage[data-kind="deck"] + .rp-picks[hidden] + .rp-foot { background: var(--rp-ground); box-shadow: 0 -10px 12px var(--rp-ground); }
+.rp-stage[data-kind="deck"] + .rp-picks[hidden] + .rp-foot { padding-top: 10px; }
+.rp-stage[data-kind="deck"] { display: flex; flex-direction: column; gap: 14px; overflow: hidden auto; overscroll-behavior: contain; }
+
+.rp-picks { display: flex; gap: 10px; flex: none; padding: 12px 24px 14px; overflow: auto hidden; scrollbar-width: none; }
+.rp-picks[hidden] { display: none; }
+.rp-picks::-webkit-scrollbar { display: none; }
+.rp-pick { flex: 0 0 104px; min-width: 0; color: var(--rp-ink); text-align: left; }
+.rp-pick .lt-page-stage { border-radius: 8px; box-shadow: 0 0 0 1px var(--rp-line); background: var(--paper); }
+.rp-pick:hover .lt-page-stage { box-shadow: 0 0 0 1px var(--rp-ink); }
+.rp-pick[aria-pressed="true"] .lt-page-stage { box-shadow: 0 0 0 2px var(--ink); }
+.rp-pick[aria-pressed="true"] { color: var(--ink); }
+.rp-pick .lt-page-stage img { object-fit: contain; }
+.rp-pick .lt-page-fb { font-size: 0; }
+.rp-pick-t { display: block; margin-top: 6px; overflow: hidden; font-size: 11.5px; line-height: 16px; white-space: nowrap; -webkit-mask: linear-gradient(to right, #000 calc(100% - 18px), transparent); mask: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
+
+.rp-foot { display: flex; justify-content: center; flex: none; padding: 0 24px 22px; }
+.rp-foot[hidden] { display: none; }
+.rp-pill { display: inline-grid; place-items: center; height: 38px; padding: 0 20px; border: 1px solid #ecc694; border-radius: 999px; background: #fdf0de; color: #8a4a06; font-size: 14px; font-weight: 560; transition: background .14s; }
+.rp-pill:hover { background: #fae3c3; }
+.rp-pill.is-done { border-color: #bfe3cb; background: #ecf7f0; color: #17693a; }
+.rp-pill.is-done:hover { background: #dcf0e4; }
+.rp-pill:disabled { opacity: .6; }
+.rp-pill > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; }
+.rp-pill > :last-child, .rp-pill:is(:hover, :focus-visible) > :first-child { visibility: hidden; }
+.rp-pill:is(:hover, :focus-visible) > :last-child { visibility: visible; }
+:root[data-mode="dark"] .rp-pill { border-color: #6a4a1f; background: #38290f; color: #f3c88b; }
+:root[data-mode="dark"] .rp-pill:hover { background: #473414; }
+:root[data-mode="dark"] .rp-pill.is-done { border-color: #265338; background: #14291c; color: #8fd6a9; }
+@media (prefers-reduced-motion: reduce) { .rp-glass iframe.is-on, .rp-pill { transition: none; } }
