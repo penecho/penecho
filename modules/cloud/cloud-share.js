@@ -79,7 +79,7 @@ const SCOPE_REUSE_MS = 15_000;
 // Clean-tick inventory reuse and watcher-loss recovery (no extra setInterval; piggybacks on PUSH_EVERY_MS + folderWatch).
 // Owner: createCloudShare. Trigger: background tick() / manifest(). Idle cost: O(1) mark + version check (0 walks, 0 reads).
 // Max outstanding work: 1 async recovery timer/walk per project (capped at 3 retries, exponential backoff up to RECOVERY_MAX_MS).
-// Cancellation: cleared on close(), signOut(), setSync(false), handleTakenOver(), or project mutation. Stale-data deadline: watchedMs.
+// Cancellation: cleared on close(), signOut(), setSync(false), handleTakenOver(), or project mutation. Stale-data deadline: watchedMs; with no working watcher (Linux) no list is kept (age 0): each round takes one yielding walk.
 const WATCHED_INVENTORY_MS = 5 * 60_000;
 const RECOVERY_BASE_MS = 500, RECOVERY_MAX_MS = 60_000, RECOVERY_MAX_FAILURES = 3;
 // After a view Cloud could not take: the longest wait between tries, and the wait after a refusal that stays.
@@ -198,7 +198,7 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
           return walkForCloud(store, project, { strict:true, holdFileStat:fileReadFailure });
         };
         const rawWalked = typeof folderWatch?.keyAsync === "function"
-          ? (await folderWatch.keyAsync(project.docsPath, doWalk, watchedMs, null, "cloud-sync"))?.listed || await doWalk()
+          ? (await folderWatch.keyAsync(project.docsPath, doWalk, 0, null, "cloud-sync"))?.listed || await doWalk()
           : await doWalk();
         const incomplete = rawWalked.some(f => f.skipped && (L.isLinePath(f.path) || /\.(?:html?|css|md)$/i.test(f.path)));
         if (!incomplete && !closed) {
@@ -690,7 +690,7 @@ function createCloudShare({ store, connector, assertOwner = () => {}, signIn = n
       const needWatchArm = Boolean(scoped && !isWatching && typeof folderWatch?.keyAsync === "function");
       try {
         if (needWatchArm) {
-          const res = await folderWatch.keyAsync(project.docsPath, doWalk, watchedMs, null, "cloud-sync");
+          const res = await folderWatch.keyAsync(project.docsPath, doWalk, 0, null, "cloud-sync");
           rawWalked = res?.listed || await doWalk();
           if (markBefore === null) markBefore = folderWatch?.mark?.(project.docsPath) ?? null;
         } else {

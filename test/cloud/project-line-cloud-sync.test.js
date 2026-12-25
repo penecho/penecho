@@ -19,25 +19,31 @@ const closing = [];
 after(async () => { for (const close of closing.reverse()) await close(); fs.rmSync(temp, { recursive:true, force:true }); });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function until(check, label, ms = 20000) { const start = Date.now(); for (;;) { const v = await check(); if (v) return v; if (Date.now() - start > ms) throw new Error(`Timed out waiting for ${label}`); await wait(40); } }
-const agentScript = path.join(temp, "agent.js");
+const agentScript = path.join(temp, "agent.js"), heldFolder = path.join(temp, "held-folder");
+// A run in the folder named in heldFolder goes on until that file is gone, however slow the computer the tests run on.
 fs.writeFileSync(agentScript, `
+const fs = require("node:fs");
+const held = () => { try { return process.cwd() === fs.readFileSync(${JSON.stringify(heldFolder)}, "utf8"); } catch { return false; } };
+const whenFree = then => held() ? setTimeout(whenFree, 20, then) : then();
 const say = o => console.log(JSON.stringify(o));
 let prompt = "";
 process.stdin.on("data", d => prompt += d).on("end", () => {
   say({ type:"system", subtype:"init", session_id:"s-" + Date.now() });
-  setTimeout(() => say({ type:"result", subtype:"success", is_error:false, result:"Done: " + (prompt.match(/slow|quick|[A-Z][a-z]+ here/) || ["it"])[0], session_id:"s" }), /slow/.test(prompt) ? 350 : 10);
+  setTimeout(whenFree, /slow/.test(prompt) ? 350 : 10, () => say({ type:"result", subtype:"success", is_error:false, result:"Done: " + (prompt.match(/slow|quick|[A-Z][a-z]+ here/) || ["it"])[0], session_id:"s" }));
 });
 `);
 const fakeAgent = name => ({ name, mono:name.slice(0, 2), color:"#000", role:"Build", resolve:() => ({ command:process.execPath, prefixArgs:[agentScript] }), command:(launch, { workdir }) => ({ command:launch.command, args:launch.prefixArgs, cwd:workdir, stdin:true }) });
 const agents = () => createAgents({ env:{ PATH:"" }, extra:{ fake:fakeAgent("Fake"), other:fakeAgent("Other") } });
+// A folder watcher that works, on every system (PenEcho has none on Linux): it hears only what PenEcho writes itself.
+const WATCHED = { enabled:true, watch:() => ({ close() {} }) };
 let count = 0;
 // cloudScope: false keeps every file in the sync, for the tests of how a round moves files; true is the owner's rule (PE-581).
-async function computer(cloud, { lineBeatMs = 0, retryMs = null, cloudScope = false, maxFiles = null, cloudSyncLogger = null, directory = null, docsBase = null } = {}) {
+async function computer(cloud, { lineBeatMs = 0, retryMs = null, cloudScope = false, maxFiles = null, cloudSyncLogger = null, directory = null, docsBase = null, folderWatch = {} } = {}) {
   const n = ++count, connector = fakeConnector(cloud);
   directory ||= path.join(temp, `state-${n}`);
   docsBase ||= path.join(temp, `computer-${n}`);
   fs.mkdirSync(directory, { recursive:true });
-  const lines = createProjectLines({ cloud:() => connector, cloudSyncLogger, directory, agents:agents(), serviceOptions:{ autoWatch:false, cloudScope, docsBase, lineBeatMs, ...(retryMs ? { cloudRetryMs:retryMs } : {}), ...(maxFiles ? { cloudMaxFiles:maxFiles } : {}) }, authorizeRead:() => null, authorizeWrite:() => null, isThisComputer:() => true,
+  const lines = createProjectLines({ cloud:() => connector, cloudSyncLogger, directory, agents:agents(), serviceOptions:{ autoWatch:false, cloudScope, docsBase, folderWatch, lineBeatMs, ...(retryMs ? { cloudRetryMs:retryMs } : {}), ...(maxFiles ? { cloudMaxFiles:maxFiles } : {}) }, authorizeRead:() => null, authorizeWrite:() => null, isThisComputer:() => true,
     readJson:req => new Promise((resolve, reject) => { let s = ""; req.on("data", d => { s += d; }).on("end", () => { try { resolve(s ? JSON.parse(s) : {}); } catch (error) { reject(error); } }); }),
     send:(res, code, data) => { res.writeHead(code, { "content-type":"application/json" }); res.end(JSON.stringify(data)); } });
   const server = http.createServer(async (req, res) => { if (!await lines.handle(req, res, new URL(req.url, "http://x"))) { res.writeHead(404); res.end(); } });
@@ -242,6 +248,7 @@ test("Cloud never holds back work on a computer: an Ask on a line working elsewh
   const q = await copyOn(b, p.id);
   q.defaultAgent = "fake";
   // A starts a slow Ask on the line; B asks on the same line while it works, and B's Ask runs at once (PE-583).
+  fs.writeFileSync(heldFolder, fs.realpathSync(p.docsPath));
   await a.call("POST", `/projects/${p.id}/topics`, { topic:slug, text:"slow: paint it blue" });
   await until(() => a.service.runs.size === 1, "A's run");
   await until(() => [...cloud.runs.values()].some(r => r.line === slug), "A to hold the line in Cloud");
@@ -254,6 +261,7 @@ test("Cloud never holds back work on a computer: an Ask on a line working elsewh
   assert.equal(there.steps.filter(s => s.kind === "work").length, worksBefore + 1, "B's Ask ran");
   assert.notEqual(there.front.why, `Working on ${a.lines.computer.name()}`);
   assert.deepEqual([...cloud.runs.values()].filter(r => r.line === slug).map(r => r.where), [a.lines.computer.name()], "A keeps the line in Cloud");
+  fs.rmSync(heldFolder);
   // A finishes and gives the line back; the next rounds bring both Asks to both sides.
   await until(() => !a.service.runs.size && ![...cloud.runs.values()].length, "A to finish and give the line back");
   for (let i = 0; i < 2; i++) { await a.sync(p); await b.sync(q); }
@@ -1513,7 +1521,7 @@ test("PE-2601: projected Task round trip preserves local-only fields/logs on rem
 
 test("PE-2601: removals deferred on incomplete inventory, ownership uncertainty, host mismatch, and blob download failure; clean tick skips full walk and recovers after watcher loss", async () => {
   const cloud = await fakeCloud(); closing.push(() => cloud.close());
-  const a = await computer(cloud, { cloudScope:true, retryMs:[5] }), p = a.project("Guards");
+  const a = await computer(cloud, { cloudScope:true, retryMs:[5], folderWatch:WATCHED }), p = a.project("Guards");
   const shaOf = s => require("node:crypto").createHash("sha256").update(Buffer.from(s)).digest("hex");
   a.write(p, "lines/keep.md", activeTopic("Keep", [["2026-11-20 09:00", "Stay."]]));
   a.write(p, "docs/secret.md", "local secret\n");
@@ -1600,9 +1608,32 @@ test("PE-2601: removals deferred on incomplete inventory, ownership uncertainty,
   a.connector.cloudRequest = origReq;
 });
 
+test("PE-2748: with no folder watcher (Linux), every sync lists the folder itself, so a file changed outside PenEcho goes at once and Cloud's change comes in", async () => {
+  const cloud = await fakeCloud(); closing.push(() => cloud.close());
+  const a = await computer(cloud, { cloudScope:true, folderWatch:{ enabled:false } }), p = a.project("No Watcher");
+  const words = text => activeTopic("Porch", [["2026-11-20 09:00", text]]);
+  a.write(p, "lines/porch.md", words("Sand it."));
+  assert.equal((await a.call("POST", `/projects/${p.id}/cloud`, { sync:true, syncDays:"all" })).status, 200);
+  assert.equal(a.service.folderWatch.watching(p.docsPath), false);
+  a.write(p, "lines/porch.md", words("Sand it twice."));
+  await a.sync(p);
+  assert.match(cloud.text(p.id, "topics/porch.md"), /Sand it twice\./, "a sync the person asked for");
+  let walks = 0;
+  const walkAsync = a.service.store.walkAsync.bind(a.service.store);
+  a.service.store.walkAsync = (...args) => { walks++; return walkAsync(...args); };
+  a.write(p, "lines/porch.md", words("Sand it three times."));
+  await a.share.tick();
+  assert.match(cloud.text(p.id, "topics/porch.md"), /Sand it three times\./, "and the round of every minute");
+  a.service.store.walkAsync = walkAsync;
+  assert.equal(walks, 1, "one walk a round");
+  cloud.edit(p.id, "topics/porch.md", cloud.text(p.id, "topics/porch.md").replace("Sand it three times.", "Paint it."));
+  await a.sync(p);
+  assert.match(a.read(p, "lines/porch.md"), /Paint it\./);
+});
+
 test("PE-2601: dirty-path incremental refresh, watcher-loss recovery, legacy unprojected base merge, host mismatch takeover, and reopen", async () => {
   const cloud = await fakeCloud(); closing.push(() => cloud.close());
-  const a = await computer(cloud, { cloudScope:true }), p = a.project("Lifecycle");
+  const a = await computer(cloud, { cloudScope:true, folderWatch:WATCHED }), p = a.project("Lifecycle");
   const fullMd = [
     "---",
     "id: LC-1",
