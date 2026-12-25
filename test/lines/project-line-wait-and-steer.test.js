@@ -423,6 +423,16 @@ test("Claude control_request: full access auto-allows residual permission reques
   assert.equal(steered.mode, "steered");
   assert.ok(claudeChild.stdinChunks.some(c => c.includes('"type":"user"') && c.includes("Keep it brief")));
 
+  // 6) Long words reach the agent whole, and its Steps keep them whole too (PE-2780)
+  const long = `${"把积分算好，避免亏本。".repeat(60)}\n最后一句：不要重新设计。`;
+  assert.equal((await service.steerAction(project, created.slug, { text: long, mode: "live" })).mode, "steered");
+  assert.ok(claudeChild.stdinChunks.some(c => c.includes("最后一句：不要重新设计。")), "the agent gets the last sentence");
+  const sentRows = service.activity.load(project, created.slug).rows.filter(r => r.sent);
+  assert.equal(sentRows.at(-1).text, `You steered: ${long}`);
+  assert.ok(sentRows.some(r => r.text === "You answered: Staging"), "a short answer reads as before");
+  assert.match(F.howBlock([sentRows.at(-1)]), /^- You steered: [^\n]{200,}…$/, "the saved record says where it was cut");
+  assert.equal(F.howBlock([{ kind: "note", text: "You steered: Keep it brief" }]), "- You steered: Keep it brief");
+
   claudeChild.stdout.write(`${JSON.stringify({ type: "result", session_id: "cl-1", is_error: false })}\n`);
   await until(() => claudeChild.stdin.writableEnded, "claude stdin closed");
   claudeChild.emit("close", 0);

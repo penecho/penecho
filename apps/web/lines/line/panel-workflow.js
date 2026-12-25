@@ -271,13 +271,22 @@ function wfRelayBodyHTML(p, l, s, r, idx) {
     const b = r.brief;
     if (!b?.detail || typeof loadDoc !== 'function') return null;
     const k = `${p.id}:${b.detail}`;
-    if (!LINE_LIFE.docs.has(k)) {
-      LINE_LIFE.docs.set(k, null);
-      loadDoc(p, b.detail).then(doc => {
-        LINE_LIFE.docs.set(k, docResultText(doc));
+    const sig = typeof workDocSig === 'function' ? workDocSig(p, b) : '';
+    const prevMeta = LINE_LIFE.docMeta?.get(k);
+    if (!(typeof workDocCacheFresh === 'function' ? workDocCacheFresh(p, b) : LINE_LIFE.docs.has(k))) {
+      const force = Boolean(prevMeta && prevMeta.sig !== sig);
+      if (typeof setWorkDocCache === 'function') setWorkDocCache(p, b, null, { sig, pending:true });
+      else LINE_LIFE.docs.set(k, null);
+      (force ? loadDoc(p, b.detail, { force:true }) : loadDoc(p, b.detail)).then(doc => {
+        const text = docResultText(doc);
+        if (typeof setWorkDocCache === 'function') setWorkDocCache(p, b, text, { sig, mtime:doc?.mtime });
+        else LINE_LIFE.docs.set(k, text);
         const cur = typeof project === 'function' ? project() : null, line = cur && lineById(cur, l.id), at = line && lineStation(line, s.id);
         if (at && S.lineSel?.id === s.id) syncPanelHelpers(cur, line, at);
-      }).catch(() => LINE_LIFE.docs.set(k, ''));
+      }).catch(() => {
+        if (typeof setWorkDocCache === 'function') setWorkDocCache(p, b, '', { sig, failed:true });
+        else LINE_LIFE.docs.set(k, '');
+      });
     }
     const md = relayDoc(p, b);
     return md ? relayFindings(md) : md;
@@ -390,7 +399,11 @@ function syncPanelHelpers(p, l, s) {
       el.dataset.h = html;
       el.innerHTML = html;
       if (zh) linesTranslateTree(el);
-      if (top) scroller.scrollTop = top;
+      if (typeof isPanelScrollHeld === 'function' && isPanelScrollHeld(scroller)) {
+        if (typeof nudgePanelScrollHold === 'function') nudgePanelScrollHold(scroller);
+      } else if (top) {
+        scroller.scrollTop = top;
+      }
     }
   };
   renderPane('challengers', m?.hasChallengers && tab === 'challengers' ? wfChallengersPaneHTML(p, l, s, m, mem) : '');
@@ -413,7 +426,7 @@ ACT['wf-helper'] = el => {
     || (helperKey.startsWith('skill:') ? 'skills'
       : helperKey.startsWith('sub:') ? 'sublines'
       : 'challengers');
-  LINE_LIFE.wfHelperTab.set(`${l.id}:${s.id}`, { ...wfHelperMem(l, s), tab:targetTab, focus:helperKey, from:'', fromTab:'', lit:'' });
+  LINE_LIFE.wfHelperTab.set(`${l.id}:${s.id}`, { ...wfHelperMem(l, s), tab:targetTab, focus:helperKey, from:'', fromTab:'', lit:'', explicit:true });
   pickStep(l, s, { scroll:false });
   const hostId = targetTab === 'skills' ? '#lppSkills' : targetTab === 'sublines' ? '#lppSublines' : '#lppChallengers';
   const card = [...$$(`${hostId} .hp-card`)].find(c => { try { return JSON.parse(c.dataset.hkeys || '[]').includes(helperKey); } catch { return false; } });
@@ -428,6 +441,8 @@ ACT['panel-htab'] = el => {
   const m = wfPanelHelpersModel(p, l, s), was = panelTabNow(l, s, m, mem);
   const rawTab = el.dataset.tab === 'helpers' ? (m?.hasChallengers ? 'challengers' : 'skills') : el.dataset.tab;
   const next = panelTabNow(l, s, m, { tab:PANEL_TABS.includes(rawTab) ? rawTab : 'result' });
+  if (typeof capturePanelScrollNow === 'function') capturePanelScrollNow(p.id, l.id, s.id, { tab:was, includeAnchor:true, flush:true });
+  if (typeof stopPanelScrollHold === 'function') stopPanelScrollHold();
   mem.scroll = { ...(mem.scroll || {}), [was]:scroller ? scroller.scrollTop : 0 };
   const back = Boolean(el.dataset.back), from = mem.from || '', prevFromTab = mem.fromTab || was;
   if (el.dataset.from) { mem.from = el.dataset.from; mem.fromTab = el.dataset.fromTab || was; mem.lit = el.dataset.lit || ''; }
@@ -437,9 +452,9 @@ ACT['panel-htab'] = el => {
   LINE_LIFE.wfHelperTab.set(key, mem);
   syncPanelHelpers(p, l, s);
   if (typeof syncResultDetailsButtons === 'function') syncResultDetailsButtons(s.id);
-  // Steps under way start at the newest.
-  if (scroller) scroller.scrollTop = next === 'steps' && mem.scroll?.steps === undefined && s.state === 'active' ? scroller.scrollHeight : Number(mem.scroll?.[next]) || 0;
+  const savedNext = typeof getFreshRunTabScroll === 'function' ? getFreshRunTabScroll(p.id, l.id, s.id, next) : null;
   if (el.dataset.from) {
+    if (scroller) scroller.scrollTop = savedNext ? Number(savedNext.top) || 0 : (Number(mem.scroll?.[next]) || 0);
     $('#lppHTabs [data-hkey="back"]')?.focus({ preventScroll:true });
     const lit = String(mem.lit || '').toLowerCase();
     if (lit) {
@@ -447,10 +462,16 @@ ACT['panel-htab'] = el => {
       if (hit) { hit.scrollIntoView?.({ block:'nearest' }); hit.classList.add('hp-lit'); }
     }
   } else if (back) {
+    if (scroller) scroller.scrollTop = savedNext ? Number(savedNext.top) || 0 : (Number(mem.scroll?.[next]) || 0);
     const hostId = prevFromTab === 'skills' ? '#lppSkills' : prevFromTab === 'sublines' ? '#lppSublines' : '#lppChallengers';
     const target = [...$$(`${hostId} [data-hkey]`)].find(n => n.dataset.hkey === from);
     if (target) { target.focus({ preventScroll:true }); target.scrollIntoView?.({ block:'nearest' }); }
   } else {
+    if (scroller) {
+      if (savedNext && typeof restorePanelScrollPosition === 'function') restorePanelScrollPosition(scroller, savedNext);
+      else if (next === 'steps' && mem.scroll?.steps === undefined && s.state === 'active' && typeof showPanelBottom === 'function') showPanelBottom(scroller);
+      else scroller.scrollTop = next === 'steps' && mem.scroll?.steps === undefined && s.state === 'active' ? scroller.scrollHeight : Number(mem.scroll?.[next]) || 0;
+    }
     $(`#lppHTabs [data-hkey="tab:${next}"]`)?.focus({ preventScroll:true });
   }
 };

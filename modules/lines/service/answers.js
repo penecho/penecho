@@ -11,7 +11,7 @@ const WorkflowRun = require("../../workflows/workflow-run.js");
 const Autopilot = require("../../workflows/autopilot.js");
 const { AGENT_STEPS, ARCHIVED, NOTES, beforeOpenMerge, isChallengerWork, openSteps, queueBehind, wantsWork } = require("./steps.js");
 const { followUpPrompt, heldMode } = require("./prompts.js");
-const { PERSONAL_ASK, STEER_MS, orchAnswerWords } = require("./names.js");
+const { PERSONAL_ASK, STEER_MS, orchAnswerWords, sentRow } = require("./names.js");
 
 module.exports = class Answers {
   // Gives what is left of a Topic to an agent. A Work another agent is running stays that agent's and carries on, and so does one that
@@ -201,7 +201,7 @@ module.exports = class Answers {
       this.writeDoc(project, slug, above(fresh));
       const rel = F.detailPath(slug, run.stepId);
       if (this.store.exists(project, rel)) this.store.writeText(project, rel, F.addAsked(this.store.readText(project, rel).text, sent));
-      this.activity.add(project, slug, { kind:"note", text:`You steered: ${clip(sent.text || ask.text || "", 300)}`, step:run.stepId });
+      this.activity.add(project, slug, sentRow("You steered", sent.text || ask.text || "", run.stepId));
       if (run.steered) this.keepNote(project, slug, run, true);
       return "steered";
     } finally {
@@ -372,11 +372,9 @@ module.exports = class Answers {
       await targetReq.answer({ question, answer, answers:extra.answers, requestId:reqId, cancelled:Boolean(extra.cancelled) });
       const summary = answer || (extra.answers && typeof extra.answers === "object" ? Object.values(extra.answers).flat().join(", ") : "");
       const byPersonal = extra.via === "personal", byOrch = extra.via === "orchestrator";
-      this.activity.add(project, slug, {
-        kind:"note",
-        text:targetReq.isSecret ? "You answered a secret prompt." : `${byPersonal ? "Your Personal agent answered" : byOrch ? orchAnswerWords(extra) : "You answered"}: ${clip(summary || question, 300)}`,
-        step:targetRun.stepId,
-      });
+      this.activity.add(project, slug, targetReq.isSecret
+        ? { kind:"note", text:"You answered a secret prompt.", step:targetRun.stepId }
+        : sentRow(byPersonal ? "Your Personal agent answered" : byOrch ? orchAnswerWords(extra) : "You answered", summary || question, targetRun.stepId));
       // The person's own answer: the same question with the same options is answered the same way next time (personal.js).
       if (!byPersonal && !byOrch && !targetReq.isSecret && targetReq.requestType !== "approval") this.personalRemember(project, slug, targetRun.stepId, targetReq.questions || [], extra.answers, answer);
       this.sync(project);
@@ -644,7 +642,9 @@ module.exports = class Answers {
         }
       }
       this.markSeen(project, slug);
-      this.activity.add(project, slug, { kind:"note", text:generic ? `You replied: ${clip(reply, 300)}` : `${extra.via === "personal" ? "Your Personal agent answered" : extra.via === "orchestrator" ? orchAnswerWords(extra) : "You decided"}: ${clip(decisions.map(d => d.answer).join("; "), 300)}`, step:targetWork?.id || open?.id || "" });
+      this.activity.add(project, slug, generic
+        ? sentRow("You replied", reply, targetWork?.id || open?.id || "")
+        : sentRow(extra.via === "personal" ? "Your Personal agent answered" : extra.via === "orchestrator" ? orchAnswerWords(extra) : "You decided", decisions.map(d => d.answer).join("; "), targetWork?.id || open?.id || ""));
       if (extra.via !== "personal" && extra.via !== "orchestrator" && !generic) for (const q of answeredSet) this.personal?.remember(q.text, (q.options || []).map(String), pickedVal.get(q), `${doc.title || slug}${targetWork ? ` · ${targetWork.label}` : ""}`);
 
       this.sync(project);

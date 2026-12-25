@@ -51,7 +51,7 @@ const STAGES = [{label:"Ask",summary:"The person asks on Home",modules:["a","b"]
 const REGIONS = [{id:"front",label:"Front",color:"blue"},{id:"core",label:"Core",color:"teal"},{id:"data",label:"Data",color:"orange"}];
 const REGION_OF = {a:"front",b:"core",c:"core",d:"data"};
 
-function board({zh=false,stub=true,fold=false,regions=false,moduleDiagrams=null,grouped=false,notes=null}={}) {
+function board({zh=false,stub=true,fold=false,regions=false,moduleDiagrams=null,grouped=false,notes=null,userAgent=""}={}) {
   const SVG = fold ? FOLD_SVG : BOARD_SVG, BOX = fold ? FOLD_BOXES : BOXES;
   const ENTITIES_ = (fold ? FOLD_ENTITIES : ENTITIES).map(e => regions ? {...e,regionId:REGION_OF[e.id] || null} : e);
   const {document,window} = parseHTML("<html><body></body></html>");
@@ -66,7 +66,7 @@ function board({zh=false,stub=true,fold=false,regions=false,moduleDiagrams=null,
     entities:{b:{state:"editing",tasks:["Fix the login"],files:2,inside:0,isNew:false}},
     layers:{logic:{editing:1,changed:0}},unmapped:[]},stages:STAGES};
   const nodes = [{pageId:"root",title:"Repo",entities:ENTITIES},{pageId:"child",parentPageId:"root",parentEntityId:"b",title:"Store",state:stub?"stub":"ready",entities:[]}];
-  const ctx = vm.createContext({window,document,S,HOSTED:false,EMBED:false,URLSearchParams,console,
+  const ctx = vm.createContext({window,document,navigator:{userAgent},S,HOSTED:false,EMBED:false,URLSearchParams,console,
     setInterval:(fn,ms)=>{ intervals.push({fn,ms,live:true}); return intervals.length; },
     clearInterval:id=>{ if (intervals[id-1]) intervals[id-1].live = false; },
     setTimeout:(fn,ms)=>{ timers.push({fn,ms}); return timers.length; },clearTimeout(){},
@@ -117,7 +117,8 @@ function board({zh=false,stub=true,fold=false,regions=false,moduleDiagrams=null,
   const find = source("find");
   vm.runInContext(find.slice(find.indexOf("const askPresets ="),find.indexOf("const findAgentHTML =")),ctx);
   const main = source("main");
-  vm.runInContext(source("core").split("\n").find(l=>l.startsWith("const esc ="))+"\n"+source("i18n")+"\n"+source("code-map-board")+"\n"+source("code-map")+"\n"+
+  const core = source("core");
+  vm.runInContext(core.split("\n").find(l=>l.startsWith("const esc ="))+"\n"+core.slice(core.indexOf("const MOVES_BOXES"),core.indexOf("function ic("))+source("i18n")+"\n"+source("code-map-board")+"\n"+source("code-map")+"\n"+
     main.slice(main.indexOf("function routeToHash("),main.indexOf("\n}",main.indexOf("function hashToRoute("))+2),ctx);
   const ui = window.CodeMapUI, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   async function mount(route = {}) {
@@ -441,8 +442,51 @@ test("a selected module's wires flow brightly, the rest stop; clearing lets ever
   assert.equal(svg().classList.contains("cmb-focused"),false);
   assert.equal(b.$(".cmb-wire.is-active,.cmb-wire.is-dim"),null);
   const css = require("../helpers/source.js").source("apps/web/lines/code-map.css");
-  assert.match(css,/\.cmb-board\.cmb-focused \.cmb-wire:not\(\.is-active\)\s*\{[^}]*animation:\s*none/);
-  assert.match(css,/\.cmb-wire\.is-active\s*\{[^}]*animation:\s*cmb-dash/);
+  assert.match(css,/\.cmb-board\.cmb-focused \.cmb-wire:not\(\.is-active\)\s*\{[^}]*--cmb-flow:\s*0s/);
+  assert.match(css,/\.cmb-wire\.is-active\s*\{[^}]*--cmb-flow:\s*\.9s/);
+});
+
+// Moving a wire's dash offset made the browser redraw the page 60 times a second.
+for (const [browser,userAgent,tag] of [["Chrome and the desktop app","Mozilla/5.0 AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36","div"],["Safari","Mozilla/5.0 AppleWebKit/605.1.15 Version/27.0 Safari/605.1.15","g"]])
+test(`the dashes of flowing wires slide in one group for each way, in step with the wire's own dashes (${browser})`, () => {
+  const b = board({userAgent}), host = b.document.createElement("div");
+  const speed = {};
+  b.ctx.performance = performance;
+  b.ctx.getComputedStyle = wire => ({strokeDasharray:"7px, 5px",strokeWidth:"1.4px",display:"inline",getPropertyValue:() => speed[wire.dataset.from] ?? "2.4s"});
+  host.innerHTML = `<svg class="cmb-board"><g class="cmb-wires">
+    <path class="cmb-wire cmb-w-run" data-from="a" d="M10 20 L10 50 L90 50 L90 80"/><path class="cmb-wire cmb-w-ask is-active" data-from="b" d="M40 20 L40 60 L5 60 L5 80"/>
+    <path class="cmb-wire" data-from="c" d="M0 0 L9 9"/><path class="cmb-wire" data-from="d" d="M60 0 L60 90"/></g></svg>`;
+  const svg = host.querySelector("svg"), Board = b.window.CodeMapBoard, all = s => [...svg.querySelectorAll(s)];
+  speed.d = "0s";
+  Board.flow(svg);
+  assert.equal(all(".cmb-flow-group").length,3,"down, right and left, however many wires");
+  // A page box slides without the page at any size, also on a Retina screen and an enlarged page; Safari would draw it in the wrong place.
+  assert.deepEqual([...new Set(all(".cmb-flow-group").map(g => g.tagName.toLowerCase()))],[tag]);
+  assert.deepEqual(all(".is-flowing").map(w => w.dataset.from),["a","b"],"a wire that is still or slanted keeps its own dashes");
+  const down = all(".cmb-flow-group").find(g => /--cmb-y:12px/.test(g.getAttribute("style")));
+  assert.match(down.getAttribute("style"),/--cmb-x:0px/);
+  assert.match(down.getAttribute("style"),/animation-duration:1028\.57/,"28 units in 2.4 seconds, so 12 in 1.03");
+  const runs = [...down.querySelectorAll(".cmb-run")];
+  assert.deepEqual(runs.map(r => r.getAttribute("d")),["M10 8L10 50","M90 38L90 80","M40 8L40 60","M5 48L5 80"],"each starts one dash early");
+  assert.deepEqual(runs.map(r => Number(r.getAttribute("stroke-dashoffset"))),[0,110%12,0,75%12],"and carries on where the run before it stopped");
+  assert.deepEqual(runs.map(r => [r.getAttribute("class").trim(),r.getAttribute("data-mark")].join(" ").trim()),["cmb-run cmb-w-run","cmb-run cmb-w-run","cmb-run cmb-w-ask is-active","cmb-run cmb-w-ask is-active"]);
+  const drawn = svg.querySelector(".cmb-flow");
+  Board.flow(svg);
+  assert.equal(svg.querySelector(".cmb-flow"),drawn,"nothing changed: nothing is drawn again");
+  // Zoomed past its window: the browser would draw a larger picture at a lower size, so each way is cut into bands.
+  Object.assign(b.ctx,{innerWidth:800,innerHeight:600,devicePixelRatio:2});
+  svg.setAttribute("viewBox","0 0 100 100");
+  svg.getBoundingClientRect = () => ({width:1590,height:1590});
+  Board.flow(svg);
+  assert.equal(all(".cmb-run").length,6,"the same runs");
+  assert.equal(all(".cmb-flow-group").length,5,"down in three bands of the board, right and left in one each");
+  for (const dot of all(".cmb-flow-group rect")) for (const side of ["x","y"]) {
+    const at = Number(dot.getAttribute(side)), pixel = at*31.8;
+    assert.ok(Number.isInteger(at) && at >= 0 && Math.abs(pixel-Math.round(pixel)) < .051,`a group begins on a whole pixel: ${at}`);
+  }
+  speed.a = speed.b = "0s";
+  Board.flow(svg);
+  assert.equal(all(".cmb-flow,.is-flowing").length,0,"all still: the wires show their own dashes again");
 });
 
 test("CodeMapBoard.setStage lights a stage's nodes and wires and clear takes it off", () => {

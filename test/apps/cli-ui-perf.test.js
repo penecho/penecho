@@ -153,6 +153,47 @@ test("projbar-inplace-tab-toggle", () => {
   ctx.renderProjbar();
   assert.equal($('[data-view="topics"]'),null);
 });
+test("the open Task's browser button is the last thing in the top bar, right of Share", () => {
+  const {ctx,S,$} = harness(), p=S.data.A;
+  p.lines=[{id:"one"},{id:"two"}];
+  ctx.lineById=(project,id)=>project.lines.find(l=>l.id===id)||null;
+  ctx.lineBrowserHeadHTML=(project,l)=>S.route.view==="line"?`<button data-act="browser-open" data-conv="${l.id}"></button>`:"";
+  S.route={view:"home"};
+  ctx.renderProjbar();
+  const nav=$(".subnav"), right=$(".bar-right");
+  assert.equal(right.lastElementChild.id,"barBrowser");
+  assert.ok(right.lastElementChild.previousElementSibling.classList.contains("bar-share"));
+  assert.equal($("#barBrowser").innerHTML,"","no button away from a Task");
+  for (const id of ["one","two"]) {
+    S.route={view:"line",line:id};
+    ctx.renderProjbar();
+    assert.equal($("#barBrowser button").dataset.conv,id,"the button belongs to the Task on screen");
+  }
+  assert.equal($(".subnav")===nav,true,"the bar itself is not redrawn for it");
+  S.route={view:"home"};
+  ctx.renderProjbar();
+  assert.equal($("#barBrowser").innerHTML,"");
+  // Pages without the project's tabs have no slot.
+  S.newPage=true;
+  ctx.renderProjbar();
+  assert.equal(ctx.paintBarBrowser(),false);
+  assert.equal($("#barBrowser"),null);
+});
+test("tabs that no longer fit beside the browser button go under More", () => {
+  const {ctx,S,$} = harness();
+  S.data.A.lines=[{id:"one"}];
+  ctx.lineById=(project,id)=>project.lines.find(l=>l.id===id)||null;
+  ctx.lineBrowserHeadHTML=()=>S.route.view==="line"?'<button data-act="browser-open"></button>':"";
+  S.route={view:"home"};
+  ctx.renderProjbar();
+  const nav=$(".subnav");
+  Object.defineProperty(nav,"scrollWidth",{get:()=>2});
+  Object.defineProperty(nav,"clientWidth",{get:()=>0});
+  S.route={view:"line",line:"one"};
+  ctx.renderProjbar();
+  assert.equal($(".subnav")===nav,false,"the bar is fitted again");
+  assert.ok($("#barBrowser button"));
+});
 test("zh-render-scoped-to-view", () => {
   const {run,ctx} = harness(), seen=[];
   const main=source("main");

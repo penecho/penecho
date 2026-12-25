@@ -289,8 +289,8 @@
   .lpp-act-btn { height: 40px; padding: 0 12px; font-size: 14px; }
   .lp-sheet .btn.sm, .lp-panel .btn.sm { min-height: 40px; }
   /* A small control keeps its look; the tap area grows around it. */
-  .lp-mark, .lp-more, .lpp-doc { position: relative; }
-  .lp-mark::after, .lp-more::after, .lpp-doc::after { content: ""; position: absolute; inset: -9px -4px; }
+  .lp-mark, .lp-more, .lpp-doc, .at-note-more { position: relative; }
+  .lp-mark::after, .lp-more::after, .lpp-doc::after, .at-note-more::after { content: ""; position: absolute; inset: -9px -4px; }
   .lp-sheet .file-ref { height: 36px; }
   .lp-parent-link { min-height: 44px; }
   /* Menus (the Line's ⋯, Merge, Archive, the agent and the Add menu) have rows to tap, not to aim at. */

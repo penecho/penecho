@@ -24,11 +24,11 @@ window.CodeMapBoard = (() => {
     'Finds changed files first (by timestamp and SHA-256 hash), then updates affected modules and their relations while keeping existing sub-maps intact.':
       '先通过文件时间戳与 SHA-256 哈希找出变更文件，再更新受影响的模块及其关联关系，并完整保留已有子地图。'
   });
-  // Wires flow along their dash. Defined here, not in code-map.css, so the reader's stylesheet stays free of keyframes.
+  // How a group of dashes slides (see flow). Defined here, not in code-map.css, so the reader's stylesheet stays free of keyframes.
   try {
     if (typeof CSSStyleSheet === 'function' && Array.isArray(document.adoptedStyleSheets)) {
       const sheet = new CSSStyleSheet();
-      sheet.replaceSync('@keyframes cmb-dash{to{stroke-dashoffset:-28}}');
+      sheet.replaceSync('@keyframes cmb-flow{to{transform:translate(var(--cmb-x),var(--cmb-y))}}');
       document.adoptedStyleSheets = [...document.adoptedStyleSheets,sheet];
     }
   } catch { /* Without constructable sheets the wires stay still. */ }
@@ -49,6 +49,86 @@ window.CodeMapBoard = (() => {
     for (const item of svg.querySelectorAll('.cmb-fold-item')) item.setAttribute('aria-pressed',String(ids.includes(item.dataset.entity)));
   }
   const wiresOf = svg => [...svg.querySelectorAll('.cmb-wire')];
+
+  // ---------- Flowing dashes ----------
+  // Moving a wire's dash offset redraws the whole page on every frame. So the dashes of the wires that flow are drawn
+  // apart, as straight runs, and all runs that go the same way slide together by one dash under a clip that stays still.
+  // The browser moves such a group without the page, and a board that fits its window has at most four for each speed.
+  // The stylesheet says which wires flow and how fast: --cmb-flow is the time 28 units take, 0s keeps a wire still.
+  const RUN_MARKS = ['is-view','is-linked','is-active'];
+  let clips = 0;
+  // The browser slides a group as a picture. Two things keep that picture as sharp as the board under it.
+  // It draws one larger than the window at a lower size: a board zoomed past its window is cut into bands.
+  function sizeOf(svg) {
+    const box = svg.getBoundingClientRect?.(), view = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    if (!box?.width || !view[2] || typeof innerWidth !== 'number') return {bands:1,scale:1,w:Infinity,h:Infinity};
+    return {bands:Math.ceil(box.width*box.height/Math.max(innerWidth,innerHeight)**2) || 1,scale:box.width*devicePixelRatio/view[2],w:view[2],h:view[3]};
+  }
+  // And it has to begin on a whole pixel, at a whole unit of the board: the nearest one before the group, 0 at the latest.
+  function cornerOf(from, scale) {
+    let at = Math.max(0,Math.floor(from));
+    while (at > 0 && Math.abs(at*scale-Math.round(at*scale)) > .05) at--;
+    return at;
+  }
+  function runsOf(svg) {
+    const {bands,scale,w,h} = sizeOf(svg);
+    const groups = new Map(), flowing = [];
+    for (const wire of wiresOf(svg)) {
+      const css = getComputedStyle(wire), time = parseFloat(css.getPropertyValue('--cmb-flow')) || 0;
+      const dash = String(css.strokeDasharray).split(/[\s,]+/).map(parseFloat), step = dash.reduce((sum,n) => sum+n,0);
+      const points = [...(wire.getAttribute('d') || '').matchAll(/[ML]\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/g)].map(m => [Number(m[1]),Number(m[2])]);
+      const straight = points.every(([x,y],i) => !i || x === points[i-1][0] || y === points[i-1][1]);
+      if (!(time > 0) || !(step > 0) || css.display === 'none' || points.length < 2 || !straight) continue;
+      flowing.push(wire);
+      const width = parseFloat(css.strokeWidth) || 1, tone = [...wire.classList].filter(c => c.startsWith('cmb-w-')).join(' ');
+      const mark = RUN_MARKS.filter(c => wire.classList.contains(c)).join(' ');
+      let gone = 0;
+      for (let i = 1; i < points.length; i++) {
+        const [x1,y1] = points[i-1], [x2,y2] = points[i], dx = Math.sign(x2-x1), dy = Math.sign(y2-y1);
+        if (!dx && !dy) continue;
+        const key = [dx,dy,step,time,Math.floor((dx ? y1/h : x1/w)*bands)].join(' ');
+        if (!groups.has(key)) groups.set(key,{dx,dy,step,ms:time*1000*step/28,left:Infinity,top:Infinity,clip:'',runs:''});
+        const group = groups.get(key);
+        group.left = Math.min(group.left,x1-dx*step-width,x2-width);
+        group.top = Math.min(group.top,y1-dy*step-width,y2-width);
+        // Along the run the clip ends where the stroke does; across it, it leaves room for the stroke's soft edge.
+        const ex = width/2+(dx ? 0 : 1.5), ey = width/2+(dy ? 0 : 1.5);
+        group.clip += `M${Math.min(x1,x2)-ex} ${Math.min(y1,y2)-ey}H${Math.max(x1,x2)+ex}V${Math.max(y1,y2)+ey}H${Math.min(x1,x2)-ex}Z`;
+        // A run starts one dash early, so the next dash is there to slide in.
+        group.runs += `<path class="cmb-run ${tone}" data-mark="${mark}" stroke-width="${width}" stroke-dasharray="${dash.join(' ')}" stroke-dashoffset="${gone%step}" d="M${x1-dx*step} ${y1-dy*step}L${x2} ${y2}"/>`;
+        gone += Math.abs(x2-x1)+Math.abs(y2-y1);
+      }
+    }
+    return {groups:[...groups.values()].map(g => ({...g,left:cornerOf(g.left,scale),top:cornerOf(g.top,scale)})),flowing,scale};
+  }
+  function flow(svg) {
+    // The browser keeps a sliding group at the size it was first drawn, so a zoomed board gets its dashes drawn afresh.
+    const {groups,flowing,scale} = runsOf(svg), key = JSON.stringify([scale,groups]);
+    if (svg._cmbFlow === key) return;
+    svg._cmbFlow = key;
+    svg.querySelector('.cmb-flow')?.remove();
+    for (const wire of wiresOf(svg)) wire.classList.toggle('is-flowing',flowing.includes(wire));
+    if (!groups.length) return;
+    const layer = document.createElementNS('http://www.w3.org/2000/svg','g'), now = performance.now();
+    const size = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).slice(2);
+    layer.setAttribute('class','cmb-flow');
+    layer.setAttribute('aria-hidden','true');
+    // Started at the same moment whenever it is drawn, so a selection does not make the dashes jump.
+    layer.innerHTML = groups.map(g => { const id = 'cmb-clip-'+(++clips); return `<clipPath id="${id}"><path d="${g.clip}"/></clipPath><g clip-path="url(#${id})">${
+      movingPart('cmb-flow-group',size,`<rect x="${g.left}" y="${g.top}" width="1" height="1" fill-opacity=".01"/>${g.runs}`,{style:`--cmb-x:${g.dx*g.step}px;--cmb-y:${g.dy*g.step}px;animation-duration:${g.ms}ms;animation-delay:${-(now%g.ms)}ms`})}</g>`; }).join('');
+    (svg.querySelector('.cmb-details') || svg.querySelector('.cmb-wires') || flowing.at(-1)).after(layer);
+  }
+  // Marks change in bursts (cleared, then set again): the dashes are drawn once, before the next frame.
+  function flowSoon(svg) {
+    if (svg._cmbFlowing) return;
+    svg._cmbFlowing = true;
+    requestAnimationFrame(() => { svg._cmbFlowing = false; if (svg.isConnected) flow(svg); });
+  }
+  function flowOnZoom(svg) {
+    if (typeof ResizeObserver !== 'function') return;
+    let timer;
+    new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(() => flowSoon(svg),150); }).observe(svg);
+  }
   const stepLevel = (level, dir) => LEVELS[Math.max(0,Math.min(LEVELS.length-1,LEVELS.indexOf(LEVELS.includes(level) ? level : 'modules')+dir))];
 
   // Page request for the board. version is optional: the server reads the latest.
@@ -78,6 +158,7 @@ window.CodeMapBoard = (() => {
   }
   function clear(svg) {
     svg.classList.remove('cmb-focused','cmb-staged');
+    flowSoon(svg);
     for (const el of svg.querySelectorAll('[data-ui-dim]')) dim(el,false);
     for (const el of svg.querySelectorAll(MARKS.map(c => '.'+c).join(','))) el.classList.remove(...MARKS);
     for (const el of svg.querySelectorAll('.cmb-sel-badge')) el.remove();
@@ -362,6 +443,8 @@ window.CodeMapBoard = (() => {
   // onStage(node) runs first when a swimlane node ([data-node-stage]) is clicked.
   function decorate(svg, {boxes, entities, onSelect, onEnter, onClear, onStage} = {}) {
     svg._cmbBoxes = boxes || null;
+    flowSoon(svg);
+    flowOnZoom(svg);
     svg.setAttribute('data-no-i18n','');
     svg.setAttribute('role','group');
     for (const card of cardsOf(svg)) {
@@ -529,5 +612,5 @@ window.CodeMapBoard = (() => {
     for (const entry of [...mounted]) if (entry.live() && entry.projectId() === data?.projectId) entry.onLive();
   }
 
-  return {LAYERS, LEVELS, stepLevel, query, decorate, select, focus, clear, setStage, liveCounts, markStaleModules, markDiagrams, neighbourCard, mount, onEvent};
+  return {LAYERS, LEVELS, stepLevel, query, flow, decorate, select, focus, clear, setStage, liveCounts, markStaleModules, markDiagrams, neighbourCard, mount, onEvent};
 })();

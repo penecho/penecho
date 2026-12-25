@@ -96,7 +96,7 @@ async function open(p,{versionId,pageId,diagramId,direction="auto",returnRoute,w
     for (const box of Object.values(boxes)) {
       for (const field of ["x","y","width","height"]) box[field] *= factor;
     }
-    const text = '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:white}svg{display:block;width:100%;height:100vh}.cmb-wire,.cmb-card .cmb-halo{animation:none!important}</style></head><body>'+svg+'</body></html>';
+    const text = '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:white}svg{display:block;width:100%;height:100vh}.cmb-card .cmb-halo{animation:none!important}</style></head><body>'+svg+'</body></html>';
     // makePicture is the public entry to newBundle, putWidget and previewAsset.
     const {bundle,png} = await canvas.makePicture({source:canvasSource.replace(".penecho.json",".explorer.html"),
       text,name:title,renderPage:()=>canvas.svgToPng(svg)});

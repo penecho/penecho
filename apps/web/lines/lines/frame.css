@@ -161,12 +161,13 @@ html:not(.is-embed) .lp-panel.is-popped { top: var(--top-bar, 0px); max-height: 
 html:not(.is-embed) :is(.line-command-dialog, .token-proof-dialog) { top: var(--top-bar, 0px); max-height: calc(var(--lines-viewport-dynamic-height, 100dvh) - var(--top-bar, 0px) - 32px); }
 html:not(.is-embed) :is(.line-command-dialog, .token-proof-dialog)::backdrop { top: var(--top-bar, 0px); }
 html:not(.is-embed) .project-lines-error { top: max(16px, calc(var(--top-bar, 0px) + 10px)); }
-/* What lies under a popup or floating panel must not take its clicks either. The bar itself still moves the window. */
+/* What lies under a popup or floating panel must not take its clicks either. The bar itself still moves the window.
+   A popup stands beside #app. Asking html what is anywhere inside it would work out every button again at each change of the page. */
 html[data-desktop] :is(#lightbox > *, .sw-panel, .sysm, .menu, dialog, .pld, .lp-panel, .lp-panel.is-popped, .lp-review-pop) { -webkit-app-region: no-drag; }
-html[data-desktop]:has(#lightbox:not([hidden]), #switcher:not([hidden]), dialog[open], .sysm-layer, .pld-back, .lp-panel.is-popped) :is(.rail-top, .lp-head, .lp-side-top) { -webkit-app-region: no-drag; }
+html[data-desktop] :is(#app:has(~ :is(#lightbox:not([hidden]), #switcher:not([hidden]), dialog[open], .sysm-layer, .pld-back)), .has-popped-panel) :is(.rail-top, .lp-head, .lp-side-top) { -webkit-app-region: no-drag; }
 html[data-desktop] .step-top { -webkit-app-region: drag; }
 html[data-desktop] .step-top :is(button, a, input, select, textarea, [role="button"], .no-drag) { -webkit-app-region: no-drag; }
-html[data-desktop]:has(#lightbox:not([hidden]), #switcher:not([hidden]), dialog[open], .sysm-layer, .pld-back, .lp-panel.is-popped) .step-top { -webkit-app-region: no-drag; }
+html[data-desktop] :is(#app:has(~ :is(#lightbox:not([hidden]), #switcher:not([hidden]), dialog[open], .sysm-layer, .pld-back)), .has-popped-panel) .step-top { -webkit-app-region: no-drag; }
 html[data-desktop="darwin"]:not(.is-desktop-fullscreen) .rail { --rail-pad-top: 40px; }
 html[data-desktop="darwin"]:not(.is-desktop-fullscreen) body.projects-hidden .projbar,
 html[data-desktop="darwin"]:not(.is-desktop-fullscreen) body.projects-hidden .lp-side-top,
@@ -261,7 +262,7 @@ button.file-ref:hover { background: var(--pressed); }
 }
 .rail-resize.is-dragging { background: var(--accent-soft); }
 /* Keep pointer moves in the shell document when the drag crosses an embedded Canvas. */
-#app:has(.rail-resize.is-dragging) .shell iframe { pointer-events: none; }
+#rail:has(> .rail-resize.is-dragging) ~ .shell iframe { pointer-events: none; }
 @media (pointer: coarse) {
   .rail-resize { inset-block: 50% auto; width: 24px; height: 48px; transform: translateY(-50%); }
 }

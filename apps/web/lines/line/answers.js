@@ -454,7 +454,7 @@ ACT['resend-work'] = async el => {
   try {
     const r = await act(l, 'resend', { step:el.dataset.step });
     refreshAfterChange();
-    requestAnimationFrame(() => lineItem(r?.steps?.[0] || '')?.scrollIntoView({ block:'center', behavior:'smooth' }));
+    requestAnimationFrame(() => drawOldWorksFrom(lineItem(r?.steps?.[0] || ''))?.scrollIntoView({ block:'center', behavior:'smooth' }));
   } catch (error) { el.disabled = false; toast(error.message); }
 };
 // Out of the queue: the Work goes, its Ask is Not sent where Asks wait, and the Work running now carries on.

@@ -422,11 +422,13 @@
 .subl-rule { display: flex; gap: 2px; height: 2px; width: 100%; background: var(--lt-ln); border-radius: 2px; overflow: hidden; }
 .subl-seg { height: 100%; border-radius: 2px; transition: flex-grow .25s ease; }
 .subl-seg.is-done { background: var(--lt-grn); }
-.subl-seg.is-working { background: linear-gradient(90deg, var(--ln-run), color-mix(in srgb, var(--ln-run) 45%, var(--lt-bg)), var(--ln-run)); background-size: 200% 100%; animation: subl-flow 2s linear infinite; }
+.subl-seg.is-working { position: relative; overflow: hidden; background: var(--ln-run); }
+/* The shade is a wide strip that slides behind the segment: moving a background's position instead redraws the whole window on every frame. */
+.subl-seg.is-working::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 400%; background: linear-gradient(90deg, var(--ln-run), color-mix(in srgb, var(--ln-run) 45%, var(--lt-bg)), var(--ln-run)); background-size: 50% 100%; animation: subl-flow 2s linear infinite; }
 .subl-seg.is-wait { background: var(--lt-amb-mark); }
 .subl-seg.is-error { background: var(--lt-red); }
 .subl-seg.is-todo { background: transparent; }
-@keyframes subl-flow { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@keyframes subl-flow { from { transform: translateX(-50%); } to { transform: none; } }
 
 /* Collapsible split rationale directly under the progress rule */
 .subl-why { padding: 9px 0 8px; border-bottom: 1px solid var(--lt-ln); color: var(--ln-mut); font-size: 12.5px; line-height: 19px; overflow-wrap: anywhere; text-wrap: pretty; }
@@ -517,7 +519,7 @@
 .lt-feed .subl-arch-item:hover { color: var(--lt-act); background: var(--lt-acs); }
 
 @media (prefers-reduced-motion: reduce) {
-  .subl-seg.is-working { animation: none; }
+  .subl-seg.is-working::before { animation: none; }
   .subl-seg, .subl-hit, .subl-title, .subl-fbtn { transition: none; }
 }
 

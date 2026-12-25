@@ -135,7 +135,7 @@
 .ho-track { position: relative; width: 34px; height: 8px; border-radius: 4px; background: var(--soft); }
 .ho-baton { position: absolute; top: 0; left: calc(100% - 8px); width: 8px; height: 8px; border-radius: 2px; background: var(--amber-mark); }
 @media (prefers-reduced-motion: no-preference) { .lp-work.w-active .ho-baton { animation: ho-pass 2.6s ease-in-out infinite; } }
-@keyframes ho-pass { 0%, 15% { left: 0; } 60%, 100% { left: calc(100% - 8px); } }
+@keyframes ho-pass { 0%, 15% { transform: translateX(-26px); } 60%, 100% { transform: none; } }
 .at-error strong { font-weight: 600; }
 .lp-carry { flex: none; gap: 4px; }
 /* A Work you stopped stays greyed out, but Carry on with under it is a real choice and keeps its colour. */

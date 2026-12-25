@@ -150,6 +150,12 @@
     } else if (model.mode === "tools") {
       element.append(assistToolsList(model.target), assistCloseButton(model));
     }
+    if (element.dataset.rank) {
+      const scan = document.createElement("span");
+      scan.className = "assist-scan";
+      scan.setAttribute("aria-hidden", "true");
+      element.append(scan);
+    }
     element.classList.add("visible");
     smartSuggestLayer.hidden = false;
     positionAssist();

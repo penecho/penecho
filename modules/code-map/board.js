@@ -81,14 +81,15 @@ ${S}.cmb-file{fill:var(--ink3,#64748b);font-size:12px;font-family:var(--mono,ui-
 ${S}.cmb-drill rect{fill:var(--accent-soft,rgba(37,99,235,.1))}
 ${S}.cmb-drill text{fill:var(--accent-label,#1d4ed8);font-size:11.5px;font-weight:600}
 ${S}.cmb-drill.is-stub rect{fill:none;stroke:var(--accent,#2563eb);stroke-dasharray:3 2}
-${S}.cmb-wire{fill:none;stroke:var(--ink3,#64748b);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:8 6;animation:cmb-dash 1.2s linear infinite}
-${Object.entries(WIRE_COLORS).map(([k,c])=>`${S}.cmb-wire.cmb-w-${k}{stroke:${c}}
+${S}.cmb-wire{fill:none;stroke:var(--ink3,#64748b);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:8 6;--cmb-flow:1.2s}
+${Object.entries(WIRE_COLORS).map(([k,c])=>`${S}:is(.cmb-wire,.cmb-run).cmb-w-${k}{stroke:${c}}
 ${S}.cmb-ah-${k}{fill:${c}}`).join("\n")}
 ${S}.cmb-ah{stroke:none}
-${S}.cmb-wire.cmb-focus-wire,${S}.cmb-wire[data-bundle="1"]{stroke-width:2.2;stroke-dasharray:none;animation:none}
+${S}.cmb-wire.cmb-focus-wire,${S}.cmb-wire[data-bundle="1"]{stroke-width:2.2;stroke-dasharray:none;--cmb-flow:0s}
 ${S}.cmb-wire.is-view{stroke:var(--accent,#2563eb);stroke-width:2}
-${S}.cmb-wire.cmb-swim-wire{stroke-width:1.8;opacity:.24;stroke-dasharray:none;animation:none}
-${S}.cmb-wire.cmb-swim-wire.is-active{stroke-width:2.3;opacity:1;stroke-dasharray:8 6;animation:cmb-dash .95s linear infinite}
+${S}.cmb-run[data-mark~="is-view"]{stroke:var(--accent,#2563eb)}
+${S}.cmb-wire.cmb-swim-wire{stroke-width:1.8;opacity:.24;stroke-dasharray:none;--cmb-flow:0s}
+${S}.cmb-wire.cmb-swim-wire.is-active{stroke-width:2.3;opacity:1;stroke-dasharray:8 6;--cmb-flow:.95s}
 ${S}.cmb-detail{display:none}
 ${S}.cmb-detail.is-lit{display:inline}
 ${S}.cmb-divider{stroke:var(--line2,rgba(31,36,45,.24));stroke-dasharray:3 3}
@@ -118,8 +119,7 @@ ${S}.cmb-halo{fill:none;stroke:var(--cm-editing,#d97706);stroke-width:5;opacity:
 ${S}.cmb-card.is-editing .cmb-halo{animation:cmb-pulse 1.6s ease-in-out infinite}
 ${S}.cmb-tag rect.cmb-tag-under,${S}.cmb-tag.is-run rect.cmb-tag-under,${S}.cmb-tag.is-done rect.cmb-tag-under{fill:var(--paper,#fff);stroke:none}
 @keyframes cmb-pulse{0%,100%{opacity:0}50%{opacity:.35}}
-@keyframes cmb-dash{to{stroke-dashoffset:-28}}
-@media (prefers-reduced-motion:reduce){${S}.cmb-card.is-editing .cmb-halo{animation:none;opacity:.25}${S}.cmb-wire,${S}.cmb-wire.cmb-swim-wire.is-active{animation:none}}`;
+@media (prefers-reduced-motion:reduce){${S}.cmb-card.is-editing .cmb-halo{animation:none;opacity:.25}${S}.cmb-wire,${S}.cmb-wire.cmb-swim-wire.is-active{--cmb-flow:0s}}`;
 
 const esc = value=>String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c]);
 const num = n=>String(Math.round(n*10)/10);

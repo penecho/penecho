@@ -828,3 +828,38 @@ test("large conversation saves yield and never overwrite an intervening flush", 
   assert.equal(c.dirty,false);
   assert.equal(JSON.parse(fs.readFileSync(c.file,"utf8"))["claude:batch"].slug,"new");
 });
+test("a project state reads each Work's result for the file list once, not again for every new list", async t => {
+  const { service:s, project:p } = setup(t), LINES = 60, WORKS = 8; // More Works than the text cache holds (400).
+  const detail = (slug, n) => `works/${slug}/work-${n}.md`, whole = (slug, n) => path.join(p.docsPath, detail(slug, n));
+  const say = (slug, n, words) => fs.writeFileSync(whole(slug, n), F.setResult(F.initialDetail({ line:slug, step:`work-${n}`, who:'codex' }), words));
+  for (let i = 0; i < LINES; i++) {
+    const slug = `task-${i}`, dir = path.join(p.docsPath, 'files', slug);
+    fs.mkdirSync(path.join(p.docsPath, 'works', slug), { recursive:true }); fs.mkdirSync(dir, { recursive:true });
+    fs.writeFileSync(path.join(dir, 'a.pdf'), 'a'); fs.writeFileSync(path.join(dir, 'b.pdf'), 'b');
+    for (let n = 1; n <= WORKS; n++) say(slug, n, `Made [the report](../../files/${slug}/a.pdf). ${'Words nobody lists. '.repeat(20)}${i === 3 && n === 1 ? '[My page](https://claude.ai/artifact/abcdef123)' : ''}`);
+    s.writeDoc(p, slug, F.initialLine({ title:slug, status:'done', steps:Array.from({ length:WORKS }, (_, k) => [F.askStep({ words:'Please help' }), { ...F.workStep({ who:'codex', id:`work-${k + 1}` }), done:true, out:'Done' }]).flat() }));
+  }
+  t.mock.method(s, 'drainTokenBackfill', () => {}); // It reads Works too, for their tokens, in its own time.
+  const made = await s.makeStateAsync(p);
+  const stations = [...made.state.lines, ...made.state.landed].flatMap(l => l.stations).filter(st => st.detail);
+  assert.ok(stations.length >= LINES * WORKS, `${stations.length} Works have a file`);
+  const seen = state => state.files.filter(f => f.path.startsWith('files/')).map(f => [f.path, f.line, f.step, f.by]);
+  const read = fs.readFileSync; let reads = 0;
+  t.mock.method(fs, 'readFileSync', (file, ...rest) => { if (/[\\/]works[\\/]/.test(String(file))) reads++; return read.call(fs, file, ...rest); });
+  s.shelfMemo.clear(); // Nothing to add to: the whole list is made again, as after a change the list cannot be patched for.
+  const again = await s.makeStateAsync(p);
+  assert.equal(reads, 0, 'the second list reads no Work from the disk');
+  assert.deepEqual(seen(again.state), seen(made.state));
+  assert.deepEqual(again.state.artifacts, made.state.artifacts);
+  assert.equal(again.state.artifacts[0].title, 'My page');
+  // What is kept is small: a result's links, and its words only where they name an Artifact.
+  const plain = s.shelfResult(p, stations.find(st => st.detail === detail('task-5', 2)));
+  assert.deepEqual(plain, { text:'', links:[{ href:'../../files/task-5/a.pdf' }] });
+  assert.match(s.stationResult(p, stations.find(st => st.detail === detail('task-5', 2))).text, /Words nobody lists/, 'the whole result is still there for who asks');
+  // A Work that says something new is read again: its file is on the list under that Work.
+  say('task-5', 2, 'Now [another](../../files/task-5/b.pdf).');
+  reads = 0;
+  const later = await s.makeStateAsync(p);
+  assert.ok(reads > 0 && reads < 20, `${reads} reads for one changed Work`);
+  assert.equal(later.state.files.find(f => f.path === 'files/task-5/b.pdf').step, 'work-2');
+});

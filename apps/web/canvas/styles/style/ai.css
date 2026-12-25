@@ -1,10 +1,5 @@
 /* The AI's button and what shows while it thinks. */
 /* Studio: one quiet circular trigger that becomes the stop control while AI is active. */
-@property --ai-orb-ring-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
 body[data-theme="studio"] .ai-embodiment {
   z-index: 41;
   top: calc(var(--studio-toolbar-height) + 10px);
@@ -24,7 +19,7 @@ body[data-theme="studio"] .ai-embodiment.working::before {
   inset: 2px;
   padding: 2px;
   border-radius: 50%;
-  background: conic-gradient(from var(--ai-orb-ring-angle), #22d3ee 0deg, #4f46e5 72deg, #a855f7 144deg, #ec4899 216deg, #f59e0b 288deg, #22d3ee 360deg);
+  background: conic-gradient(#22d3ee 0deg, #4f46e5 72deg, #a855f7 144deg, #ec4899 216deg, #f59e0b 288deg, #22d3ee 360deg);
   content: "";
   pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -33,7 +28,7 @@ body[data-theme="studio"] .ai-embodiment.working::before {
   mask-composite: exclude;
   animation: ai-orb-ring-spin 1.4s linear infinite;
 }
-@keyframes ai-orb-ring-spin { to { --ai-orb-ring-angle: 360deg; } }
+@keyframes ai-orb-ring-spin { to { transform: rotate(360deg); } }
 body[data-theme="studio"] .ai-orb { inset: 4px; width: 40px; height: 40px; border-color: var(--studio-line); background: var(--studio-panel); box-shadow: 0 1px 4px rgba(16, 24, 40, .16); transition: transform .16s ease-out, border-color .16s ease-out, background .16s ease-out, box-shadow .16s ease-out; }
 body[data-theme="studio"] .ai-orb::before { display: none; }
 body[data-theme="studio"] .ai-orb::after { content: ""; width: 15px; height: 15px; background: var(--studio-accent); clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); }
@@ -53,7 +48,7 @@ body[data-theme="studio"] .orb-aura, body[data-theme="studio"] .orb-runes, body[
   body[data-theme="studio"] .ai-orb { transition: none; }
   body[data-theme="studio"] .ai-embodiment:not(.working) .ai-orb:hover,
   body[data-theme="studio"] .ai-embodiment:not(.working) .ai-orb:focus-visible { transform: none; }
-  body[data-theme="studio"] .ai-embodiment.working::before { --ai-orb-ring-angle: 120deg; animation: none; }
+  body[data-theme="studio"] .ai-embodiment.working::before { transform: rotate(120deg); animation: none; }
 }
 body[data-theme="studio"] main > footer { min-height: 26px; flex: 0 0 26px; margin: 0; padding: 0 10px; color: var(--studio-muted); border-top: 1px solid var(--studio-hairline); background: var(--studio-titlebar); font-size: .68rem; }
 body[data-theme="studio"] footer, body[data-theme="studio"] #coords { color: #707582; }

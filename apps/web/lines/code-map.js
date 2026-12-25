@@ -563,13 +563,13 @@ window.CodeMapUI = (() => {
     const copy = svg.cloneNode(true), from = svg.querySelectorAll('*'), to = copy.querySelectorAll('*');
     for (let i = 0; i < from.length; i++) {
       if (['style','title','defs','marker'].includes(from[i].tagName)) continue;
+      // The moving dashes stay on the page: in a file each wire is drawn by its own still ones.
+      if (from[i].closest('.cmb-flow')) { to[i].remove(); continue; }
       const cs = getComputedStyle(from[i]);
-      to[i].setAttribute('style',SAVE_STYLES.map(k => `${k}:${cs.getPropertyValue(k)}`).join(';'));
+      to[i].setAttribute('style',SAVE_STYLES.map(k => `${k}:${cs.getPropertyValue(k)}`).join(';')+(from[i].classList.contains('is-flowing') ? ';stroke-opacity:1' : ''));
       to[i].removeAttribute('class');
     }
-    copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
-    copy.setAttribute('width',w);
-    copy.setAttribute('height',h);
+    for (const [k,v] of Object.entries({xmlns:'http://www.w3.org/2000/svg',width:w,height:h})) copy.setAttribute(k,v);
     if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox',`0 0 ${w} ${h}`);
     copy.removeAttribute('style');
     const image = new Image();

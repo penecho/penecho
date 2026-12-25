@@ -226,7 +226,7 @@ function lineHeadFlatHTML(p, l, state) {
   return `<div class="lp-head-row">${projectsToggleHTML()}<button type="button" class="icon-btn lp-show" data-act="line-side" aria-label="Show timeline" title="Show timeline">${ic('panel', 18)}${LINE_SHOW_IC}</button>
     <h1 id="lpTitle"><button type="button" class="lp-title-t" data-act="line-title" data-no-i18n aria-haspopup="true" tabindex="-1" disabled>${esc(l.title)}</button></h1>
     <div class="lp-meta">${lineStudyTagHTML(l)}${legacyParentHTML(p, l)}${branch}${typeof schedulePillHTML === 'function' ? schedulePillHTML(p, l) : ''}${l.commit ? `<code class="commit">${esc(l.commit)}</code>` : ''}${typeof paLineChipHTML === 'function' ? paLineChipHTML(p, l) : ''}</div>
-    <div class="lp-acts">${walkHTML(p, l)}${chatButtons(l)}${acts}${window.CodeMapImpact?.liveLink?.(p, l) || ''}<button type="button" class="lp-asks-btn" id="lpAsksBtn" data-act="line-asks-menu" data-line="${line}" aria-haspopup="menu" aria-expanded="false" hidden>Asks</button>${typeof lineBrowserHeadHTML === 'function' ? lineBrowserHeadHTML(p, l) : ''}${resultShowHTML()}<button type="button" class="lp-line-menu lp-more" data-act="line-menu" data-line="${line}" aria-label="More for this Task" aria-haspopup="menu" aria-expanded="false"><span>More</span>${ic('down', 14)}</button></div>
+    <div class="lp-acts">${walkHTML(p, l)}${chatButtons(l)}${acts}${window.CodeMapImpact?.liveLink?.(p, l) || ''}<button type="button" class="lp-asks-btn" id="lpAsksBtn" data-act="line-asks-menu" data-line="${line}" aria-haspopup="menu" aria-expanded="false" hidden>Asks</button>${resultShowHTML()}<button type="button" class="lp-line-menu lp-more" data-act="line-menu" data-line="${line}" aria-label="More for this Task" aria-haspopup="menu" aria-expanded="false"><span>More</span>${ic('down', 14)}</button></div>
   </div>${!(l.stations || []).some(s => isWork(s) || s.kind === 'ask') ? lineWorkflowBarHTML(p, l) : ''}${lineWorkflowTalkBarHTML(p, l)}${parentBarHTML(p, l)}`;
 }
 // A title too long for its room fades out, and a click shows it whole under the head.
@@ -275,7 +275,7 @@ function lineHeadHTML(p, l) {
   const state = lineState(l), diff = l.diff && (l.diff.add || l.diff.del) ? `<span class="row-diff"><i>+${l.diff.add}</i> <u>−${l.diff.del}</u></span>` : '';
   const parentBar = parentBarHTML(p, l);
   const metaLine = lineHeadMetaText(l);
-  const lead = `${lineHeadActions(p, l, state, currentStation(l))}${typeof lineBrowserHeadHTML === 'function' ? lineBrowserHeadHTML(p, l) : ''}`;
+  const lead = lineHeadActions(p, l, state, currentStation(l));
   return `<div class="lp-head-row${state === 'error' || l.archived ? ' has-key-status' : ''}"><div class="lp-head-top">${projectsToggleHTML()}<button type="button" class="icon-btn lp-show" data-act="line-side" aria-label="Show timeline" title="Show timeline">${ic('panel', 18)}${LINE_SHOW_IC}</button>
     <h1 id="lpTitle" title="${esc(l.title)}">${esc(l.title)}</h1>
     <div class="lp-acts">${walkHTML(p, l)}${chatButtons(l)}${lead}<button type="button" class="icon-btn lp-line-menu" data-act="line-menu" data-line="${esc(l.id)}" aria-label="More for this Task" aria-haspopup="menu" aria-expanded="false">${ic('more', 18)}</button></div></div><div class="lp-head-sub">${lineHeadStatusHTML(l, state)}

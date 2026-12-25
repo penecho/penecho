@@ -52,12 +52,19 @@ ACT['line-work'] = el => {
   if (key && !anchor && el.matches('.lt-details-btn, .lt-res-head, .lt-res-head-open, .lt-res-app-head, .lt-jhead-hit, .lt-wfa-step') && S.lineSel?.id === open.id) { ACT['panel-close'](); return; }
   S.resultPanelOrigin = key ? { line:l.id, key, step:open.id } : null;
   const tab = el.dataset.tab;
-  if (tab && PANEL_TABS.includes(tab)) LINE_LIFE.wfHelperTab.set(`${l.id}:${open.id}`, { ...wfHelperMem(l, open), tab });
-  else LINE_LIFE.wfHelperTab.delete(`${l.id}:${open.id}`);
+  if (tab && PANEL_TABS.includes(tab)) LINE_LIFE.wfHelperTab.set(`${l.id}:${open.id}`, { ...wfHelperMem(l, open), tab, explicit:true });
+  else if (anchor === 'files' || anchor === 'report') LINE_LIFE.wfHelperTab.set(`${l.id}:${open.id}`, { ...wfHelperMem(l, open), tab:'result', explicit:true });
+  else {
+    const curTab = wfHelperMem(l, open).tab || (typeof getFreshRunScroll === 'function' ? getFreshRunScroll(project()?.id, l.id, open.id)?.tab : '');
+    if (curTab === 'challengers' || curTab === 'skills' || curTab === 'sublines') {
+      LINE_LIFE.wfHelperTab.set(`${l.id}:${open.id}`, { ...wfHelperMem(l, open), tab:'result', focus:'', from:'', fromTab:'', lit:'', explicit:true });
+    }
+  }
   pickStep(l, open, { scroll:Boolean(s.toReview || el.closest?.('#lpPanel')) });
   syncResultDetailsButtons(open.id);
   const target = anchor === 'files' ? $('#lppResultFiles') : anchor === 'report' ? $('#lppResult') : null;
   if (target) {
+    if (typeof stopPanelScrollHold === 'function') stopPanelScrollHold();
     target.focus({ preventScroll:true });
     target.scrollIntoView({ block:'start' });
   } else if (key) $('#lpPanel [data-act="panel-close"]')?.focus({ preventScroll:true });
@@ -65,7 +72,6 @@ ACT['line-work'] = el => {
 for (const dir of ['prev', 'next']) ACT[`panel-work-${dir}`] = el => {
   const l = lineById(project(), S.route.line), s = lineStation(l, el.dataset.step);
   if (!s) return;
-  LINE_LIFE.wfHelperTab.delete(`${l.id}:${s.id}`);
   pickStep(l, s, { scroll:false });
   syncResultDetailsButtons(s.id);
   $(`#lpPanel [data-act="panel-work-${dir}"]:not(:disabled), #lpPanel [data-act="panel-close"]`)?.focus({ preventScroll:true });
@@ -103,6 +109,7 @@ ACT['panel-details'] = el => {
   const open = box.hidden;
   (S.detailsShown ||= {})[s.id] = open;
   setPanelDetails(box, el, open);
+  if (typeof stopPanelScrollHold === 'function') stopPanelScrollHold();
   if (open) scroller.scrollTo({ top:box.offsetTop - scroller.offsetTop - 8, behavior:reducedMotion() ? 'auto' : 'smooth' });
   else scroller.scrollTo({ top:0 });
 };
@@ -142,7 +149,10 @@ ACT['line-back'] = () => {
   if (parentOrigin && lineById(project(), parentOrigin.fromLine)) {
     go({ view:'line', line:parentOrigin.fromLine }, { back:true, restoredOrigin:parentOrigin.parentOrchestratorOrigin || null, restoredHomeLinesOrigin:parentOrigin.parentHomeLinesOrigin || null });
     const scroller = $('#lpScroll');
-    if (scroller) scroller.scrollTop = parentOrigin.top || 0;
+    if (scroller) {
+      if (typeof restoreLineScrollPosition === 'function') restoreLineScrollPosition(scroller, { top:parentOrigin.top || 0, atBottom:false });
+      else scroller.scrollTop = parentOrigin.top || 0;
+    }
     if (typeof spyLine === 'function') spyLine();
     return;
   }

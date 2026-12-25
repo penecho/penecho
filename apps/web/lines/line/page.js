@@ -275,6 +275,7 @@ ACT['line-filter'] = el => {
   S.lineFilter = f ? { line:l.id, f, known:new Set(l.stations.map(s => s.id)), kept:new Set() } : null;
   applyLineFilter(l);
   const anchor = inView.find(x => !filteredOut(x.n));
+  if (typeof stopLineBottom === 'function') stopLineBottom();
   if (anchor) box.scrollTop += rectOf(anchor.n).top - anchor.top; else box.scrollTop = 0;
   // The panel's arrows step through what is shown.
   const head = $('#lppHead'), s = S.lineSel; if (head && s) { const next = panelHead(l, s); head.dataset.h = next; head.innerHTML = next; }
@@ -394,9 +395,9 @@ function lineItem(id) {
 function itemTop(id) {
   const el = lineItem(id), box = $('#lpScroll'); if (!el || !box) return null;
   const rectOf = node => typeof pageRect === 'function' ? pageRect(node) : node.getBoundingClientRect();
-  // An item's "Ask · time" label sits just above it; keep it clear of the filter bar too.
-  const label = el.previousElementSibling?.classList.contains('lp-kl') ? el.previousElementSibling : el;
-  return rectOf(label).top - rectOf(box).top + box.scrollTop - 14 - filterBarHeight();
+  const label = el.previousElementSibling?.classList.contains('lp-kl') ? el.previousElementSibling : el;   // Its "Ask · time" stays clear of the filter bar too.
+  drawOldWorksFrom(el);
+  return (rectOf(label).top - rectOf(box).top) / scrollerZoomFactor(box) + box.scrollTop - 14 - filterBarHeight();
 }
 function scrollToItem(id, { smooth = true, revealDraft = false, toBottom = false } = {}) {
   if (toBottom || revealDraft) {
@@ -451,59 +452,6 @@ function scrollToLatest({ smooth = true } = {}) {
   const l = lineById(project(), S.route.line); if (!l) return;
   const shown = lineShown(l), ask = [...l.stations].reverse().find(s => s.kind === 'ask' && (!shown || shown.has(s.id)));
   if (ask) scrollToItem(ask.id, { smooth });
-}
-// A Line you enter with no kept place opens at its end: its latest words are what you came for. Its Work files and pictures
-// arrive after the first draw, so the bottom is held while they come, without an animated scroll, and let go when you take over.
-const LINE_BOTTOM_INPUTS = ['wheel', 'touchstart', 'pointerdown'];
-let lineBottomHold = null;
-function stopLineBottom() {
-  const hold = lineBottomHold;
-  if (!hold) return;
-  lineBottomHold = null;
-  if (hold.frame != null) cancelAnimationFrame(hold.frame);
-  hold.observer?.disconnect();
-  hold.box.removeEventListener('scroll', hold.onScroll);
-  hold.box.removeEventListener('load', hold.onLoad, true);
-  for (const type of LINE_BOTTOM_INPUTS) hold.box.removeEventListener(type, stopLineBottom, true);
-  document.removeEventListener('keydown', stopLineBottom, true);
-}
-function showLineBottom(box = $('#lpScroll')) {
-  if (!box) return;
-  stopLineBottom();
-  const hold = { box, top:box.scrollTop, height:0, viewport:0, frame:null, observer:null };
-  lineBottomHold = hold;
-  const sizeChanged = () => box.scrollHeight !== hold.height || box.clientHeight !== hold.viewport;
-  const pin = () => {
-    hold.height = box.scrollHeight;
-    hold.viewport = box.clientHeight;
-    box.scrollTop = Math.max(0, hold.height - hold.viewport);
-    hold.top = box.scrollTop;
-    if (typeof spyAskMap === 'function') spyAskMap();
-  };
-  const pinAfterLayout = () => { if (lineBottomHold === hold && sizeChanged()) pin(); };
-  hold.schedule = () => {
-    if (hold.frame != null) return;
-    hold.frame = requestAnimationFrame(() => {
-      hold.frame = null;
-      pinAfterLayout();
-    });
-  };
-  hold.onScroll = () => {
-    // Chromium can adjust scrollTop for an anchor before delivering the resize notification.
-    if (sizeChanged()) pin();
-    else if (Math.abs(box.scrollTop - hold.top) > 2) stopLineBottom();
-  };
-  hold.onLoad = e => { if (e.target.tagName === 'IMG') hold.schedule(); };
-  pin();
-  box.addEventListener('scroll', hold.onScroll, { passive:true });
-  box.addEventListener('load', hold.onLoad, true);
-  for (const type of LINE_BOTTOM_INPUTS) box.addEventListener(type, stopLineBottom, { capture:true, passive:true });
-  document.addEventListener('keydown', stopLineBottom, true);
-  if (typeof ResizeObserver === 'function') {
-    hold.observer = new ResizeObserver(pinAfterLayout);
-    for (const host of [box, $('#lpTasks', box), $('#lpThread', box)]) if (host) hold.observer.observe(host);
-  }
-  hold.schedule();
 }
 function flashItem(id) { const el = lineItem(id); if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 // As you read down the file, the line shows where you are.
@@ -699,6 +647,8 @@ function stopLineElapsedTimer() {
 function mountLine(p, r, { reload = false } = {}) {
   const l = lineById(p, r.line); if (!l) return;
   stopLineBottom();
+  stopPanelScrollHold();
+  mountedLine = { projectId:p.id, lineId:l.id };
   const box = $('#lpScroll');
   S.lineSig = null;
   if (typeof paLoadLine === 'function') paLoadLine(p, l);
@@ -744,6 +694,7 @@ function mountLine(p, r, { reload = false } = {}) {
   syncSpyObserver();
   let ticking = false;
   box.addEventListener('scroll', () => {
+    if (!isLineRestoringScroll(box)) captureLineScrollNow(p.id, l.id, { includeAnchor:false, flush:false });
     if (lineSpyObserver && lineSpyBox === box) {
       if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4 && lineSpyOrder.length) applySpyVisible();
       if (typeof spyAskMap === 'function' && !$('#lpMap')?.hidden) {
@@ -785,17 +736,29 @@ function mountLine(p, r, { reload = false } = {}) {
   if (typeof syncStudyColumn === 'function') syncStudyColumn(p, l);
   const inTasks = Boolean($('#lpTasks') && typeof lineTasksMode === 'function' && lineTasksMode());
   paintLineQuestions(p, l);
-  if (reload) showLineBottom(box);
-  else if (r.step && !inTasks && lineItem(r.step)) { scrollToItem(r.step, { smooth:false }); if (lineStation(l, r.step)?.kind === 'ask') flashItem(r.step); }
-  else if (r.step) {
-    if (inTasks) scrollToLatestTask({ opening:true });
-    else scrollToLatest({ smooth:false });
+  const savedScroll = getFreshLineScroll(p.id, l.id);
+  const stepStation = r.step ? lineStation(l, r.step) : null;
+  const isExplicitAsk = Boolean(stepStation && stepStation.kind === 'ask');
+  if (isExplicitAsk && !reload && lineItem(r.step)) {
+    scrollToItem(r.step, { smooth:false });
+    flashItem(r.step);
+  } else if (savedScroll) {
+    restoreLineScrollPosition(box, savedScroll);
+  } else if (reload) {
+    showLineBottom(box);
+  } else if (r.step && !inTasks && lineItem(r.step)) {
+    scrollToItem(r.step, { smooth:false });
+  } else if (!$('#lpAsks')?.childElementCount) {
+    showLineBottom(box);
   }
-  else if (!$('#lpAsks')?.childElementCount) showLineBottom(box);
   pollActivity();
   startLineElapsedTimer();
   spyLine();
-  markHere($('.lps.here', list)?.dataset.step, { centre:true });
+  if (savedScroll && !savedScroll.atBottom && savedScroll.listTop != null && list) {
+    list.scrollTop = savedScroll.listTop;
+  } else {
+    markHere($('.lps.here', list)?.dataset.step, { centre:true });
+  }
   if (typeof fvPendingTry === 'function') (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fvPendingTry) : fvPendingTry());
   attachPanelOutsideClose();
   if (typeof mountLineBrowser === 'function') mountLineBrowser();
@@ -803,15 +766,18 @@ function mountLine(p, r, { reload = false } = {}) {
   if (life) openLifecyclePanel(life.mode, life.arg);
 }
 function unmountLine() {
+  captureMountedLineScroll({ includeAnchor:true, flush:true });
+  mountedLine = null;
   stopLineElapsedTimer();
   stopLineBottom();
+  stopPanelScrollHold();
   disconnectSpyObserver();
   if (typeof closeLifePanelState === 'function') closeLifePanelState();
   detachPanelOutsideClose();
   if (typeof unmountLineBrowser === 'function') unmountLineBrowser();
   S.lineSel = null; S.sideOpen = false; S.panelPopped = false; S.lineFolded = true;
   const back = $('#lpPanelBackdrop'); if (back) back.hidden = true;
-  $('#lpPanel')?.classList.remove('is-popped');
+  $('#lpPanel')?.classList.remove('is-popped'); markPoppedPanel(false);
   $('#linePage')?.classList.remove('panel-popped');
   closeReviewTreePopover();
   resultStageStop(); try { rcResizeObs?.disconnect(); } catch {}
@@ -849,7 +815,7 @@ function refreshLine() {
     scroll?.insertAdjacentHTML('beforeend', lineDockHTML(p, l));
     if (scroll && typeof wireComposers === 'function') wireComposers(scroll);
   }
-  const head = $('#lpHead'); if (head) setLineHead(head, lineHeadHTML(p, l));
+  const head = $('#lpHead'); if (head) setLineHead(head, lineHeadHTML(p, l)); if (typeof paintBarBrowser === 'function') paintBarBrowser();
   const subsEl = $('#lpSubLines');
   if (subsEl) {
     const subsNext = typeof lineTasksMode === 'function' && lineTasksMode() ? '' : subLinesHTML(p, l);
@@ -915,7 +881,9 @@ function refreshLine() {
     const inTasks = Boolean($('#lpTasks') && typeof lineTasksMode === 'function' && lineTasksMode());
     if (hadItems && addedItem) {
       const scroller = $('#lpScroll');
-      if (scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 420) {
+      if (isLineScrollHeld(scroller)) {
+        nudgeLineScrollHold(scroller);
+      } else if (scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 420) {
         if (!inTasks) scrollToLatest();
         else LINE_LIFE.pendingScrollLatest = true;
       }
@@ -952,7 +920,9 @@ function refreshLine() {
         fillPanel(p, l, s);
         // Show the result as if you reopened this Work, even if you were following its live steps.
         if (was.state === 'active' && ['done', 'error', 'off'].includes(s.state) && isWork(s) && scroller) {
+          stopPanelScrollHold();
           LINE_LIFE.wfHelperTab.delete(`${l.id}:${s.id}`);
+          runScrollMem.delete(runScrollKey(p.id, l.id, s.id));
           syncPanelHelpers(p, l, s);
           paintRows(p, l, s);
           scroller.scrollTop = 0;

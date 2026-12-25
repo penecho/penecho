@@ -586,8 +586,10 @@ function jumpToAsk(taskId) {
   const box = $('#lpScroll'), row = document.getElementById(`lt-task-${taskId}`);
   if (!box || !row) return;
   if (typeof stopLineBottom === 'function') stopLineBottom();
+  drawOldWorksFrom(row);
   const rectOf = node => typeof pageRect === 'function' ? pageRect(node) : node.getBoundingClientRect();
-  const top = Math.max(0, rectOf(row).top - rectOf(box).top + box.scrollTop - 12);
+  // The Task page is drawn larger (--task-scale), and a scroll counts in its own, smaller lengths.
+  const top = Math.max(0, (rectOf(row).top - rectOf(box).top) / scrollerZoomFactor(box) + box.scrollTop - 12);
   box.scrollTo({ top, behavior:reducedMotion() ? 'auto' : 'smooth' });
   spyAskMap();
 }

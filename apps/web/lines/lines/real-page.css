@@ -84,6 +84,8 @@ button.file-ref:hover { background: var(--soft); }
 .say-table th, .say-table td { padding: 5px 9px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
 .say-table th { background: var(--soft); font-weight: 620; }
 .at-note { margin: 0; color: var(--ink3); font-size: 13px; overflow-wrap: anywhere; }
+.at-note.is-sent { white-space: pre-line; }
+.at-note-more { font-size: 13px; white-space: nowrap; }
 .at-error { display: flex; align-items: flex-start; gap: 7px; padding: 9px 11px; color: var(--red); font-size: 14px; background: var(--red-soft); border-radius: 9px; overflow-wrap: anywhere; }
 .at-error .ic { margin-top: 2px; }
 .at-error.is-off { color: var(--ink2); background: var(--soft); }

@@ -6,6 +6,8 @@
 .lt-day { margin: 28px 0 16px; color: var(--ln-mut); font-size: 12px; line-height: 18px; text-align: center; }
 .lt-day:first-child { margin-top: 0; }
 .lt-day + .lt-row { margin-top: 0; }
+/* An older request far from the screen (old-works.js). The newest ones never have this: a Task opens at its end, and that place may not jump. */
+.lt-row[data-later] { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 
 .ln-n { position: relative; min-width: 0; padding: 0; }
 .ln-bd { min-width: 0; }

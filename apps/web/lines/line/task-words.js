@@ -328,14 +328,57 @@ function docResultText(doc) {
   if (/^##\s+(?:Asked|Result|Changes|How it was done|Stopped)\b/m.test(md)) return '';
   return md;
 }
+function workDocEntryMtime(p, detail) {
+  return p && detail && typeof fileEntry === 'function' ? (fileEntry(p, detail)?.mtime || 0) : 0;
+}
+function workDocSig(p, s) {
+  if (!s) return '';
+  return `${workDocEntryMtime(p, s.detail)}|${s.state || ''}|${s.endedAt || 0}|${s.out || ''}`;
+}
+function workDocIsStale(p, s, doc) {
+  if (!doc) return true;
+  const entryMtime = workDocEntryMtime(p, s?.detail);
+  if (entryMtime && Number.isFinite(doc.mtime) && doc.mtime > 0 && doc.mtime < entryMtime) return true;
+  if (Number.isFinite(s?.endedAt) && s.endedAt > 0 && Number.isFinite(doc.mtime) && doc.mtime > 0 && doc.mtime + 1000 < s.endedAt) return true;
+  return false;
+}
+function workDocCacheFresh(p, s) {
+  if (!p || !s?.detail) return false;
+  const k = `${p.id}:${s.detail}`;
+  if (!LINE_LIFE.docs.has(k)) return false;
+  const meta = LINE_LIFE.docMeta?.get(k);
+  if (!meta) return false;
+  const sig = workDocSig(p, s);
+  if (meta.failed) return meta.sig === sig && (Date.now() - (meta.at || 0) < 15000);
+  return meta.sig === sig;
+}
+function setWorkDocCache(p, s, text, opts = {}) {
+  if (!p || !s?.detail) return;
+  const k = `${p.id}:${s.detail}`;
+  const metaMap = (LINE_LIFE.docMeta ||= new Map());
+  LINE_LIFE.docs.set(k, text);
+  metaMap.set(k, {
+    sig:opts.sig ?? workDocSig(p, s),
+    mtime:Number.isFinite(opts.mtime) ? opts.mtime : workDocEntryMtime(p, s.detail),
+    pending:Boolean(opts.pending),
+    failed:Boolean(opts.failed),
+    at:Date.now(),
+  });
+}
 function workResultText(p, s) {
   if (!s) return '';
   if (p && s.detail) {
-    const cached = LINE_LIFE.docs.get(`${p.id}:${s.detail}`);
-    if (typeof cached === 'string' && cached) return cached;
-    if (typeof docById === 'function') {
-      const d = docResultText(docById(s.detail, p));
-      if (d) return d;
+    const entryMtime = workDocEntryMtime(p, s.detail);
+    const doc = typeof docById === 'function' ? docById(s.detail, p) : null;
+    if (doc && !workDocIsStale(p, s, doc)) {
+      if (doc.workResult) return String(doc.workResult);
+      const d = docResultText(doc);
+      if (d && (!s.fullOut || (entryMtime && Number.isFinite(doc.mtime) && doc.mtime > entryMtime))) return d;
+    }
+    if (s.fullOut) return String(s.fullOut);
+    if (workDocCacheFresh(p, s)) {
+      const cached = LINE_LIFE.docs.get(`${p.id}:${s.detail}`);
+      if (typeof cached === 'string' && cached) return cached;
     }
   }
   return String(s.fullOut || s.out || '');

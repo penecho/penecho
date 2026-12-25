@@ -320,7 +320,7 @@
 .cmi-structure .cm-changed [data-node-box] { fill: var(--cm-modified-fill, #f0fdf4); }
 .cmi-structure .cm-live [data-node-box] { fill: var(--cm-editing-fill, #fffbeb); }
 .cmi-structure .cm-target:not(.cm-changed):not(.cm-live) [data-node-box] { stroke-dasharray: 5 3; }
-.cmi-diagram.cm-mini .cmb-board .cmb-wire:not(.is-active) { opacity: .3; animation: none; }
+.cmi-diagram.cm-mini .cmb-board .cmb-wire:not(.is-active) { opacity: .3; --cmb-flow: 0s; }
 /* A focused picture has only the Task's own few links: they read at full strength. */
 .cmi-diagram.cm-mini .cmb-board .cmb-wire.cmb-focus-wire:not(.is-active):not(.is-dim) { opacity: .8; }
 .cmi-diagram.cm-mini .cmb-board:has(.is-editing,.cm-live,.is-changed,.cm-changed,.cm-target) .cmb-card:not(.is-editing):not(.cm-live):not(.is-changed):not(.cm-changed):not(.cm-target):not(.cm-outside) { opacity: .54; }

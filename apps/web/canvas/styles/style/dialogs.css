@@ -323,7 +323,12 @@ body[data-theme="studio"] .object-chrome-button.widget-chrome-control.widget-too
 .arcane-crystal { width: 17px; height: 22px; clip-path: polygon(50% 0, 94% 28%, 78% 93%, 50% 100%, 21% 93%, 6% 28%); background: linear-gradient(120deg, #fff9cb, #9bdcff 37%, #9e5cff 72%, #e7c5ff); box-shadow: 0 0 9px #d8c5ff; }
 .reactor-core, .einstein-portrait { display: none; }
 .orb-aura, .orb-runes, .orb-particle { position: absolute; pointer-events: none; opacity: 0; }
-.orb-aura { inset: 0; border: 1px solid rgba(233,204,123,.25); border-radius: 50%; box-shadow: 0 0 18px rgba(176,104,255,.5); }
+/* The aura is an edge, a near glow and a far one. Each only grows and fades: changing a shadow itself redraws the page on every frame. */
+.orb-aura { inset: 0; }
+.orb-aura i { position: absolute; inset: 0; border-radius: 50%; }
+.orb-aura-edge { border: 1px solid rgba(233,204,123,.25); }
+.orb-aura-near { box-shadow: 0 0 18px rgba(176,104,255,.5); }
+.orb-aura-far { box-shadow: 0 0 32px 8px rgba(216,156,255,.7); opacity: 0; }
 .orb-runes { inset: -7px; border: 1px dashed rgba(232,204,122,.65); border-radius: 50%; }
 .orb-particle { width: 4px; height: 4px; border-radius: 50%; background: #fff4a8; box-shadow: 0 0 7px 2px #c99cff; }
 .particle-one { top: 0; left: 10px; }
@@ -333,14 +338,20 @@ body[data-theme="studio"] .object-chrome-button.widget-chrome-control.widget-too
 .ai-embodiment.working .ai-orb { color: #fff; border-color: #fecaca; background: #b91c1c; box-shadow: 0 0 0 3px rgba(185,28,28,.12), 0 3px 12px rgba(127,29,29,.35), inset 0 0 0 1px rgba(255,255,255,.12); }
 .ai-embodiment.working .ai-orb:hover, .ai-embodiment.working .ai-orb:focus-visible { border-color: #fff; background: #991b1b; }
 .ai-embodiment.working .ai-orb::before { border-color: rgba(255,255,255,.36); }
-.ai-embodiment.working .orb-aura { animation: aura-pulse 1.7s ease-in-out infinite alternate; }
+.ai-embodiment.working .orb-aura i { animation: aura-grow 1.7s ease-in-out infinite alternate, aura-edge 1.7s ease-in-out infinite alternate; }
+.ai-embodiment.working .orb-aura .orb-aura-near { animation: aura-grow 1.7s ease-in-out infinite alternate, aura-near 1.7s linear infinite alternate; }
+.ai-embodiment.working .orb-aura .orb-aura-far { animation: aura-grow 1.7s ease-in-out infinite alternate, aura-far 1.7s linear infinite alternate; }
 .ai-embodiment.working .orb-runes { animation: rune-spin 7s linear infinite; }
 .ai-embodiment.working .particle-one { animation: particle-one 1.9s ease-in-out infinite; }
 .ai-embodiment.working .particle-two { animation: particle-two 2.3s ease-in-out infinite; }
 .ai-embodiment.working .particle-three { animation: particle-three 1.6s ease-in-out infinite; }
 .ai-embodiment.working .ai-stop-icon { display: block; }
 .ai-embodiment.working .arcane-crystal, .ai-embodiment.working .reactor-core, .ai-embodiment.working .einstein-portrait { display: none; }
-@keyframes aura-pulse { to { transform: scale(1.3); opacity: .25; box-shadow: 0 0 32px 8px rgba(216,156,255,.7); } }
+@keyframes aura-grow { to { transform: scale(1.3); } }
+@keyframes aura-edge { to { opacity: .25; } }
+/* The near glow turns into the far one while the whole fades to a quarter. */
+@keyframes aura-near { 0% { opacity: 1; } 20% { opacity: .862; } 40% { opacity: .502; } 50% { opacity: .313; } 60% { opacity: .166; } 80% { opacity: .026; } 100% { opacity: 0; } }
+@keyframes aura-far { 0% { opacity: 0; } 20% { opacity: .077; } 40% { opacity: .249; } 50% { opacity: .313; } 60% { opacity: .333; } 80% { opacity: .286; } 100% { opacity: .25; } }
 @keyframes rune-spin { to { transform: rotate(360deg); } }
 @keyframes particle-one { 50% { transform: translate(37px, 17px) scale(1.8); } }
 @keyframes particle-two { 50% { transform: translate(-30px, -28px) scale(.5); } }
@@ -429,7 +440,8 @@ body[data-theme="research"] .einstein-portrait { display: block; width: 38px; he
 .einstein-eye, .einstein-moustache { fill: none; stroke: #3a352f; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .einstein-moustache { fill: #eee8d9; }
 .einstein-coat { fill: #59413b; stroke: #322620; stroke-width: 1.6; }
-body[data-theme="research"] .orb-aura { border-color: #7d283666; box-shadow: 0 0 15px #6f8d5c66; }
+body[data-theme="research"] .orb-aura-edge { border-color: #7d283666; }
+body[data-theme="research"] .orb-aura-near { box-shadow: 0 0 15px #6f8d5c66; }
 body[data-theme="research"] .orb-runes { border-color: #637b57; }
 body[data-theme="research"] .toolbar .color-orb-trigger { border-color: #f9f2e4; background: var(--selected-color); box-shadow: 0 0 0 1px #a18e77, 0 2px 5px #513b1a2e; }
 body[data-theme="research"] .color-orb-trigger::after { display: none; }

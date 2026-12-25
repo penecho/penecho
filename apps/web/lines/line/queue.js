@@ -193,7 +193,7 @@ ACT['start-queued'] = async el => {
     const curLine = lineById(project(), l.id) || l;
     const r = await act(curLine, 'start', { step:targetStep });
     refreshAfterChange();
-    requestAnimationFrame(() => lineItem(r?.step || targetStep)?.scrollIntoView({ block:'center', behavior:'smooth' }));
+    requestAnimationFrame(() => drawOldWorksFrom(lineItem(r?.step || targetStep))?.scrollIntoView({ block:'center', behavior:'smooth' }));
   } catch (error) { el.disabled = false; toast(error.message); }
 };
 ACT['reopen-line'] = async el => {

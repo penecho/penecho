@@ -140,7 +140,10 @@ body.assist-agent-minimized .canvas-agent-activity {display:none;}
 .penecho-llm-glyph { display: inline-block; font-size: 13px; line-height: 1; transform-origin: 50% 55%; }
 .penecho-llm-label:empty { display: none; }
 .penecho-llm-badge[data-rank="pending"] .penecho-llm-glyph { color: #9ca3af; animation: penecho-llm-orbit 1.3s linear infinite; }
-.penecho-llm-badge[data-rank="pending"] .penecho-llm-label { color: transparent; background: linear-gradient(90deg, #9ca3af 20%, var(--llm-accent) 50%, #9ca3af 80%) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; animation: penecho-llm-shimmer 1.6s linear infinite; }
+.penecho-llm-badge[data-rank="pending"] .penecho-llm-label { position: relative; overflow: hidden; color: #9ca3af; }
+/* A soft window slides over the grey words and shows the same words in the accent colour. They slide back by as much, so they stand still. */
+.penecho-llm-shine { position: absolute; inset: 0 auto 0 0; width: 132%; overflow: hidden; color: var(--llm-accent); -webkit-mask-image: linear-gradient(90deg, transparent, #000, transparent); mask-image: linear-gradient(90deg, transparent, #000, transparent); animation: penecho-llm-shimmer 1.333s linear infinite; pointer-events: none; }
+.penecho-llm-shine::before { content: attr(data-text); display: block; animation: penecho-llm-shimmer-still 1.333s linear infinite; }
 .penecho-llm-badge[data-rank="ranked"], .penecho-llm-badge[data-rank="refreshing"] { color: var(--llm-accent); }
 .penecho-llm-badge[data-rank="refreshing"] .penecho-llm-glyph { animation: penecho-llm-breathe 1.2s ease-in-out infinite; }
 .assist-bar .assist-spark.penecho-llm-badge { width: auto; min-height: 26px; padding: 3px 9px 3px 7px; border-radius: 999px; color: #6b7280; }
@@ -151,7 +154,9 @@ body.assist-agent-minimized .canvas-agent-activity {display:none;}
 .penecho-llm-label:not(:empty) + .penecho-llm-quota::before { content: "· "; }
 .penecho-llm-badge.is-low .penecho-llm-quota { color: #b45309; font-weight: 600; }
 .assist-bar .assist-spark.penecho-llm-badge[aria-expanded="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--assist-accent) 40%, transparent); }
-.assist-bar[data-rank="pending"]::after, .assist-bar[data-rank="refreshing"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--assist-accent), transparent) 0 0 / 35% 100% no-repeat; animation: penecho-llm-scan 1.2s ease-in-out infinite; pointer-events: none; }
+.assist-scan { display: none; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; overflow: hidden; border-radius: 2px; pointer-events: none; }
+.assist-bar:is([data-rank="pending"], [data-rank="refreshing"]) > .assist-scan { display: block; }
+.assist-scan::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 35%; background: linear-gradient(90deg, transparent, var(--assist-accent), transparent); animation: penecho-llm-scan 1.2s ease-in-out infinite; }
 .assist-bar[data-rank="local"] .assist-action.primary { background: #475569; }
 .assist-bar.just-ranked { animation: penecho-llm-ranked-glow 1s ease-out; }
 .assist-bar.just-ranked .penecho-llm-glyph { animation: penecho-llm-pop .6s cubic-bezier(.2,.9,.3,1.4); }
@@ -168,15 +173,17 @@ body.assist-agent-minimized .canvas-agent-activity {display:none;}
 .object-chrome-button.suggest.just-ranked { animation: penecho-llm-chip-sheen .9s ease-out; }
 .widget-refine-panel-chip[data-source="penecho-llm"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-accent, #4f46e5) 30%, transparent); }
 @keyframes penecho-llm-orbit { to { transform: rotate(360deg); } }
-@keyframes penecho-llm-shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+@keyframes penecho-llm-shimmer { from { transform: translateX(-100%); } to { transform: translateX(66.667%); } }
+@keyframes penecho-llm-shimmer-still { from { transform: translateX(100%); } to { transform: translateX(-66.667%); } }
 @keyframes penecho-llm-breathe { 50% { opacity: .45; transform: scale(.85); } }
-@keyframes penecho-llm-scan { 0% { background-position: -40% 0; } 100% { background-position: 140% 0; } }
+@keyframes penecho-llm-scan { from { transform: translateX(-74.286%); } to { transform: translateX(260%); } }
 @keyframes penecho-llm-pop { 0% { transform: scale(.6) rotate(-40deg); } 60% { transform: scale(1.45) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes penecho-llm-ranked-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--assist-accent) 45%, transparent), 0 8px 24px rgba(15, 23, 42, .12); } 100% { box-shadow: 0 0 0 10px transparent, 0 8px 24px rgba(15, 23, 42, .12); } }
 @keyframes penecho-llm-chip-sheen { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--studio-accent, #4f46e5) 55%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
 @media (prefers-reduced-motion: reduce) {
-  .penecho-llm-badge .penecho-llm-glyph, .penecho-llm-badge .penecho-llm-label, .assist-bar::after, .assist-bar.just-ranked, .assist-bar.just-ranked *, .object-chrome-button.suggest.just-ranked { animation: none !important; }
-  .penecho-llm-badge[data-rank="pending"] .penecho-llm-label { color: #6b7280; background: none; }
+  .penecho-llm-badge .penecho-llm-glyph, .assist-scan::before, .assist-bar.just-ranked, .assist-bar.just-ranked *, .object-chrome-button.suggest.just-ranked { animation: none !important; }
+  .penecho-llm-badge[data-rank="pending"] .penecho-llm-label { color: #6b7280; }
+  .penecho-llm-shine { display: none; }
 }
 
 /* The Assist bar keeps the PenEchoLLM status to one small spark: its colour and

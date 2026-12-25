@@ -283,14 +283,23 @@ function loadTaskDocs(p, l, tasks) {
       && Boolean(s.out || s.endedAt || s.outputs?.length);
     if (!isWork(s) || !s.detail || s.fullOut || (s.state !== 'done' && !stoppedReadable && !waitingReadable)) return;
     const k = `${p.id}:${s.detail}`;
-    if (LINE_LIFE.docs.has(k)) return;
-    LINE_LIFE.docs.set(k, null);
+    const sig = typeof workDocSig === 'function' ? workDocSig(p, s) : '';
+    const prevMeta = LINE_LIFE.docMeta?.get(k);
+    if (typeof workDocCacheFresh === 'function' ? workDocCacheFresh(p, s) : LINE_LIFE.docs.has(k)) return;
+    const force = Boolean(prevMeta && prevMeta.sig !== sig);
+    if (typeof setWorkDocCache === 'function') setWorkDocCache(p, s, null, { sig, pending:true });
+    else LINE_LIFE.docs.set(k, null);
     queued++;
-    loadDoc(p, s.detail).then(doc => {
-      LINE_LIFE.docs.set(k, docResultText(doc));
+    (force ? loadDoc(p, s.detail, { force:true }) : loadDoc(p, s.detail)).then(doc => {
+      const text = docResultText(doc);
+      if (typeof setWorkDocCache === 'function') setWorkDocCache(p, s, text, { sig, mtime:doc?.mtime });
+      else LINE_LIFE.docs.set(k, text);
       const cur = project(), line = cur && lineById(cur, l.id);
       if (line && S.route?.view === 'line' && S.route.line === l.id) paintLineLifecycle(cur, line);
-    }).catch(() => LINE_LIFE.docs.set(k, ''));
+    }).catch(() => {
+      if (typeof setWorkDocCache === 'function') setWorkDocCache(p, s, '', { sig, failed:true });
+      else LINE_LIFE.docs.set(k, '');
+    });
   };
   // Load each turn's primary result first (newest to oldest), including all runs of the latest visible turn first so fallback loads do not expand late.
   const newest = tasks.at(-1);

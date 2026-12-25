@@ -5,13 +5,13 @@ const F = require("../../projects/format.js");
 const L = require("../../projects/layout.js");
 const Git = require("../../../packages/platform/git.js");
 const CA = require("../../projects/computer-asks.js");
-const { failure, clip } = require("../../projects/store.js");
+const { failure } = require("../../projects/store.js");
 const { retryRow } = require("../../agents/activity.js");
 const WorkflowRun = require("../../workflows/workflow-run.js");
 const Autopilot = require("../../workflows/autopilot.js");
 const { ARCHIVED, offMainDoc, openSteps, savedAskPreset, setupOf } = require("./steps.js");
 const { heldMode } = require("./prompts.js");
-const { LINE_BEAT_MS, STEER_MS } = require("./names.js");
+const { LINE_BEAT_MS, STEER_MS, sentRow } = require("./names.js");
 
 module.exports = class Sending {
   // Stop pressed while Run with is on its way: kept for its start.
@@ -266,7 +266,7 @@ module.exports = class Sending {
             this.pendingDeliveries.delete(liveDeliveryKey);
             const rel = F.detailPath(slug, going.stepId);
             if (this.store.exists(project, rel)) this.store.writeText(project, rel, F.addAsked(this.store.readText(project, rel).text, ask));
-            this.activity.add(project, slug, { kind:"note", text:`You replied: ${clip(exact.text, 300)}`, step:going.stepId });
+            this.activity.add(project, slug, sentRow("You replied", exact.text, going.stepId));
             this.markSeen(project, slug);
             this.sync(project);
             result.steered = going.agent;

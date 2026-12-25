@@ -133,7 +133,7 @@ ACT['lt-goto'] = el => {
   paintLineLifecycle(p, l);
   const node = $(`#lt-task-${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(taskId) : taskId}`);
   if (node) {
-    node.scrollIntoView({ block:'center', behavior:reducedMotion() ? 'auto' : 'smooth' });
+    drawOldWorksFrom(node).scrollIntoView({ block:'center', behavior:reducedMotion() ? 'auto' : 'smooth' });
     (node.querySelector('.q-choice, .q-opt, .lt-btn.is-primary') || node.querySelector('button.lt-res-head, .lt-res-head-open, .lt-wk'))?.focus({ preventScroll:true });
   }
 };
@@ -602,7 +602,6 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
       const l = lineById(project(), sel.dataset.line || S.route?.line);
       const s = l && lineStation(l, sel.value);
       if (l && s) {
-        LINE_LIFE.wfHelperTab.delete(`${l.id}:${s.id}`);
         pickStep(l, s, { scroll:false });
         syncResultDetailsButtons(s.id);
       }

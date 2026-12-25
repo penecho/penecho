@@ -105,9 +105,7 @@ function showKeptPage({ reloadLine = false } = {}) {
   shell.inert = true;
   for (const c of kept.body || []) document.body.classList.add(c);
   const view = $('#view'), all = view ? [view, ...view.querySelectorAll('*')] : [];
-  const lineScroll = reloadLine ? $('#lpScroll', shell) : null;
-  for (const [i, top] of kept.tops || []) if (all[i] && all[i] !== lineScroll) all[i].scrollTop = top;
-  if (lineScroll) lineScroll.scrollTop = lineScroll.scrollHeight - lineScroll.clientHeight;
+  for (const [i, top] of kept.tops || []) if (all[i]) all[i].scrollTop = top;
   return true;
 }
 // The page has read its projects and drawn them: the sidebar, and the page beside it, are its own again.

@@ -864,3 +864,48 @@ test("12. Work 8 P3-7: syncSpyObserver observes nested [data-step] descendants a
   assert.equal(instances[0].disconnected, true, "previous observer disconnected on rootMargin update");
   assert.equal(instances[1].options.rootMargin, "-60px 0px -70% 0px");
 });
+
+test("words sent into a Run show their start with an ellipsis, open whole, and stay open while new steps arrive (PE-2780)", () => {
+  const work1 = { id:"work-1", kind:"work", label:"Work 1", state:"active", agent:"claude", pictures:[], reviewed:false };
+  const line = makeLine([{ id:"ask-1", kind:"ask", state:"done", text:"Do work", when:"2026-12-24 17:16", files:[], pictures:[] }, work1]);
+  const note = (i, text, over = {}) => ({ i, seq:i + 1, kind:"note", step:"work-1", at:1730000000000 + i, text, ...over });
+  const long = `You steered: ${"字".repeat(299)}😀${"尾".repeat(400)}<b>`, list = `You replied: ${Array.from({ length:14 }, (_, n) => `${n + 1}. item`).join("\n")}`;
+  const rows = [
+    note(0, long, { sent:true }),
+    note(1, "You steered: Keep it brief", { sent:true }),
+    note(2, list, { sent:true }),
+    note(3, `You steered: ${"旧".repeat(300)}`),
+    note(4, `Something the agent's app said: ${"x".repeat(300)}`),
+  ];
+  const env = loadLineEnv({ line, rows });
+  mountPanelWithSteps(env);
+  env.run(`paintRows(project(), lineById(project(), "demo"), S.lineSel)`);
+  const at = i => env.document.querySelector(`#lppRows [data-row="${i}"]`), more = i => at(i).querySelector('[data-act="sent-more"]'), words = i => at(i).querySelector("span").textContent;
+
+  assert.ok(words(0).endsWith("字…"), "cut between characters, never inside one");
+  assert.ok(words(0).length < 320);
+  assert.equal(more(0).textContent, "Show all");
+  assert.equal(more(0).getAttribute("aria-expanded"), "false");
+  assert.equal(at(1).textContent, "You steered: Keep it brief");
+  assert.equal(more(1), null, "short words need no button");
+  assert.ok(words(2).endsWith("8. item…"), "many short lines fold too");
+  assert.ok(at(3).textContent.endsWith("旧…"), "a row saved short says it was cut");
+  assert.ok(at(4).textContent.endsWith("x"), "other notes stay as they are");
+
+  const row0 = at(0);
+  env.ACT["sent-more"](more(0));
+  assert.equal(words(0), long, "all of it, as text");
+  assert.equal(more(0).textContent, "Show less");
+  assert.equal(more(0).getAttribute("aria-expanded"), "true");
+
+  env.ctx.__more = makeToolRow(5);
+  env.run(`(() => { const a = activityOf(project(), lineById(project(), "demo")); a.rows.set(5, __more); a.seq = 6; paintRows(project(), lineById(project(), "demo"), S.lineSel); })()`);
+  assert.equal(at(0), row0, "a new step leaves the row in place");
+  assert.equal(words(0), long);
+  env.run(`(() => { const host = document.getElementById("lppRows"); host.dataset.sig = ""; host._actState = null; paintRows(project(), lineById(project(), "demo"), S.lineSel); })()`);
+  assert.equal(words(0), long, "still open after the list is drawn again");
+
+  env.ACT["sent-more"](more(0));
+  assert.ok(words(0).endsWith("字…"));
+  assert.equal(more(0).textContent, "Show all");
+});

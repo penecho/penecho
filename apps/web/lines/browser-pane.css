@@ -260,7 +260,7 @@
 .lb-chrome.is-incognito .lb-attach-text strong { color: #f8fafc; }
 .lb-attach-acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 
-/* Compact icon-only browser trigger on Line and Orchestrator headers */
+/* Compact icon-only browser trigger: right of Share on a Line, and in the Orchestrator and New line boxes */
 .lb-icon-btn {
   position: relative;
   width: 30px;
@@ -289,6 +289,9 @@
   box-shadow: 0 0 0 1.5px var(--bg);
   pointer-events: none;
 }
+.bar-browser:empty { display: none; }
+.bar-browser .lb-icon-btn { width: 32px; height: 32px; }
+.bar-browser .lb-dot { top: 5px; right: 5px; box-shadow: 0 0 0 1.5px var(--paper); }
 .lb-icon-btn.is-incognito .lb-dot { background: #a78bfa; }
 .lb-icon-btn.is-sleeping .lb-dot { background: var(--ink3); }
 .lb-icon-btn.is-busy .lb-dot { background: var(--accent); animation: lbPulse 1.1s ease-in-out infinite; }

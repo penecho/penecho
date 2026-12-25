@@ -316,9 +316,10 @@ button.tpx-line:hover { background: var(--hover); }
 .tpx-gone li > .ic { flex: none; margin-top: 3px; color: var(--ink3); }
 
 .tpx-wait { display: grid; gap: 14px; max-width: 980px; margin: 0 auto; }
-.tpx-wait i { display: block; height: 120px; background: linear-gradient(90deg, var(--soft), var(--raised), var(--soft)); background-size: 200% 100%; border-radius: 16px; animation: tpx-wait 1.2s linear infinite; }
+.tpx-wait i { position: relative; display: block; height: 120px; overflow: hidden; border-radius: 16px; }
+.tpx-wait i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 400%; background: linear-gradient(90deg, var(--soft), var(--raised), var(--soft)); background-size: 50% 100%; animation: tpx-wait 1.2s linear infinite; }
 .tpx-wait i + i { height: 60px; }
-@keyframes tpx-wait { to { background-position: -200% 0; } }
+@keyframes tpx-wait { from { transform: translateX(-50%); } to { transform: none; } }
 
 /* No Topics yet. */
 .tpx-none { max-width: 760px; margin: 0 auto; padding-top: 28px; }

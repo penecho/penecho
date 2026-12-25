@@ -317,8 +317,9 @@
 .cm-stale-note code { font: 500 11.5px/1.4 var(--mono); color: var(--ink2); }
 .cm-card [data-cm].cm-stale-action { border-color: var(--cm-editing, #d97706); background: var(--cm-editing-fill, #fffbeb); color: var(--cm-editing-ink, #b45309); font-weight: 600; }
 :is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board .cmb-wire.is-linked { stroke: var(--accent); stroke-width: 2.25; opacity: 1; }
-/* Wires flow gently along their dash (cmb-dash is defined by code-map-board.js). A selection or stage keeps
-   only its own wires flowing, brighter; the dimmed ones stop and fade to hairlines. */
+/* Wires flow gently along their dash. --cmb-flow is how long 28 units take; code-map-board.js draws the moving
+   dashes (.cmb-run) and hides the still ones under them. A selection or stage keeps only its own wires flowing,
+   brighter; the dimmed ones stop and fade to hairlines. */
 :root {
   --cm-editing: #d97706;
   --cm-editing-soft: rgba(217, 119, 6, .15);
@@ -345,15 +346,20 @@
   --cm-modified-ink: #86efac;
   --cm-modified-fill: rgba(34, 197, 94, .11);
 }
-:is(.cm-viewport,.cmb-frame) .cmb-board .cmb-wire:not([data-bundle="1"]):not(.cmb-swim-wire) { stroke-dasharray: 7 5; animation: cmb-dash 2.4s linear infinite; }
-:is(.cm-viewport,.cmb-frame) .cmb-board.cmb-focused .cmb-wire:not(.is-active) { animation: none; }
-:is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board .cmb-wire.cmb-swim-wire:not(.is-active) { opacity: .22; stroke-dasharray: none; animation: none; }
-:is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board .cmb-wire.is-active { stroke-width: 2.4; opacity: 1; stroke-dasharray: 8 6; animation: cmb-dash .9s linear infinite; }
+:is(.cm-viewport,.cmb-frame) .cmb-board .cmb-wire:not([data-bundle="1"]):not(.cmb-swim-wire) { stroke-dasharray: 7 5; --cmb-flow: 2.4s; }
+:is(.cm-viewport,.cmb-frame) .cmb-board.cmb-focused .cmb-wire:not(.is-active) { --cmb-flow: 0s; }
+:is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board .cmb-wire.cmb-swim-wire:not(.is-active) { opacity: .22; stroke-dasharray: none; --cmb-flow: 0s; }
+:is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board .cmb-wire.is-active { stroke-width: 2.4; opacity: 1; stroke-dasharray: 8 6; --cmb-flow: .9s; }
 :is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board .cmb-wire.is-active:not([class*="cmb-w-"]) { stroke: var(--accent); }
+:is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board :is(.cmb-run[data-mark~="is-linked"], .cmb-run[data-mark~="is-active"]:not([class*="cmb-w-"])) { stroke: var(--accent); }
+.cmb-board .cmb-wire.is-flowing { stroke-opacity: 0; }
+.cmb-board .cmb-flow { pointer-events: none; }
+.cmb-board .cmb-run { fill: none; stroke: var(--ink3); stroke-linecap: round; }
+.cmb-board .cmb-flow-group { animation: cmb-flow linear infinite; }
 :is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board .cmb-wire.is-dim { opacity: .18; stroke-width: 1; }
 :is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board .cmb-card.is-dim { opacity: .34; }
 :is(.cm-viewport,.cmb-frame,.cm-mini) .cmb-board [data-node-stage].is-lit .cmb-box { stroke-width: 2.4; }
-@media (prefers-reduced-motion: reduce) { :is(.cm-viewport,.cmb-frame) .cmb-board .cmb-wire { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .cmb-board .cmb-wire { --cmb-flow: 0s !important; } }
 /* Mirror of the server's board style, so the reader's own sheet colours the board in light and dark. */
 .cmb-board .cmb-band { fill: var(--raised); stroke: var(--line); }
 .cmb-board .cmb-layer-pill { fill: var(--paper); stroke: var(--line2); }
@@ -390,13 +396,14 @@
 .cmb-board .cmb-sub { fill: var(--ink3); font-size: 11.5px; }
 .cmb-board .cmb-file { fill: var(--ink3); font-size: 12px; font-family: var(--mono); }
 .cmb-board .cmb-wire { fill: none; stroke: var(--ink3); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
-.cmb-board .cmb-wire.cmb-w-ask { stroke: var(--c-ask, var(--accent)); }
-.cmb-board .cmb-wire.cmb-w-run { stroke: var(--c-run, #0d9488); }
-.cmb-board .cmb-wire.cmb-w-indigo { stroke: var(--hint-new-mark, #4f46e5); }
-.cmb-board .cmb-wire.cmb-w-done { stroke: var(--c-end, var(--green)); }
-.cmb-board .cmb-wire.cmb-w-gate { stroke: var(--amber-mark); }
+.cmb-board :is(.cmb-wire, .cmb-run).cmb-w-ask { stroke: var(--c-ask, var(--accent)); }
+.cmb-board :is(.cmb-wire, .cmb-run).cmb-w-run { stroke: var(--c-run, #0d9488); }
+.cmb-board :is(.cmb-wire, .cmb-run).cmb-w-indigo { stroke: var(--hint-new-mark, #4f46e5); }
+.cmb-board :is(.cmb-wire, .cmb-run).cmb-w-done { stroke: var(--c-end, var(--green)); }
+.cmb-board :is(.cmb-wire, .cmb-run).cmb-w-gate { stroke: var(--amber-mark); }
 .cmb-board .cmb-wire[data-bundle="1"] { stroke: var(--ink2); stroke-width: 2.2; }
 .cmb-board .cmb-wire.is-view { stroke: var(--accent); stroke-width: 2; }
+.cmb-board .cmb-run[data-mark~="is-view"] { stroke: var(--accent); }
 .cmb-board .cmb-detail { display: none; }
 .cmb-board .cmb-detail.is-lit, .cmb-board .cmb-detail.is-active { display: inline; }
 .cmb-board .cmb-count rect, .cmb-board .cmb-tag rect { fill: var(--paper); stroke: var(--line2); }

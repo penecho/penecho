@@ -715,7 +715,7 @@ function lastHiddenSay(rows, live, reviewStep) {
 function hintedSay(s, text, render) {
   return s?.hints && typeof hintFoldHTML === 'function' ? hintFoldHTML(text, render, { on:true, live:s.state === 'active' }) : render(text);
 }
-function nonToolRowHTML(row, reviewStep, s = null) {
+function nonToolRowHTML(row, reviewStep, s = null, l = null) {
   if (row.kind === 'start') return `<div class="at-start" data-row="${row.i}">${av(row.agent, 20)}<span>${esc(row.via ? `${agentInfo(row.agent).name} in ${row.via}` : `${agentInfo(row.agent).name} ${row.resumed ? 'carried on' : 'started'}`)}</span><time>${esc(shortWhen(row.at))}</time></div>`;
   if (row.kind === 'say') {
     const trimmed = String(row.text || '').trim();
@@ -723,7 +723,7 @@ function nonToolRowHTML(row, reviewStep, s = null) {
     return `<div class="at-say${row.thinking ? ' is-thinking' : ''}" data-row="${row.i}">${isRawJson ? `<pre class="lpp-rv-raw-pre">${esc(trimmed)}</pre>` : hintedSay(s, row.text, t => sayHTML(t))}</div>`;
   }
   if (row.kind === 'error') return `<div class="at-error" role="alert" data-row="${row.i}">${ic('hint', 16)}<span>${esc(row.text)}</span></div>`;
-  return `<p class="at-note" data-row="${row.i}">${esc(row.text)}</p>`;
+  return noteRowHTML(row, l);
 }
 function rowsHTML(p, l, a, s, visibleRows = null) {
   const rows = visibleRows || rowsOfStep(a, s), live = stepLive(a, s, l) || (a.running && s.asked), reviewStep = typeof isOrchReview === 'function' && isOrchReview(s);
@@ -736,7 +736,7 @@ function rowsHTML(p, l, a, s, visibleRows = null) {
     endTools(false);
     // For a regular Work, the final non-thinking reply after all tools is already shown verbatim above. Intermediate texts and block thinking summaries stay visible between action groups.
     if (row.kind === 'say' && row === lastSay) continue;
-    parts.push(nonToolRowHTML(row, reviewStep, s));
+    parts.push(nonToolRowHTML(row, reviewStep, s, l));
   }
   endTools(live);
   return parts.join('');
@@ -851,7 +851,8 @@ function paintRows(p, l, s) {
   if (host.dataset.sig !== sig) {
     host.dataset.sig = sig;
     // The page scrolls only for the tab on screen.
-    const scroller = host.closest('[hidden]') ? null : $('#lppScroll'), prevTop = scroller ? scroller.scrollTop : 0, stick = scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
+    const scroller = host.closest('[hidden]') ? null : $('#lppScroll');
+    const scrollState = typeof panelRowsScrollState === 'function' ? panelRowsScrollState(scroller) : { scroller, restoring:false, prevTop:scroller ? scroller.scrollTop : 0, stick:Boolean(scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120) };
     const prev = host._actState;
     const actRowsEl = $('.act-rows', host);
     let maxSeq = Number(a.seq) || 0;
@@ -882,7 +883,7 @@ function paintRows(p, l, s) {
         for (const row of toApply) {
           const existing = prev.rowIds.get(row.i);
           if (existing) {
-            const html = row.kind === 'tool' ? toolRow(row, l) : nonToolRowHTML(row, reviewStep, s);
+            const html = row.kind === 'tool' ? toolRow(row, l) : nonToolRowHTML(row, reviewStep, s, l);
             const fresh = htmlToEl(html);
             if (fresh) {
               const wasOpen = existing.tagName === 'DETAILS' && existing.open;
@@ -927,7 +928,7 @@ function paintRows(p, l, s) {
             if (lastChild && lastChild.tagName === 'DETAILS' && lastChild.classList.contains('at-group') && lastChild.classList.contains('is-running')) {
               dirtyGroups.add(lastChild);
             }
-            const fresh = htmlToEl(nonToolRowHTML(row, reviewStep, s));
+            const fresh = htmlToEl(nonToolRowHTML(row, reviewStep, s, l));
             if (fresh) {
               actRowsEl.append(fresh);
               prev.rowIds.set(row.i, fresh);
@@ -956,7 +957,8 @@ function paintRows(p, l, s) {
         prev.lastSeq = maxSeq;
         prev.rowCount = rows.length;
         prev.windowed = windowed;
-        if (live && stick) scroller.scrollTop = scroller.scrollHeight;
+        if (typeof applyPanelRowsScroll === 'function') applyPanelRowsScroll(scrollState, live);
+        else if (live && scrollState.stick) scroller.scrollTop = scroller.scrollHeight;
       }
     }
     if (!didIncremental) {
@@ -973,26 +975,14 @@ function paintRows(p, l, s) {
       $$('details', host).forEach(d => { if (opened.has(d.dataset.row || d.dataset.group)) d.open = true; });
       if (rows.length) {
         const idx = indexActRows($('.act-rows', host));
-        host._actState = {
-          key:stepKey,
-          lastSeq:maxSeq,
-          rowCount:rows.length,
-          rowIds:idx.rowIds,
-          rowOrder:idx.rowOrder,
-          maxRowI:idx.maxRowI,
-          windowed,
-          windowExpanded:Boolean(a.windowExpanded),
-          live,
-          liveInRows,
-          lastSayId,
-          briefHTML,
-        };
+        host._actState = { key:stepKey, lastSeq:maxSeq, rowCount:rows.length, rowIds:idx.rowIds, rowOrder:idx.rowOrder, maxRowI:idx.maxRowI, windowed, windowExpanded:Boolean(a.windowExpanded), live, liveInRows, lastSayId, briefHTML };
       } else {
         host._actState = null;
         if (a.loaded && needsFullActivityForStep(a, s)) autoFullActivityForStep(p, l, s);
       }
-      if (live && stick) scroller.scrollTop = scroller.scrollHeight;
-      else if (scroller && prevTop) scroller.scrollTop = prevTop;
+      if (typeof applyPanelRowsScroll === 'function') applyPanelRowsScroll(scrollState, live, { restorePrev:true });
+      else if (live && scrollState.stick) scroller.scrollTop = scroller.scrollHeight;
+      else if (scroller && scrollState.prevTop) scroller.scrollTop = scrollState.prevTop;
     }
     if (reviewStep && S.reviewPanelMode === 'raw' && typeof orchReviewPanelHTML === 'function') {
       const rvHost = $('#lppOrchReview');
@@ -1021,12 +1011,14 @@ if (typeof ACT === 'object' && ACT) {
       scroller.scrollTop = delta > 0 ? prevTop + delta : prevTop;
     };
     if (!a.windowExpanded && allRows.length > ACT_WINDOW_SIZE) {
+      if (typeof stopPanelScrollHold === 'function') stopPanelScrollHold();
       a.windowExpanded = true;
       paintRows(p, l, s);
       restoreScroll();
       return;
     }
     if (a.truncated) {
+      if (typeof stopPanelScrollHold === 'function') stopPanelScrollHold();
       if (el) el.disabled = true;
       try {
         await loadActivity(p, l, { full:true });
@@ -1046,7 +1038,7 @@ if (typeof ACT === 'object' && ACT) {
     const l = p && lineById(p, el.dataset.line || S.route?.line);
     const s = l && (el.dataset.step ? lineStation(l, el.dataset.step) : S.lineSel);
     if (el.dataset.line && el.dataset.step && l && s && (S.lineSel?.id !== s.id || $('#lppPane-steps')?.hidden)) {
-      LINE_LIFE.wfHelperTab.set(`${l.id}:${s.id}`, { ...wfHelperMem(l, s), tab:'steps' });
+      LINE_LIFE.wfHelperTab.set(`${l.id}:${s.id}`, { ...wfHelperMem(l, s), tab:'steps', explicit:true });
       pickStep(l, s, { scroll:false });
       syncPanelHelpers(p, l, s);
     }
@@ -1073,6 +1065,7 @@ if (typeof ACT === 'object' && ACT) {
     const group = row.closest('details.at-group');
     if (group) group.open = true;
     if (row.tagName === 'DETAILS') row.open = true;
+    if (typeof stopPanelScrollHold === 'function') stopPanelScrollHold();
     row.scrollIntoView?.({ block:'center', behavior:reducedMotion() ? 'auto' : 'smooth' });
     row.classList.remove('flash');
     void row.offsetWidth;

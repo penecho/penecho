@@ -5,8 +5,8 @@
 // A large file, cut into parts: apps/web/lines/line.js is apps/web/lines/line/workflow-bar.js, then head.js, and so on. The parts of one
 // file share its names, so a part may use what another part declares.
 const LARGE = {
-  "apps/web/lines/line.js":`workflow-bar head asks questions reviews nodes panel panel-workflow panel-body activity page review-actions answers queue menus
-    reviewed quick-start layout result-pane task-words next-words tasks outputs result-words recall result relay findings workflow-steps runs brief feed feed-actions`,
+  "apps/web/lines/line.js":`workflow-bar head asks questions reviews nodes panel panel-workflow panel-body sent-words activity scroll-restore page review-actions answers queue menus
+    reviewed quick-start layout result-pane task-words next-words tasks outputs old-works result-words recall result relay findings workflow-steps runs brief feed feed-actions`,
   "apps/web/lines/pages.js":`rail rail-cards rail-paint kept-page project-bar home examples vault lightbox memory docs archive switch-project`,
   "apps/web/lines/make.js":`kinds names-zh helper-names-zh templates box ui-gallery template-editor slide-gallery showcase paste helpers-page helpers-actions`,
   "apps/web/lines/settings.js":`controls agents providers canvas-ai window sections shortcuts workflows plugins paint`,

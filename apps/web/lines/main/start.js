@@ -210,6 +210,7 @@ function bindGlobal() {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      if (typeof captureMountedLineScroll === 'function') captureMountedLineScroll({ includeAnchor:true, flush:true });
       clearOrchestratorResume();
       if (typeof pauseOrchestrator === 'function') pauseOrchestrator();
       return;
@@ -241,6 +242,7 @@ function bindGlobal() {
     }).catch(error => toast(error.message));
   });
   addEventListener('pagehide', rememberBoxes);
+  addEventListener('pagehide', () => { if (typeof captureMountedLineScroll === 'function') captureMountedLineScroll({ includeAnchor:true, flush:true }); });
   addEventListener('pagehide', keepRail);
   addEventListener('pagehide', keepPage);
   addEventListener('pagehide', disconnectEventBus);

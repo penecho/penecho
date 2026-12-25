@@ -304,7 +304,6 @@
 :root[data-mode="dark"] .lt-feed .unsent-acts :is(.run-split > .run-pick, .paste-split > .paste-pick.unsent-go) { border-left-color: color-mix(in srgb, var(--lt-bg) 22%, transparent); }
 :root[data-mode="dark"] :is(.lt-out-chip.is-chosen, .lt-out-pill.is-chosen .lt-out-open) { color: #6EE7B7; }
 :root[data-mode="dark"] .wf-menu { box-shadow: 0 14px 36px rgba(0, 0, 0, .55); }
-:root[data-mode="dark"] .wf-sk { background: linear-gradient(90deg, var(--lt-s2), var(--lt-ln2), var(--lt-s2)); background-size: 200% 100%; }
 :root[data-mode="dark"] .lpp-wf-k { color: #7DD3FC; }
 :root[data-mode="dark"] .lb-help-card,
 :root[data-mode="dark"] .lb-left-row,

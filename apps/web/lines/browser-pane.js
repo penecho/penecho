@@ -458,7 +458,7 @@
     return { id:'system', label:'Browser', fullName:'System Browser' };
   }
 
-  // Compact icon-only browser trigger rendered ONLY on Line headers, inside the Orchestrator input box, and in the New line composer.
+  // Compact icon-only browser trigger rendered ONLY at the end of a Line's top bar, inside the Orchestrator input box, and in the New line composer.
   function browserIconButtonHTML(convId) {
     if (!browserApiAvailable() || !convId) return '';
     const win = windowFor(convId);
@@ -782,13 +782,7 @@
     }
     const p = typeof project === 'function' ? project() : null;
     if (p && S.route?.view === 'line') {
-      const l = typeof lineById === 'function' ? lineById(p, S.route.line) : null;
-      const head = l && $('#lpHead');
-      if (head && typeof lineHeadHTML === 'function') {
-        const next = lineHeadHTML(p, l);
-        if (typeof setLineHead === 'function') setLineHead(head, next);
-        else if (head.dataset.h !== next) { head.dataset.h = next; head.innerHTML = next; }
-      }
+      if (typeof paintBarBrowser === 'function') paintBarBrowser();
     } else if (p && S.route?.view === 'orchestrator') {
       const slot = $('#orchBrowserSlot');
       if (slot) {

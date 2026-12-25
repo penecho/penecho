@@ -269,23 +269,18 @@ function rcSourceSig(text) {
   return `${text.length.toString(36)}-${(h >>> 0).toString(36)}`;
 }
 
-function fitRecallRow(rcEl) {
-  if (!rcEl) return;
-  const row = rcEl.querySelector('.rc-row');
-  if (!row || !row.clientWidth) return;
-  const rcKey = rcEl.dataset.rcKey || '';
-  const rec = LINE_LIFE.recallItems.get(rcKey);
-  const all = rec?.items;
-  if (!all?.length) return;
-  const L = rcCopy();
+const RC_FITTED = '.rc[data-rc-key]:not(.is-wait)';
+// What a strip shows, from everything in full words down to its arrow alone.
+function recallFit(rcEl, row, width, L, lang) {
+  const rcKey = rcEl.dataset.rcKey || '', all = LINE_LIFE.recallItems.get(rcKey)?.items;
+  if (!all?.length) return null;
   const open = LINE_LIFE.recallOpen.has(rcKey);
+  const sig = [rcKey, width, open ? 1 : 0, lang, all.map(i => `${i.key}${i.gone ? '!' : ''}`).join('|')].join('\n');
+  // Background refreshes repaint with the same items: keep the fitted row (and focus inside it) as is.
+  if (row.dataset.fitSig === sig && row.firstElementChild) return null;
   const sheetId = rcEl.querySelector('.rc-sheet')?.id || `rcSheet-${rcKey.replace(/[^A-Za-z0-9_-]/g, '_')}`;
   const firstMem = all.find(i => i.kind === 'mem'), firstDoc = all.find(i => i.kind === 'doc');
   const pair = all[1]?.action ? all.slice(0, 2) : [firstMem, firstDoc].filter(Boolean);
-  const lang = typeof linesIsZh === 'function' && linesIsZh() ? 'zh' : 'en';
-  const sig = [rcKey, row.clientWidth, open ? 1 : 0, lang, all.map(i => `${i.key}${i.gone ? '!' : ''}`).join('|')].join('\n');
-  // Background refreshes repaint with the same items: keep the fitted row (and focus inside it) as is.
-  if (row.dataset.fitSig === sig && row.firstElementChild) return;
   const levels = [
     { list:all, size:'long', lead:'on' },
     { list:all, size:'short', lead:'on' },
@@ -300,17 +295,29 @@ function fitRecallRow(rcEl) {
     { list:[], size:'tiny', lead:'none', chev:true },
     { list:[], size:'tiny', lead:'none', chev:false },
   ];
-  for (const lv of levels) {
+  const draw = lv => {
     rcEl.dataset.lead = lv.lead;
     row.innerHTML = rcRowInnerHTML(rcKey, sheetId, all, lv.list, lv.size, open, L, lv.chev !== false);
-    if (row.scrollWidth <= row.clientWidth + 1) break;
-  }
-  row.dataset.fitSig = sig;
+  };
+  return { row, sig, levels, draw };
 }
+// All strips take their next size together and are measured once: a long Task is laid out once for each size, not once for each strip.
+function fitRecallRows(els) {
+  const sized = [...els].filter(Boolean).map(rcEl => { const row = rcEl.querySelector('.rc-row'); return { rcEl, row, width:row?.clientWidth || 0 }; }).filter(x => x.width);
+  if (!sized.length) return;
+  const L = rcCopy(), lang = typeof linesIsZh === 'function' && linesIsZh() ? 'zh' : 'en';
+  let left = sized.map(x => recallFit(x.rcEl, x.row, x.width, L, lang)).filter(Boolean);
+  for (const fit of left) fit.row.dataset.fitSig = fit.sig;
+  for (let i = 0; left.length; i++) {
+    for (const fit of left) fit.draw(fit.levels[i]);
+    left = left.filter(fit => i + 1 < fit.levels.length && fit.row.scrollWidth > fit.row.clientWidth + 1);
+  }
+}
+function fitRecallRow(rcEl) { fitRecallRows([rcEl]); }
 
 function fitAllRecallRows(root = typeof document !== 'undefined' ? document : null) {
   if (!root?.querySelectorAll) return;
-  for (const rcEl of root.querySelectorAll('.rc[data-rc-key]:not(.is-wait)')) fitRecallRow(rcEl);
+  fitRecallRows([...root.querySelectorAll(RC_FITTED)].filter(rcEl => !isLater(rcEl)));
 }
 
 let rcResizeObs = null, rcObservedHost = null, rcObservedW = 0;

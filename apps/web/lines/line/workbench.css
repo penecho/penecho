@@ -104,7 +104,7 @@ html:not(.is-embed) .lp.is-tasks-view > .lp-panel > * { zoom: var(--task-scale);
 .lt-dot.is-bad { background: var(--lt-red); }
 
 /* Flat Workflow Context Row above .lt-wbox & Steps integrated inside .lt-wbox */
-@keyframes wfShine { to { background-position: -200% 0; } }
+@keyframes wfShine { from { transform: translateX(-50%); } to { transform: none; } }
 
 .st-title { flex: none; font-size: 13px; font-weight: 600; color: var(--lt-ink); white-space: nowrap; }
 
@@ -122,7 +122,8 @@ html:not(.is-embed) .lp.is-tasks-view > .lp-panel > * { zoom: var(--task-scale);
 .wf-menu hr { border: 0; border-top: 1px solid var(--lt-ln); margin: 5px 4px; }
 .wf-menu-empty { padding: 8px 10px; font-size: 12.5px; color: var(--lt-mut); }
 
-.wf-sk { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--lt-s2), var(--lt-ln2), var(--lt-s2)); background-size: 200% 100%; animation: wfShine 1.4s linear infinite; }
+.wf-sk { position: relative; height: 10px; overflow: hidden; border-radius: 5px; }
+.wf-sk::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 400%; background: linear-gradient(90deg, var(--lt-s2), var(--lt-ln2), var(--lt-s2)); background-size: 50% 100%; animation: wfShine 1.4s linear infinite; }
 
 /* Workflow step eyebrow in #lpPanel header */
 .lpp-head:has(.lpp-title.has-wf-k) { flex-wrap: wrap; row-gap: 6px; padding-top: 12px; padding-bottom: 4px; }

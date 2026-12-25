@@ -54,8 +54,17 @@ function rememberProjectRoute() {
 }
 function captureProjectPosition() {
   if (!S.cur || S.newPage || S.quickStart || S.shelfPage || S.route.view !== 'line' || !$('#linePage')) return;
+  if (typeof captureMountedLineScroll === 'function') captureMountedLineScroll({ includeAnchor:true, flush:true });
+  const mainEl = $('#lpScroll'), panelEl = $('#lppScroll');
+  const mainAtBottom = Boolean(typeof isLineScrollHeld === 'function' && !isLineRestoringScroll(mainEl) && isLineScrollHeld(mainEl))
+    || Boolean(mainEl && (mainEl.scrollHeight <= mainEl.clientHeight + 2 || mainEl.scrollHeight - mainEl.scrollTop - mainEl.clientHeight <= 48));
+  const panelTab = panelEl?.getAttribute('data-htab') || 'result';
+  const panelAtBottom = panelTab === 'steps' && (
+    Boolean(typeof isPanelBottomHeld === 'function' && isPanelBottomHeld(panelEl))
+    || Boolean(panelEl && panelEl.scrollHeight > panelEl.clientHeight + 2 && panelEl.scrollHeight - panelEl.scrollTop - panelEl.clientHeight <= 48)
+  );
   projectPositions.set(S.cur, { route:projectRoute(S.route), panelShut:S.panelShut === S.route.line, lineFilter:copyLineFilter(S.lineFilter, S.route.line),
-    main:$('#lpScroll')?.scrollTop || 0, list:$('#lpList')?.scrollTop || 0, panel:$('#lppScroll')?.scrollTop || 0 });
+    main:mainEl?.scrollTop || 0, mainAtBottom, list:$('#lpList')?.scrollTop || 0, panel:panelEl?.scrollTop || 0, panelAtBottom, savedAt:Date.now() });
 }
 function projectPosition(id, route) {
   const saved = projectPositions.get(id);
@@ -63,13 +72,25 @@ function projectPosition(id, route) {
 }
 function restoreProjectPosition(saved) {
   if (!saved || !projectPosition(S.cur, S.route)) return;
-  // Where you left the Line wins over the end it would otherwise open on.
-  if (typeof stopLineBottom === 'function') stopLineBottom();
-  for (const [selector, top] of [['#lpScroll', saved.main], ['#lppScroll', saved.panel]]) {
-    const el = $(selector); if (el) el.scrollTop = top;
+  if (saved.savedAt && typeof isScrollMemoryFresh === 'function' && !isScrollMemoryFresh(saved)) return;
+  const mainEl = $('#lpScroll'), panelEl = $('#lppScroll');
+  if (mainEl) {
+    if (typeof restoreLineScrollPosition === 'function') {
+      if (!isLineScrollHeld(mainEl)) restoreLineScrollPosition(mainEl, { top:saved.main || 0, atBottom:Boolean(saved.mainAtBottom) });
+    } else {
+      if (typeof stopLineBottom === 'function') stopLineBottom();
+      mainEl.scrollTop = saved.main;
+    }
+  }
+  if (panelEl) {
+    if (typeof restorePanelScrollPosition === 'function') {
+      if (!isPanelScrollHeld(panelEl)) restorePanelScrollPosition(panelEl, { top:saved.panel || 0, atBottom:Boolean(saved.panelAtBottom) });
+    } else {
+      panelEl.scrollTop = saved.panel;
+    }
   }
   spyLine();
-  const list = $('#lpList'); if (list) list.scrollTop = saved.list;
+  const list = $('#lpList'); if (list && !saved.mainAtBottom) list.scrollTop = saved.list;
 }
 const DOC_RETURN_LABELS = {
   files:'Canvases & files', canvases:'Canvases & files', stats:'Statistics', orchestrator:'Orchestrator',
@@ -151,10 +172,14 @@ function restoreDocOriginState(entry) {
 function restoreDocOriginScroll(entry) {
   if (!entry) return;
   if (entry.route.view === 'line') {
-    // Back from a Doc where you were reading the Line, not its end.
-    if (typeof stopLineBottom === 'function') stopLineBottom();
-    for (const [selector, top] of [['#lpScroll', entry.main], ['#lppScroll', entry.panel]]) {
-      const el = $(selector); if (el) el.scrollTop = top || 0;
+    const mainEl = $('#lpScroll'), panelEl = $('#lppScroll');
+    if (mainEl) {
+      if (typeof restoreLineScrollPosition === 'function') restoreLineScrollPosition(mainEl, { top:entry.main || 0, atBottom:false });
+      else { if (typeof stopLineBottom === 'function') stopLineBottom(); mainEl.scrollTop = entry.main || 0; }
+    }
+    if (panelEl) {
+      if (typeof restorePanelScrollPosition === 'function') restorePanelScrollPosition(panelEl, { top:entry.panel || 0, atBottom:false });
+      else panelEl.scrollTop = entry.panel || 0;
     }
     if (typeof spyLine === 'function') spyLine();
     const list = $('#lpList'); if (list) list.scrollTop = entry.list || 0;

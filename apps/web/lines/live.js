@@ -119,6 +119,41 @@ function liveShade(hex, amt) {
   const n = parseInt(m[1], 16), ch = v => Math.max(0, Math.min(255, v + amt)).toString(16).padStart(2, '0');
   return `#${ch(n >> 16)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
 }
+// Where the running dot is at each step of lv-dot-run (live.css): points the same distance apart along a leg's centerline, so it moves at one speed.
+// The dot moves by a CSS transform, which the compositor does alone. An SVG <animateMotion> laid the whole page out again on every frame.
+const LIVE_DOT_STEPS = 8;
+// A leg's centerline by distance: how long it is, and the place and direction (degrees) at any distance from its start. Past an end it goes straight on.
+function liveAlong([a, b, c, d]) {
+  const at = (t, k) => { const u = 1 - t; return u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]; };
+  const fine = Array.from({ length:97 }, (_, i) => [at(i / 96, 0), at(i / 96, 1)]), run = [0];
+  for (let i = 1; i < fine.length; i++) run.push(run[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+  const place = far => {
+    const next = run.findIndex(r => r >= far), i = next < 0 ? 96 : Math.max(1, next), [x, y] = fine[i - 1], dx = fine[i][0] - x, dy = fine[i][1] - y, part = (far - run[i - 1]) / (run[i] - run[i - 1]);
+    return [x + dx * part, y + dy * part, Math.atan2(dy, dx) * 180 / Math.PI];
+  };
+  return { length:run[96], place };
+}
+function liveDots(line) {
+  const { length, place } = liveAlong(line);
+  return Array.from({ length:LIVE_DOT_STEPS + 1 }, (_, k) => place(length * k / LIVE_DOT_STEPS).slice(0, 2).map(v => +v.toFixed(1)));
+}
+// The dashes that run along a used leg while the agent thinks: each 10 long, one every 84, all moving 84 toward the stop in one round of tk-a-recall,
+// where the next takes over. Every dash is a shape of its own moved by a transform (a moving stroke-dashoffset painted the picture again on every frame).
+// `line` starts at the stop, where a dash shortens to nothing. At the other end the head covers it.
+const LIVE_DASH = 10, LIVE_DASH_EVERY = 84, LIVE_DASH_STEPS = 8;
+function liveDashes(line) {
+  const { length, place } = liveAlong(line), step = LIVE_DASH_EVERY / LIVE_DASH_STEPS, dashes = [];
+  for (let from = 0; from - LIVE_DASH_EVERY < length; from += LIVE_DASH_EVERY) {
+    let last = null;
+    dashes.push(Array.from({ length:LIVE_DASH_STEPS + 1 }, (_, k) => {
+      const start = Math.min(length + step, from - k * step), shown = Math.max(0, LIVE_DASH + Math.min(0, start));
+      const [x, y, deg] = place(Math.max(0, start) + shown / 2);
+      last = last === null ? deg : deg - Math.round((deg - last) / 360) * 360; // Never the long way round.
+      return [+x.toFixed(1), +y.toFixed(1), +last.toFixed(1), shown / LIVE_DASH];
+    }));
+  }
+  return dashes;
+}
 // One tapered octopus leg sweeping from beneath the central mantle to stop i, with its centerline and inner suckers.
 function liveTentacle(L, i, small) {
   const [cx, cy] = L.c, [nx, ny] = L.P[i], isLeft = i < 5, idx = i % 5, s = isLeft ? -1 : 1;
@@ -147,8 +182,6 @@ function liveTentacle(L, i, small) {
   const poly = `M${left.map(p => `${p[0]} ${p[1]}`).join(' L')} L${right.slice().reverse().map(p => `${p[0]} ${p[1]}`).join(' L')} Z`;
   const edgeL = `M${left.map(p => `${p[0]} ${p[1]}`).join(' L')}`;
   const edgeR = `M${right.map(p => `${p[0]} ${p[1]}`).join(' L')}`;
-  const center = `M${p0[0].toFixed(1)} ${p0[1].toFixed(1)} C${p1[0].toFixed(1)} ${p1[1].toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}, ${p3[0].toFixed(1)} ${p3[1].toFixed(1)}`;
-  const centerRev = `M${p3[0].toFixed(1)} ${p3[1].toFixed(1)} C${p2[0].toFixed(1)} ${p2[1].toFixed(1)}, ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}, ${p0[0].toFixed(1)} ${p0[1].toFixed(1)}`;
   const taps = small ? [0.24, 0.56, 0.86] : [0.24, 0.40, 0.56, 0.72, 0.86];
   const suckers = taps.map(ts => {
     const p = pts[Math.round(ts * N)], off = p.hw * .72 * s;
@@ -158,23 +191,24 @@ function liveTentacle(L, i, small) {
       r: +(Math.max(1.25, p.hw * .48) * (small ? .72 : .82)).toFixed(2),
     };
   });
-  return { poly, edgeL, edgeR, center, centerRev, suckers, p0, p3 };
+  return { poly, edgeL, edgeR, suckers, p0, p3, dots:liveDots([p0, p1, p2, p3]), dashes:liveDashes([p3, p2, p1, p0]) };
 }
 // Clean backdrop: subtle seabed wave horizon and hollow rising bubbles, with no background wash circle behind the octopus.
 function liveSceneHTML(L, small) {
+  const bubble = (cls, x, y, r) => movingPart(`lv-bubble ${cls}`, [L.W, L.H], `<circle cx="${x}" cy="${y}" r="${r}"/>`);
   if (small) {
     return `<g class="lv-scene" aria-hidden="true">`
       + `<path class="lv-wave" d="M8 ${L.H - 6}c18-3 36-3 54 0s36 3 54 0 36-3 54 0 36 3 46 0"/>`
-      + `<circle class="lv-bubble b1" cx="14" cy="18" r="2.1"/>`
-      + `<circle class="lv-bubble b2" cx="222" cy="18" r="1.8"/>`
+      + bubble('b1', 14, 18, 2.1)
+      + bubble('b2', 222, 18, 1.8)
       + `</g>`;
   }
   return `<g class="lv-scene" aria-hidden="true">`
     + `<path class="lv-wave" d="M18 ${L.H - 8}c32-4 64-4 96 0s64 4 96 0 64-4 96 0 64 4 96 0 64-4 96 0 18 2 24 0"/>`
-    + `<circle class="lv-bubble b1" cx="38" cy="24" r="2.8"/>`
-    + `<circle class="lv-bubble b2" cx="218" cy="24" r="2.1"/>`
-    + `<circle class="lv-bubble b3" cx="506" cy="26" r="2.5"/>`
-    + `<circle class="lv-bubble b2 b-crown-r" cx="326" cy="22" r="1.7"/>`
+    + bubble('b1', 38, 24, 2.8)
+    + bubble('b2', 218, 24, 2.1)
+    + bubble('b3', 506, 26, 2.5)
+    + bubble('b2 b-crown-r', 326, 22, 1.7)
     + `</g>`;
 }
 // A small stop still shows what it stands for: its icon inside, and its name and how often it was used on hover.
@@ -189,7 +223,7 @@ function liveStopHTML(L, i, small) {
     labelEl = `<text class="lv-label" x="${lx}" y="${ly}" text-anchor="${anchor}">${label}<tspan class="lv-n" dx="4"></tspan></text>`;
   }
   return `<g class="lv-stop" data-stop="${id}"><title>${liveTip(label, 0)}</title>`
-    + `<circle class="lv-ring" cx="${x}" cy="${y}" r="${r + 2}"/><circle class="lv-ring r2" cx="${x}" cy="${y}" r="${r + 2}"/>`
+    + ['lv-ring', 'lv-ring r2'].map(cls => movingPart(cls, [L.W, L.H], `<circle cx="${x}" cy="${y}" r="${r + 2}"/>`, { at:[x, y] })).join('')
     + `<circle class="lv-bg" cx="${x}" cy="${y}" r="${r}"/>`
     + `<g class="lv-glyph" transform="translate(${x - isz / 2} ${y - isz / 2})">${ic(icon, isz).replace('class="ic"', '')}</g>`
     + `${labelEl}</g>`;
@@ -213,46 +247,43 @@ function liveThoughtHTML(L, small) {
     const rad = deg * Math.PI / 180;
     return `<line x1="${(mx + Math.cos(rad) * rIn).toFixed(1)}" y1="${(my + Math.sin(rad) * rIn).toFixed(1)}" x2="${(mx + Math.cos(rad) * rOut).toFixed(1)}" y2="${(my + Math.sin(rad) * rOut).toFixed(1)}"/>`;
   }).join('');
+  const part = (cls, at, inner) => movingPart(cls, [L.W, L.H], inner, { at }), off = rOut * (1 - Math.SQRT1_2) / 2;
   return `<g class="lv-thought" aria-hidden="true">`
-    + `<g class="tk-a-trail t1"><circle cx="${t1[0]}" cy="${t1[1]}" r="${t1[2]}"/></g>`
-    + `<g class="tk-a-trail t2"><circle cx="${t2[0]}" cy="${t2[1]}" r="${t2[2]}"/></g>`
-    + `<g class="aha-rays">${rays}</g>`
-    + `<g class="tk-a-medallion">`
-    + `<circle class="m-halo" cx="${mx}" cy="${my}" r="${(mr * 1.38).toFixed(1)}"/>`
+    + part('tk-a-trail t1', t1, `<circle cx="${t1[0]}" cy="${t1[1]}" r="${t1[2]}"/>`)
+    + part('tk-a-trail t2', t2, `<circle cx="${t2[0]}" cy="${t2[1]}" r="${t2[2]}"/>`)
+    + part('aha-rays', [mx + off, my - off], rays) // The middle of the five rays, which leave the lower left free.
+    + part('tk-a-medallion', [mx, my], `<circle class="m-halo" cx="${mx}" cy="${my}" r="${(mr * 1.38).toFixed(1)}"/>`
     + `<circle class="m-bg" cx="${mx}" cy="${my}" r="${mr}"/>`
     + `<g class="lv-glyph-q" transform="translate(${mx} ${(my + .7).toFixed(1)}) scale(${gScale})">`
     + `<path class="q-stroke" d="M-3.0 -3.6 C-3.0 -5.9, -1.5 -7.2, 0.3 -7.2 C2.3 -7.2, 3.6 -5.9, 3.6 -4.1 C3.6 -2.4, 2.2 -1.7, 1.0 -0.9 C0.2 -0.3, 0 0.3, 0 1.4"/>`
     + `<circle class="q-dot" cx="0" cy="4.9" r="1.35"/></g>`
     + `<g class="lv-glyph-e" transform="translate(${mx} ${(my + .7).toFixed(1)}) scale(${gScale})">`
-    + `<path class="e-stroke" d="M0 -7.0 L0 1.1"/><circle class="e-dot" cx="0" cy="4.9" r="1.5"/></g>`
-    + `</g></g>`;
+    + `<path class="e-stroke" d="M0 -7.0 L0 1.1"/><circle class="e-dot" cx="0" cy="4.9" r="1.5"/></g>`)
+    + `</g>`;
 }
+// How far above its center the middle of the mantle lies, in R: it breathes about that point.
+const MANTLE_MID = .06;
 function liveFace(L, agent, gid) {
   const a = agentInfo(agent), [cx, cy] = L.c, R = L.R, small = L.W < 300;
   const rx = R * 1.04, ry = R * 1.08, sonarR = R + (small ? 9.5 : 13.5);
   const dome = liveDomePath(cx, cy, R);
   const shine = `M${(cx - rx * .58).toFixed(1)} ${(cy - ry * .22).toFixed(1)} Q${(cx - rx * .52).toFixed(1)} ${(cy - ry * .76).toFixed(1)} ${(cx - rx * .04).toFixed(1)} ${(cy - ry * .84).toFixed(1)}`;
   const eyeY = cy + ry * .50, eyeDx = rx * .30, er = small ? 1.8 : 2.8, pr = small ? 1.0 : 1.45;
-  return `<g class="lv-face">`
-    + `<circle class="lv-sonar" cx="${cx}" cy="${cy - 1}" r="${sonarR}" stroke-dasharray="4 7"/>`
-    + `<circle class="tk-a-ripple" cx="${cx}" cy="${cy - 1}" r="${R + (small ? 5.5 : 8.5)}"/>`
-    + `<circle class="tk-a-ripple r2" cx="${cx}" cy="${cy - 1}" r="${R + (small ? 5.5 : 8.5)}"/>`
-    + `<circle class="aha-ring" cx="${cx}" cy="${cy - 1}" r="${R + (small ? 5.5 : 9)}"/>`
-    + `<g class="lv-mantle">`
-    + `<path class="lv-hull" fill="url(#${gid}-h)" d="${dome}"/>`
-    + `<g clip-path="url(#${gid}-clip)">`
-    + `<ellipse class="tk-sheen" cx="${cx}" cy="${(cy - R * .34).toFixed(1)}" rx="${(R * .74).toFixed(1)}" ry="${(R * .54).toFixed(1)}" fill="url(#${gid}-sh)"/>`
-    + `<circle class="aha-flash" cx="${cx}" cy="${(cy - R * .35).toFixed(1)}" r="${(R * .78).toFixed(1)}" fill="url(#${gid}-af)"/>`
-    + `</g>`
-    + `<path class="lv-rim" d="${dome}"/>`
-    + `<path class="lv-glint" stroke-width="${small ? 1.5 : 2.3}" d="${shine}"/>`
-    + `<text class="lv-mono" x="${cx}" y="${(cy + R * .04).toFixed(1)}" font-size="${(R * .68).toFixed(1)}">${esc(a.mono)}</text>`
-    + `<g class="lv-eyes">`
-    + `<circle class="lv-eye" cx="${(cx - eyeDx).toFixed(1)}" cy="${eyeY.toFixed(1)}" r="${er}"/>`
-    + `<circle class="lv-pupil" cx="${(cx - eyeDx + pr * .2).toFixed(1)}" cy="${(eyeY + pr * .15).toFixed(1)}" r="${pr}"/>`
-    + `<circle class="lv-eye" cx="${(cx + eyeDx).toFixed(1)}" cy="${eyeY.toFixed(1)}" r="${er}"/>`
-    + `<circle class="lv-pupil" cx="${(cx + eyeDx - pr * .2).toFixed(1)}" cy="${(eyeY + pr * .15).toFixed(1)}" r="${pr}"/>`
-    + `</g></g></g>${liveThoughtHTML(L, small)}`;
+  const part = (cls, at, inner) => movingPart(cls, [L.W, L.H], inner, { at }), mid = [cx, cy - 1];
+  const ring = (cls, r, more = '') => part(cls, mid, `<circle cx="${cx}" cy="${cy - 1}" r="${r}"${more}/>`);
+  const twice = (r, dx, y) => [-1, 1].map(side => `<circle${r === er ? ' class="lv-eye"' : ''} cx="${(cx + side * dx).toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/>`).join('');
+  return part('lv-face', mid, ring('lv-sonar', sonarR, ' stroke-dasharray="4 7"')
+    + ring('tk-a-ripple', R + (small ? 5.5 : 8.5)) + ring('tk-a-ripple r2', R + (small ? 5.5 : 8.5)) + ring('aha-ring', R + (small ? 5.5 : 9))
+    + part('lv-mantle', [cx, cy - R * MANTLE_MID], `<path class="lv-hull" fill="url(#${gid}-h)" d="${dome}"/>`
+      + `<g clip-path="url(#${gid}-clip)">`
+      + part('tk-sheen', [0, 0], `<ellipse cx="${cx}" cy="${(cy - R * .34).toFixed(1)}" rx="${(R * .74).toFixed(1)}" ry="${(R * .54).toFixed(1)}" fill="url(#${gid}-sh)"/>`)
+      + part('aha-flash', [cx, cy - R * .35], `<circle cx="${cx}" cy="${(cy - R * .35).toFixed(1)}" r="${(R * .78).toFixed(1)}" fill="url(#${gid}-af)"/>`)
+      + `</g>`
+      + `<path class="lv-rim" d="${dome}"/>`
+      + `<path class="lv-glint" stroke-width="${small ? 1.5 : 2.3}" d="${shine}"/>`
+      + `<text class="lv-mono" x="${cx}" y="${(cy + R * .04).toFixed(1)}" font-size="${(R * .68).toFixed(1)}">${esc(a.mono)}</text>`
+      + part('lv-eyes', [cx, eyeY], twice(er, eyeDx, eyeY) + part('lv-pupil', [0, 0], twice(pr, eyeDx - pr * .2, eyeY + pr * .15)))))
+    + liveThoughtHTML(L, small);
 }
 // Format the LLM's latest text output for the live card: readable multi-line prose with safe inline emphasis and code.
 const LIVE_SAY_MAX = 1600;
@@ -292,14 +323,15 @@ function liveBandHTML(agent, small = false) {
   const legs = LIVE_STOPS.map(([id], i) => {
     const leg = liveTentacle(L, i, small);
     const suckers = leg.suckers.map(sk => `<circle class="lv-sucker" cx="${sk.cx}" cy="${sk.cy}" r="${sk.r}"/>`).join('');
-    const recall = `<path class="tk-a-inward" d="${leg.centerRev}" style="animation-delay:${(-(i * .7) % 3.4).toFixed(2)}s"/>`;
+    const delay = (-(i * .7) % 3.4).toFixed(2), half = LIVE_DASH / 2;
+    const recall = leg.dashes.map(dash => movingPart('tk-a-dash', [L.W, L.H], `<path d="M${-half} 0H${half}"/>`,
+      { style:`animation-delay:${delay}s;${dash.map(([x, y, deg, size], k) => `--d${k}:translate(${x}px,${y}px) rotate(${deg}deg) scaleX(${size})`).join(';')}` })).join('');
     return `<g class="lv-leg" data-stop="${id}"><path class="lv-leg-fill" d="${leg.poly}"/><path class="lv-leg-edge" d="${leg.edgeL}"/><path class="lv-leg-edge" d="${leg.edgeR}"/>${suckers}${recall}</g>`;
   }).join('');
   const stops = LIVE_STOPS.map((_, i) => liveStopHTML(L, i, small)).join('');
   const dotR = small ? 2.1 : 3.2;
-  const dot = `<g class="lv-dot" hidden>${[0, -0.62].map(d =>
-    `<g class="lv-dot-b"><circle class="lv-dot-halo" r="${(dotR * 2).toFixed(1)}"/><circle class="lv-dot-core" r="${dotR}"/><circle class="lv-dot-pearl" cx="${(-dotR * .28).toFixed(1)}" cy="${(-dotR * .28).toFixed(1)}" r="${(dotR * .34).toFixed(1)}"/><animateMotion dur="1.25s" begin="${d}s" repeatCount="indefinite" path=""/></g>`
-  ).join('')}</g>`;
+  const pearl = `<circle class="lv-dot-halo" r="${(dotR * 2).toFixed(1)}"/><circle class="lv-dot-core" r="${dotR}"/><circle class="lv-dot-pearl" cx="${(-dotR * .28).toFixed(1)}" cy="${(-dotR * .28).toFixed(1)}" r="${(dotR * .34).toFixed(1)}"/>`;
+  const dot = `<g class="lv-dot" hidden>${movingPart('lv-dot-b', [L.W, L.H], pearl)}${movingPart('lv-dot-b b2', [L.W, L.H], pearl)}</g>`;
   return `<div class="lv ${small ? 'small' : ''}" data-agent="${esc(agent)}" data-small="${small}" data-gid="${gid}"><svg class="lv-pic" viewBox="0 0 ${L.W} ${L.H}" role="img" aria-label="What ${esc(a.name)} is doing">${defs}${liveSceneHTML(L, small)}<g class="lv-legs">${legs}</g>${dot}${stops}${liveFace(L, agent, gid)}</svg>
     <div class="lv-text"><div class="lv-now"><span class="lv-now-label"></span><span class="lv-state-pill" aria-hidden="true" hidden></span><time></time></div><div class="lv-say" hidden></div></div></div>`;
 }
@@ -366,7 +398,10 @@ function paintLive(host, agent, rows, started) {
       grad.setAttribute('x1', leg.p0[0].toFixed(1)); grad.setAttribute('y1', leg.p0[1].toFixed(1));
       grad.setAttribute('x2', leg.p3[0].toFixed(1)); grad.setAttribute('y2', leg.p3[1].toFixed(1));
     }
-    for (const motion of dot.querySelectorAll('animateMotion')) if (motion.getAttribute('path') !== leg.center) motion.setAttribute('path', leg.center);
+    if (dot.dataset.stop !== activeStop) {
+      dot.dataset.stop = activeStop;
+      leg.dots.forEach(([x, y], k) => { dot.style.setProperty(`--x${k}`, `${x}px`); dot.style.setProperty(`--y${k}`, `${y}px`); });
+    }
   }
   const headline = shown === 'thinking' ? 'Thinking' : shown === 'aha' ? (small ? 'Next step' : 'Ready — next step') : (st.activeLabel || st.feed[0]?.[1] || 'Starting');
   band.querySelector('.lv-now-label').textContent = headline;

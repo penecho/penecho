@@ -343,7 +343,11 @@ async function fillPanel(p, l, s) {
       if (host.dataset.h !== next) {
         host.dataset.h = next;
         host.innerHTML = next;
-        if (scroller && prevTop) scroller.scrollTop = prevTop;
+        if (typeof isPanelScrollHeld === 'function' && isPanelScrollHeld(scroller)) {
+          if (typeof nudgePanelScrollHold === 'function') nudgePanelScrollHold(scroller);
+        } else if (scroller && prevTop) {
+          scroller.scrollTop = prevTop;
+        }
         if (typeof flPreviewMount === 'function') flPreviewMount();
       }
       const files = $('#lppResultFiles');
@@ -358,7 +362,7 @@ async function fillPanel(p, l, s) {
     };
     paint(first, Boolean(s.detail && !first && s.state !== 'active' && s.state !== 'todo'));
     const chooser = host.querySelector?.('.q-card');
-    if (chooser && host._revealed !== host.dataset.prompt) {
+    if (chooser && host._revealed !== host.dataset.prompt && !(typeof isPanelRestoringScroll === 'function' && isPanelRestoringScroll($('#lppScroll')))) {
       host._revealed = host.dataset.prompt;
       chooser.scrollIntoView?.({ block:'nearest' });
     }
@@ -369,12 +373,26 @@ async function fillPanel(p, l, s) {
       const entryMtime = fileEntry(p, s.detail)?.mtime || 0;
       const missingResult = s.state !== 'active' && s.state !== 'todo' && Boolean(s.out) && !(first?.md && mdSection(first.md, 'Result'));
       const missingStopped = s.state === 'error' && !(first?.md && mdSection(first.md, 'Stopped'));
-      const forceKey = `${s.detail}|${s.state}|${s.out || ''}|${entryMtime}`;
-      const force = (missingResult || missingStopped) && host._forcedResultKey !== forceKey;
+      const firstResult = first && typeof docResultText === 'function' ? docResultText(first) : '';
+      const staleResult = Boolean(
+        first && s.state !== 'active' && s.state !== 'todo' && (
+          (typeof workDocIsStale === 'function' && workDocIsStale(p, s, first))
+          || (s.fullOut && firstResult && firstResult.trim() !== String(s.fullOut).trim() && !first.workResult)
+        )
+      );
+      const forceKey = `${s.detail}|${s.state}|${s.endedAt || 0}|${s.out || ''}|${entryMtime}`;
+      const force = (missingResult || missingStopped || staleResult) && host._forcedResultKey !== forceKey;
+      const prevShown = typeof workResultText === 'function' ? workResultText(p, s) : '';
       const retries = [1500, 3000, 6000, 10000], staleRetries = [1500, 3000];
       const fetchDetail = (attempt, mustForce, staleAttempt = 0) => loadDoc(p, s.detail, { force:mustForce }).then(doc => {
         if (!stillHere() || $('#lppResult') !== host || host._resultSeq !== reqSeq) return;
+        const freshText = typeof docResultText === 'function' ? docResultText(doc) : '';
+        if (typeof setWorkDocCache === 'function' && doc) setWorkDocCache(p, s, freshText, { mtime:doc.mtime });
         paint(doc);
+        if (freshText && freshText !== prevShown && typeof paintLineLifecycle === 'function') {
+          const cur = project(), line = cur && lineById(cur, l.id);
+          if (line && S.route?.view === 'line' && S.route.line === l.id) paintLineLifecycle(cur, line);
+        }
         const stillMissing = (missingResult && !(doc?.md && mdSection(doc.md, 'Result'))) || (missingStopped && !(doc?.md && mdSection(doc.md, 'Stopped')));
         if (!stillMissing || staleAttempt >= staleRetries.length) {
           if (force) host._forcedResultKey = forceKey;
@@ -435,6 +453,11 @@ async function fillPanel(p, l, s) {
 }
 function panelInto(p, l, s, { animate = false } = {}) {
   const panel = $('#lpPanel'), page = $('#linePage'); if (!panel || !page) return;
+  const prevStepId = panel.dataset.step || S.lineSel?.id || '';
+  if (prevStepId && !panel.hidden && $('#lppScroll', panel) && typeof capturePanelScrollNow === 'function') {
+    capturePanelScrollNow(p?.id, l?.id, prevStepId, { includeAnchor:true, flush:true });
+  }
+  if (typeof stopPanelScrollHold === 'function') stopPanelScrollHold();
   // Closed or replaced, the panel takes its entry with it: a finishing width animation would otherwise keep the Line narrow while the panel is gone.
   cancelPanelEntryAnims();
   const entering = animate && panel.hidden && !reducedMotion();
@@ -462,9 +485,35 @@ function panelInto(p, l, s, { animate = false } = {}) {
     syncPanelPop();
     return;
   }
+  if (typeof getRawRunScroll === 'function') {
+    const tabKey = `${l.id}:${s.id}`;
+    const existingMem = LINE_LIFE.wfHelperTab.get(tabKey);
+    const rawSaved = getRawRunScroll(p.id, l.id, s.id);
+    const freshSaved = getFreshRunScroll(p.id, l.id, s.id);
+    if (existingMem?.explicit) {
+      LINE_LIFE.wfHelperTab.set(tabKey, { ...existingMem, explicit:false });
+    } else if (freshSaved?.tab && !existingMem?.tab) {
+      LINE_LIFE.wfHelperTab.set(tabKey, { ...(existingMem || {}), tab:freshSaved.tab });
+    } else if (rawSaved && !freshSaved) {
+      LINE_LIFE.wfHelperTab.delete(tabKey);
+    }
+  }
   panel.dataset.h = '';
   const head = panelHead(l, s);
   panel.innerHTML = `<header class="lpp-head" id="lppHead">${head}</header>${panelBody(p, l, s)}`;
+  const scroller = $('#lppScroll', panel);
+  if (scroller) {
+    if (typeof bindPanelScrollTracking === 'function') bindPanelScrollTracking(p, l, s, scroller);
+    const activeTab = scroller.getAttribute('data-htab') || 'result';
+    const savedTab = typeof getFreshRunTabScroll === 'function' ? getFreshRunTabScroll(p.id, l.id, s.id, activeTab) : null;
+    if (savedTab && typeof restorePanelScrollPosition === 'function') {
+      restorePanelScrollPosition(scroller, savedTab);
+    } else if (activeTab === 'steps' && s.state === 'active' && typeof showPanelBottom === 'function') {
+      showPanelBottom(scroller);
+    } else {
+      scroller.scrollTop = 0;
+    }
+  }
   const headEl = $('#lppHead', panel);
   if (headEl) headEl.dataset.h = head;
   const verdictEl = $('#lppVerdict', panel), runEl = $('#lppRunInfo', panel);

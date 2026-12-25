@@ -141,6 +141,15 @@ const ICONS = {
   speak: '<path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4V9.5z"/><path d="M16 8.8a4.5 4.5 0 0 1 0 6.4M18.8 6.4a8 8 0 0 1 0 11.2"/>',
   outUp: '<path d="M9 6h9v9M18 6 7 17"/>',
 };
+// A part of a drawing that moves without end by a transform. Chromium moves a piece of an SVG on its own only where one unit is one screen
+// pixel: on a Retina screen, or a page enlarged by zoom, it works out the page's style again on every frame. A page box it moves on its own at every
+// size, so there the part sits in a box as large as the drawing (w by h). Safari draws such a box in the wrong place: it keeps a plain group.
+const MOVES_BOXES = typeof navigator !== 'undefined' && /\bChrome\//.test(navigator.userAgent || '');
+function movingPart(cls, [w, h], inner, { at = [0, 0], style = '' } = {}) {
+  const look = `class="${cls}" style="transform-origin:${at[0]}px ${at[1]}px;${style}"`;
+  if (!MOVES_BOXES) return `<g ${look}>${inner}</g>`;
+  return `<foreignObject width="${w}" height="${h}" overflow="visible" pointer-events="none"><div ${look}><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${inner}</svg></div></foreignObject>`;
+}
 function ic(name, size = 18) {
   return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }

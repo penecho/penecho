@@ -25,7 +25,7 @@ module.exports = class State {
   // A line's key: its file, the files of its Works and its own folder, its run and what that run is doing now, its conversations,
   // what Git said of it, its activity, and the project. An active line kept for LINE_MOST_MS (staggered 15–30 min) is made again
   // anyway for rare external changes (an app installed, codePaths file, link to another line's folder); archived lines never expire on a timer.
-  keptLines(project, scan, ratings, { fresh = false, deferPrune = false, startup = null, snapshot = null, removedBySlug = null, buildResults = null } = {}) {
+  keptLines(project, scan, ratings, { fresh = false, deferPrune = false, startup = null, snapshot = null, removedBySlug = null } = {}) {
     // All rows in a snapshot share one map version, including a missing map.
     const batch = { mapVersion:CodeMapImpact.current(project), completeWorks:this.store.layoutOf(project) === 2 && scan.files.length < this.store.maxEntries && this.store.isEveryday(scan.files) };
     const memo = (this.lineMemo ||= new Map()), now = Date.now();
@@ -195,7 +195,7 @@ module.exports = class State {
         return { ...saved.row, slug:t.slug, questions:[], pictures:[], statusAt:t.mtime, started:saved.started };
       }
       const inputs = taskFiles(t, fileMap);
-      const options = { fileMap:inputs, realOf, workflows, assigned:assigned.get(t.slug) || null, batch, local, buildResults };
+      const options = { fileMap:inputs, realOf, workflows, assigned:assigned.get(t.slug) || null, batch, local };
       let line = this.lineFrom(project, t, ratings.get(t.slug) || [], { ...options, preview });
       if (preview) {
         if (Light.isQuiet(line)) {
@@ -249,8 +249,7 @@ module.exports = class State {
     if (!lined) this.refreshGit(project, scan.topics);
     const lines = lined ? [...lined.state.lines] : [], landed = lined ? [...lined.state.landed] : [], backlog = lined ? [...lined.state.backlog] : [], removed = this.removedByLine(project);
     const ratings = this.orchestrator?.scoresByLine?.(project) || new Map();
-    const buildResults = lined ? null : new Map();
-    const kept = lined ? Object.assign(() => null, { fresh:new WeakSet(), meta:{ nextReviewDeadline:lined.nextReviewDeadline ?? Infinity, resumeChecks:new Map(lined.resumeChecks || []) } }) : this.keptLines(project, scan, ratings, { fresh, buildResults });
+    const kept = lined ? Object.assign(() => null, { fresh:new WeakSet(), meta:{ nextReviewDeadline:lined.nextReviewDeadline ?? Infinity, resumeChecks:new Map(lined.resumeChecks || []) } }) : this.keptLines(project, scan, ratings, { fresh });
     if (!lined) try {
       for (const t of scan.topics) {
         const line = kept(t, (removed.get(t.slug) || []).slice(0, 12));
@@ -318,9 +317,8 @@ module.exports = class State {
     if (!shelf) {
       const dirIndex = buildFileDirIndex(scan.files);
       const canvasParts = new Map(pictures.map(c => [c.source, [c.source, c.path, ...this.sourceFiles(project, c.source, dirIndex)].filter(file => names.has(file))]));
-      shelf = shelfOf({ files:scan.files, pictures, canvasParts, references, deletedLines, lines:everyLine, topics:scan.topics, resultOf:s => (buildResults?.has(s) ? buildResults.get(s) : this.stationResult(project, s)), timeOf });
+      shelf = shelfOf({ files:scan.files, pictures, canvasParts, references, deletedLines, lines:everyLine, topics:scan.topics, resultOf:s => this.shelfResult(project, s), timeOf });
     }
-    buildResults?.clear();
     // The same list of files with the same shelf is the same classified list: the page is then sent no file at all (stateChanges).
     // A file's entry in the folder's list is kept while the file is as it was (relisted), so its item is too: what is sent of the
     // files is then worked out from the few that changed.
@@ -380,8 +378,7 @@ module.exports = class State {
     const ratings = lined ? null : this.orchestrator?.scoresByLine?.(project) || new Map();
     const snapshot = reuseScan && scan.files.length < this.store.maxEntries && this.store.layoutOf(project) === 2 ? snapshotOf(scan) : null;
     if (!lined) await prepareIndex(this.scanIndexMemo ||= new WeakMap(), scan.files, snapshot?.delta, maybeYield);
-    const buildResults = lined ? null : new Map();
-    const kept = lined ? Object.assign(() => null, { fresh:new WeakSet(), prune:() => {}, meta:{ nextReviewDeadline:lined.nextReviewDeadline ?? Infinity, resumeChecks:new Map(lined.resumeChecks || []) } }) : this.keptLines(project, scan, ratings, { fresh, deferPrune:true, startup, snapshot, removedBySlug:removed, buildResults });
+    const kept = lined ? Object.assign(() => null, { fresh:new WeakSet(), prune:() => {}, meta:{ nextReviewDeadline:lined.nextReviewDeadline ?? Infinity, resumeChecks:new Map(lined.resumeChecks || []) } }) : this.keptLines(project, scan, ratings, { fresh, deferPrune:true, startup, snapshot, removedBySlug:removed });
     if (!lined) try {
       for (let i = 0; i < scan.topics.length; i++) {
         const t = scan.topics[i];
@@ -415,10 +412,9 @@ module.exports = class State {
     const { pictures, classifiedFiles, shelf, facets, everyLine } = await projectFiles({
       deleted:this.store.deleted, shelves:this.shelfMemo ||= new Map(),
       canvasMeta:(...args) => this.canvasMeta(...args), sourceFiles:(...args) => this.sourceFiles(...args),
-      stationResult:(p, s) => (buildResults?.has(s) ? buildResults.get(s) : this.stationResult(p, s)), fileReferencesAsync:(...args) => this.fileReferencesAsync(...args),
+      stationResult:(p, s) => this.shelfResult(p, s), fileReferencesAsync:(...args) => this.fileReferencesAsync(...args),
       shelfKeyAsync:(...args) => this.shelfKeyAsync(...args),
     }, { project, scan, lines, landed, backlog, kept, lined, whole, pending, startup, fresh, maybeYield });
-    buildResults?.clear();
     if (pending) return { state:{ pictures, files:classifiedFiles } };
     if (lined) return { state:{ ...lined.state, rev:F.hashText(`${lined.state.rev}\u0001${listSig(scan.files)}`), lines, landed, backlog, pictures, files:classifiedFiles, artifacts:shelf.artifacts, latestFiles:latestFilesOf(classifiedFiles, pictures) }, topics:scan.topics, nextReviewDeadline:kept.meta.nextReviewDeadline, resumeChecks:lined.resumeChecks || [] };
     const offerSkill = this.offerSkillFor(project);

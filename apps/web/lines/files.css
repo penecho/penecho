@@ -202,7 +202,7 @@
 .fv-strip button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .fl-card.fv-on { border-color: var(--accent); }
 /* Menus and messages opened from the viewer show over it. */
-body:has(#lightbox:not([hidden]) > .fv) :is(.menu, #toast) { z-index: 95; }
+#lightbox:not([hidden]):has(> .fv) ~ :is(.menu, #toast) { z-index: 95; }
 
 /* Narrower: the sheet comes over the list. A phone: it takes the screen. */
 @media (max-width: 1100px) {

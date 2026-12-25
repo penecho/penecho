@@ -66,6 +66,8 @@ function renderProjbar() {
   const struct = signature(toggle, p.id, identity, items, moreItems, tabHint?.at, keep, keep && isKept(p),
     syncedAt, syncAge, bare, p.quickLines, findTitle, typeof linesIsZh === 'function' && linesIsZh());
   const sig = JSON.stringify([struct, v]);
+  // The browser button comes and goes without redrawing the bar, unless the tabs no longer fit beside it.
+  if (paintBarBrowser() && barTabsFull(bar)) { delete bar.dataset.projbarSig; delete bar.dataset.projbarStructSig; }
   if (bar.dataset.projbarSig === sig) return;
   if (bar.dataset.projbarStructSig === struct && !more && !bar.querySelector('.subnav-more.on')) {
     for (const button of bar.querySelectorAll('[data-act="go-view"]')) {
@@ -81,20 +83,37 @@ function renderProjbar() {
   delete bar.dataset.projbarStructSig;
   const html = `${toggle}${typeof historyHTML === 'function' ? historyHTML() : ''}${identity}
     <nav class="subnav" aria-label="${esc(p.name)}">${items.map(([k, label, icon]) => { const on = v === k || (k === 'files' || k === 'canvases') && (v === 'files' || v === 'canvases'); const grewHere = k === 'topics' && !on && Boolean(tabHint); return `<button type="button" data-act="go-view" data-view="${k}" class="${[on ? 'on' : '', grewHere ? 'grew' : ''].filter(Boolean).join(' ')}" ${on ? 'aria-current="page"' : ''}>${ic(icon, 17)}<span>${label}</span>${grewHere ? `<i class="grew-spark" aria-label="Topics changed">${ic('spark', 13)}</i>` : ''}</button>`; }).join('')}${moreBtn}</nav>
-    <div class="bar-right"><button type="button" class="canvas-link bar-search" data-act="go-view" data-view="find" aria-label="${findTitle}" title="${findTitle}"${v === 'find' ? ' aria-current="page"' : ''}>${ic('navSearch', 16)}<span>${findLabel}</span></button>${p.quickLines ? '' : `<button type="button" class="canvas-link bar-share" data-act="project-share" aria-label="Share project" title="Share project">${ic('navShare', 16)}<span>Share</span></button>`}</div>`;
+    <div class="bar-right"><button type="button" class="canvas-link bar-search" data-act="go-view" data-view="find" aria-label="${findTitle}" title="${findTitle}"${v === 'find' ? ' aria-current="page"' : ''}>${ic('navSearch', 16)}<span>${findLabel}</span></button>${p.quickLines ? '' : `<button type="button" class="canvas-link bar-share" data-act="project-share" aria-label="Share project" title="Share project">${ic('navShare', 16)}<span>Share</span></button>`}<span class="bar-browser" id="barBrowser"></span></div>`;
   bar.classList.remove('bare');
   bar.innerHTML = html;
   if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(bar);
   if (tabHint) $('.subnav .grew', bar)?.setAttribute('style', `--grew-ms:${tabHint.duration}ms;--grew-delay:-${tabHint.elapsed}ms`);
   if (typeof cloudBar === 'function') cloudBar(bar, p);   // Cloud: Keep in Cloud, before Share (cloud.js)
+  paintBarBrowser();
   // Statistics, then Docs, then Orchestrator, go back under More when the bar has no room for them (PE-431, PE-613, PE-1619).
-  const nav = $('.subnav', bar), full = nav && nav.scrollWidth > nav.clientWidth + 1;
+  const full = barTabsFull(bar);
   if (full && statsOnBar(p)) { S.statsInMore = true; renderProjbar(); }
   else if (full && docsOnBar(p)) { S.docsInMore = true; renderProjbar(); }
   else if (full && orchOnBar(p)) { S.orchInMore = true; renderProjbar(); }
   // A narrow window (a side panel, a phone): Canvases & files, then Topics, go under More too, so More itself never leaves the bar.
   else if (full && !bare && (S.navFold || 0) < FOLDABLE.length) { S.navFold = (S.navFold || 0) + 1; renderProjbar(); }
   else { bar.dataset.projbarStructSig = struct; bar.dataset.projbarSig = sig; scheduleProjectNameFade(bar); }
+}
+function barTabsFull(bar) {
+  const nav = $('.subnav', bar);
+  return Boolean(nav) && nav.scrollWidth > nav.clientWidth + 1;
+}
+// The open Task's browser, right of Share (browser-pane.js draws the button). True when the button has just appeared.
+function paintBarBrowser() {
+  const slot = $('#barBrowser'); if (!slot) return false;
+  const p = project(), l = p && S.route?.view === 'line' ? lineById(p, S.route.line) : null;
+  const html = l && typeof lineBrowserHeadHTML === 'function' ? lineBrowserHeadHTML(p, l) : '', was = slot.dataset.h || '';
+  if (was === html) return false;
+  const focused = slot.contains(document.activeElement);
+  slot.dataset.h = html; slot.innerHTML = html;
+  if (typeof linesTranslateTree === 'function' && typeof linesIsZh === 'function' && linesIsZh()) linesTranslateTree(slot);
+  if (focused) $('button', slot)?.focus({ preventScroll:true });
+  return !was;
 }
 let projNameFadeFrame = 0, projNameObserver = null, projNameObservedBar = null;
 function syncProjectNameFade(bar = $('#projbar')) {

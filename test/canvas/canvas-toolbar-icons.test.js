@@ -26,7 +26,7 @@ test("Canvas toolbar uses the 01 · Quiet Wire SVG icons without hardcoded color
     ["penToolBtn", /<path d="M4\.8 19\.2l1\.5-5\.2 8\.7-8\.7a2 2 0 0 1 2\.83 0l\.87\.87a2 2 0 0 1 0 2\.83l-8\.7 8\.7-5\.2 1\.5Z"\/>/],
     ["eraserToolBtn", /data-eraser-icon="freehand"[^>]*><g transform="rotate\(-42 12 12\)"><rect x="4\.8" y="8\.1" width="14\.4" height="7\.8" rx="2\.4"\/><line x1="10\.8" y1="8\.1" x2="10\.8" y2="15\.9"\/><\/g><\/svg>/],
     ["fillToolBtn", /<path d="M5\.2 11\.4 11 5\.6l6\.4 6\.4-5\.8 5\.8a1\.6 1\.6 0 0 1-2\.26 0L5\.2 13\.66a1\.6 1\.6 0 0 1 0-2\.26Z"\/><path d="M5\.6 11\.2h11\.6"\/>/],
-    ["lassoToolBtn", /<path class="lasso-loop" d="M17\.2 14\.8a6\.3 6\.3 0 1 1-7\.8-7\.8"\/><path class="lasso-spark" d="M16\.9 3\.2c\.5 2\.45 1\.45 3\.4 3\.9 3\.9-2\.45\.5-3\.4 1\.45-3\.9 3\.9-\.5-2\.45-1\.45-3\.4-3\.9-3\.9 2\.45-\.5 3\.4-1\.45 3\.9-3\.9Z"\/>/],
+    ["lassoToolBtn", /<svg class="lasso-glyph"[^>]*><path class="lasso-spark" d="M16\.9 3\.2c\.5 2\.45 1\.45 3\.4 3\.9 3\.9-2\.45\.5-3\.4 1\.45-3\.9 3\.9-\.5-2\.45-1\.45-3\.4-3\.9-3\.9 2\.45-\.5 3\.4-1\.45 3\.9-3\.9Z"\/><\/svg><span class="lasso-ring" aria-hidden="true"><span class="lasso-loop"><svg viewBox="0 0 24 24"><path d="M16\.43 9\.62A6\.3 6\.3 0 1 1 9\.4 7\.0"\/><\/svg><\/span><\/span>/],
     ["textToolBtn", /<path d="M6\.2 6h11\.6M12 6v12\.5"\/>/],
     ["assistToolsBtn", /<rect x="4\.5" y="10\.3" width="8\.8" height="8\.8" rx="1\.4"\/><path d="M11\.1 10\.3a4\.2 4\.2 0 1 1 2\.2 2\.2"\/>/],
     ["imagePickerBtn", /<rect x="4" y="5" width="16" height="14" rx="2\.8"\/><path d="M4\.6 16\.2Q11 10\.6 19\.4 16\.4"\/><circle class="icon-dot" cx="9\.2" cy="9\.4" r="1\.25" fill="currentColor" stroke="none"\/>/],

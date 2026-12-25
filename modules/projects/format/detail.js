@@ -109,7 +109,7 @@ function howBlock(rows) {
   const lines = [];
   for (const row of rows) {
     if (row.kind === "tool") { const target = String(row.target || "").split("\n")[0].replace(/`/g, "'").slice(0, 180); lines.push(`- ${row.verb}${target ? ` \`${target}\`` : ""}${row.state === "failed" ? " (failed)" : ""}`); }
-    else if (row.kind === "error" || row.kind === "note") lines.push(`- ${String(row.text).split("\n")[0].slice(0, 240)}`);
+    else if (row.kind === "error" || row.kind === "note") { const text = String(row.text).trim(), first = text.split("\n")[0].slice(0, 240); lines.push(`- ${first}${first.length < text.length ? "…" : ""}`); }
   }
   if (!lines.length) return null;
   return lines.length > HOW_MAX ? `${lines.slice(-HOW_MAX).join("\n")}\n\n${lines.length - HOW_MAX} earlier steps are left out.` : lines.join("\n");

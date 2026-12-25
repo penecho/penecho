@@ -74,8 +74,8 @@
 .keep-bar { position: relative; height: 4px; margin-top: 8px; overflow: hidden; border-radius: 2px; background: var(--line); }
 .keep-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
 .keep-bar.is-waiting i { width: 30%; animation: keep-wait 1.4s ease-in-out infinite; }
-@keyframes keep-wait { from { left: -30%; } to { left: 100%; } }
-@media (prefers-reduced-motion: reduce) { .keep-bar.is-waiting i { animation: none; left: 0; opacity: .5; } .keep-bar i { transition: none; } }
+@keyframes keep-wait { from { transform: translateX(-100%); } to { transform: translateX(333.34%); } }
+@media (prefers-reduced-motion: reduce) { .keep-bar.is-waiting i { animation: none; opacity: .5; } .keep-bar i { transition: none; } }
 .menu.cloud-pop .btn { display: inline-flex; width: auto; height: 31px; margin-top: 12px; padding: 0 10px; justify-content: center; font-size: 13.5px; }
 .menu.cloud-pop .btn:hover, .menu.cloud-pop .btn:focus-visible { background: var(--soft); }
 .menu.cloud-pop .btn.primary:hover, .menu.cloud-pop .btn.primary:focus-visible { background: var(--accent2); }

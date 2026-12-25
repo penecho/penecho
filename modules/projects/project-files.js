@@ -287,7 +287,8 @@ async function shelfOfAsync({ files = [], pictures = [], lines = [], topics = []
   };
   for (let i = 0; i < lines.length; i++) {
     visitClaims(lines[i], resultOf, mention, index?.addArtifact);
-    if ((i & 63) === 63 && maybeYield) await maybeYield();
+    // Often: a result not kept yet is a read from the disk.
+    if ((i & 7) === 7 && maybeYield) await maybeYield();
   }
   const placeOf = file => {
     const list = mentions.get(file); if (!list) return null;
@@ -405,7 +406,7 @@ async function shelfOfAsync({ files = [], pictures = [], lines = [], topics = []
         if (!YOURS.has(s.kind) && s.detail) scanText(resultOf(s)?.text, l, s);
       }
     }
-    if ((i & 63) === 63 && maybeYield) await maybeYield();
+    if ((i & 7) === 7 && maybeYield) await maybeYield();
   }
   if (index) index.lines = lineBySlug;
   return { files:out, artifacts:[...artifacts.values()].sort((a, b) => b.mtime - a.mtime) };

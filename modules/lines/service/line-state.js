@@ -25,6 +25,14 @@ const { AGENT_STEPS, ARCHIVED, REVIEW_NODE, STATION_TOKEN_RECORD, challengesOf, 
 const { heldMode } = require("./prompts.js");
 const { BACKFILL_MAX_BYTES, fileVersion, pictureOf } = require("./names.js");
 
+// What the file list takes from a Work's result: where its links go, and its words only when they name a Claude Artifact.
+// Written out anew, since a piece cut from a text keeps the whole text in memory.
+const SHELF_RESULT = new WeakMap();
+function shelfResultOf({ text, links } = {}) {
+  const named = /claude\.ai\//i.test(text || "");
+  return JSON.parse(JSON.stringify({ text:named ? text : "", links:(links || []).map(link => ({ href:link.href })) }));
+}
+
 module.exports = class LineState {
   formatToolAsking(waiting, stepId = "") {
     if (!waiting?.asking) return null;
@@ -144,7 +152,7 @@ module.exports = class LineState {
   // ---------- Reading it all back for the page ----------
   // A line made here is kept between states until its key changes (keptLines). Something new that a line shows, read from memory
   // or from a file outside its line, Works and own folder, must go in that key too, or the page sees it only 15 to 30 minutes later (never for archived lines).
-  lineFrom(project, t, scores = this.orchestrator?.scoresForLine?.(project, t.slug) || [], { strict = false, fileMap = null, realOf = null, assigned, workflows = this.workflows, batch = null, preview = false, local = this.heldWorks(project, t.slug), buildResults = null } = {}) {
+  lineFrom(project, t, scores = this.orchestrator?.scoresForLine?.(project, t.slug) || [], { strict = false, fileMap = null, realOf = null, assigned, workflows = this.workflows, batch = null, preview = false, local = this.heldWorks(project, t.slug) } = {}) {
     const { doc, slug } = t, orphans = this.orphansOf(project, slug), others = [...(this.live.get(this.key(project, slug))?.values() || [])], live = others[others.length - 1], own = this.runs.get(this.key(project, slug)), run = own || local[0] || orphans[0] || live;
     const liveOn = id => local.find(e => e.stepId === id) || orphans.find(e => e.stepId === id) || others.find(e => e.stepId === id), waiting = ARCHIVED.has(doc.status) ? null : (own?.asking ? own : local.find(e => e.asking) || others.find(e => e.asking));
     const worksMap = !strict && fileMap && batch?.completeWorks && !ARCHIVED.has(doc.status) ? fileMap : null;
@@ -438,7 +446,7 @@ module.exports = class LineState {
         try { detailDoc = readDetail(detail); } catch { /* Detail file unavailable. */ }
       }
       if (F.AGENT_LIKE(s)) Object.defineProperty(station, HOME_WORK, { value:homeWorkFacts(doc.steps, s, info, detailDoc?.result?.text || "") });
-      if (detailDoc && buildResults) buildResults.set(station, detailDoc.result);
+      if (detailDoc) SHELF_RESULT.set(station, shelfResultOf(detailDoc.result));
       return station;
     });
     // A sub-Line's first Ask is the Orchestrator's, which made the Line (PE-1779); later ones it sends say so (ORCH_VIA).
@@ -745,11 +753,22 @@ module.exports = class LineState {
   }
   // Where a Work's detail file is: beside its line, or, for a Work merged in from another line (P4), where its own link says.
   stepDetail(project, slug, step, options) { return this.store.stepDetail(project, slug, step, options); }
-  // A step's Work result for Canvases & files. Reads through the bounded TextCache on demand
-  // rather than pinning every Work result body in memory for the lifetime of cached Line objects.
+  // A step's whole Work result, read through the bounded TextCache rather than kept with its Line. The file list takes shelfResult.
   stationResult(project, s) {
     if (!s?.detail) return null;
     try { return this.detailOf(project, s.detail, { trust:true }).result; } catch { return null; }
+  }
+  // The same result as the file list reads it, kept with its step (a Line whose Work file changed is made again, with new steps).
+  // The cache holds 400 Works: a list that asked it for each of 5,600 read nearly all of them from the disk again, every time.
+  shelfResult(project, s) {
+    if (!s?.detail) return null;
+    let kept = SHELF_RESULT.get(s);
+    if (!kept) {
+      const result = this.stationResult(project, s);
+      if (!result) return null; // Not there now: looked for again next time.
+      SHELF_RESULT.set(s, kept = shelfResultOf(result));
+    }
+    return kept;
   }
   // A Work's detail file, read and taken apart once for each time it changes.
   // `entry`: the file's entry when the caller has just read it.

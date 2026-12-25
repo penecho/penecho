@@ -354,17 +354,39 @@ function relayFindings(md) {
   }
   return out;
 }
-const relayDoc = (p, s) => { if (!s?.detail) return ''; const d = LINE_LIFE.docs.get(`${p.id}:${s.detail}`); return d == null ? null : d; };
+const relayDoc = (p, s) => {
+  if (!s?.detail) return '';
+  if (s.fullOut) return String(s.fullOut);
+  const doc = typeof docById === 'function' ? docById(s.detail, p) : null;
+  if (doc && !(typeof workDocIsStale === 'function' && workDocIsStale(p, s, doc))) {
+    const d = docResultText(doc);
+    if (d) return d;
+  }
+  const fresh = typeof workDocCacheFresh === 'function' ? workDocCacheFresh(p, s) : LINE_LIFE.docs.has(`${p.id}:${s.detail}`);
+  if (!fresh) return null;
+  const d = LINE_LIFE.docs.get(`${p.id}:${s.detail}`);
+  return d == null ? null : d;
+};
 function loadRelayDocs(p, l, r) {
   for (const s of [r.brief, r.fix].filter(Boolean)) {
     const k = `${p.id}:${s.detail}`;
-    if (!s.detail || LINE_LIFE.docs.has(k) || typeof loadDoc !== 'function') continue;
-    LINE_LIFE.docs.set(k, null);
-    loadDoc(p, s.detail).then(doc => {
-      LINE_LIFE.docs.set(k, docResultText(doc));
+    if (!s.detail || typeof loadDoc !== 'function') continue;
+    const sig = typeof workDocSig === 'function' ? workDocSig(p, s) : '';
+    const prevMeta = LINE_LIFE.docMeta?.get(k);
+    if (typeof workDocCacheFresh === 'function' ? workDocCacheFresh(p, s) : LINE_LIFE.docs.has(k)) continue;
+    const force = Boolean(prevMeta && prevMeta.sig !== sig);
+    if (typeof setWorkDocCache === 'function') setWorkDocCache(p, s, null, { sig, pending:true });
+    else LINE_LIFE.docs.set(k, null);
+    (force ? loadDoc(p, s.detail, { force:true }) : loadDoc(p, s.detail)).then(doc => {
+      const text = docResultText(doc);
+      if (typeof setWorkDocCache === 'function') setWorkDocCache(p, s, text, { sig, mtime:doc?.mtime });
+      else LINE_LIFE.docs.set(k, text);
       const cur = project(), line = cur && lineById(cur, l.id);
       if (line && LINE_LIFE.mode === 'proof' && LINE_LIFE.line === l.id) paintLifePanel(cur, line);
-    }).catch(() => LINE_LIFE.docs.set(k, ''));
+    }).catch(() => {
+      if (typeof setWorkDocCache === 'function') setWorkDocCache(p, s, '', { sig, failed:true });
+      else LINE_LIFE.docs.set(k, '');
+    });
   }
 }
 function lifeProofBody(p, l, idx) {
@@ -453,6 +475,7 @@ function openLifecyclePanel(mode, arg = '') {
   page.classList.add('has-panel');
   syncBriefColumn(l);
   panel.classList.remove('is-popped');
+  markPoppedPanel(false);
   panel.hidden = false;
   panel.dataset.step = '';
   panel.dataset.h = '';

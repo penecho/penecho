@@ -1330,6 +1330,8 @@ test("browser-pane UI renders an icon-only button only in PenEcho Desktop apps o
   assert.match(lineBtn, /data-ic="liveWeb"/);
   assert.doesNotMatch(lineBtn, /<span>Browser<\/span>|lb-head-split|lb-head-pill|lb-head-label/);
   assert.equal(win.orchestratorBrowserHeadHTML({ id:"p1" }), "");
+  // The top bar draws it (pages/project-bar.js); the Line's own header does not.
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "../../apps/web/lines/line/head.js"), "utf8"), /lineBrowserHeadHTML/);
 
   // On Orchestrator page: renders the same compact icon-only button targeting p1/orchestrator.
   S.route = { view:"orchestrator" };

@@ -296,32 +296,32 @@ function lnSaidHTML(text) {
   }).join('');
 }
 const lnAskLong = text => String(text || '').split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 80)), 0) > 3;
-// A request shows at most three whole lines, never a half one; a longer one has an arrow that opens it. Measured after the paint, because only then is its height known.
-function lnFitAsks(root) {
-  if (!root?.querySelectorAll) return;
-  for (const el of root.querySelectorAll('.ln-ask')) {
-    if (!el.clientHeight) continue;
-    const all = el.classList.contains('is-all'), over = !all && el.scrollHeight > el.clientHeight + 4;
+// A request shows at most three whole lines, never a half one; a longer one has an arrow that opens it. A long result is cut the same way.
+// Measured after the paint, because only then is a height known, and all of them together: each measuring after a change lays the whole page out again.
+function lnFitTexts(hosts) {
+  const all = q => hosts.flatMap(host => [...(host?.querySelectorAll?.(q) || [])]).filter(el => !isLater(el));
+  const asks = all('.ln-ask'), clamps = all('.lt-res-txt[data-clamp="1"]');
+  for (const el of clamps) el.classList.add('is-clamp');
+  const size = el => { const height = el.clientHeight; return { el, height, over:Boolean(height) && el.scrollHeight > height + 4 }; };
+  const askSizes = asks.map(size), clampSizes = clamps.map(size);
+  for (const { el, height, over:long } of askSizes) {
+    if (!height) continue;
+    const open = el.classList.contains('is-all'), over = !open && long;
     el.classList.toggle('is-over', over);
     const bubble = el.closest('.ln-said');
     const more = bubble?.querySelector('.lt-ask-toggle');
-    if (more) more.hidden = !all && !over;
-    bubble?.classList.toggle('is-foldable', Boolean(more && (all || over)));
+    if (more) more.hidden = !open && !over;
+    bubble?.classList.toggle('is-foldable', Boolean(more && (open || over)));
   }
-}
-function lnFitClamps(root) {
-  if (!root?.querySelectorAll) return;
-  for (const el of root.querySelectorAll('.lt-res-txt[data-clamp="1"]')) {
-    el.classList.add('is-clamp');
-    if (!el.clientHeight) continue;
-    const over = el.scrollHeight > el.clientHeight + 4;
+  for (const { el, height, over } of clampSizes) {
+    if (!height) continue;
     el.classList.toggle('is-clamp', over);
     const btn = el.nextElementSibling?.classList?.contains('lt-res-all') ? el.nextElementSibling : null;
     if (btn) btn.hidden = !over;
   }
 }
 function lnFitAfterPaint(host) {
-  lnFitWatch(host); lnFitAsks(host); lnFitClamps(host);
+  holdOldWorks(host); lnFitWatch(host); lnFitTexts([host]);
   if (lineBottomHold?.box.contains(host)) lineBottomHold.schedule();
 }
 const lnFitWidths = new WeakMap();
@@ -332,10 +332,10 @@ function lnFitWatch(host) {
     const width = host.clientWidth;
     if (lnFitWidths.get(host) === width) return;
     lnFitWidths.set(host, width);
-    lnFitAsks(host);
-    lnFitClamps(host);
+    lnFitTexts([host]);
   }).observe(host);
-  if (typeof document !== 'undefined') document.fonts?.ready?.then?.(() => { lnFitAsks(host); lnFitClamps(host); }).catch?.(() => {});
+  // A font that comes later changes the heights. With all of them here, measuring again would tell nothing new.
+  if (typeof document !== 'undefined' && document.fonts?.status === 'loading') document.fonts.ready.then(() => lnFitTexts([host])).catch(() => {});
 }
 
 function lnAskToolsHTML(p, l, t) {

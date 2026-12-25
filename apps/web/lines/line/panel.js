@@ -138,9 +138,11 @@ function ensurePanelBackdrop(page = $('#linePage')) {
   }
   return back;
 }
+// The window's top bar must not take the clicks meant for the large panel (lines/frame.css).
+const markPoppedPanel = on => document.body?.classList.toggle('has-popped-panel', on);
 function syncPanelPop() {
   const page = $('#linePage'), panel = $('#lpPanel');
-  if (!page || !panel) { S.panelPopped = false; return false; }
+  if (!page || !panel) { S.panelPopped = false; markPoppedPanel(false); return false; }
   const head = $('#lppHead', panel);
   const allowed = Boolean(S.lineSel && head && !panel.hidden && panelPopAllowed(page));
   if (!allowed) S.panelPopped = false;
@@ -148,6 +150,7 @@ function syncPanelPop() {
   const sheet = Boolean(!panel.hidden && S.lineSel && S.resultPanelOrigin?.line === S.route?.line && innerWidth <= 860);
   page.classList.toggle('panel-popped', on);
   panel.classList.toggle('is-popped', on);
+  markPoppedPanel(on);
   page.classList.toggle('has-result-sheet', sheet);
   panel.classList.toggle('is-result-sheet', sheet);
   for (const id of ['lpHead', 'lpSide', 'lpScroll', 'lpBrief', 'lpBrowser']) {

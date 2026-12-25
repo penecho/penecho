@@ -10,6 +10,7 @@ const { writeAtomic, clip, shortFolder } = require("../../projects/store.js");
 const Memory = require("../../projects/memory.js");
 const { bundleInfo } = require("../../projects/canvas-file.js");
 const LegacyFlags = require("../../projects/legacy-flags.js");
+const Activity = require("../../agents/activity.js");
 
 const { concreteModel } = WorkPricing;
 // One version of a file: another write, rename or copy over it gives another.
@@ -116,8 +117,11 @@ const PERSONAL_SENT = "__personal", PERSONAL_WAIT_MS = 120000, PERSONAL_LOST = n
 const PERSONAL_ASK = "Answered for you by your Personal agent";
 // The Orchestrator answering a sub-Line it runs (orchestrator.js answerSubLine, PE-1779): not the person's own Ask (line-status.js ownAsk).
 const ORCH_ANSWER = "Answered by the Orchestrator", orchAnswerWords = extra => `${ORCH_ANSWER}${extra.personSaid ? " with your answer" : ""}`;
+// The row in Steps for words sent into a Run: yours, or an answer given for you. It keeps them whole, as an agent's own words are kept, and
+// the page folds a long one. Cut short here, it read as if only that much had been sent (PE-2780).
+const sentRow = (label, words, step) => ({ kind:"note", sent:true, text:`${label}: ${Activity.clip(words, Activity.TEXT_MAX)}`, step });
 // The folder a project's docs folder sits in, where the next new project goes by default. It is
 // written the short way inside the home folder, which is how the docs folder field reads.
 const shortParent = folder => shortFolder(path.dirname(folder));
 
-module.exports = { concreteModel, fileVersion, Personal, BACKFILL_MAX_BYTES, BACKFILL_VERSION, STEER_MS, CLOCK_SLACK_MS, UNNAMED_SLACK_MS, PROMPT_HEAD, LINE_BEAT_MS, LEFT_WORKING_MS, VIEW_OPEN_MS, VIEW_WAIT_MS, REMOVED, MEMORY_VERSION, BUILD_TOPICS, TOPICS_HISTORY, TOPICS_VERSION, LAYOUT_RETRY_MS, shownPages, CANVAS_TRASH, FILE_TRASH, OWN_CANVAS, CANVAS_SIZE_MOST, KEPT_FOLDERS, PNG_DATA, NO_CANVAS_META, NO_CANVAS_SIG, CANVAS_SIG_CACHE_MAX, lineHref, keptMap, pictureOf, cleanTitle, niceName, KEEP_DELETED_MS, REPAIR_SLACK_MS, FILE_MOST, keptFile, COUNTED_PICTURES, RULE_FILES, PROJECT_FILE_LINES, SKILL_HOMES, SKILL_KEEP_MS, DROP, PICTURE_WAIT_MS, WRITING_VERBS, SKILL_EXCLUDES, MEMORY_EXCLUDES, COPY_FILES_SCRIPT, loadOriginId, PERSONAL_SENT, PERSONAL_WAIT_MS, PERSONAL_LOST, PERSONAL_ASK, orchAnswerWords, shortParent };
+module.exports = { concreteModel, fileVersion, Personal, BACKFILL_MAX_BYTES, BACKFILL_VERSION, STEER_MS, CLOCK_SLACK_MS, UNNAMED_SLACK_MS, PROMPT_HEAD, LINE_BEAT_MS, LEFT_WORKING_MS, VIEW_OPEN_MS, VIEW_WAIT_MS, REMOVED, MEMORY_VERSION, BUILD_TOPICS, TOPICS_HISTORY, TOPICS_VERSION, LAYOUT_RETRY_MS, shownPages, CANVAS_TRASH, FILE_TRASH, OWN_CANVAS, CANVAS_SIZE_MOST, KEPT_FOLDERS, PNG_DATA, NO_CANVAS_META, NO_CANVAS_SIG, CANVAS_SIG_CACHE_MAX, lineHref, keptMap, pictureOf, cleanTitle, niceName, KEEP_DELETED_MS, REPAIR_SLACK_MS, FILE_MOST, keptFile, COUNTED_PICTURES, RULE_FILES, PROJECT_FILE_LINES, SKILL_HOMES, SKILL_KEEP_MS, DROP, PICTURE_WAIT_MS, WRITING_VERBS, SKILL_EXCLUDES, MEMORY_EXCLUDES, COPY_FILES_SCRIPT, loadOriginId, PERSONAL_SENT, PERSONAL_WAIT_MS, PERSONAL_LOST, PERSONAL_ASK, orchAnswerWords, sentRow, shortParent };

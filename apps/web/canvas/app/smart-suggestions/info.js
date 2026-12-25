@@ -30,6 +30,13 @@
     glyph.textContent = "✦";
     label.className = "penecho-llm-label";
     label.textContent = labelText;
+    if (rank === "pending" && labelText) {
+      const shine = document.createElement("span");
+      shine.className = "penecho-llm-shine";
+      shine.dataset.text = labelText;
+      shine.setAttribute("aria-hidden", "true");
+      label.append(shine);
+    }
     // The allowance is its own part, so a warning colour never hides the source.
     quota.className = "penecho-llm-quota";
     quota.textContent = quotaText;

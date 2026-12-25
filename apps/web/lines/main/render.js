@@ -63,6 +63,7 @@ function renderPage({ reloadLine = false } = {}) {
   window.CodeMapUI?.unmount();
   const p = project(), view = $('#view');
   if (Pano.sheet?.isConnected) homeTop[Pano.owner] = view.scrollTop;
+  if (typeof captureMountedLineScroll === 'function') captureMountedLineScroll({ includeAnchor:true, flush:true });
   if (typeof saveComposerCarets === 'function') saveComposerCarets(view);
   // New pages with a server still running the old code would only show errors.
   if (S.needsRestart) { refreshChrome(); view.innerHTML = '<div class="page"><p class="empty-line">Restart PenEcho to finish this update, then reload this page.</p></div>'; return; }

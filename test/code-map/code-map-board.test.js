@@ -259,7 +259,8 @@ test("6c. blueprint cards: no left stripe, full tinted border, area badge; layer
   // No label gutter: the widest row starts within a small pad of the band's edge.
   assert.ok(left-Math.min(...rects)<=PADX_MAX,"cards use the band's full width: "+left);
   assert.match(out.svg,/\.cmb-layer\[data-layer="surface"\] \.cmb-band\{fill:var\(--[\w-]+,#eff6ff\)/);
-  assert.match(out.svg,/@keyframes cmb-dash/);
+  // The wire says how fast it flows; the page draws the flow (code-map-board.js).
+  assert.match(out.svg,/\.cmb-wire\{[^}]*--cmb-flow:1\.2s/);
   assert.match(out.svg,/prefers-reduced-motion/);
   // Screens with a command line and pages: the shell keeps left in a dashed frame.
   const shell = page([["web","ui"],["tool","cli"],["desk","ui"],["srv","service"]],[["web","srv"],["desk","srv"]]);

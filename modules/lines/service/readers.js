@@ -59,7 +59,7 @@ function connectReaders(owner) {
   const files = new FileSources({
     memo:new Map(),
     read:(...args) => owner.store.readText(...args),
-    stationResult:(...args) => owner.stationResult(...args),
+    stationResult:(...args) => owner.shelfResult(...args),
   });
   const shelf = new Shelf({
     current, load, closing, held:() => owner.foldersHeld,

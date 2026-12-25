@@ -17,7 +17,7 @@
 .rp-resize { position: absolute; inset: 0 auto 0 0; z-index: 3; width: 8px; cursor: col-resize; }
 .rp-resize:hover, .lp.is-resizing-result .rp-resize { background: linear-gradient(to right, var(--accent) 2px, transparent 2px); }
 .lp.is-resizing-result { transition: none; user-select: none; cursor: col-resize; }
-:is(.lp.is-resizing-result, body:has(.is-dragging)) .lp-result iframe { pointer-events: none; }
+.lp:is(.is-resizing-result, .is-resizing-study, .is-resizing-brief) .lp-result iframe { pointer-events: none; }
 
 .rp-bar { display: flex; align-items: center; gap: 6px; flex: none; min-height: 52px; padding: 8px 12px 0 16px; }
 .rp-gap { flex: 1; }
