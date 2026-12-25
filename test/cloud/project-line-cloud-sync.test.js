@@ -1380,7 +1380,7 @@ test("PE-2601: seeded old broad manifest reconciles exclusions out without local
   await wait(30);
   if (!views.length) {
     a.share.pushViewSoon(p, did.rev, { forceFull:true });
-    await wait(30);
+    await until(() => views.length, "the full view");
   }
   assert.ok(views.length >= 1 && views[0].state, "fresh full view pushed at policy transition");
   assert.equal(views[0].syncPolicy, "active-tasks-v1");

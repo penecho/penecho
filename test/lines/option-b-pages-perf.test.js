@@ -265,7 +265,13 @@ test("1. computeProjectStats O(W) matches exact legacy counts on 1,500-Line / 6,
   const { res: fast, cpuMs } = cpuMsOf(() => computeProjectStats(p, { period:"30d", agent:"all", prices, now }));
 
   assert.ok(cpuMs < 250, `expected computeProjectStats cold <250ms CPU on 1,500 lines / 6,000 works, got ${cpuMs.toFixed(2)}ms (legacy ${legacyCpuMs.toFixed(2)}ms)`);
-  assert.ok(cpuMs < legacyCpuMs * 0.5, `expected O(W) computeProjectStats (${cpuMs.toFixed(2)}ms CPU) to be >2x faster than O(L*W) legacy (${legacyCpuMs.toFixed(2)}ms CPU)`);
+  // The two ways against each other, on a project large enough that going through every Work for each Line is most of the old
+  // way's time, and each at its best of three: one slow moment of the computer says nothing about either.
+  // A copy of the project is a new key, so each run is worked out and not taken from the cache.
+  const large = buildLargeDataset(6000, 4);
+  const bestOf = compute => Math.min(...[1, 2, 3].map(() => { const again = { ...large.p }; return cpuMsOf(() => compute(again, { period:"30d", agent:"all", prices:large.prices, now:large.now })).cpuMs; }));
+  const fastBest = bestOf(computeProjectStats), legacyBest = bestOf(legacyComputeProjectStats);
+  assert.ok(fastBest < legacyBest * 0.5, `expected O(W) computeProjectStats (${fastBest.toFixed(2)}ms CPU) to be >2x faster than O(L*W) legacy (${legacyBest.toFixed(2)}ms CPU)`);
   assert.deepEqual(fast.totals, legacy.totals);
   assert.deepEqual(fast.agents, legacy.agents);
   assert.deepEqual(fast.agentModels, legacy.agentModels);

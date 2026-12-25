@@ -47,7 +47,9 @@ require("node:readline").createInterface({ input:process.stdin }).once("line", l
   if (plan.result) {
     say({ type:"assistant", message:{ id:plan.promptFile, model:plan.model || "fixture", usage:{ input_tokens:20, cache_read_input_tokens:0, cache_creation_input_tokens:0, output_tokens:20 }, content:[{ type:"text", text:plan.result }] } });
   }
-  setTimeout(() => {
+  // A held run ends once the test lets it go (free), however slow the computer is; any other after its delay.
+  const whenFree = then => plan.held && !require("node:fs").existsSync(plan.held) ? setTimeout(whenFree, 20, then) : then();
+  setTimeout(whenFree, plan.delay || 5, () => {
     if (plan.exitCode) {
       if (plan.stderr) process.stderr.write(plan.stderr + "\\n");
       process.exit(plan.exitCode);
@@ -55,7 +57,7 @@ require("node:readline").createInterface({ input:process.stdin }).once("line", l
       say({ type:"result", session_id:id, is_error:false, result:plan.result || "Done." });
       process.stdin.unref();
     }
-  }, plan.delay || 5);
+  });
 });`);
 
   const calls = [], plans = [];
@@ -63,7 +65,7 @@ require("node:readline").createInterface({ input:process.stdin }).once("line", l
     available:() => runners,
     command:(agent, { workdir, resume, model }) => {
       const next = plans.shift() || {};
-      const plan = { session:`session-${calls.length + 1}`, model:model || agent, ...next, promptFile:path.join(root, `prompt-${calls.length}`) };
+      const plan = { session:`session-${calls.length + 1}`, model:model || agent, ...next, ...(next.held ? { held:path.join(root, next.held) } : {}), promptFile:path.join(root, `prompt-${calls.length}`) };
       calls.push({ agent, resume, model:plan.model, prompt:() => fs.readFileSync(plan.promptFile, "utf8") });
       return { command:process.execPath, args:[script, JSON.stringify(plan), resume || ""], cwd:workdir, input:"stream-json", ownInstructions:true };
     },
@@ -116,7 +118,7 @@ require("node:readline").createInterface({ input:process.stdin }).once("line", l
     service = buildService();
     return service;
   };
-  return { get service() { return service; }, project, calls, plans, doc, detail, rest, restart, directory, root };
+  return { get service() { return service; }, project, calls, plans, doc, detail, rest, restart, directory, root, free:name => fs.writeFileSync(path.join(root, name), "") };
 }
 
 test("(1) small-bug-fix with P0=0 P1=0 P2=2 P3=1 ends after 2 Works with Fix 3 smaller findings button and result on Work 1", async t => {
@@ -764,11 +766,12 @@ test("review #6: turning Workflows off mid-run (Settings or Line toggle) stops a
 
   // Path A: Line toggle off mid-run while Step 1 is running (after marker already set workflow state: running)
   f.plans.push(
-    { delay:250, result:'<!-- penecho: workflow="small-bug-fix" -->\nFixed part 1.' },
+    { held:"part-1", result:'<!-- penecho: workflow="small-bug-fix" -->\nFixed part 1.' },
   );
   const { slug:slugLineOff } = await f.service.request(f.project, { text:"Fix with line toggle off", topic:"new", preset:"p-claude" });
   await until(() => f.doc(slugLineOff).front["workflow state"] === "running", "streaming marker sets workflow state: running (line toggle)");
   await f.service.act(f.project, slugLineOff, "workflows", { enabled:false });
+  f.free("part-1");
   const docLineOff = await f.rest(slugLineOff);
   assert.equal(f.calls.length, 1, "no Step 2 added after Line toggle off mid-run");
   assert.equal(docLineOff.front["workflow state"], "stopped");
@@ -776,11 +779,12 @@ test("review #6: turning Workflows off mid-run (Settings or Line toggle) stops a
 
   // Path B: Settings enabled:false mid-run while Step 1 is running (after marker already set workflow state: running)
   f.plans.push(
-    { delay:250, result:'<!-- penecho: workflow="small-bug-fix" -->\nFixed part 2.' },
+    { held:"part-2", result:'<!-- penecho: workflow="small-bug-fix" -->\nFixed part 2.' },
   );
   const { slug:slugSettingsOff } = await f.service.request(f.project, { text:"Fix with settings off", topic:"new", preset:"p-claude" });
   await until(() => f.doc(slugSettingsOff).front["workflow state"] === "running", "streaming marker sets workflow state: running");
   f.service.workflows.setRules({ enabled:false });
+  f.free("part-2");
   const docSettingsOff = await f.rest(slugSettingsOff);
   assert.equal(f.calls.length, 2, "no Step 2 added after Settings turned Workflows off mid-run");
   assert.equal(docSettingsOff.front["workflow state"], "stopped");
